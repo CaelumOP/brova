@@ -73,7 +73,9 @@ npm run preview
 ```
 
 Then open http://localhost:8080. `npm test` runs the unit tests, and `npm run check`
-runs the source checks.
+runs the source checks. `npm run check:mobile` checks every page at phone widths (run
+`npx playwright install chromium` once first); see "Text on small screens" in
+[`docs/designs/study.md`](docs/designs/study.md).
 
 ## When a run fails
 

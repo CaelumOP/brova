@@ -50,7 +50,12 @@ const st = loadState(KEY);
 for (const k of ["a", "ord", "quiz", "fx", "qo", "ex", "tr"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
 const save = () => saveState(KEY, st);
 
-const T = s => s.replace(/\{([a-z0-9]+)(?:\|([^}]+))?\}/g, (m, k, l) => G[k] ? `<button class="term" type="button" aria-haspopup="dialog" data-t="${k}">${l || esc(G[k][0])}</button>` : (l || k));
+/* A term is a <span role="button">, not a <button>: a <button> is one unbreakable box, so on a phone a
+   long term ("Maximum-subarray problem") jumped whole onto a line of its own. A span wraps like
+   the words around it. Enter and Space open it, as they would a button (keydown handler below). */
+const T = s => s.replace(/\{([a-z0-9]+)(?:\|([^}]+))?\}/g, (m, k, l) => G[k] ? `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-t="${k}">${l || esc(G[k][0])}</span>` : (l || k));
+/* in a concept-map row a hyphenated word ("Maximum-subarray") stays whole, so a phone breaks the term at a space */
+const crowTerm = k => T("{" + k + "}").replace(/>([^<]+)</g, (m, t) => ">" + t.replace(/\S+-\S+/g, w => `<span class="nb">${w}</span>`) + "<");
 
 const Q = {}, QCH = {}, QKIND = {};
 CH.forEach(c => { c.secIds = Object.keys(c.sec).map(k => c.id + "-" + k); c.quizIds = Object.keys(c.quiz).map(k => c.id + "-" + k);
@@ -95,7 +100,7 @@ function chapterView(c) {
   const open = st.quiz[c.id], secs = Object.entries(c.sec), nx = nextOf(c.id);
   return `${crumb()}<h1>Chapter ${c.n}: ${esc(c.name)}</h1><p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for an explanation</p>
   <div class="big"><div class="label">The big picture</div>${T(c.big)}</div>
-  <div class="cmap"><h3>How the key ideas connect</h3>${c.map.map(r => `<div class="crow">${T("{" + r[0] + "}")}<i>${esc(r[1])}</i>${T("{" + r[2] + "}")}</div>`).join("")}</div>
+  <div class="cmap"><h3>How the key ideas connect</h3>${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
   ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
     <div class="check"><div class="label">Quick check</div>${qHTML(c.id + "-" + k)}</div>
     <div class="cue"><button type="button" data-cue aria-expanded="false"><b>Recall:</b> ${esc(s.cue[0])}</button><div class="ans">${esc(s.cue[1])}</div></div></section>`).join("")}
@@ -191,7 +196,7 @@ function gfind(f) { const keys = Object.keys(G), qc = canon(f), qw = words(f).tr
     if (n === qc || fu === qc) return 0; if (n.startsWith(qc)) return 1; if (n.includes(qc) || words(g[1]).includes(" " + qw)) return 2; if (fu.includes(qc)) return 3;
     if (words(g[2] + " " + g[3] + " " + g[4]).includes(" " + qw)) return 4; return 9; };
   return keys.map(k => [k, score(k)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || alpha(a[0], b[0])).map(x => x[0]); }
-function relHTML(k) { return G[k][5].split(" ").filter(r => G[r]).map(r => `<button class="term" type="button" aria-haspopup="dialog" data-t="${r}">${esc(G[r][0])}</button>`); }
+function relHTML(k) { return G[k][5].split(" ").filter(r => G[r]).map(r => `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-t="${r}">${esc(G[r][0])}</span>`); }
 const sample = Object.values(G).map(g => g[0]).filter(n => n.length <= 12).slice(0, 2);
 function drawGloss() { const ks = gfind(gq), l = document.getElementById("glist"), cn = document.getElementById("gcount"); if (!l) return;
   cn.textContent = gq.trim() ? `${ks.length} match${ks.length === 1 ? "" : "es"}` : "";
@@ -237,7 +242,8 @@ document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse") re
   if ((t && !pop.contains(t)) || pop.contains(e.target)) { clearTimeout(hideT); hideT = setTimeout(() => { if (pmode === "hover" && !pop.matches(":hover")) hidePop(); }, 250); } });
 addEventListener("scroll", () => { if (!pop.classList.contains("show") || pmode === "pin" || sheetMQ.matches || raf) return; raf = requestAnimationFrame(() => { raf = 0; if (!place()) hidePop(); }); }, { passive: true });
 addEventListener("resize", () => { if (pop.classList.contains("show") && !place()) hidePop(); });
-document.addEventListener("keydown", e => { if (e.key === "Escape" && pop.classList.contains("show")) closePop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pop.classList.contains("show")) closePop();
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".term")) { e.preventDefault(); e.target.click(); } });
 
 /* ---------- clicks ---------- */
 document.addEventListener("click", e => {

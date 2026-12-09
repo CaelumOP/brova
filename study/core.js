@@ -85,5 +85,21 @@ document.addEventListener("click", e => { const sm = e.target.closest("[data-set
     if (nx) nx.hidden = false; if (!hs.some(h => h.hidden)) hb.remove(); else hb.textContent = "Show another hint"; } });
 applyUI();
 
+/* Phone layout guard (docs/designs/study.md, "Text on small screens"). Chapter HTML can't carry
+   classes, so anything that needs a wrapper gets it here, for every render path at once:
+   - a table that is wider than the screen scrolls sideways inside its own box instead of being
+     cut off at the screen edge (body clips overflow);
+   - a flow's trailing arrow (→ ↔ ⇒) moves into data-arr, so CSS can turn it down when the flow stacks. */
+function fitWide(box) {
+  const fix = () => {
+    box.querySelectorAll("table").forEach(t => { if (t.closest(".tscroll,.eq")) return;
+      const w = document.createElement("div"); w.className = "tscroll"; t.before(w); w.append(t); });
+    box.querySelectorAll(".flow>em:not([data-arr])").forEach(e => { const t = e.lastChild, m = t && t.nodeType === 3 && /\s*([→↔⇒])\s*$/.exec(t.data);
+      if (!m) return; t.data = t.data.slice(0, m.index); if (!e.textContent.trim()) e.textContent = ""; e.dataset.arr = m[1]; });
+  };
+  fix(); new MutationObserver(fix).observe(box, { childList: true, subtree: true });
+}
+const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
+
 return { esc, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, makeQuiz, applyUI };
 })();

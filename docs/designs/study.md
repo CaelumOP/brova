@@ -88,6 +88,34 @@ accept small typos in words of five letters or more.
 
 **Never rename a section or question `id` once published.** Saved answers use them.
 
+## Text on small screens
+
+Phones are where most reading happens, so text must wrap like text. These rules came from a bug
+where concept-map rows ("Summation → describes the work of → Full nested loop") dropped their last
+term onto a line of its own on a phone.
+
+- **Don't lay out a sentence as flex items.** Each flex item wraps as one block, so a phrase split
+  into items breaks wherever an item no longer fits, not between words. Concept-map rows are a
+  plain `<p>` with inline pieces, balanced with `text-wrap: balance`. Flex is fine for rows of
+  buttons or chips that are meant to wrap as units.
+- **Terms are inline spans, not buttons.** A `<button>` is one unbreakable box even with
+  `display: inline`, so a long term jumped whole to the next line. `.term` is a
+  `<span role="button" tabindex="0">`; Enter and Space open it.
+- **Glue the pieces that belong together** with no-break spaces: an arrow to its words, and the
+  last arrow to the last term, so a line never starts with a term on its own.
+- **Flows stack on a phone.** Under 600px a `.flow` becomes a top-to-bottom list and its trailing
+  arrows (→ ↔ ⇒, moved into `data-arr` by `core.js`) turn to point down. Put the arrow at the end of
+  an `<em>`, as in `<em>gives a {tgt} →</em>`.
+- **Wide tables scroll inside their own box.** `core.js` wraps every chapter table (not the matrices
+  in `.eq`) in `.tscroll`, because the body clips anything past the screen edge.
+- **Long words break** (`overflow-wrap: break-word`, `anywhere` in inline code), headings use
+  `text-wrap: balance`, and reading text uses `text-wrap: pretty` so a paragraph doesn't end on one
+  word. Browsers without `text-wrap` ignore it and wrap as before.
+
+`npm run check:mobile` (after `npm run build`) opens every page at 320, 360 and 414px and fails if a
+page scrolls sideways, anything is cut off at the screen edge, or a concept-map row leaves its last
+term alone on a line. The deploy workflow runs it before publishing.
+
 ## Maths and procedure chapters (CS3019 Design and Analysis of Algorithms)
 
 CS3019 is about calculations and procedures (summations, recurrences, the Master theorem,
