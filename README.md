@@ -36,8 +36,9 @@ it loses everyone's saved scores for that exam and breaks links people shared.
 
 ## Study notes
 
-Besides exams, Brova has study pages: one page per chapter with a summary, quick checks,
-term explanations, a glossary and a quiz, at **https://caelumop.github.io/brova/study/**.
+The home page lists every course. A course page has its exams, a page per chapter with a
+summary, quick checks, term explanations, a glossary and a quiz, and a practice builder
+that mixes the questions of any chapters you pick into one shuffled round.
 Each chapter is one file, `data/study/<course>/chNN.json` (for example
 `data/study/sec3302/ch04.json`). The build checks every chapter file the same way it checks
 exams. The format and the reasons the study pages look and work differently from the exam

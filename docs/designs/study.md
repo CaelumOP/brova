@@ -13,15 +13,17 @@ feedback, and a Review tab that brings back missed questions.
 
 | Path | What |
 | --- | --- |
-| `study/index.html`, `study/index.js` | The list of courses and chapters, from `data/study/index.json` |
+| `index.html?course=SEC3302` (`js/app.js`) | The course page: practice builder, chapter list (from `data/study/index.json`) and exams. `index.html` alone shows a card per course |
 | `study/chapter.html`, `study/study.js` | One chapter page: `chapter.html?course=sec3302&ch=4` |
+| `study/practice.html`, `study/practice.js` | The practice builder: pick chapters, get one shuffled round of their questions (`practice.html?course=sec3302`) |
+| `study/core.js` | Helpers shared by the chapter and practice pages: escaping, grading typed answers, balanced answer positions, question rendering, the theme switch |
 | `study/study.css` | The study look (below) |
 | `data/study/<course>/chNN.json` | One file per chapter, for example `data/study/sec3302/ch04.json` |
 | `data/study-schema.json` | The JSON schema for a chapter file |
 | `scripts/lib/validate-study.js` | The build checks for chapter files; also writes `data/study/index.json` into `_site` |
 | `fonts/inter/` | Inter, self-hosted (SIL Open Font License) |
 
-A course appears on the study index once it has at least one chapter file. Its code must
+A course's chapters appear on its course page once it has at least one chapter file. Its code must
 be in `data/config.json`.
 
 ## How it differs from the exam pages, and why
@@ -31,7 +33,7 @@ limited to the `study/` folder:
 
 * **Look.** A soft dark theme by default, plus a light "Paper" theme the reader can pick.
   The exam pages stay dark only. Chapters get one of four muted accent colours.
-* **Building the page from HTML strings.** `study.js` builds markup as strings and inserts it
+* **Building the page from HTML strings.** `study.js`, `practice.js` and `core.js` build markup as strings and insert it
   with `innerHTML`, which `js/` and the root HTML files may not do. `scripts/check-source.js`
   only scans those, so it doesn't cover `study/`. What keeps this safe instead:
   * Every value from a chapter file is escaped with `esc()`, except the section HTML, the big

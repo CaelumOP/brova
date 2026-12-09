@@ -182,13 +182,15 @@ Fallbacks: `system-ui, sans-serif` for the sans families and `ui-monospace, mono
 
 ### Breadcrumb
 
-* `<nav aria-label="Breadcrumb">` with an `<ol>`: Home / {semester name} / {course code} / {exam title}.
+* `<nav aria-label="Breadcrumb">` with an `<ol>`: All courses / {course code} / {semester name} / {exam title} on exam pages, All courses / {course code} on course pages.
 * JetBrains Mono 13px, letter-spacing 0.03em. Links in `--color-accent`, no underline, each with a 44px tall tap area and 6px side padding. The `/` separators are `aria-hidden` and muted. The current page is plain muted text with `aria-current="page"`.
 * It wraps on narrow screens.
 
-### Home: semester sections and course headings
+### Home: course cards; course page: practice, chapters, exams
 
-* Page title "Practice exams" (h1).
+* Home title "Your courses" (h1), then one card per course from `data/config.json`: English name, course code (mono, muted), Arabic name, and a count line ("10 study chapters · 1 exam"). Courses with nothing yet come last, with a dashed border and "Nothing here yet".
+* Only the logo in the header is the home link; the bar around it is not clickable.
+* Course page (`index.html?course=CODE`): breadcrumb, the course name (h1), then "Practice questions" (a card linking to the practice builder), "Study chapters" (a card per chapter with its study progress), and "Exams" (the semester sections below).
 * Each semester is a `<details>` whose `<summary>` is the eyebrow style (mono 13px, uppercase, muted), at least 44px tall, with a chevron icon at the inline end that points up when open. The default marker is hidden.
 * Course heading (h2): English name, a muted "·", then the Arabic name in IBM Plex Sans Arabic 400, muted, `lang="ar" dir="rtl"`. It wraps as a unit.
 * "Clear my scores" sits at the bottom as a secondary button.
