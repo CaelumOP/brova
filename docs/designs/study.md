@@ -13,9 +13,9 @@ feedback, and a Review tab that brings back missed questions.
 
 | Path | What |
 | --- | --- |
-| `index.html?course=SEC3302` (`js/app.js`) | The course page: practice builder, chapter list (from `data/study/index.json`) and exams. `index.html` alone shows a card per course |
-| `study/chapter.html`, `study/study.js` | One chapter page: `chapter.html?course=sec3302&ch=4` |
-| `study/practice.html`, `study/practice.js` | The practice builder: pick chapters, get one shuffled round of their questions (`practice.html?course=sec3302`) |
+| `./?course=SEC3302` (`index.html`, `js/app.js`) | The course page: practice builder, chapter list (from `data/study/index.json`) and exams. `./` alone shows a card per course |
+| `study/chapter.html`, `study/study.js` | One chapter page: `study/chapter?course=sec3302&ch=4` |
+| `study/practice.html`, `study/practice.js` | The practice builder: pick chapters, get one shuffled round of their questions (`study/practice?course=sec3302`) |
 | `study/core.js` | Helpers shared by the chapter and practice pages: escaping, grading typed answers, balanced answer positions, question rendering, the theme switch |
 | `study/study.css` | The study look (below) |
 | `data/study/<course>/chNN.json` | One file per chapter, for example `data/study/sec3302/ch04.json` |
@@ -150,3 +150,20 @@ written `&#123;` and `&#125;` because `{key}` is a term link.
 Example and trace progress is saved with the chapter's answers (`ex` and `tr` in the same
 `localStorage` entry). Content rule for these chapters: only what the lecture slides teach, worked
 on the slides' own examples and practice questions.
+
+## Addresses and links
+
+Links use clean addresses: `./` for home, `./?course=CODE` for a course, `exam?id=ID`,
+`study/chapter?course=…&ch=N` and `study/practice?course=…`. GitHub Pages serves an address
+with no extension from the `.html` file of that name, so no page needs to move. Old links
+with `index.html` or `.html` still work, and the page tidies the address bar to the clean
+form (`tidyUrl` in `js/common.js`, and the same few lines at the top of `study/core.js`).
+Links are relative, never starting with `/`, so the site works under `/brova/`.
+
+Every page shows the same breadcrumb: All courses / course / this page. Chapter pages also
+link the previous and next chapter at the bottom.
+
+`npm run check:mobile` serves `_site/` the way Pages does and, besides the phone layout,
+fails if a link on any page is broken or names a `.html` file, or if an old `.html` address
+is not tidied.
+

@@ -2,10 +2,11 @@
 // study chapters, its practice builder and its exams (semester > exam cards, with each
 // exam's last score).
 import {
-  LoadError, el, fetchJson, icon, installErrorHandlers, loadState, showBanner, emptyState, updateState,
+  LoadError, el, fetchJson, icon, installErrorHandlers, loadState, showBanner, emptyState, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
 
 installErrorHandlers();
+tidyUrl();
 const main = document.getElementById("main");
 
 start();
@@ -38,10 +39,10 @@ async function start() {
   });
 }
 
-const courseLink = (code) => `index.html?${new URLSearchParams({ course: code })}`;
-const examLink = (id) => `exam.html?${new URLSearchParams({ id })}`;
-const chapterLink = (code, n) => `study/chapter.html?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
-const practiceLink = (code) => `study/practice.html?${new URLSearchParams({ course: code.toLowerCase() })}`;
+const courseLink = (code) => `./?${new URLSearchParams({ course: code })}`;
+const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
+const chapterLink = (code, n) => `study/chapter?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
+const practiceLink = (code) => `study/practice?${new URLSearchParams({ course: code.toLowerCase() })}`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const chaptersOf = (study, code) => study?.courses?.find((c) => c.code === code)?.chapters ?? [];
 
@@ -87,7 +88,7 @@ function renderCourse(manifest, study, course) {
   const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, " / "));
   const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
     el("ol", {},
-      crumb(el("a", { href: "index.html" }, "All courses")),
+      crumb(el("a", { href: "./" }, "All courses")),
       crumb(el("span", { "aria-current": "page" }, course.code), true)));
   const header = [
     breadcrumb,
