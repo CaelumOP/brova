@@ -1,12 +1,13 @@
 // Exam page: renders one exam, checks each answer as soon as it is chosen, shows
 // the score summary at the end, saves the score, and builds report links.
 import {
-  EXAM_ID_PATTERN, LoadError, bilingualName, el, fetchJson, icon, installErrorHandlers, questionReportUrl, showBanner, updateState,
+  EXAM_ID_PATTERN, LoadError, bilingualName, el, fetchJson, icon, installErrorHandlers, questionReportUrl, showBanner, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
 import { gradeExam, gradeQuestion } from "./grading.js?v=__BUILD__";
 import { tokenize } from "./syntax.js?v=__BUILD__";
 
 installErrorHandlers();
+tidyUrl();
 const main = document.getElementById("main");
 const params = new URLSearchParams(location.search);
 const examId = params.get("id") ?? "";
@@ -26,7 +27,7 @@ start();
 
 async function start() {
   if (!EXAM_ID_PATTERN.test(examId)) {
-    main.replaceChildren(el("p", {}, el("a", { href: "index.html" }, "Go to the home page")));
+    main.replaceChildren(el("p", {}, el("a", { href: "./" }, "Go to the home page")));
     showBanner("Invalid exam link", { kind: "notice" });
     return;
   }
@@ -86,9 +87,9 @@ function render(manifest, course, semester) {
   const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, " / "));
   const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
     el("ol", {},
-      crumb(el("a", { href: "index.html" }, "All courses")),
-      crumb(el("a", { href: `index.html?${new URLSearchParams({ course: course.code })}` }, course.code)),
-      crumb(el("a", { href: `index.html?${new URLSearchParams({ course: course.code })}#s-${semester.id}` }, semester.name)),
+      crumb(el("a", { href: "./" }, "All courses")),
+      crumb(el("a", { href: `./?${new URLSearchParams({ course: course.code })}` }, course.code)),
+      crumb(el("a", { href: `./?${new URLSearchParams({ course: course.code })}#s-${semester.id}` }, semester.name)),
       crumb(el("span", { "aria-current": "page" }, exam.title), true)));
 
   ui.title = el("h1", { tabindex: "-1" }, exam.title);
@@ -170,7 +171,7 @@ function renderNextCard(manifest) {
   const sameCourse = manifest.exams.filter((e) => e.course === state.exam.course && e.semester === state.exam.semester);
   const next = sameCourse[sameCourse.findIndex((e) => e.id === examId) + 1];
   if (!next) return null;
-  return el("a", { class: "next-card", href: `exam.html?${new URLSearchParams({ id: next.id })}` },
+  return el("a", { class: "next-card", href: `exam?${new URLSearchParams({ id: next.id })}` },
     el("span", { class: "eyebrow" }, `Next in ${next.course}`),
     el("span", { class: "next-title" }, el("span", {}, next.title), icon("arrow-right", 18)),
     el("span", { class: "next-meta" }, `${next.questionCount} questions`));

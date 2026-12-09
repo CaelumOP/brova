@@ -2,7 +2,9 @@
 // if text is laid out badly on a small screen (docs/designs/study.md, "Text on small screens"):
 //   1. the page scrolls sideways;
 //   2. something runs past the screen edge and is cut off (outside a box that scrolls);
-//   3. a concept-map row leaves its last term alone on a line, with no words before it.
+//   3. a concept-map row leaves its last term alone on a line, with no words before it;
+//   4. a link on the page goes to a page that does not exist, or names a .html file
+//      (links use clean addresses like exam?id=… and ./?course=…, as GitHub Pages serves them).
 // Run `npm run build` first. Usage: node scripts/check-mobile.js [width ...]  (default 320 360 414)
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
@@ -19,24 +21,36 @@ try { ({ chromium } = await import("playwright")); } catch {
   process.exit(2);
 }
 
+// Serves _site/ the way GitHub Pages does: a folder serves its index.html, and an address
+// with no extension serves the .html file of that name (/exam serves exam.html).
 const server = createServer(async (req, res) => {
-  const file = path.join(SITE, decodeURIComponent(new URL(req.url, "http://x").pathname));
+  let file = path.join(SITE, decodeURIComponent(new URL(req.url, "http://x").pathname));
   if (!file.startsWith(SITE)) { res.writeHead(403).end(); return; }
-  try { res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }).end(await readFile(file)); }
-  catch { res.writeHead(404).end(); }
+  if (req.url.split("?")[0].endsWith("/")) file = path.join(file, "index.html");
+  else if (!path.extname(file)) file += ".html";
+  let body;
+  try { body = await readFile(file); } catch { res.writeHead(404).end(); return; }
+  res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream" }).end(body);
 });
 await new Promise(r => server.listen(0, "127.0.0.1", r));
 const base = `http://127.0.0.1:${server.address().port}/`;
 
-const pages = ["index.html", "study/practice.html"];
-for (const f of await readdir(path.join(SITE, "data", "exams")).catch(() => [])) if (f.endsWith(".json")) pages.push(`exam.html?id=${f.slice(0, -5)}`);
+const pages = [""];
+for (const c of JSON.parse(await readFile(path.join(SITE, "data", "manifest.json"), "utf8")).courses) pages.push(`?course=${c.code}`);
+for (const f of await readdir(path.join(SITE, "data", "exams")).catch(() => [])) if (f.endsWith(".json")) pages.push(`exam?id=${f.slice(0, -5)}`);
 const index = JSON.parse(await readFile(path.join(SITE, "data", "study", "index.json"), "utf8"));
+for (const c of index.courses) {
+  if (c.chapters.length) pages.push(`study/practice?course=${c.code.toLowerCase()}`);
+}
 for (const c of index.courses) for (const ch of c.chapters) {
-  const u = `study/chapter.html?${new URLSearchParams({ course: c.code.toLowerCase(), ch: String(ch.chapter) })}`;
+  const u = `study/chapter?${new URLSearchParams({ course: c.code.toLowerCase(), ch: String(ch.chapter) })}`;
   pages.push(u, `${u}#rules`, `${u}#review`, `${u}#glossary`);
 }
+// Old links with .html, as people may have bookmarked them: the page tidies the address.
+pages.push("index.html", "exam.html?id=x", `study/chapter.html?course=${index.courses[0].code.toLowerCase()}&ch=${index.courses[0].chapters[0]?.chapter ?? 1}`);
 
 const problems = [];
+const linkStatus = new Map(); // address -> HTTP status, so each link is fetched once
 const browser = await chromium.launch();
 try {
   for (const width of WIDTHS) {
@@ -68,6 +82,17 @@ try {
         return out;
       });
       for (const f of found) problems.push(`${width}px ${url}: ${f}`);
+      if (width === WIDTHS[0]) {
+        if (/\.html$/.test(new URL(page.url()).pathname)) problems.push(`${url}: the address still shows .html`);
+        const links = await page.evaluate(() => [...document.querySelectorAll("a[href]")].map(a => [a.getAttribute("href"), a.href]));
+        for (const [written, href] of links) {
+          if (!href.startsWith(base)) continue;
+          if (/\.html(?:[?#]|$)/.test(written)) problems.push(`${url}: link names a .html file: ${written}`);
+          const target = href.split("#")[0];
+          if (!linkStatus.has(target)) linkStatus.set(target, (await fetch(target)).status);
+          if (linkStatus.get(target) !== 200) problems.push(`${url}: broken link (${linkStatus.get(target)}): ${written}`);
+        }
+      }
     }
     await page.context().close();
   }
@@ -78,7 +103,7 @@ try {
 
 if (problems.length) {
   console.error(problems.join("\n"));
-  console.error(`\n${problems.length} phone layout problem(s). See docs/designs/study.md, "Text on small screens".`);
+  console.error(`\n${problems.length} problem(s). Layout: see docs/designs/study.md, "Text on small screens".`);
   process.exit(1);
 }
-console.log(`Phone layout OK: ${pages.length} pages at ${WIDTHS.join(", ")}px.`);
+console.log(`Phone layout and links OK: ${pages.length} pages at ${WIDTHS.join(", ")}px, ${linkStatus.size} link targets.`);

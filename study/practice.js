@@ -3,13 +3,13 @@
 // Builds HTML strings like study.js: every string is escaped with esc() (see docs/designs/study.md).
 "use strict";
 (() => {
-const { esc, pad, mix, grade, toQ, getJson, loadState, saveState, makeQuiz } = window.BrovaStudy;
+const { esc, pad, mix, grade, toQ, getJson, loadState, saveState, makeQuiz, crumbHTML } = window.BrovaStudy;
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/;
 const root = document.documentElement, main = document.getElementById("main");
 const SIZES = [10, 20, 30, 0]; // 0 = every question
 
 function fail(title, detail) {
-  main.innerHTML = `<div class="err"><h2>${esc(title)}</h2>${detail ? `<p>${esc(detail)}</p>` : ""}<p><a href="../index.html">Back to Brova</a></p></div>`;
+  main.innerHTML = `<div class="err"><h2>${esc(title)}</h2>${detail ? `<p>${esc(detail)}</p>` : ""}<p><a href="../">Back to Brova</a></p></div>`;
 }
 
 async function start() {
@@ -23,7 +23,7 @@ async function start() {
 }
 
 function run(info, course) {
-const courseLink = `../index.html?${new URLSearchParams({ course: info.code })}`;
+const courseLink = `../?${new URLSearchParams({ course: info.code })}`;
 document.querySelector(".top .home").href = courseLink;
 document.getElementById("ttl").textContent = `Practice · ${info.code}`;
 document.title = `Practice · ${info.code} ${info.name.en} · Brova`;
@@ -64,7 +64,7 @@ function draw(sel, checks, size) {
 function newRound(ids) { st.round = ids; st.a = {}; st.ord = {}; save(); ensureOrders(ids); }
 
 /* ---------- builder ---------- */
-function crumb(here) { return `<p class="crumb"><a href="${esc(courseLink)}">${esc(info.code)} ${esc(info.name.en)}</a> · ${esc(here)}</p>`; }
+function crumb(here) { return crumbHTML(courseLink, `${info.code} ${info.name.en}`, here); }
 function sizeLabel(s) { return s ? String(s) : "All"; }
 function summaryText() {
   if (!st.sel.length) return "Pick at least one chapter.";

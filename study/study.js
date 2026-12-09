@@ -7,11 +7,11 @@
 (() => {
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/, CH_RE = /^[0-9]{1,2}$/;
 const root = document.documentElement, main = document.getElementById("main");
-const { esc, pad, canon, words, mix, grade, toQ, getJson, loadState, saveState, makeQuiz } = window.BrovaStudy;
-const chapterLink = (course, n) => `chapter.html?${new URLSearchParams({ course, ch: String(n) })}`;
+const { esc, pad, canon, words, mix, grade, toQ, getJson, loadState, saveState, makeQuiz, crumbHTML } = window.BrovaStudy;
+const chapterLink = (course, n) => `chapter?${new URLSearchParams({ course, ch: String(n) })}`;
 
 function fail(title, detail) {
-  main.innerHTML = `<div class="err"><h2>${esc(title)}</h2>${detail ? `<p>${esc(detail)}</p>` : ""}<p><a href="../index.html">Back to Brova</a></p></div>`;
+  main.innerHTML = `<div class="err"><h2>${esc(title)}</h2>${detail ? `<p>${esc(detail)}</p>` : ""}<p><a href="../">Back to Brova</a></p></div>`;
 }
 
 async function start() {
@@ -40,7 +40,7 @@ const courseName = courseInfo ? courseInfo.name.en : D.course;
 const siblings = courseInfo ? courseInfo.chapters.map(x => x.chapter) : [];
 const prevCh = siblings.filter(n => n < c.n).pop(), nextCh = siblings.find(n => n > c.n);
 const chTitle = n => { const x = courseInfo && courseInfo.chapters.find(y => y.chapter === n); return x ? x.title : ""; };
-const courseLink = `../index.html?${new URLSearchParams({ course: D.course })}`;
+const courseLink = `../?${new URLSearchParams({ course: D.course })}`;
 document.querySelector(".top .home").href = courseLink;
 document.title = `Ch ${c.n}: ${c.name} · ${D.course} · Brova`;
 root.style.setProperty("--c", `var(--k${c.n % 4})`);
@@ -92,7 +92,7 @@ function pagerHTML() {
   if (prevCh === undefined && nextCh === undefined) return "";
   return `<nav class="pager" aria-label="Other chapters">${prevCh !== undefined ? `<a class="btn ghost" href="${esc(chapterLink(course, prevCh))}">← Ch ${prevCh}: ${esc(chTitle(prevCh))}</a>` : "<span></span>"}${nextCh !== undefined ? `<a class="btn" href="${esc(chapterLink(course, nextCh))}">Ch ${nextCh}: ${esc(chTitle(nextCh))} →</a>` : ""}</nav>`;
 }
-function crumb() { return `<p class="crumb"><a href="${esc(courseLink)}">${esc(D.course)} ${esc(courseName)}</a> · Chapter ${c.n}</p>`; }
+function crumb() { return crumbHTML(courseLink, `${D.course} ${courseName}`, `Chapter ${c.n}`); }
 function progHTML(c) { const s = quizStats(c); return `<div class="prog"><i data-prog="${c.id}" style="width:${s.done / s.n * 100}%"></i></div><p class="score" data-score="${c.id}">${s.ok} of ${s.done} correct · ${s.n - s.done} left</p>`; }
 function partHTML(p) { return `<div class="part"><div class="label">${esc(p.label)}</div><h2>${esc(p.title)}</h2>${p.intro ? `<p>${esc(p.intro)}</p>` : ""}</div>`; }
 function chapterView(c) {

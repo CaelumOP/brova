@@ -2,6 +2,15 @@
 // import time, so Node tests can import this file.
 
 export const REPO_URL = "https://github.com/CaelumOP/brova";
+// Show the address without "index.html" or ".html" (GitHub Pages serves /brova/exam as
+// exam.html), so old links and bookmarks end up on the same clean address as new ones.
+// Only over http(s): a page opened as a file needs the real file name to reload.
+export function tidyUrl() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const clean = location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+  if (clean !== location.pathname) history.replaceState(history.state, "", clean + location.search + location.hash);
+}
+
 export const EXAM_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 // ---- DOM ----

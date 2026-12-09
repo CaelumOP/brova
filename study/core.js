@@ -3,6 +3,11 @@
 "use strict";
 window.BrovaStudy = (() => {
 const root = document.documentElement;
+/* show /brova/study/chapter, not chapter.html (same as tidyUrl in js/common.js) */
+if (typeof location !== "undefined" && /^https?:$/.test(location.protocol)) { const clean = location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+  if (clean !== location.pathname) history.replaceState(history.state, "", clean + location.search + location.hash); }
+/* the breadcrumb, as on the course and exam pages: All courses / course / here */
+const crumbHTML = (courseHref, courseText, here) => `<nav class="crumb" aria-label="Breadcrumb"><a href="../">All courses</a><span class="sep" aria-hidden="true"> / </span><a href="${esc(courseHref)}">${esc(courseText)}</a><span class="sep" aria-hidden="true"> / </span><span aria-current="page">${esc(here)}</span></nav>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = n => String(n).padStart(2, "0");
 const canon = s => String(s).toLowerCase().replace(/[^a-z0-9^]/g, "");
@@ -101,5 +106,5 @@ function fitWide(box) {
 }
 const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
 
-return { esc, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, makeQuiz, applyUI };
+return { esc, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, makeQuiz, applyUI, crumbHTML };
 })();
