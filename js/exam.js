@@ -86,9 +86,9 @@ function render(manifest, course, semester) {
   const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, " / "));
   const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
     el("ol", {},
-      crumb(el("a", { href: "index.html" }, "Home")),
-      crumb(el("a", { href: `index.html#s-${semester.id}` }, semester.name)),
-      crumb(el("a", { href: `index.html#c-${semester.id}-${course.code}` }, course.code)),
+      crumb(el("a", { href: "index.html" }, "All courses")),
+      crumb(el("a", { href: `index.html?${new URLSearchParams({ course: course.code })}` }, course.code)),
+      crumb(el("a", { href: `index.html?${new URLSearchParams({ course: course.code })}#s-${semester.id}` }, semester.name)),
       crumb(el("span", { "aria-current": "page" }, exam.title), true)));
 
   ui.title = el("h1", { tabindex: "-1" }, exam.title);

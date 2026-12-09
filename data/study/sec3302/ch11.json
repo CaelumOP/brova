@@ -1,0 +1,1154 @@
+{
+  "course": "SEC3302",
+  "chapter": 11,
+  "title": "Intruders",
+  "short": "Intruders",
+  "minutes": 22,
+  "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 11 lecture slides",
+  "big": "Who breaks in, how, and how do you catch them? This chapter sorts {intruder|intruders} into {masquerader|masqueraders}, {misfeasor|misfeasors} and {clandestine|clandestine users}, then looks at hackers, criminals and {insider|insiders}. Next comes the {ids}: {auditrec|audit records}, {anomaly|statistical anomaly} and {rulebased|rule-based} detection, the {baserate}, {dids|distributed IDSs} and {honeypot|honeypots}. It ends with passwords: {hashedpw|hashing} with a {salt}, common attacks, and {proactive|proactive password checking}.",
+  "map": [
+    [
+      "masquerader",
+      "is best caught by",
+      "anomaly"
+    ],
+    [
+      "misfeasor",
+      "is best caught by",
+      "rulebased"
+    ],
+    [
+      "auditrec",
+      "feed the",
+      "ids"
+    ],
+    [
+      "anomaly",
+      "splits into",
+      "threshold"
+    ],
+    [
+      "baserate",
+      "explains the high rate of",
+      "falsealarm"
+    ],
+    [
+      "salt",
+      "is added before making a",
+      "hashedpw"
+    ],
+    [
+      "proactive",
+      "can use a",
+      "bloom"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "s0",
+      "title": "Three classes of intruders",
+      "html": "<p>One of the two most publicized threats to security is the {intruder} (the other is malware). There are three classes:</p><table><tr><th>Class</th><th>Who</th><th>Usually</th></tr><tr><td>{masquerader|Masquerader}</td><td>Not authorized to use the computer; penetrates the access controls to <strong>exploit a legitimate user's account</strong>.</td><td>Outsider</td></tr><tr><td>{misfeasor|Misfeasor}</td><td>A <strong>legitimate user</strong> who accesses things they're not authorized for, or <strong>misuses their privileges</strong>.</td><td>Insider</td></tr><tr><td>{clandestine|Clandestine user}</td><td>Seizes <strong>supervisory control</strong> and uses it to evade auditing and access controls or suppress audit collection.</td><td>Either</td></tr></table><p>Examples of intrusion: a remote root compromise of a mail server, defacing a web server, cracking passwords, copying a credit card database, viewing payroll or medical records without authorization, running a packet sniffer, using an FTP permission error to distribute pirated files, dialling into an unsecured modem, posing as an executive to get the help desk to reset a password, and using an unattended logged-in workstation.</p>",
+      "cue": {
+        "q": "Name the three classes of intruders and who each usually is.",
+        "a": "Masquerader (outsider), misfeasor (insider), clandestine user (either)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A legitimate employee reads salary files they have no permission to see. They are a:",
+        "explanation": "A legitimate user accessing data they're not authorized for is a misfeasor.",
+        "answer": "Misfeasor",
+        "wrong": [
+          {
+            "text": "Masquerader",
+            "why": "A masquerader isn't authorized at all and uses someone else's account."
+          },
+          {
+            "text": "Clandestine user",
+            "why": "That's someone who seizes supervisory control and hides from auditing."
+          },
+          {
+            "text": "Honeypot",
+            "why": "A honeypot is a decoy system, not a person."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s1",
+      "title": "Hackers, criminals and insiders",
+      "html": "<table><tr><th>Type</th><th>Behaviour</th><th>Defence</th></tr><tr><td>Hackers</td><td>Traditionally break in <strong>for the thrill or for status</strong>.</td><td>IDSs and IPSs; restrict remote logons to specific IP addresses; use VPNs. {cert|CERTs} share vulnerability information, but hackers read their reports too, so admins must <strong>apply {patch|patches} quickly</strong>.</td></tr><tr><td>Criminal hackers</td><td><strong>Organized groups</strong> with specific targets. Once in, they <strong>act quickly</strong>, grab as much valuable data as possible and leave.</td><td>IDSs and IPSs help, but are <strong>less effective</strong> because of the quick in-and-out.</td></tr><tr><td>{insider|Insider attacks}</td><td>Among the <strong>hardest to detect and prevent</strong>. Motivated by revenge or a feeling of entitlement.</td><td>See the list below.</td></tr></table><p>Countermeasures to insider attacks:</p><table><tr><td>1</td><td>Enforce {leastpriv}: access only to what employees need for their job.</td></tr><tr><td>2</td><td>Set logs to see what users access and what commands they enter.</td></tr><tr><td>3</td><td>Protect sensitive resources with strong authentication.</td></tr><tr><td>4</td><td>On termination, delete the employee's computer and network access.</td></tr><tr><td>5</td><td>On termination, make a mirror image of their hard drive before reissuing it, as evidence if company data turns up at a competitor.</td></tr></table>",
+      "cue": {
+        "q": "List three countermeasures to insider attacks.",
+        "a": "Any three of: least privilege, logging what users access, strong authentication, removing access on termination, imaging the hard drive on termination."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why are IDSs less effective against criminal hackers than against thrill-seeking hackers?",
+        "explanation": "Criminal hackers get in, grab data quickly and leave, so there's little time to detect them.",
+        "answer": "Criminal attacks are quick in-and-out",
+        "wrong": [
+          {
+            "text": "Criminal hackers never use networks",
+            "why": "They do; they're just fast."
+          },
+          {
+            "text": "IDSs only detect insiders",
+            "why": "IDSs detect many kinds of intruders."
+          },
+          {
+            "text": "Criminal hackers read CERT reports",
+            "why": "Many hackers do; that's not the reason."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Intrusion techniques and password files",
+      "html": "<p>The intruder's goal is to <strong>gain access</strong> to a system or <strong>increase their privileges</strong>. Most first attacks use system or software vulnerabilities that let the user run code that opens a backdoor. A common target is the user's password.</p><p>Two ways to protect the {passfile}:</p><table><tr><td><strong>One-way function</strong></td><td>The system stores only a value computed from each password (a {hashedpw}), never the password itself.</td></tr><tr><td><strong>Access control</strong></td><td>Access to the password file is limited to one or a very few accounts.</td></tr></table><p>Ways intruders guess passwords:</p><table><tr><td>1</td><td>Try default passwords shipped with standard accounts.</td></tr><tr><td>2</td><td>Exhaustively try all short passwords (1 to 3 characters).</td></tr><tr><td>3</td><td>Try dictionary words or lists of likely passwords.</td></tr><tr><td>4</td><td>Collect personal information: names of family, pictures and books in the office.</td></tr><tr><td>5</td><td>Try phone numbers, Social Security numbers, room numbers.</td></tr><tr><td>6</td><td>Try all legitimate license plate numbers for the state.</td></tr><tr><td>7</td><td>Use a Trojan horse to bypass access restrictions.</td></tr><tr><td>8</td><td>Tap the line between a remote user and the host.</td></tr></table>",
+      "cue": {
+        "q": "What are the two ways to protect a password file?",
+        "a": "Store only a one-way function of each password, and limit access to the file to very few accounts."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why do intruders often try default passwords first?",
+        "explanation": "Many administrators never change the default passwords on accounts shipped with the system.",
+        "answer": "Many administrators don't change them",
+        "wrong": [
+          {
+            "text": "They are always the longest passwords",
+            "why": "Defaults are often simple."
+          },
+          {
+            "text": "They are stored unhashed by law",
+            "why": "There's no such rule."
+          },
+          {
+            "text": "They unlock every system",
+            "why": "Only ones where nobody changed them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "title": "Intrusion detection: the second line of defence",
+      "html": "<p>Intrusion prevention (passwords, access control) is the first line. An {ids} is the <strong>second line of defence</strong>. It assumes an intruder <strong>behaves differently</strong> from a legitimate user in ways that can be measured, though the two overlap.</p><p>Why it's worth it:</p><table><tr><td>1</td><td>If an intrusion is detected <strong>quickly enough</strong>, the intruder can be identified and ejected <strong>before damage is done</strong>.</td></tr><tr><td>2</td><td>An effective IDS <strong>deters</strong> intruders, so it also helps prevent intrusions.</td></tr><tr><td>3</td><td>It <strong>collects information about intrusion techniques</strong> that can strengthen prevention.</td></tr></table><p>Two approaches:</p><table><tr><th>{anomaly|Statistical anomaly detection}</th><th>{rulebased|Rule-based detection}</th></tr><tr><td>Collect data on <strong>legitimate users' behaviour</strong> over time, then apply statistical tests to spot behaviour that isn't legitimate. Two kinds: {threshold} and {profile}.</td><td>Define <strong>rules or attack patterns</strong> that decide whether behaviour is an intruder's. Often called <strong>signature detection</strong>.</td></tr></table>",
+      "cue": {
+        "q": "What assumption is intrusion detection based on?",
+        "a": "That an intruder's behaviour differs from a legitimate user's in ways that can be quantified."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Rule-based intrusion detection is often called:",
+        "explanation": "It's often referred to as signature detection.",
+        "answer": "Signature detection",
+        "wrong": [
+          {
+            "text": "Threshold detection",
+            "why": "That's a kind of statistical anomaly detection."
+          },
+          {
+            "text": "Profile-based detection",
+            "why": "Also a kind of statistical anomaly detection."
+          },
+          {
+            "text": "Base-rate detection",
+            "why": "The base rate is about false alarms."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Audit records",
+      "html": "<p>{auditrec|Audit records} of ongoing activity are the <strong>fundamental tool</strong> of intrusion detection. Two kinds:</p><table><tr><th></th><th>{native|Native audit records}</th><th>{detspecific|Detection-specific audit records}</th></tr><tr><td>What</td><td>The accounting software built into virtually all multiuser OSs collects user activity.</td><td>A separate facility generates records with only the information the IDS needs.</td></tr><tr><td>Advantage</td><td><strong>No extra collection software</strong> is needed.</td><td>Can be <strong>vendor independent</strong> and ported to many systems.</td></tr><tr><td>Disadvantage</td><td>May <strong>not contain the needed information</strong>, or not in a convenient form.</td><td><strong>Extra overhead</strong> of two accounting packages running on one machine.</td></tr></table>",
+      "cue": {
+        "q": "What is the main disadvantage of detection-specific audit records?",
+        "a": "The extra overhead of running two accounting packages on the same machine."
+      },
+      "check": {
+        "type": "mc",
+        "question": "What is the advantage of using native audit records?",
+        "explanation": "No additional collection software is needed.",
+        "answer": "No additional collection software is needed",
+        "wrong": [
+          {
+            "text": "They always contain exactly what the IDS needs",
+            "why": "That's their weakness: they may not."
+          },
+          {
+            "text": "They work the same on every vendor's system",
+            "why": "That's the advantage of detection-specific records."
+          },
+          {
+            "text": "They prevent intrusions",
+            "why": "They help detect, not prevent."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "title": "Threshold and profile-based detection",
+      "html": "<table><tr><th>{threshold|Threshold detection}</th><th>{profile|Profile-based detection}</th></tr><tr><td>Count how often a <strong>specific event type</strong> occurs in a time interval. If the count goes past a reasonable number, assume an intrusion.</td><td>Characterize the <strong>past behaviour of individual users</strong> or groups, then detect <strong>significant deviations</strong>.</td></tr><tr><td>Independent of the user.</td><td>A profile is a set of parameters, so a change in <strong>just one parameter may not be enough</strong> to raise an alert.</td></tr><tr><td>On its own, <strong>crude and ineffective</strong> against even moderately sophisticated attacks.</td><td>Better at catching unusual behaviour by one account.</td></tr></table><p>Measures that can feed these methods include login frequency by day and time, login frequency at different locations, time since last login, session time, quantity of output, CPU and I/O use, command frequency, file access and read/write activity, and failed login and execution attempts.</p>",
+      "cue": {
+        "q": "Why is threshold detection on its own a weak detector?",
+        "a": "It's crude: just counting events misses even moderately sophisticated attacks."
+      },
+      "check": {
+        "type": "mc",
+        "question": "An IDS flags a user whose login times, files and commands suddenly differ from their usual pattern. This is:",
+        "explanation": "Comparing against a user's own past behaviour is profile-based detection.",
+        "answer": "Profile-based detection",
+        "wrong": [
+          {
+            "text": "Threshold detection",
+            "why": "Threshold detection counts events for everyone, independent of the user."
+          },
+          {
+            "text": "Rule-based penetration identification",
+            "why": "That matches known attack patterns."
+          },
+          {
+            "text": "A honeypot",
+            "why": "A honeypot is a decoy system."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "title": "Rule-based intrusion detection",
+      "html": "<p>Rule-based techniques watch events and apply a set of rules to decide whether a pattern of activity is suspicious.</p><table><tr><th>Kind</th><th>How</th></tr><tr><td>Rule-based anomaly detection</td><td>Similar to statistical anomaly detection. Historical audit records are analysed to <strong>generate rules automatically</strong> describing usage patterns; current transactions are matched against them. Needs a <strong>large database of rules</strong>.</td></tr><tr><td>{penetration|Rule-based penetration identification}</td><td>Rules identify known penetrations. They're usually <strong>specific to the machine and OS</strong>. The most fruitful way to build them is to <strong>analyse attack tools and scripts</strong> collected on the Internet, plus rules from knowledgeable security staff.</td></tr></table><p>{ustat} is a model that is <strong>independent of specific audit records</strong>: it works with general actions instead of the detailed actions recorded by UNIX auditing. It was implemented on SunOS, which provides audit records on <strong>239 events</strong>.</p>",
+      "cue": {
+        "q": "How are rules for penetration identification best developed?",
+        "a": "By analysing attack tools and scripts collected on the Internet, supplemented by rules from knowledgeable security staff."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Rule-based anomaly detection builds its rules from:",
+        "explanation": "Historical audit records are analysed to generate rules describing usage patterns automatically.",
+        "answer": "Historical audit records of usage",
+        "wrong": [
+          {
+            "text": "Attack scripts collected on the Internet",
+            "why": "That's for penetration identification."
+          },
+          {
+            "text": "Honeypot traffic only",
+            "why": "Honeypots are a different tool."
+          },
+          {
+            "text": "The password file",
+            "why": "The password file isn't used to build behaviour rules."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "title": "The base-rate fallacy",
+      "html": "<p>To be useful, an IDS must <strong>detect a substantial percentage of intrusions</strong> while keeping the <strong>false alarm rate acceptable</strong>:</p><table><tr><td>Too few detections</td><td>A <strong>false sense of security</strong>.</td></tr><tr><td>Too many {falsealarm|false alarms}</td><td>Managers <strong>start ignoring alarms</strong>, or much time is <strong>wasted analysing</strong> them.</td></tr></table><p>The {baserate} explains why this is hard: if real intrusions are <strong>rare compared with legitimate use</strong>, the false alarm rate will be high <strong>unless the test is extremely discriminating</strong>.</p><p>Example: if 1 in 10,000 logins is an intrusion and the IDS wrongly flags just 1% of normal logins, almost every alert (about 99 out of 100) is a false alarm.</p>",
+      "cue": {
+        "q": "What two goals make IDS design hard, according to the base-rate fallacy?",
+        "a": "A high detection rate together with a low false alarm rate, when real intrusions are rare."
+      },
+      "check": {
+        "type": "mc",
+        "question": "An IDS raises so many false alarms that staff ignore it. What problem is this?",
+        "explanation": "With rare intrusions, even a small false-positive rate swamps real alerts: the base-rate fallacy.",
+        "answer": "The base-rate fallacy",
+        "wrong": [
+          {
+            "text": "A tiny fragment attack",
+            "why": "That's a firewall evasion trick."
+          },
+          {
+            "text": "A clandestine user",
+            "why": "That's a class of intruder."
+          },
+          {
+            "text": "Threshold detection working perfectly",
+            "why": "Perfect detection wouldn't flood staff with false alarms."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "title": "Distributed intrusion detection and IDMEF",
+      "html": "<p>Early IDSs protected a <strong>single stand-alone system</strong>, but organizations have many hosts on a LAN or internetwork. Better defence comes from {dids|IDSs that coordinate and cooperate} across the network. Major design issues:</p><table><tr><td>1</td><td>Different systems may produce <strong>different audit record formats</strong>.</td></tr><tr><td>2</td><td>One or more nodes act as <strong>collection and analysis points</strong>, so the data in transit must keep its <strong>confidentiality and integrity</strong>.</td></tr><tr><td>3</td><td>Either a <strong>centralized or decentralized</strong> architecture can be used.</td></tr></table><p>To make IDSs work across platforms, standards are needed. The <strong>IETF Intrusion Detection Working Group</strong> defines data formats and exchange procedures. Its RFCs:</p><table><tr><td>RFC 4766</td><td>Intrusion Detection Message Exchange Requirements</td></tr><tr><td>RFC 4765</td><td>The Intrusion Detection Message Exchange Format ({idmef|IDMEF})</td></tr><tr><td>RFC 4767</td><td>The Intrusion Detection Exchange Protocol</td></tr></table>",
+      "cue": {
+        "q": "Name the three RFCs from the IETF Intrusion Detection Working Group.",
+        "a": "RFC 4766 (requirements), RFC 4765 (message exchange format), RFC 4767 (exchange protocol)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which RFC defines the Intrusion Detection Message Exchange Format?",
+        "explanation": "RFC 4765. RFC 4766 is the requirements and RFC 4767 the exchange protocol.",
+        "answer": "RFC 4765",
+        "wrong": [
+          {
+            "text": "RFC 4766",
+            "why": "That's the message exchange requirements."
+          },
+          {
+            "text": "RFC 4767",
+            "why": "That's the exchange protocol."
+          },
+          {
+            "text": "RFC 1636",
+            "why": "That's the 1994 IAB report on Internet security (Chapter 9)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "title": "Honeypots",
+      "html": "<p>A {honeypot} is a <strong>decoy system</strong> designed to lure an attacker away from critical systems. It's filled with fabricated information that looks valuable but that no legitimate user would access. It has <strong>no production value</strong>, so any attempt to communicate with it is most likely a probe, scan or attack.</p><p>It's designed to:</p><table><tr><td>1</td><td><strong>Divert</strong> an attacker from critical systems.</td></tr><tr><td>2</td><td><strong>Collect information</strong> about the attacker's activity.</td></tr><tr><td>3</td><td><strong>Keep the attacker on the system</strong> long enough for administrators to respond.</td></tr></table><p>Because attacks on the honeypot seem to succeed, admins have time to log and track the attacker without exposing real systems. Research now builds whole <strong>honeypot networks</strong> that emulate an enterprise, with real or simulated traffic and data.</p>",
+      "cue": {
+        "q": "Name the three design goals of a honeypot.",
+        "a": "Divert attackers from critical systems, collect information about their activity, and keep them there long enough for admins to respond."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why is almost any traffic to a honeypot suspicious?",
+        "explanation": "It has no production value: legitimate users have no reason to contact it.",
+        "answer": "Legitimate users have no reason to use it",
+        "wrong": [
+          {
+            "text": "It is hidden behind the firewall",
+            "why": "Location isn't the reason; it can be anywhere."
+          },
+          {
+            "text": "It blocks all traffic",
+            "why": "It welcomes attackers on purpose."
+          },
+          {
+            "text": "It only accepts encrypted traffic",
+            "why": "That's not a defining feature."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s10",
+      "title": "Password management",
+      "html": "<p>Passwords are the <strong>front line of defence</strong> against intruders. Virtually all multiuser systems ask for an ID and a password. The password authenticates the ID. The ID itself provides security by:</p><table><tr><td>1</td><td>Determining whether the user is <strong>authorized</strong> to access the system.</td></tr><tr><td>2</td><td>Determining the user's <strong>privileges</strong>.</td></tr><tr><td>3</td><td>Being used in <strong>discretionary access control</strong> (users can grant others access to their files by ID).</td></tr></table><p>Most systems store a {hashedpw} combined with a {salt}. The salt has three benefits: it <strong>hides duplicate passwords</strong> (two users with the same password get different stored values), it makes <strong>offline dictionary attacks much harder</strong>, and it makes it nearly impossible to tell whether someone uses the <strong>same password on two systems</strong>.</p>",
+      "cue": {
+        "q": "What three things does a user ID determine or enable?",
+        "a": "Whether the user is authorized, the user's privileges, and discretionary access control."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Two users choose the same password. Why do their stored values differ?",
+        "explanation": "Each password is hashed with a different random salt.",
+        "answer": "Each is hashed with a different salt",
+        "wrong": [
+          {
+            "text": "The system rejects duplicate passwords",
+            "why": "It doesn't need to; the salt hides duplicates."
+          },
+          {
+            "text": "Each is encrypted with the user's public key",
+            "why": "Passwords are hashed, not public-key encrypted."
+          },
+          {
+            "text": "The second user's password is stored in plain text",
+            "why": "Neither is stored in plain text."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s11",
+      "title": "Password attacks and countermeasures",
+      "html": "<table><tr><th>Attack</th><th>Countermeasure</th></tr><tr><td>{dictionary|Offline dictionary attack}: get the password file, then compare hashes of likely passwords.</td><td>Protect the password file, intrusion detection to spot the compromise, rapid reissue of passwords.</td></tr><tr><td>Specific account attack: keep guessing one account's password.</td><td>{lockout|Account lockout} after a number of failed logins.</td></tr><tr><td>Popular password attack: try one common password against many user IDs.</td><td>Stop users choosing common passwords; scan the IP addresses and client cookies of login requests for patterns.</td></tr><tr><td>Password guessing against a single user: learn about the user and the password policy.</td><td>Training in and enforcement of policies that make passwords hard to guess.</td></tr><tr><td>Workstation hijacking: wait for a logged-in workstation to be left alone.</td><td>Automatic logout after inactivity.</td></tr><tr><td>Exploiting user mistakes: social engineering, shared or written-down passwords.</td><td>User training, intrusion detection, simpler passwords plus another authentication method.</td></tr><tr><td>Exploiting multiple password use: same password on many devices.</td><td>Policy forbidding the same or similar password on particular devices.</td></tr><tr><td>Electronic monitoring: eavesdropping on a password sent over the network.</td><td>Simple encryption <strong>won't</strong> fix it: the encrypted password <strong>is</strong> effectively the password and can be replayed.</td></tr></table>",
+      "cue": {
+        "q": "Why doesn't simply encrypting a password sent over the network stop electronic monitoring?",
+        "a": "The encrypted password effectively becomes the password: an eavesdropper can capture and replay it."
+      },
+      "check": {
+        "type": "mc",
+        "question": "An attacker tries the password \"123456\" against thousands of user IDs. Which attack is this?",
+        "explanation": "Trying one popular password across many IDs is the popular password attack.",
+        "answer": "Popular password attack",
+        "wrong": [
+          {
+            "text": "Specific account attack",
+            "why": "That targets one account with many guesses."
+          },
+          {
+            "text": "Offline dictionary attack",
+            "why": "That needs the password file."
+          },
+          {
+            "text": "Workstation hijacking",
+            "why": "That uses an unattended logged-in machine."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s12",
+      "title": "UNIX password schemes",
+      "html": "<table><tr><th>Scheme</th><th>Facts</th></tr><tr><td>{cryptfn}</td><td>Designed to discourage guessing attacks, but <strong>now considered inadequate</strong>. Still often required for compatibility with existing account software or in multivendor environments.</td></tr><tr><td>MD5-based</td><td>The recommended hash for many UNIX systems (Linux, Solaris, FreeBSD). <strong>Far slower than crypt(3)</strong>, which makes guessing slower too.</td></tr><tr><td>{bcrypt}</td><td>Developed for <strong>OpenBSD</strong>. Probably the <strong>most secure</strong> UNIX hash/salt scheme. Based on the <strong>Blowfish</strong> block cipher, slow to run, with a <strong>cost variable</strong> that makes it slower as computers get faster.</td></tr></table><p>Why is \"slow\" good here? A real user logs in once; an attacker must hash millions of guesses. A slow hash barely affects the user but slows the attacker enormously.</p>",
+      "cue": {
+        "q": "Which UNIX password scheme is probably the most secure, and what is it based on?",
+        "a": "bcrypt, based on the Blowfish block cipher, with a cost variable."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why is bcrypt's slowness an advantage?",
+        "explanation": "Users hash one password at login; attackers must hash huge numbers of guesses, so slowness hurts them far more.",
+        "answer": "It slows attackers testing many guesses far more than users logging in",
+        "wrong": [
+          {
+            "text": "It makes login screens look more secure",
+            "why": "It's about the work attackers must do, not appearance."
+          },
+          {
+            "text": "It stops users choosing weak passwords",
+            "why": "That's what proactive checking does."
+          },
+          {
+            "text": "It removes the need for a salt",
+            "why": "bcrypt uses a salt too."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s13",
+      "title": "Choosing good passwords",
+      "html": "<p>The goal is to <strong>eliminate guessable passwords</strong> while still letting users pick something <strong>memorable</strong>. Four techniques:</p><table><tr><th>Technique</th><th>Notes</th></tr><tr><td>User education</td><td>Explain why hard-to-guess passwords matter and give guidelines.</td></tr><tr><td>Computer-generated passwords</td><td>A history of <strong>poor acceptance</strong>: users find them hard to remember.</td></tr><tr><td>{reactive|Reactive password checking}</td><td>The system <strong>periodically runs its own password cracker</strong> to find guessable passwords.</td></tr><tr><td>{proactive|Proactive password checking}</td><td>Users choose their own password, but the system <strong>checks it at selection time</strong> and rejects it if it's not allowable.</td></tr></table><p>A proactive checker can use a {bloom} to test a password against a huge dictionary of bad passwords quickly, using little memory.</p>",
+      "cue": {
+        "q": "What are the four password selection strategies?",
+        "a": "User education, computer-generated passwords, reactive password checking, proactive password checking."
+      },
+      "check": {
+        "type": "mc",
+        "question": "The system checks a new password when the user picks it and rejects weak ones. This is:",
+        "explanation": "Checking at selection time is proactive password checking.",
+        "answer": "Proactive password checking",
+        "wrong": [
+          {
+            "text": "Reactive password checking",
+            "why": "Reactive runs a cracker later, after passwords are in use."
+          },
+          {
+            "text": "Computer-generated passwords",
+            "why": "Here the user chooses the password."
+          },
+          {
+            "text": "User education",
+            "why": "Education gives guidance but doesn't reject passwords."
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q0",
+      "type": "typed",
+      "question": "An individual not authorized to use the computer who exploits a legitimate user's account is a ____.",
+      "explanation": "A masquerader, usually an outsider.",
+      "answer": "masquerader"
+    },
+    {
+      "id": "q1",
+      "type": "typed",
+      "question": "CERT stands for computer emergency ____ team.",
+      "explanation": "Computer emergency response team.",
+      "answer": "response"
+    },
+    {
+      "id": "q2",
+      "type": "typed",
+      "question": "A decoy system designed to lure attackers away from critical systems is a ____.",
+      "explanation": "A honeypot.",
+      "answer": "honeypot"
+    },
+    {
+      "id": "q3",
+      "type": "typed",
+      "question": "A random value combined with a password before hashing is called a ____.",
+      "explanation": "A salt.",
+      "answer": "salt"
+    },
+    {
+      "id": "q4",
+      "type": "typed",
+      "question": "Which password hash scheme was developed for OpenBSD and is based on Blowfish?",
+      "explanation": "bcrypt.",
+      "answer": "bcrypt"
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "Someone takes over the admin account and switches off audit collection to hide. They are a:",
+      "explanation": "Seizing supervisory control to evade or suppress auditing is a clandestine user.",
+      "answer": "Clandestine user",
+      "wrong": [
+        {
+          "text": "Misfeasor",
+          "why": "A misfeasor misuses ordinary access, not supervisory control."
+        },
+        {
+          "text": "Masquerader",
+          "why": "A masquerader uses a legitimate user's account, not necessarily admin control."
+        },
+        {
+          "text": "Criminal hacker",
+          "why": "That's a motive group, not one of the three classes."
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "Which is listed as a countermeasure to insider attacks?",
+      "explanation": "Enforcing least privilege is the first countermeasure listed.",
+      "answer": "Enforce least privilege",
+      "wrong": [
+        {
+          "text": "Give long-time employees full access",
+          "why": "That's the opposite of least privilege."
+        },
+        {
+          "text": "Turn off logging to protect privacy",
+          "why": "Logging what users access is a countermeasure."
+        },
+        {
+          "text": "Keep accounts active after an employee leaves",
+          "why": "Access should be deleted on termination."
+        }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "Why should a company image a departing employee's hard drive before reissuing it?",
+      "explanation": "It can serve as evidence if company information turns up at a competitor.",
+      "answer": "As evidence if company information appears at a competitor",
+      "wrong": [
+        {
+          "text": "To speed up the next user's computer",
+          "why": "It's about evidence, not speed."
+        },
+        {
+          "text": "To recover the employee's password",
+          "why": "The point is evidence of data theft."
+        },
+        {
+          "text": "Because the law requires it for all computers",
+          "why": "It's a recommended practice, not that rule."
+        }
+      ]
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "What is a benefit of detecting an intrusion quickly?",
+      "explanation": "The intruder can be identified and ejected before damage is done.",
+      "answer": "The intruder can be ejected before damage is done",
+      "wrong": [
+        {
+          "text": "It makes passwords unnecessary",
+          "why": "Prevention is still the first line of defence."
+        },
+        {
+          "text": "It stops all false alarms",
+          "why": "False alarms are a separate problem."
+        },
+        {
+          "text": "It removes the need for audit records",
+          "why": "IDSs depend on audit records."
+        }
+      ]
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "Threshold detection counts:",
+      "explanation": "It counts occurrences of a specific event type over an interval, independent of the user.",
+      "answer": "Occurrences of an event type over a time interval",
+      "wrong": [
+        {
+          "text": "Each user's long-term behaviour profile",
+          "why": "That's profile-based detection."
+        },
+        {
+          "text": "Matches against known attack scripts",
+          "why": "That's rule-based penetration identification."
+        },
+        {
+          "text": "Packets in a honeypot",
+          "why": "Not what threshold detection measures."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "Which is a design issue for distributed intrusion detection?",
+      "explanation": "Different systems may use different audit record formats.",
+      "answer": "Handling different audit record formats",
+      "wrong": [
+        {
+          "text": "Making every host run the same password",
+          "why": "That would be a security weakness."
+        },
+        {
+          "text": "Removing all central collection points",
+          "why": "It may be centralized or decentralized."
+        },
+        {
+          "text": "Turning off encryption for speed",
+          "why": "Collected data needs confidentiality and integrity in transit."
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "The IETF group that defines formats for sharing intrusion detection data is the:",
+      "explanation": "The IETF Intrusion Detection Working Group.",
+      "answer": "Intrusion Detection Working Group",
+      "wrong": [
+        {
+          "text": "Computer emergency response team",
+          "why": "CERTs share vulnerability information."
+        },
+        {
+          "text": "Cloud Security Alliance",
+          "why": "That's the cloud body from Chapter 5."
+        },
+        {
+          "text": "NIST",
+          "why": "NIST is a US standards agency, not an IETF working group."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "What is the standard countermeasure to a specific account attack?",
+      "explanation": "An account lockout after a number of failed logins.",
+      "answer": "Account lockout after failed attempts",
+      "wrong": [
+        {
+          "text": "Automatic logout after inactivity",
+          "why": "That counters workstation hijacking."
+        },
+        {
+          "text": "Encrypting passwords on the network",
+          "why": "That doesn't help, and it's about eavesdropping anyway."
+        },
+        {
+          "text": "Forbidding the same password on many devices",
+          "why": "That counters multiple password use."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "The standard countermeasure to workstation hijacking is:",
+      "explanation": "Automatically logging the workstation out after a period of inactivity.",
+      "answer": "Automatic logout after inactivity",
+      "wrong": [
+        {
+          "text": "Account lockout",
+          "why": "That stops guessing one account's password."
+        },
+        {
+          "text": "Bcrypt hashing",
+          "why": "Hashing protects stored passwords."
+        },
+        {
+          "text": "A honeypot",
+          "why": "A honeypot is a decoy, not a workstation control."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Why is crypt(3) still used despite being inadequate?",
+      "explanation": "It's often required for compatibility with existing account management software or multivendor environments.",
+      "answer": "For compatibility with existing software and multivendor systems",
+      "wrong": [
+        {
+          "text": "It's the fastest secure hash",
+          "why": "Speed is a weakness for password hashing."
+        },
+        {
+          "text": "It's the newest scheme",
+          "why": "It's the oldest."
+        },
+        {
+          "text": "It needs no salt",
+          "why": "It uses a salt; that's not why it's kept."
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "Why do computer-generated passwords have poor acceptance?",
+      "explanation": "Users have difficulty remembering them.",
+      "answer": "Users find them hard to remember",
+      "wrong": [
+        {
+          "text": "They are easy to guess",
+          "why": "Generated passwords are usually hard to guess."
+        },
+        {
+          "text": "They can't be hashed",
+          "why": "They can be hashed like any password."
+        },
+        {
+          "text": "They are always too short",
+          "why": "Length isn't the stated problem."
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "type": "mc",
+      "question": "What is the weakness of reactive password checking?",
+      "explanation": "Weak passwords stay in use until the next cracker run finds them.",
+      "answer": "Weak passwords remain usable until the next check",
+      "wrong": [
+        {
+          "text": "Users can't choose their own passwords",
+          "why": "They can; the check happens later."
+        },
+        {
+          "text": "It never finds weak passwords",
+          "why": "It does, just after the fact."
+        },
+        {
+          "text": "It needs a Bloom filter",
+          "why": "Bloom filters are used in proactive checking."
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "type": "mc",
+      "question": "Profile-based detection may not alert on a change in one parameter because:",
+      "explanation": "A profile is a set of parameters; a deviation in just one may not be enough to signal an alert.",
+      "answer": "A profile combines many parameters",
+      "wrong": [
+        {
+          "text": "It only counts events",
+          "why": "That's threshold detection."
+        },
+        {
+          "text": "It ignores user history",
+          "why": "It's built from user history."
+        },
+        {
+          "text": "It only uses attack scripts",
+          "why": "That's penetration identification."
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "type": "mc",
+      "question": "Statistical anomaly detection is especially effective against:",
+      "explanation": "Anomaly detection is good at spotting masqueraders, whose behaviour differs from the real account owner's.",
+      "answer": "Masqueraders",
+      "wrong": [
+        {
+          "text": "Misfeasors only",
+          "why": "Misfeasors act like legitimate users; rule-based detection suits them better."
+        },
+        {
+          "text": "Spam",
+          "why": "Spam isn't an intruder class."
+        },
+        {
+          "text": "Hardware failure",
+          "why": "That's not an intrusion."
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "type": "typed",
+      "question": "Simple encryption doesn't stop electronic monitoring of passwords, because the attacker can ____ the encrypted password.",
+      "explanation": "They can capture and replay it: the encrypted password effectively is the password.",
+      "answer": "replay",
+      "accept": [
+        "reuse"
+      ]
+    }
+  ],
+  "glossary": {
+    "anomaly": {
+      "name": "statistical anomaly detection",
+      "full": "Statistical anomaly detection",
+      "what": "Collects data on legitimate users' behaviour over time, then uses statistical tests to decide if current behaviour is not legitimate.",
+      "plain": "Noticing that someone who always logs in at 9 a.m. is suddenly active at 3 a.m.",
+      "background": "Two kinds: threshold detection and profile-based detection. Good against masqueraders.",
+      "related": [
+        "threshold",
+        "profile",
+        "rulebased"
+      ]
+    },
+    "auditrec": {
+      "name": "audit record",
+      "full": "Audit record",
+      "what": "A record of user activity; the fundamental tool for intrusion detection.",
+      "plain": "The visitors' log at a front desk.",
+      "background": "Two kinds: native audit records and detection-specific audit records.",
+      "related": [
+        "native",
+        "detspecific"
+      ]
+    },
+    "baserate": {
+      "name": "base-rate fallacy",
+      "full": "Base-rate fallacy",
+      "what": "Because real intrusions are rare compared with legitimate use, an IDS will have a high false alarm rate unless its test is extremely discriminating.",
+      "plain": "A rare-disease test with a tiny error rate still gives mostly false positives.",
+      "background": "Too few detections give a false sense of security; too many false alarms get ignored or waste time.",
+      "related": [
+        "ids",
+        "falsealarm"
+      ]
+    },
+    "bcrypt": {
+      "name": "bcrypt",
+      "full": "bcrypt",
+      "what": "A password hash developed for OpenBSD, based on the Blowfish block cipher, with a cost variable.",
+      "plain": "A lock you can make deliberately slower to pick, by turning a dial.",
+      "background": "Probably the most secure version of the UNIX hash/salt scheme. Deliberately slow to execute.",
+      "related": [
+        "cryptfn"
+      ]
+    },
+    "bloom": {
+      "name": "Bloom filter",
+      "full": "Bloom filter",
+      "what": "A compact data structure that can quickly say whether a word is \"probably in\" a large dictionary.",
+      "plain": "A tiny checklist that summarizes a huge book.",
+      "background": "Used in proactive password checkers to reject dictionary passwords without storing the whole dictionary.",
+      "related": [
+        "proactive"
+      ]
+    },
+    "cert": {
+      "name": "CERT",
+      "full": "Computer emergency response team",
+      "what": "A cooperative group that collects information about system vulnerabilities and shares it with system managers.",
+      "plain": "A neighbourhood watch that publishes warnings.",
+      "background": "Hackers read CERT reports too, so admins must apply patches quickly.",
+      "related": [
+        "patch"
+      ]
+    },
+    "clandestine": {
+      "name": "clandestine user",
+      "full": "Clandestine user",
+      "what": "Someone who seizes supervisory (admin) control and uses it to evade auditing and access controls or to suppress audit collection.",
+      "plain": "A burglar who takes over the security office and switches off the cameras.",
+      "background": "Can be an insider or an outsider.",
+      "related": [
+        "intruder"
+      ]
+    },
+    "cryptfn": {
+      "name": "crypt(3)",
+      "full": "UNIX crypt(3)",
+      "what": "The traditional UNIX password hashing routine, designed to discourage guessing.",
+      "plain": "An old lock design that still fits many doors.",
+      "background": "Now considered inadequate, but still often required for compatibility. MD5-based schemes and bcrypt are slower and stronger.",
+      "related": [
+        "bcrypt",
+        "hashedpw"
+      ]
+    },
+    "detspecific": {
+      "name": "detection-specific audit records",
+      "full": "Detection-specific audit records",
+      "what": "Records made by a separate collection facility with only the information the IDS needs.",
+      "plain": "Installing cameras aimed exactly where you need them.",
+      "background": "Advantage: vendor-independent and portable. Disadvantage: overhead of running two accounting packages.",
+      "related": [
+        "auditrec",
+        "native"
+      ]
+    },
+    "dictionary": {
+      "name": "offline dictionary attack",
+      "full": "Offline dictionary attack",
+      "what": "Getting the password file, then hashing many likely passwords to find matches.",
+      "plain": "Stealing the list of fingerprints and testing every likely key at home.",
+      "background": "Countered by protecting the password file, intrusion detection to spot a compromise, and quickly reissuing passwords.",
+      "related": [
+        "salt",
+        "passfile"
+      ]
+    },
+    "dids": {
+      "name": "distributed IDS",
+      "full": "Distributed intrusion detection",
+      "what": "Intrusion detection systems across many hosts that coordinate and cooperate across the network.",
+      "plain": "Neighbourhood watch volunteers sharing what they see.",
+      "background": "Design issues: different audit record formats, keeping collected data confidential and intact in transit, and a centralized or decentralized architecture.",
+      "related": [
+        "ids",
+        "idmef"
+      ]
+    },
+    "falsealarm": {
+      "name": "false alarm",
+      "full": "False alarm (false positive)",
+      "what": "An alert raised when there is no intrusion.",
+      "plain": "A smoke alarm going off for toast.",
+      "background": "If they're frequent, managers start ignoring alarms or waste time checking them.",
+      "related": [
+        "baserate"
+      ]
+    },
+    "hashedpw": {
+      "name": "hashed password",
+      "full": "Hashed password",
+      "what": "Storing a one-way function of a password instead of the password itself.",
+      "plain": "Keeping a fingerprint of each key instead of the key.",
+      "background": "At login the system hashes what you typed and compares. Usually combined with a salt.",
+      "related": [
+        "salt",
+        "passfile",
+        "cryptfn"
+      ]
+    },
+    "honeypot": {
+      "name": "honeypot",
+      "full": "Honeypot",
+      "what": "A decoy system that lures attackers away from critical systems.",
+      "plain": "A fake jewellery box left out to catch a thief.",
+      "background": "Has no production value, so any contact with it is probably a probe, scan or attack. Collects information and keeps the attacker busy until admins respond.",
+      "related": [
+        "ids"
+      ]
+    },
+    "idmef": {
+      "name": "IDMEF",
+      "full": "Intrusion Detection Message Exchange Format",
+      "what": "A standard data format for sharing intrusion detection information (RFC 4765).",
+      "plain": "A common language so different alarms can talk to each other.",
+      "background": "From the IETF Intrusion Detection Working Group, with RFC 4766 (requirements) and RFC 4767 (exchange protocol).",
+      "related": [
+        "dids"
+      ]
+    },
+    "ids": {
+      "name": "IDS",
+      "full": "Intrusion detection system",
+      "what": "A system that spots intrusions by noticing that an intruder behaves differently from a legitimate user.",
+      "plain": "A burglar alarm.",
+      "background": "The second line of defence. Fast detection limits damage, deters intruders, and teaches defenders about new techniques.",
+      "related": [
+        "anomaly",
+        "rulebased",
+        "auditrec"
+      ]
+    },
+    "insider": {
+      "name": "insider attack",
+      "full": "Insider attack",
+      "what": "An attack by someone inside the organization, such as an employee.",
+      "plain": "A thief who already has the house keys.",
+      "background": "Among the hardest to detect and prevent. Motives include revenge or a feeling of entitlement.",
+      "related": [
+        "leastpriv",
+        "misfeasor"
+      ]
+    },
+    "intruder": {
+      "name": "intruder",
+      "full": "Intruder",
+      "what": "Someone who gets into a system, or uses more of it than they're allowed.",
+      "plain": "A burglar, or a guest who wanders into rooms they weren't invited into.",
+      "background": "Three classes: masquerader, misfeasor and clandestine user.",
+      "related": [
+        "masquerader",
+        "misfeasor",
+        "clandestine"
+      ]
+    },
+    "leastpriv": {
+      "name": "least privilege",
+      "full": "Least privilege",
+      "what": "Giving each user access only to the resources they need to do their job.",
+      "plain": "Giving the cleaner a key to the corridors but not the safe.",
+      "background": "The first countermeasure listed for insider attacks.",
+      "related": [
+        "insider"
+      ]
+    },
+    "lockout": {
+      "name": "account lockout",
+      "full": "Account lockout",
+      "what": "Locking an account after a number of failed login attempts.",
+      "plain": "A phone that freezes after too many wrong PINs.",
+      "background": "The standard countermeasure to a specific account attack.",
+      "related": [
+        "dictionary"
+      ]
+    },
+    "masquerader": {
+      "name": "masquerader",
+      "full": "Masquerader",
+      "what": "An outsider with no authorization who gets past the access controls by using a legitimate user's account.",
+      "plain": "A stranger wearing your uniform and badge.",
+      "background": "Usually an outsider. Example: guessing or stealing someone's password.",
+      "related": [
+        "intruder",
+        "misfeasor"
+      ]
+    },
+    "misfeasor": {
+      "name": "misfeasor",
+      "full": "Misfeasor",
+      "what": "A legitimate user who accesses data or resources they aren't authorized for, or misuses privileges they do have.",
+      "plain": "An employee who reads files they were told not to touch.",
+      "background": "Usually an insider.",
+      "related": [
+        "intruder",
+        "masquerader",
+        "insider"
+      ]
+    },
+    "native": {
+      "name": "native audit records",
+      "full": "Native audit records",
+      "what": "Activity records made by the accounting software built into virtually all multiuser operating systems.",
+      "plain": "Using the building's own CCTV.",
+      "background": "Advantage: no extra software. Disadvantage: they may lack the needed information, or hold it in an awkward form.",
+      "related": [
+        "auditrec",
+        "detspecific"
+      ]
+    },
+    "passfile": {
+      "name": "password file",
+      "full": "Password file",
+      "what": "The system file that holds the information used to check users' passwords.",
+      "plain": "The master list at the door.",
+      "background": "Protected two ways: storing only a one-way function of each password, and limiting access to one or a very few accounts.",
+      "related": [
+        "hashedpw",
+        "salt"
+      ]
+    },
+    "patch": {
+      "name": "patch",
+      "full": "Software patch",
+      "what": "An update that fixes a discovered vulnerability.",
+      "plain": "Fixing a broken lock as soon as you hear about it.",
+      "background": "Because attackers read the same vulnerability reports, patching quickly is essential.",
+      "related": [
+        "cert"
+      ]
+    },
+    "penetration": {
+      "name": "penetration identification",
+      "full": "Rule-based penetration identification",
+      "what": "Rules that identify known penetrations or attacks exploiting known weaknesses.",
+      "plain": "Spotting the exact moves of a known con.",
+      "background": "Rules are machine- and OS-specific, best built by analysing attack tools and scripts from the Internet, plus rules from expert staff.",
+      "related": [
+        "rulebased",
+        "ustat"
+      ]
+    },
+    "proactive": {
+      "name": "proactive password checking",
+      "full": "Proactive password checking",
+      "what": "Users choose their own passwords, but the system checks each one when it's chosen and rejects weak ones.",
+      "plain": "A bouncer who refuses weak passwords at the door.",
+      "background": "The most promising of the four selection strategies. A Bloom filter can check against a huge dictionary quickly with little memory.",
+      "related": [
+        "reactive",
+        "bloom"
+      ]
+    },
+    "profile": {
+      "name": "profile-based detection",
+      "full": "Profile-based detection",
+      "what": "Builds a profile of each user's (or group's) past behaviour and detects significant changes.",
+      "plain": "Knowing a friend's habits so well that you notice when something is off.",
+      "background": "A profile is a set of parameters, so a change in just one parameter may not be enough to raise an alert.",
+      "related": [
+        "anomaly",
+        "threshold"
+      ]
+    },
+    "reactive": {
+      "name": "reactive password checking",
+      "full": "Reactive password checking",
+      "what": "The system periodically runs its own password cracker to find guessable passwords.",
+      "plain": "A security audit after the fact.",
+      "background": "Weak passwords stay usable until the next run finds them.",
+      "related": [
+        "proactive"
+      ]
+    },
+    "rulebased": {
+      "name": "rule-based detection",
+      "full": "Rule-based detection (signature detection)",
+      "what": "Defines rules or attack patterns that decide whether a behaviour is an intruder's.",
+      "plain": "A list of known tricks burglars use.",
+      "background": "Two kinds: rule-based anomaly detection and rule-based penetration identification. Good against misfeasors.",
+      "related": [
+        "anomaly",
+        "penetration",
+        "ustat"
+      ]
+    },
+    "salt": {
+      "name": "salt",
+      "full": "Salt",
+      "what": "A random value combined with the password before hashing, and stored alongside the hash.",
+      "plain": "Adding a random pinch of spice so two identical recipes taste different.",
+      "background": "Hides duplicate passwords, makes offline dictionary attacks much harder, and makes it nearly impossible to tell if someone uses the same password on two systems.",
+      "related": [
+        "hashedpw",
+        "dictionary"
+      ]
+    },
+    "threshold": {
+      "name": "threshold detection",
+      "full": "Threshold detection",
+      "what": "Counting how often an event type happens in a time interval; if the count passes a reasonable limit, assume an intrusion.",
+      "plain": "More than 5 wrong PINs in a minute sets off the alarm.",
+      "background": "Independent of the user. On its own, crude and ineffective against even moderately sophisticated attacks.",
+      "related": [
+        "anomaly",
+        "profile"
+      ]
+    },
+    "ustat": {
+      "name": "USTAT",
+      "full": "USTAT",
+      "what": "A rule-based IDS model that works on general actions instead of specific audit records.",
+      "plain": "Translating many detailed events into a few plain actions like \"read\" or \"write\".",
+      "background": "Implemented on SunOS, which recorded 239 audit events.",
+      "related": [
+        "penetration"
+      ]
+    }
+  }
+}

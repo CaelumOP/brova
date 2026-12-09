@@ -1,0 +1,2424 @@
+{
+  "course": "SEC3302",
+  "chapter": 7,
+  "title": "Network security fundamentals and wireless security",
+  "short": "Devices & Wi-Fi",
+  "minutes": 40,
+  "source": "CompTIA Security+ Guide to Network Security Fundamentals, 5th edition, Chapter 7 slides (Part 1); Network Security Essentials, 5th edition (William Stallings), Chapter 7 slides on wireless (Part 2)",
+  "big": "Part 1 builds a secure network from the ground up: {layered|layered security} using standard devices ({switch|switches}, {router|routers}, {lb|load balancers}, {proxy|proxies}), dedicated security hardware ({firewall|firewalls}, {vpn|VPNs}, {ids}, {ips}, {utm}), network technologies ({nat} and {nac}) and design ({dmz}, {subnetting|subnets}, {vlan|VLANs}). Part 2 is the wireless add-on: why Wi-Fi is risky, mobile devices, and {ieee80211i} with its key hierarchy and {ccmp}.",
+  "map": [
+    [
+      "layered",
+      "stacks devices like the",
+      "firewall"
+    ],
+    [
+      "ids",
+      "detects; an IPS also blocks, like the",
+      "ips"
+    ],
+    [
+      "nat",
+      "hides internal addresses; its variant is",
+      "pat"
+    ],
+    [
+      "dmz",
+      "sits outside the secure perimeter, guarded by the",
+      "firewall"
+    ],
+    [
+      "vpn",
+      "carries traffic through",
+      "tunneling"
+    ],
+    [
+      "pmk",
+      "is expanded into the",
+      "ptk"
+    ],
+    [
+      "wpa",
+      "was replaced by",
+      "rsn"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "s0",
+      "part": {
+        "label": "Part 1",
+        "title": "Network security fundamentals",
+        "intro": "From the CompTIA Security+ Chapter 7 slides: the devices, technologies and network design that protect a network."
+      },
+      "title": "Layered security and the OSI model",
+      "html": "<p>{layered|Layered security}, also called <strong>defense in depth</strong>, uses several kinds of security devices. An attacker would need the tools, knowledge and skills to break through every layer, which is much harder than beating one.</p><p>Basic security comes from standard network hardware; more comes from hardware built specially for security. Devices are classed by the {osi} layer they work at:</p><table><tr><th>Layer</th><th>Name</th><th>Device examples</th></tr><tr><td>7</td><td>Application</td><td>Layer 7 load balancer, proxy, application-aware firewall</td></tr><tr><td>6</td><td>Presentation</td><td></td></tr><tr><td>5</td><td>Session</td><td></td></tr><tr><td>4</td><td>Transport</td><td>Layer 4 load balancer</td></tr><tr><td>3</td><td>Network</td><td>{router|Router}</td></tr><tr><td>2</td><td>Data Link</td><td>{switch|Switch}</td></tr><tr><td>1</td><td>Physical</td><td>Cables, hubs</td></tr></table><p>The OSI standards came out in 1978 and were revised in 1983. Each layer has its own tasks and works with the layers next to it.</p>",
+      "cue": {
+        "q": "What is defense in depth?",
+        "a": "Layered security: several types of security devices, so an attacker must beat every layer."
+      },
+      "check": {
+        "type": "mc",
+        "question": "At which OSI layer does a network switch work?",
+        "explanation": "Switches work at Layer 2, the Data Link layer, using MAC addresses.",
+        "answer": "Layer 2, Data Link",
+        "wrong": [
+          {
+            "text": "Layer 3, Network",
+            "why": "That's where routers work."
+          },
+          {
+            "text": "Layer 4, Transport",
+            "why": "That's where Layer 4 load balancers work."
+          },
+          {
+            "text": "Layer 7, Application",
+            "why": "That's where proxies and application-aware devices work."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s1",
+      "title": "Switches and watching traffic",
+      "html": "<p>A {switch} connects network devices. It works at <strong>Layer 2</strong>, uses <strong>MAC addresses</strong>, learns which device is on each port, and forwards a frame only to that device (unicast) or to all devices (broadcast).</p><p>Security benefit: an attacker attached to a switch sees <strong>only the frames meant for their own device</strong>. Older networks used {hub|hubs}, which repeated every frame to every device, so an attacker with a {analyzer} could capture all packets.</p><p>Administrators still need to watch traffic to troubleshoot. Two ways on a switched network:</p><table><tr><td>{mirroring|Port mirroring}</td><td>The switch copies traffic from some or all ports to a designated monitoring port.</td></tr><tr><td>{tap|Network tap}</td><td>A separate device installed between two network devices that copies the traffic between them.</td></tr></table>",
+      "cue": {
+        "q": "Why does a switch make sniffing harder than a hub?",
+        "a": "A switch sends each frame only to its destination port; a hub repeated every frame to every device."
+      },
+      "check": {
+        "type": "mc",
+        "question": "An administrator wants a switch to copy traffic from several ports to one monitoring port. This is:",
+        "explanation": "Port mirroring is configured on the switch itself. A tap is a separate device.",
+        "answer": "Port mirroring",
+        "wrong": [
+          {
+            "text": "A network tap",
+            "why": "A tap is a separate device placed between two devices."
+          },
+          {
+            "text": "Port address translation",
+            "why": "PAT is about sharing one public IP address."
+          },
+          {
+            "text": "A reverse proxy",
+            "why": "A reverse proxy routes incoming requests to servers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Routers and load balancers",
+      "html": "<p>A {router} forwards packets <strong>across different networks</strong>. It works at <strong>Layer 3</strong> and can be set to <strong>filter out specific types of traffic</strong>.</p><p>A {lb} spreads work evenly across several devices. Advantages: less chance of overloading one server, better use of bandwidth, less downtime. It can be software or a hardware device, in two categories:</p><table><tr><td>Layer 4 load balancer</td><td>Acts on data in Network and Transport layer protocols</td></tr><tr><td>Layer 7 load balancer</td><td>Distributes requests based on Application layer data</td></tr></table><p>Security advantages: it can <strong>detect and stop attacks</strong> on a server or application, including <strong>DoS and protocol attacks</strong>, and some <strong>deny attackers information</strong> by hiding HTTP error pages and removing server identification headers.</p>",
+      "cue": {
+        "q": "Name two security advantages of a load balancer.",
+        "a": "It can detect and stop attacks (including DoS), and it can hide information such as HTTP error pages and server headers."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A load balancer that sends requests to servers based on the URL in each HTTP request is a:",
+        "explanation": "HTTP and URLs are Application layer data, so this is a Layer 7 load balancer.",
+        "answer": "Layer 7 load balancer",
+        "wrong": [
+          {
+            "text": "Layer 4 load balancer",
+            "why": "Layer 4 balancers use Network and Transport data, not HTTP content."
+          },
+          {
+            "text": "Layer 2 switch",
+            "why": "Switches forward frames by MAC address."
+          },
+          {
+            "text": "Network tap",
+            "why": "A tap only copies traffic."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "title": "Proxies",
+      "html": "<p>A {proxy} intercepts users' requests from the internal network and <strong>processes them on the users' behalf</strong>. An <strong>application-aware proxy</strong> is a special proxy that \"knows\" the application protocols it supports.</p><table><tr><th>Advantage</th><th>Why</th></tr><tr><td>Increased speed</td><td>It caches pages, so repeat requests are fast.</td></tr><tr><td>Reduced costs</td><td>Less bandwidth is used.</td></tr><tr><td>Improved management</td><td>One place to control web access.</td></tr><tr><td>Stronger security</td><td>Internal devices never talk to outside servers directly.</td></tr></table><p>A {reverseproxy} works the other way round: it <strong>doesn't serve clients</strong>, but <strong>routes incoming requests to the correct server</strong>.</p>",
+      "cue": {
+        "q": "How does a reverse proxy differ from a normal proxy?",
+        "a": "A normal proxy makes requests for internal users; a reverse proxy takes incoming requests and routes them to the right internal server."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which is NOT one of the listed advantages of a proxy server?",
+        "explanation": "The listed advantages are increased speed, reduced costs, improved management and stronger security.",
+        "answer": "Encrypting all Internet traffic end to end",
+        "wrong": [
+          {
+            "text": "Increased speed",
+            "why": "Caching makes repeat requests faster."
+          },
+          {
+            "text": "Reduced costs",
+            "why": "Less bandwidth is used."
+          },
+          {
+            "text": "Stronger security",
+            "why": "Internal devices are hidden behind it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Network firewalls",
+      "html": "<p>Security hardware gives more protection than standard network devices. A network {firewall} can be <strong>software- or hardware-based</strong>; both inspect packets and accept or deny them. Hardware firewalls usually sit <strong>outside the network security perimeter</strong>.</p><table><tr><th>Filtering</th><th>How it decides</th></tr><tr><td>Stateless</td><td>Each incoming packet is checked alone against the administrator's conditions.</td></tr><tr><td>{stateful|Stateful}</td><td>Keeps a record of the state of each connection and decides using the connection and the conditions.</td></tr></table><p>Three possible actions on a packet:</p><table><tr><td><strong>Allow</strong></td><td>Let it pass.</td></tr><tr><td><strong>Drop</strong></td><td>Block it and send <strong>no response</strong> to the sender.</td></tr><tr><td><strong>Reject</strong></td><td>Block it but <strong>send a message</strong> to the sender.</td></tr></table><p><strong>Rule-based firewalls</strong> use a set of individual instructions called firewall rules, each processed <strong>in sequence</strong>.</p>",
+      "cue": {
+        "q": "What is the difference between drop and reject?",
+        "a": "Both block the packet; drop sends nothing back, reject sends a message to the sender."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A firewall blocks a packet and tells the sender it was refused. The action is:",
+        "explanation": "Reject blocks the packet and sends a message. Drop blocks it silently.",
+        "answer": "Reject",
+        "wrong": [
+          {
+            "text": "Drop",
+            "why": "Drop sends no response to the sender."
+          },
+          {
+            "text": "Allow",
+            "why": "Allow lets the packet through."
+          },
+          {
+            "text": "Mirror",
+            "why": "Mirroring copies traffic for monitoring; it's not a firewall action."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "title": "Application-aware firewalls and WAFs",
+      "html": "<p>An {ngfw|application-aware firewall}, sometimes called a <strong>next-generation firewall (NGFW)</strong>, works at a higher level: it <strong>identifies the application</strong> that sent the packets and decides what to do based on that.</p><p>A {waf} is a special application-aware firewall that looks <strong>deeply into packets carrying HTTP traffic</strong>. It can block specific sites or specific types of HTTP traffic.</p>",
+      "cue": {
+        "q": "What does a web application firewall inspect?",
+        "a": "Deep inside packets that carry HTTP traffic."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A firewall decides based on which application sent the traffic. It is a:",
+        "explanation": "An application-aware firewall, also called a next-generation firewall (NGFW).",
+        "answer": "Next-generation (application-aware) firewall",
+        "wrong": [
+          {
+            "text": "Stateless packet filter",
+            "why": "It only checks each packet against conditions, not the application."
+          },
+          {
+            "text": "Network tap",
+            "why": "A tap just copies traffic."
+          },
+          {
+            "text": "Layer 2 switch",
+            "why": "A switch forwards frames by MAC address."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "title": "Spam filters",
+      "html": "<p>Enterprise-wide {spamfilter|spam filters} block spam <strong>before it reaches the host</strong>. E-mail uses two protocols: {smtp} for <strong>outgoing</strong> mail and {pop} for <strong>incoming</strong> mail.</p><table><tr><th>Where the filter sits</th><th>How it works</th></tr><tr><td>With the SMTP server</td><td>The filter listens on <strong>port 25</strong> and passes non-spam to the SMTP server on another port. The SMTP server never tells the spammer delivery failed.</td></tr><tr><td>On the POP3 server</td><td>All spam has already passed the SMTP server and reached the user's mailbox, which adds costs: storage, transmission, backup, deletion.</td></tr><tr><td>Third-party service</td><td>All mail goes to the provider's remote filter, is cleaned, then sent on to the organization.</td></tr></table>",
+      "cue": {
+        "q": "Which mail protocol handles outgoing mail, and which handles incoming?",
+        "a": "SMTP handles outgoing; POP (POP3) handles incoming."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why is filtering spam only at the POP3 server costly?",
+        "explanation": "By then the spam has crossed the SMTP server and sits in mailboxes, using storage, transmission, backup and deletion.",
+        "answer": "The spam has already been delivered and must be stored, backed up and deleted",
+        "wrong": [
+          {
+            "text": "POP3 cannot read e-mail",
+            "why": "POP3 handles incoming mail fine."
+          },
+          {
+            "text": "It sends bounce messages to every spammer",
+            "why": "That's not the problem described."
+          },
+          {
+            "text": "It must listen on port 25",
+            "why": "That's the SMTP-side filter."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "title": "Virtual private networks",
+      "html": "<p>A {vpn} lets authorized users use an <strong>unsecured public network as if it were a secure private network</strong>. All data between the remote device and the network is <strong>encrypted</strong>.</p><table><tr><td>Remote-access VPN</td><td>A user-to-LAN connection</td></tr><tr><td>Site-to-site VPN</td><td>Multiple sites connect to each other over the Internet</td></tr></table><p><strong>Endpoints</strong> are the ends of the tunnel. An endpoint may be software on a computer, a {concentrator} (a dedicated device that aggregates hundreds or thousands of VPN connections), or built into another network device.</p><p>{tunneling|Tunneling protocols} enclose a packet inside another packet. {ipsec} has two subprotocols used in VPNs: <strong>Encapsulating Security Payload (ESP)</strong> and <strong>Authentication Header (AH)</strong>. A remote-access VPN generally uses <strong>IPsec or L2TP</strong> (Layer 2 Tunneling Protocol).</p>",
+      "cue": {
+        "q": "Name the two IPsec subprotocols used in VPNs.",
+        "a": "Encapsulating Security Payload (ESP) and Authentication Header (AH)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Branch offices connect to headquarters over the Internet through permanent encrypted links. This is a:",
+        "explanation": "Site-to-site VPNs connect whole sites. Remote-access VPNs connect one user to a LAN.",
+        "answer": "Site-to-site VPN",
+        "wrong": [
+          {
+            "text": "Remote-access VPN",
+            "why": "That's a single user connecting to the LAN."
+          },
+          {
+            "text": "DMZ",
+            "why": "A DMZ is a separate network for public servers."
+          },
+          {
+            "text": "VLAN",
+            "why": "A VLAN groups users logically inside a network."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "title": "Content filters and web security gateways",
+      "html": "<p>{contentfilter|Internet content filters} monitor Internet traffic and <strong>block access to preselected websites and files</strong>. Unapproved sites can be blocked by <strong>URL (URL filtering)</strong> or by <strong>matching keywords (content inspection)</strong>.</p><p>A {gateway} can block <strong>malicious content in real time</strong> using application-level filtering. Examples of web traffic it blocks:</p><table><tr><td>Adware and spyware</td><td>Cookies</td></tr><tr><td>Instant messengers</td><td>P2P file sharing</td></tr><tr><td>Script exploits</td><td>TCP/IP malicious code attacks</td></tr></table>",
+      "cue": {
+        "q": "What two methods can a content filter use to block sites?",
+        "a": "URL filtering and content inspection (matching keywords)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Blocking any page that contains certain keywords is called:",
+        "explanation": "Content inspection matches keywords; URL filtering matches addresses.",
+        "answer": "Content inspection",
+        "wrong": [
+          {
+            "text": "URL filtering",
+            "why": "URL filtering blocks by address, not by words on the page."
+          },
+          {
+            "text": "Port mirroring",
+            "why": "That copies traffic for monitoring."
+          },
+          {
+            "text": "Stateful filtering",
+            "why": "That tracks connection state in a firewall."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "title": "Intrusion detection systems",
+      "html": "<p>An {ids} can <strong>detect an attack as it occurs</strong>. It can be installed on hosts or networks. Monitoring methodologies:</p><table><tr><td>{anomaly|Anomaly-based}</td><td>Compares current behaviour with a <strong>baseline</strong></td></tr><tr><td>{signature|Signature-based}</td><td>Looks for <strong>well-known attack patterns</strong></td></tr><tr><td>{behavior|Behavior-based}</td><td>Detects <strong>abnormal actions by processes or programs</strong> and alerts the user, who decides whether to allow or block</td></tr><tr><td>{heuristic|Heuristic}</td><td>Uses <strong>experience-based</strong> techniques</td></tr></table><p>Two basic types:</p><table><tr><th>{hids|HIDS}</th><th>{nids|NIDS}</th></tr><tr><td>Software installed on <strong>each system</strong> that needs protection. Watches system calls, file access, unauthorized Registry changes, and host input/output. <strong>Downsides:</strong> can't see traffic that doesn't reach that host, keeps all logs locally, and uses resources that can slow the system.</td><td>Watches for attacks <strong>on the network</strong>. Sensors on firewalls and routers gather information and report to a central device. A passive NIDS sounds an alarm.</td></tr></table><p>An <strong>application-aware IDS</strong> uses \"contextual knowledge\" in real time: it knows the OS version, the applications running and their vulnerabilities.</p>",
+      "cue": {
+        "q": "Name the four IDS monitoring methodologies.",
+        "a": "Anomaly-based, signature-based, behavior-based, and heuristic."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which is a disadvantage of a HIDS?",
+        "explanation": "A HIDS only sees what reaches its own host, stores logs locally and can slow the system.",
+        "answer": "It can't see network traffic that doesn't reach its host",
+        "wrong": [
+          {
+            "text": "It can't see system calls",
+            "why": "Watching system calls is one of its strengths."
+          },
+          {
+            "text": "It must be installed on a router",
+            "why": "That's NIDS sensors. HIDS runs on each host."
+          },
+          {
+            "text": "It only uses signatures",
+            "why": "It can use different methodologies."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s10",
+      "title": "IPS and UTM appliances",
+      "html": "<p>An {ips} monitors network traffic to <strong>immediately block</strong> a malicious attack. It's similar to a NIDS, but a <strong>NIPS sits \"in line\" on the firewall</strong>, so it can act more quickly. An <strong>application-aware IPS</strong> knows which applications and OS are running.</p><p>Memory hook: an IDS is a <strong>burglar alarm</strong>; an IPS is an alarm that <strong>also locks the door</strong>.</p><p>{utm|Unified threat management (UTM)} appliances put many security functions in one box:</p><table><tr><td>Antispam, antiphishing, antivirus, antispyware</td><td>Bandwidth optimization</td></tr><tr><td>Content filtering</td><td>Encryption</td></tr><tr><td>Firewall</td><td>Instant messaging control and web filtering</td></tr><tr><td>Intrusion protection</td><td></td></tr></table>",
+      "cue": {
+        "q": "Why can a NIPS block attacks faster than a NIDS?",
+        "a": "Because it sits in line on the firewall, so traffic passes through it."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Where is a NIPS located?",
+        "explanation": "A NIPS sits in line on the firewall, so it can block an attack quickly.",
+        "answer": "In line on the firewall",
+        "wrong": [
+          {
+            "text": "On every host as software",
+            "why": "That describes a HIDS."
+          },
+          {
+            "text": "Outside the network, watching passively",
+            "why": "A passive device can only alarm, like a NIDS."
+          },
+          {
+            "text": "In the DMZ only",
+            "why": "The key point is being in line, not the DMZ."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s11",
+      "title": "NAT, PAT and NAC",
+      "html": "<p>Internet routers normally <strong>drop packets with private addresses</strong>. {nat} lets private IP addresses be used on the public Internet by <strong>replacing the private address with a public one</strong>. {pat} is a variation: outgoing packets get the <strong>same public IP address but different TCP port numbers</strong>.</p><p>NAT's security advantage: it <strong>masks the IP addresses of internal devices</strong>. An attacker who captures a packet on the Internet can't tell the real sender's address.</p><p>{nac} examines the current state of a system or device <strong>before allowing the connection</strong>. The device must meet a set of criteria; if not, NAC puts it on a <strong>\"quarantine\" network</strong> until the problems are fixed.</p>",
+      "cue": {
+        "q": "How does PAT differ from NAT?",
+        "a": "PAT gives outgoing packets the same public IP address but different TCP port numbers."
+      },
+      "check": {
+        "type": "mc",
+        "question": "What security benefit does NAT give?",
+        "explanation": "It hides the internal devices' real IP addresses from anyone capturing packets on the Internet.",
+        "answer": "It hides internal devices' IP addresses",
+        "wrong": [
+          {
+            "text": "It encrypts all outgoing traffic",
+            "why": "NAT changes addresses; it doesn't encrypt."
+          },
+          {
+            "text": "It scans packets for malware",
+            "why": "That's what IDS/IPS and gateways do."
+          },
+          {
+            "text": "It blocks spam",
+            "why": "That's a spam filter."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s12",
+      "title": "DMZ and subnetting",
+      "html": "<p>Secure network design uses four elements: DMZs, subnetting, VLANs and remote access.</p><p>A {dmz} is a <strong>separate network outside the secure network perimeter</strong>. Untrusted outside users can reach the DMZ but <strong>not the secure network</strong>. Public-facing servers go there.</p><p>An IP address has a <strong>network part</strong> and a <strong>host part</strong>. {subnetting|Subnetting} divides a large network into smaller subnets, each connected through different routers and holding several hosts. Security benefits:</p><table><tr><td>1</td><td><strong>Isolates groups of hosts</strong>.</td></tr><tr><td>2</td><td>Makes it easier to <strong>regulate who has access</strong> in and out of each subnet.</td></tr><tr><td>3</td><td><strong>Hides the internal network layout</strong>, so attacks are harder to target.</td></tr></table>",
+      "cue": {
+        "q": "Name the four elements of a secure network design.",
+        "a": "Demilitarized zones, subnetting, virtual LANs, and remote access."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Outside users can reach the company web server but not the internal network. The web server is most likely in a:",
+        "explanation": "A DMZ is a separate network outside the secure perimeter that outsiders can reach.",
+        "answer": "DMZ",
+        "wrong": [
+          {
+            "text": "VLAN",
+            "why": "A VLAN groups internal users logically."
+          },
+          {
+            "text": "Quarantine network",
+            "why": "That's where NAC puts unhealthy devices."
+          },
+          {
+            "text": "Subnet behind the secure perimeter",
+            "why": "Then outsiders couldn't reach it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s13",
+      "title": "VLANs and remote access",
+      "html": "<p>A {vlan} lets <strong>scattered users be grouped logically</strong>, even when they're attached to different switches. It can <strong>isolate sensitive data to VLAN members</strong>. If members are on the same switch, the switch handles the transfer; between switches, a special <strong>\"tagging\" protocol</strong> is used.</p><p>{remote|Remote access} is any combination of hardware and software that lets <strong>remote users reach an internal network</strong> with the same functions as local users, through a <strong>VPN or dial-up</strong> connection. Telecommuters and travelling workers are now common, so strong security for them is essential.</p>",
+      "cue": {
+        "q": "How do switches carry VLAN traffic between each other?",
+        "a": "Using a special tagging protocol."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Accounting staff sit on three different floors and switches, but must share one isolated network segment. Use:",
+        "explanation": "A VLAN groups scattered users logically, even across different switches.",
+        "answer": "A VLAN",
+        "wrong": [
+          {
+            "text": "A DMZ",
+            "why": "A DMZ is for outside-facing servers."
+          },
+          {
+            "text": "PAT",
+            "why": "PAT shares one public IP address."
+          },
+          {
+            "text": "A reverse proxy",
+            "why": "That routes incoming requests to servers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s14",
+      "part": {
+        "label": "Part 2 · wireless add-on",
+        "title": "Wireless network security",
+        "intro": "From the Network Security Essentials Chapter 7 slides on wireless: why Wi-Fi is risky, mobile devices, and IEEE 802.11i."
+      },
+      "title": "Why wireless is riskier",
+      "html": "<table><tr><td><strong>Channel</strong></td><td>Broadcast, so easier to {eavesdrop|eavesdrop on} and {jamming|jam}. More open to protocol attacks.</td></tr><tr><td><strong>Mobility</strong></td><td>Devices move around, bringing more risks.</td></tr><tr><td><strong>Resources</strong></td><td>Phones have rich operating systems but limited memory and processing to fight {dos} and malware.</td></tr><tr><td><strong>Accessibility</strong></td><td>Sensors and robots may be left unattended in remote places, open to physical attack.</td></tr></table>",
+      "cue": {
+        "q": "What are the four factors that make wireless riskier?",
+        "a": "Channel, mobility, resources, accessibility."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Limited memory and processing to counter threats is which risk factor?",
+        "explanation": "Resources.",
+        "answer": "Resources",
+        "wrong": [
+          {
+            "text": "Channel",
+            "why": "Channel is about broadcast and eavesdropping."
+          },
+          {
+            "text": "Mobility",
+            "why": "Mobility is about devices moving."
+          },
+          {
+            "text": "Accessibility",
+            "why": "Accessibility is about unattended devices."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s15",
+      "title": "Common wireless threats",
+      "html": "<table><tr><td>Accidental association</td><td>Overlapping LANs: you lock onto a neighbor's AP by mistake.</td></tr><tr><td>{malassoc|Malicious association}</td><td>An attacker's device poses as an AP to steal passwords.</td></tr><tr><td>{adhoc|Ad hoc networks}</td><td>Peer-to-peer, no central control.</td></tr><tr><td>Nontraditional networks</td><td>Bluetooth, barcode readers, handheld PDAs: eavesdropping and spoofing.</td></tr><tr><td>Identity theft ({macspoof})</td><td>Copy a privileged device's {macaddr}.</td></tr><tr><td>{mitm|Man-in-the-middle}</td><td>Both sides think they talk to each other, but go through the attacker.</td></tr><tr><td>{dos|Denial of service}</td><td>Bombard an AP with messages to use up resources.</td></tr><tr><td>Network injection</td><td>Inject fake routing or management messages.</td></tr></table>",
+      "cue": {
+        "q": "What's the difference between accidental and malicious association?",
+        "a": "Accidental: honest mistake joining a neighbor's AP. Malicious: an attacker's device poses as an AP."
+      },
+      "check": {
+        "type": "mc",
+        "question": "An attacker's device set up to look like a real access point is:",
+        "explanation": "Malicious association steals passwords by posing as an AP.",
+        "answer": "Malicious association",
+        "wrong": [
+          {
+            "text": "Accidental association",
+            "why": "That's an honest mistake, no attacker."
+          },
+          {
+            "text": "Ad hoc network",
+            "why": "That's peer-to-peer, no AP at all."
+          },
+          {
+            "text": "MAC spoofing",
+            "why": "That copies a client's address, not an AP."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s16",
+      "title": "Securing transmissions",
+      "html": "<p>Main threats to transmission: eavesdropping, altering or inserting messages, and disruption. Against eavesdropping:</p><p><strong>Signal hiding:</strong> turn off {ssid} broadcasting, give SSIDs cryptic names, lower signal strength to the minimum needed, place APs in the interior away from windows and outside walls. Directional antennas and signal shielding help more.</p><p><strong>Encryption:</strong> works as long as the keys are kept secure. Encryption plus authentication protocols are also the standard defense against altered or inserted messages.</p>",
+      "cue": {
+        "q": "Name two signal-hiding techniques.",
+        "a": "Any two: turn off SSID broadcast, cryptic SSID names, lower signal strength, APs placed inside the building."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which is a signal-hiding technique?",
+        "explanation": "Turning off SSID broadcasting hides the network's name.",
+        "answer": "Turning off SSID broadcasting",
+        "wrong": [
+          {
+            "text": "Encrypting traffic with CCMP",
+            "why": "That's encryption, the other countermeasure, not signal hiding."
+          },
+          {
+            "text": "Changing the GTK when someone leaves",
+            "why": "That's key management."
+          },
+          {
+            "text": "Requiring 802.1X before access",
+            "why": "That's access control."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s17",
+      "title": "Securing access points and networks",
+      "html": "<p>The main threat at an {ap} is unauthorized access. The main defense is {dot1x}: devices must authenticate before attaching, which stops {rogueap|rogue access points} from becoming insecure backdoors.</p><p>Network tips: use encryption; use antivirus, antispyware and a firewall; turn off identifier broadcasting; change the router's default identifier; change the router's preset admin password; allow only specific computers to connect (MAC addresses can be spoofed, so this is only one layer).</p>",
+      "cue": {
+        "q": "What standard stops rogue access points?",
+        "a": "IEEE 802.1X."
+      },
+      "check": {
+        "type": "mc",
+        "question": "The main standard for stopping unauthorized devices and rogue APs:",
+        "explanation": "802.1X port-based network access control.",
+        "answer": "IEEE 802.1X",
+        "wrong": [
+          {
+            "text": "IEEE 802.11b",
+            "why": "That's a Wi-Fi speed/radio standard."
+          },
+          {
+            "text": "X.509",
+            "why": "That's certificates."
+          },
+          {
+            "text": "RFC 2818",
+            "why": "That's HTTPS."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s18",
+      "title": "Mobile device security",
+      "html": "<p>Security used to rely on a clear perimeter between the trusted inside and the Internet. Now networks must handle new devices, cloud apps, {deperim}, and outside business needs (guests, contractors, partners).</p><p>Seven threats: lack of physical security (assume any device may be stolen), untrusted devices, untrusted networks, untrusted content (e.g. malicious QR codes), apps by unknown parties, interaction with other systems (syncing), and location services.</p>",
+      "cue": {
+        "q": "What should mobile security policy assume about physical security?",
+        "a": "That any device may be stolen or accessed by a malicious party."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Mobile security policy should assume that:",
+        "explanation": "Any mobile device may be stolen or accessed by an attacker.",
+        "answer": "Any device may be stolen or accessed by an attacker",
+        "wrong": [
+          {
+            "text": "The network between device and company is trusted",
+            "why": "Policy should assume networks are untrusted."
+          },
+          {
+            "text": "All personal devices can be trusted like company ones",
+            "why": "Policy should assume they're not."
+          },
+          {
+            "text": "The perimeter is clearly defined",
+            "why": "De-perimeterization means it isn't."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s19",
+      "title": "Mobile security strategy",
+      "html": "<p>A mobile security strategy has three layers:</p><table><tr><td><strong>Device security</strong></td><td>Inspect each device before access ({byod} included; no rooted or jail-broken phones). Auto-lock, PIN or password, no saved passwords, remote wipe, SSL on, updates, antivirus. Encrypt or forbid sensitive data. Limit third-party apps (allow-list or sandbox), syncing and cloud storage. Train staff about untrusted content; disable the camera or location services if needed.</td></tr><tr><td><strong>Traffic security</strong></td><td>Encrypt all traffic (SSL, a {vpn}). Use strong two-layer authentication: first the device, then its user.</td></tr><tr><td><strong>Barrier security</strong></td><td>Protect the network itself: {firewall} policies just for mobile traffic, and intrusion detection or prevention with tighter rules.</td></tr></table>",
+      "cue": {
+        "q": "What are the three layers of a mobile security strategy?",
+        "a": "Device security, traffic security, barrier security."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Firewall and intrusion-prevention rules written specifically for mobile traffic are part of:",
+        "explanation": "Barrier security protects the network from unauthorized access.",
+        "answer": "Barrier security",
+        "wrong": [
+          {
+            "text": "Device security",
+            "why": "That's settings on the phone itself, like auto-lock and remote wipe."
+          },
+          {
+            "text": "Traffic security",
+            "why": "That's encrypting traffic and authenticating device and user."
+          },
+          {
+            "text": "Signal hiding",
+            "why": "That's about hiding Wi-Fi access points from eavesdroppers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s20",
+      "title": "IEEE 802.11 basics and Wi-Fi",
+      "html": "<p>The IEEE 802.11 working group formed in 1990 to define {wlan|wireless LANs}. Key terms: {sta}, {ap}, {bss}, {ess}, {ds}, {mpdu}, {msdu}. A BSS with no AP, where stations talk directly, is an {ibss} (an ad hoc network).</p><p>The first widely accepted version was 802.11b. {wifi|WECA} (1999) was renamed the Wi-Fi Alliance and certifies interoperability. <strong>Wi-Fi</strong> = certified 802.11b (later g). <strong>Wi-Fi5</strong> = 802.11a. Its security certification is {wpa}; WPA2 covers the full 802.11i.</p>",
+      "cue": {
+        "q": "What is Wi-Fi5?",
+        "a": "The Wi-Fi Alliance certification for 802.11a products."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Wi-Fi5 certifies products of which standard?",
+        "explanation": "Wi-Fi5 is for 802.11a.",
+        "answer": "802.11a",
+        "wrong": [
+          {
+            "text": "802.11b",
+            "why": "That's plain Wi-Fi."
+          },
+          {
+            "text": "802.11g",
+            "why": "Wi-Fi was extended to 802.11g."
+          },
+          {
+            "text": "802.11i",
+            "why": "That's security, certified as WPA."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s21",
+      "title": "802.11 services",
+      "html": "<p>Within a {ds}: <strong>distribution</strong> moves frames from a station in one BSS to a station in another BSS. <strong>Integration</strong> moves data to a station on a wired 802.x LAN, handling address translation.</p><table><tr><td>No transition</td><td>Stationary, or moves within one BSS.</td></tr><tr><td>BSS transition</td><td>Moves to another BSS in the <strong>same</strong> ESS.</td></tr><tr><td>ESS transition</td><td>Moves to a BSS in <strong>another</strong> ESS. Disruption likely.</td></tr></table><p><strong>Association</strong>: first link to an AP. <strong>Reassociation</strong>: move the link to another AP. <strong>Disassociation</strong>: end it.</p>",
+      "cue": {
+        "q": "Which transition is likely to disrupt service?",
+        "a": "ESS transition."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Moving from a BSS in one ESS to a BSS in another ESS is:",
+        "explanation": "An ESS transition, where connections may break.",
+        "answer": "ESS transition",
+        "wrong": [
+          {
+            "text": "BSS transition",
+            "why": "That stays inside the same ESS."
+          },
+          {
+            "text": "No transition",
+            "why": "That means staying within one BSS."
+          },
+          {
+            "text": "Integration",
+            "why": "Integration links to a wired LAN."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s22",
+      "title": "802.11i: from WEP to RSN",
+      "html": "<div class=\"flow\"><span>{wep}</span><em>broken →</em><span>{wpa}</span><em>final →</em><span>{rsn}</span></div><p>WEP was the original privacy part, with major weaknesses. WPA, based on the draft 802.11i, fixed most problems. RSN is the final 802.11i standard, certified as WPA2.</p><p>Services: authentication, access control, privacy with message integrity. Phases: <strong>discovery, authentication, key management, protected data transfer, connection termination</strong>.</p><p>802.11i protects only the link between a station and its AP, never end to end. End-to-end protection must come from a higher layer.</p>",
+      "cue": {
+        "q": "List the 802.11i phases.",
+        "a": "Discovery, authentication, key management, protected data transfer, connection termination."
+      },
+      "check": {
+        "type": "mc",
+        "question": "The final form of the 802.11i standard is:",
+        "explanation": "Robust Security Network.",
+        "answer": "RSN",
+        "wrong": [
+          {
+            "text": "WPA",
+            "why": "WPA was based on the draft."
+          },
+          {
+            "text": "WEP",
+            "why": "WEP was the broken original."
+          },
+          {
+            "text": "TKIP",
+            "why": "TKIP is a data protection protocol."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s23",
+      "title": "Discovery and authentication phases",
+      "html": "<p><strong>Discovery.</strong> The AP advertises its security policy in Beacons and Probe Responses. STA and AP agree on a {ciphersuite|cipher suite} for confidentiality and integrity (WEP, TKIP, CCMP or vendor-specific) and an {akm} (802.1X, pre-shared key or vendor-specific), then associate. The AP alone sets the protocols for multicast traffic, since every station in the group must use the same ones.</p><p><strong>Authentication.</strong> The STA and the <strong>authentication server</strong> prove their identities to each other; the AP only forwards their messages and blocks everything else. Three steps: connect to the AS, the EAP exchange, and secure delivery of the {msk}. Between STA and AP the messages travel as {eapol}; between AP and AS usually as {radius}.</p>",
+      "cue": {
+        "q": "In the authentication phase, who authenticates whom?",
+        "a": "The STA and the authentication server authenticate each other. The AP just forwards."
+      },
+      "check": {
+        "type": "mc",
+        "question": "During 802.11i authentication, the identities proven to each other are those of:",
+        "explanation": "The STA and the AS prove themselves to each other; the AP only relays.",
+        "answer": "The STA and the authentication server",
+        "wrong": [
+          {
+            "text": "The STA and the access point",
+            "why": "The AP doesn't take part in the authentication; it forwards traffic and blocks the rest."
+          },
+          {
+            "text": "The access point and the cloud provider",
+            "why": "No cloud provider is involved in 802.11i."
+          },
+          {
+            "text": "Two stations in the same BSS",
+            "why": "Stations in a BSS go through the AP; this phase is STA to AS."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s24",
+      "title": "802.1X controlled and uncontrolled ports",
+      "html": "<p>802.1X uses {eap}. It gives each device two logical {ports}:</p><table><tr><td><strong>Uncontrolled port</strong></td><td>Lets the supplicant talk to the authentication server <strong>regardless</strong> of its authentication state.</td></tr><tr><td><strong>Controlled port</strong></td><td>Lets the supplicant reach other systems <strong>only if</strong> it is authorized.</td></tr></table>",
+      "cue": {
+        "q": "Which port works before the device is authenticated?",
+        "a": "The uncontrolled port."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which port allows traffic to the authentication server before authentication?",
+        "explanation": "The uncontrolled port works regardless of state.",
+        "answer": "Uncontrolled port",
+        "wrong": [
+          {
+            "text": "Controlled port",
+            "why": "It opens only after authorization."
+          },
+          {
+            "text": "Authenticator port",
+            "why": "Not an 802.1X term; the two logical ports are controlled and uncontrolled."
+          },
+          {
+            "text": "Port 443",
+            "why": "That's HTTPS."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s25",
+      "title": "Pairwise keys",
+      "html": "<div class=\"flow\"><span>{psk} or {msk}</span><em>→</em><span>{pmk}</span><em>→</em><span>{ptk}</span></div><p>Pairwise keys protect traffic between one {sta} and one {ap}. A {psk} is installed outside 802.11i. An {msk} (also {aaak}) is made by 802.1X during authentication.</p><p>The {pmk} is the PSK itself, or the MSK truncated. The {ptk} is made with HMAC-SHA-1 from the PMK plus both devices' addresses (stops session hijacking and impersonation) and {nonce|nonces} (fresh randomness).</p><p>The {fourway} between STA and AP confirms both hold the PMK, checks the cipher suite and derives a fresh PTK. Until it finishes, the controlled port stays blocked for user traffic.</p>",
+      "cue": {
+        "q": "How is the PMK made?",
+        "a": "PSK used directly, or MSK truncated."
+      },
+      "check": {
+        "type": "mc",
+        "question": "If a PSK is used, the PMK is:",
+        "explanation": "The PSK becomes the PMK.",
+        "answer": "The PSK itself",
+        "wrong": [
+          {
+            "text": "The MSK truncated",
+            "why": "That's when an MSK is used instead."
+          },
+          {
+            "text": "The GTK",
+            "why": "The GTK is a group key."
+          },
+          {
+            "text": "Generated by the TGS",
+            "why": "That's Kerberos."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s26",
+      "title": "PTK parts and group keys",
+      "html": "<table><tr><td>{kck}</td><td>Integrity and origin of control frames. Proves you hold the PMK.</td></tr><tr><td>{kek}</td><td>Protects keys and data during association setup.</td></tr><tr><td>{tk}</td><td>Actually protects user traffic.</td></tr></table><p>Group keys are for {multicast}. The {gmk} is used to derive the {gtk}. The GTK is made by the AP, sent using the pairwise keys, must look random, and is <strong>changed every time a device leaves</strong>.</p>",
+      "cue": {
+        "q": "Which PTK part protects user traffic?",
+        "a": "The TK (Temporal Key)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which PTK part actually protects user traffic?",
+        "explanation": "The Temporal Key.",
+        "answer": "TK",
+        "wrong": [
+          {
+            "text": "KCK",
+            "why": "KCK protects control frame integrity."
+          },
+          {
+            "text": "KEK",
+            "why": "KEK protects keys during setup."
+          },
+          {
+            "text": "GMK",
+            "why": "GMK is a group key, not part of the PTK."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s27",
+      "title": "Protecting data and the PRF",
+      "html": "<table><tr><td>{tkip}</td><td>Needs only software changes to old {wep} devices. Integrity: a {michael} message integrity code. Confidentiality: {rc4}. A sequence counter stops replays.</td></tr><tr><td>{ccmp}</td><td>For newer devices with {aes} hardware. Integrity: CBC-MAC. Confidentiality: AES in {ctr}. One 128-bit key does both.</td></tr></table><p>The 802.11i {prf} is built on {hmac}-{sha1}. It generates nonces, expands pairwise keys, and generates the GTK. Best practice: use different random streams for different purposes.</p>",
+      "cue": {
+        "q": "What is the 802.11i PRF built on?",
+        "a": "HMAC-SHA-1."
+      },
+      "check": {
+        "type": "mc",
+        "question": "TKIP was designed for:",
+        "explanation": "Old WEP devices, with only software changes.",
+        "answer": "Old WEP hardware, via a software update",
+        "wrong": [
+          {
+            "text": "New hardware that has AES built in",
+            "why": "That's CCMP."
+          },
+          {
+            "text": "Networks without any access point (IBSS)",
+            "why": "Ad hoc IBSS networks need a different solution; TKIP is about old WEP hardware."
+          },
+          {
+            "text": "Encrypting traffic end-to-end across the DS",
+            "why": "802.11i protects only the STA-to-AP link, never end to end."
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q0",
+      "type": "typed",
+      "question": "What does IDS stand for?",
+      "explanation": "An intrusion detection system detects an attack as it occurs.",
+      "answer": "intrusion detection system"
+    },
+    {
+      "id": "q1",
+      "type": "typed",
+      "question": "Which protocol handles outgoing e-mail? (abbreviation)",
+      "explanation": "SMTP. POP handles incoming mail.",
+      "answer": "SMTP"
+    },
+    {
+      "id": "q2",
+      "type": "typed",
+      "question": "A spam filter installed with the SMTP server listens on port ____.",
+      "explanation": "Port 25, then passes clean mail to the SMTP server on another port.",
+      "answer": "25"
+    },
+    {
+      "id": "q3",
+      "type": "typed",
+      "question": "A dedicated device that aggregates hundreds or thousands of VPN connections is a VPN ____.",
+      "explanation": "A VPN concentrator.",
+      "answer": "concentrator"
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "What did attackers gain on networks that used hubs?",
+      "explanation": "Hubs repeated every frame to every device, so a protocol analyzer could capture all packets.",
+      "answer": "They could capture every packet on the network with a protocol analyzer",
+      "wrong": [
+        {
+          "text": "They could change MAC addresses on the switch",
+          "why": "Hubs aren't switches."
+        },
+        {
+          "text": "They could see only their own frames",
+          "why": "That's the benefit of a switch."
+        },
+        {
+          "text": "They could bypass the firewall's rules",
+          "why": "Hubs have nothing to do with firewall rules."
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "A firewall that keeps track of each connection and decides using that record is doing:",
+      "explanation": "Stateful packet filtering keeps a record of the state of each connection.",
+      "answer": "Stateful packet filtering",
+      "wrong": [
+        {
+          "text": "Stateless packet filtering",
+          "why": "Stateless checks each packet alone."
+        },
+        {
+          "text": "Port mirroring",
+          "why": "That copies traffic to a monitoring port."
+        },
+        {
+          "text": "Content inspection",
+          "why": "That matches keywords in web content."
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "A firewall silently discards a packet without sending anything back. The action is:",
+      "explanation": "Drop prevents the packet from entering and sends no response.",
+      "answer": "Drop",
+      "wrong": [
+        {
+          "text": "Reject",
+          "why": "Reject sends a message to the sender."
+        },
+        {
+          "text": "Allow",
+          "why": "Allow lets it through."
+        },
+        {
+          "text": "Forward",
+          "why": "Forwarding isn't one of the three actions."
+        }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "Which IDS methodology compares current behaviour with a baseline?",
+      "explanation": "Anomaly-based monitoring uses a baseline of normal behaviour.",
+      "answer": "Anomaly-based",
+      "wrong": [
+        {
+          "text": "Signature-based",
+          "why": "That looks for known attack patterns."
+        },
+        {
+          "text": "Behavior-based",
+          "why": "That watches processes and asks the user."
+        },
+        {
+          "text": "Heuristic",
+          "why": "That uses experience-based techniques."
+        }
+      ]
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "Which monitoring method alerts the user, who decides whether to allow or block a program's action?",
+      "explanation": "Behavior-based monitoring detects abnormal actions by processes and lets the user decide.",
+      "answer": "Behavior-based",
+      "wrong": [
+        {
+          "text": "Anomaly-based",
+          "why": "Anomaly-based compares with a baseline but doesn't ask the user."
+        },
+        {
+          "text": "Signature-based",
+          "why": "That matches known patterns."
+        },
+        {
+          "text": "Heuristic",
+          "why": "That uses experience-based techniques."
+        }
+      ]
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "A HIDS can recognise which of these?",
+      "explanation": "A HIDS watches system calls, file access, Registry changes and host I/O.",
+      "answer": "Unauthorized Registry modification",
+      "wrong": [
+        {
+          "text": "Attacks on other hosts it never receives traffic from",
+          "why": "A HIDS can't see traffic that doesn't reach its host."
+        },
+        {
+          "text": "Spam reaching the POP3 server",
+          "why": "That's a spam filter's job."
+        },
+        {
+          "text": "Which websites to block by URL",
+          "why": "That's a content filter."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "Which device combines antivirus, firewall, content filtering and intrusion protection in one box?",
+      "explanation": "A unified threat management (UTM) appliance.",
+      "answer": "A UTM appliance",
+      "wrong": [
+        {
+          "text": "A load balancer",
+          "why": "It spreads requests across servers."
+        },
+        {
+          "text": "A VPN concentrator",
+          "why": "It aggregates VPN connections."
+        },
+        {
+          "text": "A network tap",
+          "why": "It copies traffic between two devices."
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "A device fails NAC's checks. What happens?",
+      "explanation": "NAC lets it join only a quarantine network until its deficiencies are corrected.",
+      "answer": "It's placed on a quarantine network until fixed",
+      "wrong": [
+        {
+          "text": "It's given a public IP address",
+          "why": "That's NAT, not NAC."
+        },
+        {
+          "text": "It's moved into the DMZ",
+          "why": "The DMZ is for public servers."
+        },
+        {
+          "text": "It's allowed in with a warning",
+          "why": "NAC doesn't let it onto the secure network."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "Which is NOT a security benefit of subnetting?",
+      "explanation": "Subnetting isolates hosts, helps control access and hides the layout. It doesn't encrypt anything.",
+      "answer": "It encrypts traffic between subnets",
+      "wrong": [
+        {
+          "text": "It isolates groups of hosts",
+          "why": "That's a benefit."
+        },
+        {
+          "text": "It hides the internal network layout",
+          "why": "That's a benefit."
+        },
+        {
+          "text": "It makes access between subnets easier to regulate",
+          "why": "That's a benefit."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "A remote-access VPN generally uses:",
+      "explanation": "IPsec or the Layer 2 Tunneling Protocol (L2TP).",
+      "answer": "IPsec or L2TP",
+      "wrong": [
+        {
+          "text": "SMTP or POP",
+          "why": "Those are mail protocols."
+        },
+        {
+          "text": "NAT or PAT",
+          "why": "Those translate addresses."
+        },
+        {
+          "text": "HTTP or HTTPS only",
+          "why": "Those carry web traffic, not VPN tunnels here."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "typed",
+      "question": "NAT that gives outgoing packets the same public IP address but different TCP port numbers is ____ (abbreviation).",
+      "explanation": "PAT, port address translation.",
+      "answer": "PAT",
+      "accept": [
+        "port address translation"
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "typed",
+      "question": "The 802.11i PRF is built on HMAC-____.",
+      "explanation": "HMAC-SHA-1.",
+      "answer": "SHA-1",
+      "accept": [
+        "hmac-sha-1"
+      ]
+    },
+    {
+      "id": "q16",
+      "type": "typed",
+      "question": "SSID stands for Service Set ____.",
+      "explanation": "Service Set Identifier.",
+      "answer": "identifier",
+      "accept": [
+        "service set identifier"
+      ]
+    },
+    {
+      "id": "q17",
+      "type": "typed",
+      "question": "WEP stands for Wired Equivalent ____.",
+      "explanation": "Wired Equivalent Privacy.",
+      "answer": "privacy",
+      "accept": [
+        "wired equivalent privacy"
+      ]
+    },
+    {
+      "id": "q18",
+      "type": "typed",
+      "question": "Which PTK key proves possession of the PMK? (abbreviation)",
+      "explanation": "The KCK.",
+      "answer": "KCK",
+      "accept": [
+        "key confirmation key",
+        "eapol key confirmation key",
+        "eapol-kck"
+      ]
+    },
+    {
+      "id": "q19",
+      "type": "mc",
+      "question": "The GTK is changed:",
+      "explanation": "Every time a device leaves, so it can't read new traffic.",
+      "answer": "Whenever a device leaves",
+      "wrong": [
+        {
+          "text": "Once an hour, on a fixed timer",
+          "why": "Not a rule in 802.11i."
+        },
+        {
+          "text": "Every time a new device joins",
+          "why": "Joining isn't the trigger; leaving is, so the leaver can't read new traffic."
+        },
+        {
+          "text": "Only when the access point reboots",
+          "why": "Too rare to be safe."
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "type": "mc",
+      "question": "The MSK is also known as the:",
+      "explanation": "AAAK.",
+      "answer": "AAAK",
+      "wrong": [
+        {
+          "text": "PMK",
+          "why": "The PMK is derived from the MSK."
+        },
+        {
+          "text": "GTK",
+          "why": "The GTK is a group key."
+        },
+        {
+          "text": "PSK",
+          "why": "A PSK is installed outside 802.11i."
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "type": "mc",
+      "question": "Which service moves data to a station on a wired 802.x LAN?",
+      "explanation": "Integration handles translation to wired LANs.",
+      "answer": "Integration",
+      "wrong": [
+        {
+          "text": "Distribution",
+          "why": "Distribution goes between BSSs."
+        },
+        {
+          "text": "Reassociation",
+          "why": "That moves a station to another AP."
+        },
+        {
+          "text": "Disassociation",
+          "why": "That ends an association."
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "type": "mc",
+      "question": "Eavesdropping to learn a privileged device's hardware address and then using it is:",
+      "explanation": "MAC spoofing (identity theft).",
+      "answer": "MAC spoofing",
+      "wrong": [
+        {
+          "text": "Accidental association",
+          "why": "No attacker involved there."
+        },
+        {
+          "text": "Jamming",
+          "why": "Jamming just blocks the channel."
+        },
+        {
+          "text": "Ad hoc networking",
+          "why": "That's peer-to-peer."
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "type": "mc",
+      "question": "Moving an existing association from one AP to another uses:",
+      "explanation": "Reassociation.",
+      "answer": "Reassociation",
+      "wrong": [
+        {
+          "text": "Association",
+          "why": "That's the first link."
+        },
+        {
+          "text": "Disassociation",
+          "why": "That ends it."
+        },
+        {
+          "text": "Integration",
+          "why": "That's wired LAN delivery."
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "type": "mc",
+      "question": "The GTK is distributed to stations using:",
+      "explanation": "The pairwise keys already set up (the KEK protects it).",
+      "answer": "The pairwise keys already set up",
+      "wrong": [
+        {
+          "text": "A plaintext broadcast to all stations",
+          "why": "It must be distributed securely."
+        },
+        {
+          "text": "The GMK, sent to each station",
+          "why": "The GMK stays at the AP; it's used to derive the GTK."
+        },
+        {
+          "text": "A new 802.1X authentication each time",
+          "why": "It reuses the pairwise keys; no new authentication is needed."
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "type": "mc",
+      "question": "802.11i protects traffic between:",
+      "explanation": "Only the station and its AP. End-to-end security needs a higher layer.",
+      "answer": "A station and its access point",
+      "wrong": [
+        {
+          "text": "The two end stations, end to end",
+          "why": "802.11i stops at the AP; end-to-end needs a higher layer."
+        },
+        {
+          "text": "Every AP across the distribution system",
+          "why": "Security isn't provided across the DS at the 802.11 level."
+        },
+        {
+          "text": "The AP and the authentication server only",
+          "why": "That link usually uses RADIUS; 802.11i's protected data is STA to AP."
+        }
+      ]
+    },
+    {
+      "id": "q26",
+      "type": "typed",
+      "question": "TKIP's message integrity code is made by an algorithm called ____.",
+      "explanation": "Michael, which makes a 64-bit MIC.",
+      "answer": "Michael"
+    },
+    {
+      "id": "q27",
+      "type": "mc",
+      "question": "The 4-way handshake is used to:",
+      "explanation": "It confirms the PMK, verifies the cipher suite and derives a fresh PTK.",
+      "answer": "Confirm the PMK and derive a fresh PTK",
+      "wrong": [
+        {
+          "text": "Authenticate the STA to the AS with EAP",
+          "why": "That's the authentication phase, before key management."
+        },
+        {
+          "text": "Advertise the AP's policy in Beacons",
+          "why": "That's the discovery phase."
+        },
+        {
+          "text": "Tear down the secure connection",
+          "why": "That's connection termination."
+        }
+      ]
+    },
+    {
+      "id": "q28",
+      "type": "mc",
+      "question": "Auto-lock, a PIN and remote wipe belong to which part of mobile security?",
+      "explanation": "They're controls configured on the device itself.",
+      "answer": "Device security",
+      "wrong": [
+        {
+          "text": "Traffic security",
+          "why": "That's encryption and authentication of traffic."
+        },
+        {
+          "text": "Barrier security",
+          "why": "That's firewalls and intrusion detection protecting the network."
+        },
+        {
+          "text": "Signal hiding",
+          "why": "That's about Wi-Fi access points, not phones."
+        }
+      ]
+    },
+    {
+      "id": "q29",
+      "type": "mc",
+      "question": "CCMP provides confidentiality using:",
+      "explanation": "AES in counter (CTR) mode; integrity comes from CBC-MAC.",
+      "answer": "AES in counter (CTR) mode",
+      "wrong": [
+        {
+          "text": "RC4 with a new key per frame",
+          "why": "That's TKIP."
+        },
+        {
+          "text": "DES in CBC mode",
+          "why": "DES isn't used in 802.11i."
+        },
+        {
+          "text": "HMAC-SHA-1 hashing",
+          "why": "That's the 802.11i PRF, not encryption."
+        }
+      ]
+    }
+  ],
+  "glossary": {
+    "aaak": {
+      "name": "AAAK",
+      "full": "Authentication, Authorization and Accounting Key",
+      "what": "Another name for the MSK.",
+      "plain": "Same key, other name.",
+      "background": "Comes from the AAA (authentication) server.",
+      "related": [
+        "msk"
+      ]
+    },
+    "adhoc": {
+      "name": "ad hoc network",
+      "full": "Ad hoc network",
+      "what": "Devices connect directly to each other with no access point.",
+      "plain": "Passing notes directly in class with no teacher watching.",
+      "background": "Risky because there is no central point of control. In 802.11 terms it is an IBSS.",
+      "related": [
+        "ibss",
+        "ap"
+      ]
+    },
+    "aes": {
+      "name": "AES",
+      "full": "Advanced Encryption Standard",
+      "what": "The modern standard symmetric cipher (128 to 256-bit keys). CCMP in Wi-Fi uses it.",
+      "plain": "The strong modern lock that replaced DES.",
+      "background": "Chosen by NIST in 2001 to replace DES. Fast in hardware, which is why CCMP needs newer Wi-Fi chips.",
+      "related": [
+        "ccmp",
+        "ctr"
+      ]
+    },
+    "akm": {
+      "name": "AKM suite",
+      "full": "Authentication and key management suite",
+      "what": "The method AP and STA agree on to authenticate each other and derive a root key.",
+      "plain": "Agreeing how you'll check IDs before you swap keys.",
+      "background": "Options: IEEE 802.1X, pre-shared key, or vendor-specific. Chosen in the discovery phase, with the cipher suite.",
+      "related": [
+        "dot1x",
+        "psk",
+        "ieee80211i"
+      ]
+    },
+    "analyzer": {
+      "name": "protocol analyzer",
+      "full": "Protocol analyzer (sniffer)",
+      "what": "Software or hardware that captures packets and decodes their contents.",
+      "plain": "A tape recorder on the network.",
+      "background": "Useful to administrators for troubleshooting, dangerous in an attacker's hands.",
+      "related": [
+        "hub",
+        "tap"
+      ]
+    },
+    "anomaly": {
+      "name": "anomaly-based monitoring",
+      "full": "Anomaly-based monitoring",
+      "what": "Compares current behaviour with a baseline of normal behaviour.",
+      "plain": "Noticing someone acting differently from usual.",
+      "background": "Can catch new attacks, but needs a good baseline.",
+      "related": [
+        "signature",
+        "ids"
+      ]
+    },
+    "ap": {
+      "name": "AP",
+      "full": "Access Point",
+      "what": "A station that connects wireless devices to the distribution system.",
+      "plain": "The Wi-Fi router on the wall.",
+      "background": "Acts as a bridge and relay point. Main wireless threat at the AP: unauthorized access.",
+      "related": [
+        "sta",
+        "bss",
+        "ds"
+      ]
+    },
+    "behavior": {
+      "name": "behavior-based monitoring",
+      "full": "Behavior-based monitoring",
+      "what": "Detects abnormal actions by processes or programs and alerts the user, who decides to allow or block.",
+      "plain": "A guard who asks you before letting a program do something odd.",
+      "background": "Different from anomaly-based: it watches what programs do, then asks the user.",
+      "related": [
+        "heuristic"
+      ]
+    },
+    "bss": {
+      "name": "BSS",
+      "full": "Basic Service Set",
+      "what": "Stations running the same MAC protocol and sharing one wireless medium, usually around one AP.",
+      "plain": "One classroom with one teacher.",
+      "background": "Stations don't talk directly: frames go through the AP. A BSS with no AP is an IBSS. BSS transition = moving between BSSs inside the same ESS.",
+      "related": [
+        "ibss",
+        "ess",
+        "ap"
+      ]
+    },
+    "byod": {
+      "name": "BYOD",
+      "full": "Bring Your Own Device",
+      "what": "A policy that lets employees use their own phones and tablets for work.",
+      "plain": "Bringing your own laptop to class instead of using the lab PCs.",
+      "background": "IT should inspect each device first; rooted or jail-broken devices are not allowed.",
+      "related": [
+        "deperim",
+        "vpn"
+      ]
+    },
+    "ccmp": {
+      "name": "CCMP",
+      "full": "Counter Mode with CBC-MAC Protocol",
+      "what": "Wi-Fi data protection for newer hardware, built on AES. Gives confidentiality and integrity.",
+      "plain": "A brand-new door and lock.",
+      "background": "Integrity: CBC-MAC. Confidentiality: AES in counter (CTR) mode. One 128-bit AES key does both; a 48-bit packet number stops replays.",
+      "related": [
+        "aes",
+        "ctr",
+        "tkip",
+        "rsn"
+      ]
+    },
+    "ciphersuite": {
+      "name": "cipher suite",
+      "full": "Cipher suite",
+      "what": "A named bundle of algorithms: key exchange, encryption, MAC.",
+      "plain": "A combo meal: one name, several items.",
+      "background": "Client lists the ones it supports in ClientHello. In Wi-Fi, STA and AP pick one in the discovery phase.",
+      "related": [
+        "akm"
+      ]
+    },
+    "concentrator": {
+      "name": "VPN concentrator",
+      "full": "VPN concentrator",
+      "what": "A dedicated hardware device that aggregates hundreds or thousands of VPN connections.",
+      "plain": "A tunnel hub where many tunnels end.",
+      "background": "One kind of VPN endpoint; others are software on a computer or a VPN built into another device.",
+      "related": [
+        "vpn"
+      ]
+    },
+    "contentfilter": {
+      "name": "content filter",
+      "full": "Internet content filter",
+      "what": "Monitors Internet traffic and blocks access to preselected websites and files.",
+      "plain": "A librarian who keeps certain books off the shelf.",
+      "background": "Blocks by URL (URL filtering) or by matching keywords (content inspection).",
+      "related": [
+        "gateway"
+      ]
+    },
+    "ctr": {
+      "name": "CTR mode",
+      "full": "Counter mode",
+      "what": "A way of using a block cipher like AES as a stream: encrypt a counter and mix the result with the data.",
+      "plain": "Numbered one-time pads, one per block.",
+      "background": "CCMP uses AES in CTR mode for confidentiality.",
+      "related": [
+        "ccmp",
+        "aes"
+      ]
+    },
+    "deperim": {
+      "name": "de-perimeterization",
+      "full": "De-perimeterization",
+      "what": "The loss of a clear boundary between the trusted inside network and the outside.",
+      "plain": "A castle whose walls are gone because everyone works from cafes.",
+      "background": "Caused by mobile devices and cloud apps. Security must assume untrusted devices and networks.",
+      "related": [
+        "byod"
+      ]
+    },
+    "dmz": {
+      "name": "DMZ",
+      "full": "Demilitarized zone",
+      "what": "A separate network outside the secure network perimeter. Untrusted outside users can reach the DMZ but not the secure network.",
+      "plain": "A shop's front counter: customers come in, but can't go into the back office.",
+      "background": "Public servers such as web and mail servers usually live in the DMZ.",
+      "related": [
+        "firewall",
+        "subnetting"
+      ]
+    },
+    "dos": {
+      "name": "DoS",
+      "full": "Denial of Service",
+      "what": "An attack that makes a system unavailable by overwhelming it.",
+      "plain": "A crowd blocking a shop door so real customers can't get in.",
+      "background": "On wireless: bombarding an access point with protocol messages.",
+      "related": [
+        "jamming"
+      ]
+    },
+    "dot1x": {
+      "name": "IEEE 802.1X",
+      "full": "IEEE 802.1X port-based network access control",
+      "what": "A standard that blocks a network port (wired or wireless) until the device authenticates, using EAP.",
+      "plain": "A turnstile that stays locked until you scan your card.",
+      "background": "Used in NAC (Ch5) and to stop rogue access points in Wi-Fi (Ch7).",
+      "related": [
+        "eap",
+        "ports",
+        "eapol"
+      ]
+    },
+    "ds": {
+      "name": "DS",
+      "full": "Distribution System",
+      "what": "The system that links APs together.",
+      "plain": "The hallways connecting classrooms.",
+      "background": "Can be a switch, a wired network or a wireless network. Distribution and integration services work over it.",
+      "related": [
+        "ap",
+        "ess"
+      ]
+    },
+    "eap": {
+      "name": "EAP",
+      "full": "Extensible Authentication Protocol",
+      "what": "A generic carrier for authentication messages. The actual method (TLS, TTLS...) plugs into it.",
+      "plain": "A standard envelope: what letter you put inside is up to you.",
+      "background": "Lets networks swap authentication methods without changing the network gear.",
+      "related": [
+        "dot1x",
+        "radius",
+        "eapol"
+      ]
+    },
+    "eapol": {
+      "name": "EAPOL",
+      "full": "EAP over LAN",
+      "what": "How EAP messages are carried over a wired or wireless LAN in 802.1X.",
+      "plain": "The envelope format for local delivery.",
+      "background": "Frame types: EAPOL-EAP (carries EAP), EAPOL-Start (supplicant begins), EAPOL-Logoff (leave), EAPOL-Key (send keys).",
+      "related": [
+        "eap",
+        "dot1x"
+      ]
+    },
+    "eavesdrop": {
+      "name": "eavesdropping",
+      "full": "Eavesdropping",
+      "what": "Secretly listening to traffic.",
+      "plain": "Overhearing a conversation through a wall.",
+      "background": "Easy in wireless because signals are broadcast. Countered by signal hiding and encryption.",
+      "related": [
+        "jamming"
+      ]
+    },
+    "ess": {
+      "name": "ESS",
+      "full": "Extended Service Set",
+      "what": "Two or more BSSs joined by a distribution system, appearing as one logical LAN.",
+      "plain": "A whole school building of classrooms.",
+      "background": "ESS transition = moving to a different ESS. Connections may break.",
+      "related": [
+        "bss",
+        "ds"
+      ]
+    },
+    "firewall": {
+      "name": "firewall",
+      "full": "Network firewall",
+      "what": "Hardware or software that inspects packets and accepts or denies them according to rules.",
+      "plain": "A security guard checking every package going in or out.",
+      "background": "Hardware firewalls usually sit outside the network security perimeter. They filter statelessly or statefully.",
+      "related": [
+        "stateful",
+        "ngfw",
+        "waf"
+      ]
+    },
+    "fourway": {
+      "name": "4-way handshake",
+      "full": "802.11i 4-way handshake",
+      "what": "The STA-AP exchange that confirms both sides hold the PMK, checks the chosen cipher suite, and derives a fresh PTK.",
+      "plain": "A quick secret-knock routine at the door before every visit.",
+      "background": "User traffic stays blocked on the controlled port until this handshake installs the temporal keys.",
+      "related": [
+        "pmk",
+        "ptk",
+        "ports"
+      ]
+    },
+    "gateway": {
+      "name": "web security gateway",
+      "full": "Web security gateway",
+      "what": "A device that blocks malicious web content in real time using application-level filtering.",
+      "plain": "A customs desk for web traffic.",
+      "background": "Blocks things like adware, spyware, cookies, instant messengers, P2P file sharing, script exploits and TCP/IP malicious code.",
+      "related": [
+        "contentfilter"
+      ]
+    },
+    "gmk": {
+      "name": "GMK",
+      "full": "Group Master Key",
+      "what": "Key-generating key the AP uses to derive the GTK.",
+      "plain": "The master key for the shared notice board.",
+      "background": "Used with other inputs to make the GTK.",
+      "related": [
+        "gtk"
+      ]
+    },
+    "gtk": {
+      "name": "GTK",
+      "full": "Group Temporal Key",
+      "what": "Key for multicast traffic from one station to many. Made by the AP.",
+      "plain": "The shared key everyone in the room uses for announcements.",
+      "background": "Sent using pairwise keys, must look random, and changed every time a device leaves, so the leaver can't read new traffic.",
+      "related": [
+        "gmk",
+        "multicast",
+        "kek"
+      ]
+    },
+    "heuristic": {
+      "name": "heuristic monitoring",
+      "full": "Heuristic monitoring",
+      "what": "Detects attacks using experience-based techniques.",
+      "plain": "A detective's gut feeling, built from past cases.",
+      "background": "Useful for attacks that don't match a known signature.",
+      "related": [
+        "behavior"
+      ]
+    },
+    "hids": {
+      "name": "HIDS",
+      "full": "Host intrusion detection system",
+      "what": "Software installed on each system that needs protection, detecting attacks as they occur.",
+      "plain": "An alarm in each room.",
+      "background": "Watches system calls, file access, Registry changes and host I/O. Can't see traffic that doesn't reach the host, stores logs locally and can slow the system.",
+      "related": [
+        "nids",
+        "ids"
+      ]
+    },
+    "hmac": {
+      "name": "HMAC",
+      "full": "Hash-based Message Authentication Code",
+      "what": "A standard way to build a MAC from a hash function and a secret key.",
+      "plain": "A tamper seal made with a fingerprint machine plus a secret.",
+      "background": "TLS uses HMAC (SSLv3 used a similar, older MAC). The Wi-Fi PRF uses HMAC-SHA-1.",
+      "related": [
+        "sha1",
+        "prf"
+      ]
+    },
+    "hub": {
+      "name": "hub",
+      "full": "Hub",
+      "what": "An older device that repeated every frame to every connected device.",
+      "plain": "Shouting every letter's contents to the whole room.",
+      "background": "Anyone attached could capture all traffic with a protocol analyzer. Switches replaced hubs.",
+      "related": [
+        "switch",
+        "analyzer"
+      ]
+    },
+    "ibss": {
+      "name": "IBSS",
+      "full": "Independent Basic Service Set",
+      "what": "A BSS where stations talk directly to each other with no access point.",
+      "plain": "Students passing notes with no teacher in the room.",
+      "background": "Typically an ad hoc network. 802.11i secures it with pairwise authentication between stations.",
+      "related": [
+        "bss",
+        "adhoc"
+      ]
+    },
+    "ids": {
+      "name": "IDS",
+      "full": "Intrusion detection system",
+      "what": "A system that detects an attack as it occurs.",
+      "plain": "A burglar alarm.",
+      "background": "Installed on hosts (HIDS) or networks (NIDS). It alerts; an IPS goes further and blocks.",
+      "related": [
+        "hids",
+        "nids",
+        "ips"
+      ]
+    },
+    "ieee80211i": {
+      "name": "IEEE 802.11i",
+      "full": "IEEE 802.11i wireless LAN security",
+      "what": "The Wi-Fi security standard: authentication, access control, privacy with message integrity.",
+      "plain": "The security chapter of the Wi-Fi rulebook.",
+      "background": "Phases: discovery, authentication, key management, protected data transfer, connection termination. Protects only the STA-to-AP link.",
+      "related": [
+        "rsn",
+        "wpa",
+        "pmk"
+      ]
+    },
+    "ips": {
+      "name": "IPS",
+      "full": "Intrusion prevention system",
+      "what": "Monitors network traffic and immediately blocks malicious attacks.",
+      "plain": "An alarm that also locks the doors.",
+      "background": "A NIPS sits \"in line\" on the firewall, so it can act faster than a NIDS.",
+      "related": [
+        "ids",
+        "nids"
+      ]
+    },
+    "ipsec": {
+      "name": "IPsec",
+      "full": "IP Security",
+      "what": "A set of protocols that secures IP traffic. Its two subprotocols used in VPNs are ESP and AH.",
+      "plain": "Sealing every envelope at the post office.",
+      "background": "Covered in detail in Chapter 9.",
+      "related": [
+        "tunneling"
+      ]
+    },
+    "jamming": {
+      "name": "jamming",
+      "full": "Jamming",
+      "what": "Flooding the radio channel with noise so nobody can communicate.",
+      "plain": "Blasting music so no one can hear each other.",
+      "background": "A form of denial of service on wireless.",
+      "related": [
+        "dos"
+      ]
+    },
+    "kck": {
+      "name": "KCK",
+      "full": "EAPOL Key Confirmation Key",
+      "what": "Protects integrity and origin of STA-AP control frames. Proves you hold the PMK.",
+      "plain": "The seal on control messages.",
+      "background": "Whoever holds the PMK is allowed on the link.",
+      "related": [
+        "ptk",
+        "kek",
+        "tk"
+      ]
+    },
+    "kek": {
+      "name": "KEK",
+      "full": "EAPOL Key Encryption Key",
+      "what": "Protects the confidentiality of keys and other data during some association steps.",
+      "plain": "The lockbox for sending keys.",
+      "background": "Part of the PTK.",
+      "related": [
+        "ptk",
+        "gtk"
+      ]
+    },
+    "layered": {
+      "name": "layered security",
+      "full": "Layered security (defense in depth)",
+      "what": "Using several different kinds of security devices so an attacker must break through layer after layer.",
+      "plain": "A castle with a moat, a wall, a gate and guards, not just one locked door.",
+      "background": "The attacker would need the tools, knowledge and skills to beat every layer, which is much harder.",
+      "related": [
+        "firewall",
+        "ids"
+      ]
+    },
+    "lb": {
+      "name": "load balancer",
+      "full": "Load balancer",
+      "what": "A device or software that spreads requests across several servers.",
+      "plain": "A host at a restaurant seating guests evenly across waiters.",
+      "background": "Layer 4 balancers use Network and Transport layer data; Layer 7 balancers use Application layer data. Can also stop DoS and hide server details.",
+      "related": [
+        "osi",
+        "proxy"
+      ]
+    },
+    "macaddr": {
+      "name": "MAC address",
+      "full": "Media Access Control address (hardware meaning)",
+      "what": "A device's hardware address on a network card.",
+      "plain": "A device's serial number on the network.",
+      "background": "Not the same as the crypto MAC in Chapter 6. MAC spoofing = copying a privileged device's address.",
+      "related": [
+        "macspoof"
+      ]
+    },
+    "macspoof": {
+      "name": "MAC spoofing",
+      "full": "MAC address spoofing (identity theft)",
+      "what": "An attacker copies the MAC address of a device that has network privileges.",
+      "plain": "Wearing a copy of someone else's badge.",
+      "background": "Why \"allow only specific MAC addresses\" is not strong security alone.",
+      "related": [
+        "macaddr"
+      ]
+    },
+    "malassoc": {
+      "name": "malicious association",
+      "full": "Malicious association",
+      "what": "An attacker's device pretends to be a real access point to steal passwords.",
+      "plain": "A fake ATM that records your card.",
+      "background": "Different from accidental association, which is an honest mistake with a neighbor's network.",
+      "related": [
+        "rogueap",
+        "mitm"
+      ]
+    },
+    "michael": {
+      "name": "Michael",
+      "full": "Michael MIC algorithm",
+      "what": "TKIP's message integrity code (MIC): a 64-bit value from the source and destination MAC addresses, the data and key material.",
+      "plain": "A tamper seal stamped on every Wi-Fi frame.",
+      "background": "Two 64-bit keys from the TK feed it, one for each direction.",
+      "related": [
+        "tkip",
+        "tk"
+      ]
+    },
+    "mirroring": {
+      "name": "port mirroring",
+      "full": "Port mirroring",
+      "what": "Configuring a switch to copy the traffic of some or all ports to one monitoring port.",
+      "plain": "A CCTV feed of chosen hallways sent to the security desk.",
+      "background": "Lets administrators watch traffic on a switched network.",
+      "related": [
+        "switch",
+        "tap"
+      ]
+    },
+    "mitm": {
+      "name": "man-in-the-middle",
+      "full": "Man-in-the-middle attack",
+      "what": "An attacker secretly sits between two parties and relays or changes their messages.",
+      "plain": "A fake postman who opens and rewrites your letters.",
+      "background": "Wireless is especially vulnerable.",
+      "related": [
+        "malassoc"
+      ]
+    },
+    "mpdu": {
+      "name": "MPDU",
+      "full": "MAC Protocol Data Unit",
+      "what": "The frame exchanged between two 802.11 MAC entities, with addresses and an error check (CRC).",
+      "plain": "One envelope sent over the air.",
+      "background": "Here MAC means the medium access layer, not the crypto MAC.",
+      "related": [
+        "msdu"
+      ]
+    },
+    "msdu": {
+      "name": "MSDU",
+      "full": "MAC Service Data Unit",
+      "what": "The data passed down from the upper layer to be sent.",
+      "plain": "The letter that goes inside the envelope.",
+      "background": "One MSDU may be split into several MPDUs.",
+      "related": [
+        "mpdu"
+      ]
+    },
+    "msk": {
+      "name": "MSK",
+      "full": "Master Session Key (also AAAK)",
+      "what": "A key made by 802.1X during authentication and delivered to the STA.",
+      "plain": "A secret the office hands out after checking your ID.",
+      "background": "PMK is made by truncating the MSK (if needed).",
+      "related": [
+        "pmk",
+        "psk",
+        "aaak"
+      ]
+    },
+    "multicast": {
+      "name": "multicast",
+      "full": "Multicast",
+      "what": "One sender, many receivers.",
+      "plain": "A teacher speaking to the whole class.",
+      "background": "Protected with the GTK.",
+      "related": [
+        "gtk"
+      ]
+    },
+    "nac": {
+      "name": "NAC",
+      "full": "Network access control",
+      "what": "Examines a device's current state before letting it connect. A device that doesn't meet the criteria goes to a quarantine network until fixed.",
+      "plain": "A health check at the door: no entry until you're fixed.",
+      "background": "Covered in more detail in Chapter 5.",
+      "related": [
+        "vlan"
+      ]
+    },
+    "nat": {
+      "name": "NAT",
+      "full": "Network address translation",
+      "what": "Replaces private IP addresses with a public address so private addresses can be used on the Internet.",
+      "plain": "A company switchboard: outsiders see only the main number.",
+      "background": "Masks internal addresses: someone capturing the packet can't see the real sender's address. Internet routers normally drop packets with private addresses.",
+      "related": [
+        "pat"
+      ]
+    },
+    "ngfw": {
+      "name": "application-aware firewall",
+      "full": "Application-aware firewall (next-generation firewall, NGFW)",
+      "what": "A firewall that identifies which application sent the traffic and decides based on that.",
+      "plain": "A guard who reads what's in the package, not just the address.",
+      "background": "Works at a higher level than plain packet filters.",
+      "related": [
+        "firewall",
+        "waf"
+      ]
+    },
+    "nids": {
+      "name": "NIDS",
+      "full": "Network intrusion detection system",
+      "what": "Watches for attacks on the network, using sensors on firewalls and routers that report to a central device.",
+      "plain": "Cameras on every road into town.",
+      "background": "A passive NIDS sounds an alarm. An application-aware IDS knows the OS, applications and vulnerabilities of the systems it protects.",
+      "related": [
+        "hids",
+        "ips"
+      ]
+    },
+    "nonce": {
+      "name": "nonce",
+      "full": "Number used once",
+      "what": "A random value used one time only, to make each exchange fresh.",
+      "plain": "A one-time password for a single conversation.",
+      "background": "Stops replay attacks: an old recorded message will have an old nonce. Used in the Wi-Fi PTK and SSL randoms.",
+      "related": [
+        "ptk",
+        "prf"
+      ]
+    },
+    "osi": {
+      "name": "OSI model",
+      "full": "Open Systems Interconnection reference model",
+      "what": "A seven-layer model of how a network prepares data for delivery and handles it on arrival.",
+      "plain": "A seven-floor building where each floor does one job and talks only to the floors next to it.",
+      "background": "Released in 1978, revised in 1983, still used. Network devices are classed by the layer they work at.",
+      "related": [
+        "switch",
+        "router"
+      ]
+    },
+    "pat": {
+      "name": "PAT",
+      "full": "Port address translation",
+      "what": "A variation of NAT where outgoing packets share the same public IP address but get different TCP port numbers.",
+      "plain": "One main phone number with a different extension for each person.",
+      "background": "Lets many internal devices share one public address.",
+      "related": [
+        "nat"
+      ]
+    },
+    "pmk": {
+      "name": "PMK",
+      "full": "Pairwise Master Key",
+      "what": "The top key for a STA-AP pair, made from the PSK or MSK.",
+      "plain": "The master key for your room.",
+      "background": "PSK used directly, or MSK truncated. The PTK is derived from it.",
+      "related": [
+        "ptk",
+        "psk",
+        "msk",
+        "fourway"
+      ]
+    },
+    "pop": {
+      "name": "POP",
+      "full": "Post Office Protocol (POP3)",
+      "what": "The protocol that handles incoming mail.",
+      "plain": "Picking up post from your PO box.",
+      "background": "Filtering spam only at the POP3 server means spam has already crossed the SMTP server and costs storage and bandwidth.",
+      "related": [
+        "smtp",
+        "spamfilter"
+      ]
+    },
+    "ports": {
+      "name": "controlled port",
+      "full": "802.1X controlled and uncontrolled ports",
+      "what": "Controlled port: normal traffic only after the device is authorized. Uncontrolled port: authentication traffic, allowed any time.",
+      "plain": "The main door (opens after check) vs the intercom (always works).",
+      "background": "This is how 802.1X lets you authenticate before you're let in.",
+      "related": [
+        "dot1x"
+      ]
+    },
+    "prf": {
+      "name": "PRF",
+      "full": "Pseudorandom function",
+      "what": "A function that stretches a secret into a long stream of random-looking bytes.",
+      "plain": "A recipe that turns one small seed into a whole field of plants.",
+      "background": "TLS uses one to expand secrets into keys. 802.11i uses one built on HMAC-SHA-1 for nonces, pairwise keys and the GTK.",
+      "related": [
+        "hmac",
+        "sha1"
+      ]
+    },
+    "proxy": {
+      "name": "proxy server",
+      "full": "Proxy server",
+      "what": "A computer or program that intercepts users' requests from the internal network and makes them on the users' behalf.",
+      "plain": "An assistant who runs errands for you so the shop never sees you.",
+      "background": "Benefits: speed (caching), lower cost, easier management, stronger security. An application-aware proxy knows the protocols it supports.",
+      "related": [
+        "reverseproxy"
+      ]
+    },
+    "psk": {
+      "name": "PSK",
+      "full": "Pre-Shared Key",
+      "what": "A secret key shared by AP and station, set up outside 802.11i (e.g. the Wi-Fi password).",
+      "plain": "The home Wi-Fi password everyone types.",
+      "background": "If used, the PSK becomes the PMK directly.",
+      "related": [
+        "pmk",
+        "msk"
+      ]
+    },
+    "ptk": {
+      "name": "PTK",
+      "full": "Pairwise Transient Key",
+      "what": "Three keys (KCK, KEK, TK) made from the PMK for one STA and AP after mutual authentication.",
+      "plain": "Three copies cut from the master key, each for a different door.",
+      "background": "HMAC-SHA-1 over the PMK, both MAC addresses (stops hijacking and impersonation) and nonces (fresh randomness).",
+      "related": [
+        "pmk",
+        "kck",
+        "kek",
+        "tk",
+        "nonce",
+        "fourway"
+      ]
+    },
+    "radius": {
+      "name": "RADIUS",
+      "full": "Remote Authentication Dial-In User Service",
+      "what": "A common authentication server protocol that checks credentials for network access.",
+      "plain": "The central office the gate phones to ask \"is this person allowed?\".",
+      "background": "Usually carries the AP-to-authentication-server messages behind EAP and 802.1X.",
+      "related": [
+        "eap",
+        "dot1x"
+      ]
+    },
+    "rc4": {
+      "name": "RC4",
+      "full": "Rivest Cipher 4",
+      "what": "A stream cipher. WEP and TKIP use it to encrypt Wi-Fi frames.",
+      "plain": "A machine that makes a random-looking key stream to mix with your data.",
+      "background": "TKIP keeps RC4 so old WEP chips can run it, but changes the key for every frame.",
+      "related": [
+        "tkip",
+        "wep"
+      ]
+    },
+    "remote": {
+      "name": "remote access",
+      "full": "Remote access",
+      "what": "Any combination of hardware and software that lets remote users reach an internal network with the same functions as local users.",
+      "plain": "Working from home as if you were at your office desk.",
+      "background": "Done through a VPN or a dial-up connection, and needs strong security.",
+      "related": [
+        "vpn"
+      ]
+    },
+    "reverseproxy": {
+      "name": "reverse proxy",
+      "full": "Reverse proxy",
+      "what": "A proxy that doesn't serve internal clients; it routes incoming requests to the correct internal server.",
+      "plain": "A receptionist who sends visitors to the right office.",
+      "background": "Hides the internal servers from the outside world.",
+      "related": [
+        "proxy"
+      ]
+    },
+    "rogueap": {
+      "name": "rogue access point",
+      "full": "Rogue access point",
+      "what": "An unauthorized access point plugged into the network.",
+      "plain": "A back door someone secretly installed.",
+      "background": "802.1X stops it from becoming an insecure backdoor.",
+      "related": [
+        "dot1x",
+        "ap",
+        "malassoc"
+      ]
+    },
+    "router": {
+      "name": "router",
+      "full": "Router",
+      "what": "A device that forwards packets between different networks.",
+      "plain": "A post office that sends parcels on to other towns.",
+      "background": "Works at Layer 3 (Network). Can be set to filter out specific types of traffic.",
+      "related": [
+        "switch",
+        "osi"
+      ]
+    },
+    "rsn": {
+      "name": "RSN",
+      "full": "Robust Security Network",
+      "what": "The final form of the 802.11i standard.",
+      "plain": "The final, proper lock.",
+      "background": "Uses CCMP with AES (and allows TKIP). Certified as WPA2.",
+      "related": [
+        "ieee80211i",
+        "ccmp"
+      ]
+    },
+    "sha1": {
+      "name": "SHA-1",
+      "full": "Secure Hash Algorithm 1",
+      "what": "A hash function that gives a 160-bit fingerprint.",
+      "plain": "A fingerprint machine.",
+      "background": "Used inside HMAC-SHA-1 for the 802.11i PRF. SHA-1 alone is now considered weak against collisions, but HMAC-SHA-1 is still fine.",
+      "related": [
+        "hmac",
+        "prf"
+      ]
+    },
+    "signature": {
+      "name": "signature-based monitoring",
+      "full": "Signature-based monitoring",
+      "what": "Looks for well-known patterns of attacks.",
+      "plain": "Checking faces against a wanted poster.",
+      "background": "Only catches attacks whose signature is already known.",
+      "related": [
+        "anomaly",
+        "ids"
+      ]
+    },
+    "smtp": {
+      "name": "SMTP",
+      "full": "Simple Mail Transfer Protocol",
+      "what": "The protocol that handles outgoing mail.",
+      "plain": "The post-out tray.",
+      "background": "A spam filter installed with the SMTP server listens on port 25.",
+      "related": [
+        "pop",
+        "spamfilter"
+      ]
+    },
+    "spamfilter": {
+      "name": "spam filter",
+      "full": "Enterprise spam filter",
+      "what": "A system that blocks spam before it reaches users' mailboxes.",
+      "plain": "A mailroom that bins junk mail before it reaches desks.",
+      "background": "Can sit with the SMTP server, on the POP3 server, or at a third-party filtering service.",
+      "related": [
+        "smtp",
+        "pop"
+      ]
+    },
+    "ssid": {
+      "name": "SSID",
+      "full": "Service Set Identifier",
+      "what": "The name of a wireless network.",
+      "plain": "The name on a shop sign.",
+      "background": "Hiding it (turn off broadcasting) and using cryptic names are signal-hiding techniques.",
+      "related": [
+        "ap",
+        "eavesdrop"
+      ]
+    },
+    "sta": {
+      "name": "STA",
+      "full": "Station",
+      "what": "Any device with an 802.11 radio.",
+      "plain": "Your phone or laptop on Wi-Fi.",
+      "background": "Talks to an AP.",
+      "related": [
+        "ap",
+        "bss"
+      ]
+    },
+    "stateful": {
+      "name": "stateful filtering",
+      "full": "Stateful packet filtering",
+      "what": "Firewall filtering that keeps a record of each connection's state and decides using both the connection and the rules.",
+      "plain": "A guard who remembers who walked in, so they know who's allowed to walk back out.",
+      "background": "Stateless filtering checks each packet alone against the rules.",
+      "related": [
+        "firewall"
+      ]
+    },
+    "subnetting": {
+      "name": "subnetting",
+      "full": "Subnetting",
+      "what": "Dividing a large network into smaller subnets using the network and host parts of the IP address.",
+      "plain": "Splitting a big building into floors with their own doors.",
+      "background": "Improves security by isolating groups of hosts, controlling access between subnets, and hiding the internal layout.",
+      "related": [
+        "vlan",
+        "dmz"
+      ]
+    },
+    "switch": {
+      "name": "switch",
+      "full": "Network switch",
+      "what": "A device that connects network devices and forwards each frame only to the port where its destination is.",
+      "plain": "A mail sorter who puts each letter in the right pigeonhole.",
+      "background": "Works at Layer 2 (Data Link) using MAC addresses. An attacker plugged into a switch sees only frames meant for them.",
+      "related": [
+        "hub",
+        "osi",
+        "mirroring"
+      ]
+    },
+    "tap": {
+      "name": "network tap",
+      "full": "Network tap (test access point)",
+      "what": "A separate device installed between two network devices to copy the traffic passing between them.",
+      "plain": "A splitter on a cable that lets you listen in.",
+      "background": "An alternative to port mirroring for monitoring.",
+      "related": [
+        "mirroring",
+        "analyzer"
+      ]
+    },
+    "tk": {
+      "name": "TK",
+      "full": "Temporal Key",
+      "what": "The key that actually protects user traffic.",
+      "plain": "The everyday key that locks your data.",
+      "background": "Part of the PTK. Used by TKIP or CCMP.",
+      "related": [
+        "ptk",
+        "tkip",
+        "ccmp"
+      ]
+    },
+    "tkip": {
+      "name": "TKIP",
+      "full": "Temporal Key Integrity Protocol",
+      "what": "Wi-Fi data protection designed to run on old WEP hardware with only a software update.",
+      "plain": "Upgrading an old lock by changing the key, not the door.",
+      "background": "Integrity: a 64-bit message integrity code from the Michael algorithm. Confidentiality: RC4. A sequence counter stops replays and changes the key per frame.",
+      "related": [
+        "michael",
+        "rc4",
+        "ccmp",
+        "wep",
+        "wpa"
+      ]
+    },
+    "tunneling": {
+      "name": "tunneling protocol",
+      "full": "Tunneling protocol",
+      "what": "A protocol that encloses a packet inside another packet, used for VPN transmissions.",
+      "plain": "Putting a sealed letter inside a second envelope.",
+      "background": "IPsec (with ESP and AH) and L2TP are used for remote-access VPNs.",
+      "related": [
+        "vpn",
+        "ipsec"
+      ]
+    },
+    "utm": {
+      "name": "UTM",
+      "full": "Unified threat management appliance",
+      "what": "Network hardware that combines many security functions in one box.",
+      "plain": "A Swiss army knife for network security.",
+      "background": "Antispam, antiphishing, antivirus, antispyware, bandwidth optimization, content filtering, encryption, firewall, IM control and web filtering, intrusion protection.",
+      "related": [
+        "firewall",
+        "ips"
+      ]
+    },
+    "vlan": {
+      "name": "VLAN",
+      "full": "Virtual LAN",
+      "what": "Groups scattered users logically, even if they are attached to different switches.",
+      "plain": "Movable walls that put people in the same \"room\" wherever they sit.",
+      "background": "Isolates sensitive data to VLAN members. Switches use a special tagging protocol to carry VLAN traffic between them.",
+      "related": [
+        "subnetting",
+        "switch"
+      ]
+    },
+    "vpn": {
+      "name": "VPN",
+      "full": "Virtual private network",
+      "what": "Lets authorized users use an unsecured public network as if it were a secure private one, by encrypting everything between the remote device and the network.",
+      "plain": "A private tunnel under a public road.",
+      "background": "Two types: remote-access (user to LAN) and site-to-site.",
+      "related": [
+        "concentrator",
+        "tunneling"
+      ]
+    },
+    "waf": {
+      "name": "WAF",
+      "full": "Web application firewall",
+      "what": "An application-aware firewall that looks deeply into HTTP traffic.",
+      "plain": "A guard who specialises in web requests.",
+      "background": "Can block specific sites or specific types of HTTP traffic.",
+      "related": [
+        "ngfw",
+        "firewall"
+      ]
+    },
+    "wep": {
+      "name": "WEP",
+      "full": "Wired Equivalent Privacy",
+      "what": "The original 802.11 privacy method. Badly broken.",
+      "plain": "A cheap lock that opens with a hairpin.",
+      "background": "Uses RC4 with a 40-bit or 104-bit key. Still offered only for backward compatibility. Replaced by WPA, then RSN.",
+      "related": [
+        "wpa",
+        "rsn",
+        "tkip",
+        "rc4"
+      ]
+    },
+    "wifi": {
+      "name": "Wi-Fi Alliance",
+      "full": "Wi-Fi Alliance (formerly WECA)",
+      "what": "An industry group that certifies 802.11 products work together.",
+      "plain": "The stamp that says \"this device works with others\".",
+      "background": "Formed 1999 as WECA. Wi-Fi = certified 802.11b (later g), Wi-Fi5 = 802.11a, WPA and WPA2 = security certification.",
+      "related": [
+        "wpa"
+      ]
+    },
+    "wlan": {
+      "name": "WLAN",
+      "full": "Wireless LAN",
+      "what": "A local network that uses radio instead of cables.",
+      "plain": "Wi-Fi at home or school.",
+      "background": "Defined by IEEE 802.11.",
+      "related": []
+    },
+    "wpa": {
+      "name": "WPA",
+      "full": "Wi-Fi Protected Access",
+      "what": "Wi-Fi Alliance security based on the draft 802.11i. Fixed most WEP problems.",
+      "plain": "A temporary better lock while the final one was designed.",
+      "background": "Used TKIP so old hardware could upgrade by software. WPA2 certifies the full 802.11i (RSN).",
+      "related": [
+        "wep",
+        "rsn",
+        "tkip"
+      ]
+    }
+  }
+}

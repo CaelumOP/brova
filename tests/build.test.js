@@ -14,7 +14,7 @@ test("builds the valid root into outDir", async (t) => {
   t.after(() => rm(outDir, { recursive: true, force: true }));
 
   const result = await buildSite({ root: fixture("valid"), outDir, stamp: "abc1234" });
-  assert.deepEqual(result, { exams: 2, problems: [] });
+  assert.deepEqual(result, { exams: 2, chapters: 0, problems: [] });
 
   const manifest = JSON.parse(await readFile(path.join(outDir, "data", "manifest.json"), "utf8"));
   assert.deepEqual(manifest.semesters.map((s) => s.id), ["first-2026-27"]);

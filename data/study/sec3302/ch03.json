@@ -1,0 +1,1163 @@
+{
+  "course": "SEC3302",
+  "chapter": 3,
+  "title": "Public-key cryptography and message authentication",
+  "short": "Public key & MACs",
+  "minutes": 24,
+  "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 3 lecture slides",
+  "big": "Chapter 2 kept messages secret. Chapter 3 asks two new questions: <strong>is this message genuine?</strong> and <strong>can we share keys without meeting first?</strong> For the first, you'll meet the {mac}, the {hash|one-way hash function} (SHA), and {hmac}, which mixes a key into a hash. For the second, {pubkey} gives everyone a {publickey|public key} and a {privatekey|private key}. It powers {rsa}, the {dh|Diffie-Hellman key exchange}, and {digsig|digital signatures}.",
+  "map": [
+    [
+      "hash",
+      "makes the digest signed in a",
+      "digsig"
+    ],
+    [
+      "hmac",
+      "adds a secret key to a",
+      "hash"
+    ],
+    [
+      "privatekey",
+      "signs a",
+      "digsig"
+    ],
+    [
+      "publickey",
+      "encrypts for, or verifies, the owner of the",
+      "privatekey"
+    ],
+    [
+      "dh",
+      "is vulnerable without authentication to",
+      "mitm"
+    ],
+    [
+      "ccm",
+      "combines CTR encryption with",
+      "cmac"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "s0",
+      "title": "Two ways to authenticate a message",
+      "html": "<p>Encryption protects against reading. {msgauth} protects against <strong>changes and fakes</strong>: it lets the receiver check that a message is genuine and came from the claimed sender.</p><table><tr><th>Approach</th><th>How it works</th></tr><tr><td>Using conventional encryption</td><td>Only sender and receiver share the key, so only the real sender could encrypt the message. If it also carries an error-detection code and a sequence number, the receiver knows it wasn't altered and is in order. A timestamp shows it wasn't delayed. But <strong>symmetric encryption alone is not a suitable tool for data authentication</strong>.</td></tr><tr><td>Without message encryption</td><td>An <strong>authentication tag</strong> is made and attached to each message. The message itself is sent in the clear, so it can be read at the destination without the authentication function, but there is <strong>no confidentiality</strong>.</td></tr></table>",
+      "cue": {
+        "q": "What do you lose when you authenticate without encrypting?",
+        "a": "Confidentiality: the message itself is readable by anyone."
+      },
+      "check": {
+        "type": "mc",
+        "question": "An authentication tag is attached to an unencrypted message. What does this NOT provide?",
+        "explanation": "The message is sent in the clear, so there's no confidentiality. The tag still lets the receiver check authenticity.",
+        "answer": "Confidentiality",
+        "wrong": [
+          {
+            "text": "Message authentication",
+            "why": "That's exactly what the tag provides."
+          },
+          {
+            "text": "Detection of changes",
+            "why": "A tag lets the receiver detect alterations."
+          },
+          {
+            "text": "Readability at the destination",
+            "why": "The message stays readable, which is a feature of this approach."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s1",
+      "title": "Message authentication codes (MAC)",
+      "html": "<p>A {mac} is a small block of data made from the message and a shared secret key K<sub>AB</sub>:</p><div class=\"flow\"><span>A computes MAC = F(K<sub>AB</sub>, M)</span><em>→</em><span>sends M + MAC</span><em>→</em><span>B recomputes F(K<sub>AB</sub>, M)</span><em>→</em><span>Match?</span></div><p>If the codes match, and only A and B know the key, B is assured that:</p><table><tr><td>1</td><td>The message <strong>wasn't altered</strong>: the attacker can't fix the code to match their changes without the key.</td></tr><tr><td>2</td><td>The message is <strong>from the alleged sender</strong>: nobody else could make a valid code.</td></tr><tr><td>3</td><td>If it carries a sequence number (as in HDLC and TCP), the <strong>order is right</strong>: the attacker can't change the number.</td></tr></table><p>Making a MAC looks like encryption, with one difference: the MAC <strong>doesn't need to be reversible</strong>. An early standard, the {daa} (FIPS PUB 113), used DES and kept the last 16 or 32 bits of the ciphertext as the code.</p>",
+      "cue": {
+        "q": "What three things does a matching MAC assure the receiver?",
+        "a": "The message wasn't altered, it came from the alleged sender, and (with a sequence number) it's in the right order."
+      },
+      "check": {
+        "type": "mc",
+        "question": "How does a MAC algorithm differ from encryption?",
+        "explanation": "A MAC doesn't need to be reversible: the receiver recomputes it rather than decrypting it.",
+        "answer": "It doesn't need to be reversible",
+        "wrong": [
+          {
+            "text": "It doesn't use a key",
+            "why": "A MAC uses a shared secret key; a plain hash doesn't."
+          },
+          {
+            "text": "It uses a public key",
+            "why": "A MAC uses a shared secret key."
+          },
+          {
+            "text": "It hides the message",
+            "why": "A MAC authenticates; it doesn't give confidentiality."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "title": "One-way hash functions",
+      "html": "<p>A {hash} takes a message of <strong>any size</strong> and produces a <strong>fixed-size</strong> {digest} H(M). Unlike a MAC, it takes <strong>no secret key</strong>. Its job is to make a \"fingerprint\" of a file, message or block of data.</p><p>Because anyone can compute a hash, the digest must reach the receiver in a way that keeps it authentic. Three ways:</p><table><tr><td>a</td><td><strong>Encrypt the digest with symmetric encryption.</strong> Only sender and receiver share the key.</td></tr><tr><td>b</td><td><strong>Encrypt the digest with the sender's private key.</strong> This also gives a {digsig}, and no key needs to be distributed.</td></tr><tr><td>c</td><td><strong>Hash the message together with a secret value</strong> both sides share. No encryption at all, and the secret value itself is never sent.</td></tr></table><p>Approaches a and b need less computation than encrypting the whole message. Approach c avoids encryption altogether, which led to {hmac}.</p>",
+      "cue": {
+        "q": "Name the three ways to authenticate a message with a hash.",
+        "a": "Encrypt the hash with a symmetric key, encrypt it with the sender's private key, or hash the message together with a shared secret value."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which feature separates a one-way hash function from a MAC?",
+        "explanation": "A hash function takes no secret key; a MAC does.",
+        "answer": "A hash function takes no secret key",
+        "wrong": [
+          {
+            "text": "A hash function's output varies in size",
+            "why": "Hash output is fixed-size, like a MAC."
+          },
+          {
+            "text": "A hash function can only handle short messages",
+            "why": "It accepts messages of any size."
+          },
+          {
+            "text": "A hash function is reversible",
+            "why": "It's one-way by design."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "title": "What makes a hash function secure",
+      "html": "<p>For message authentication, a hash function H needs six properties:</p><table><tr><td>1</td><td>It works on data of <strong>any size</strong>.</td></tr><tr><td>2</td><td>It gives a <strong>fixed-length</strong> output.</td></tr><tr><td>3</td><td>H(x) is <strong>easy to compute</strong>, so hardware and software versions are practical.</td></tr><tr><td>4</td><td>{preimage|One-way (preimage resistant)}: given h, it's infeasible to find x with H(x) = h.</td></tr><tr><td>5</td><td>{secondpre|Second preimage resistant (weak collision resistant)}: given x, it's infeasible to find a different y with H(y) = H(x).</td></tr><tr><td>6</td><td>{collision|Collision resistant (strong collision resistant)}: it's infeasible to find <em>any</em> pair x, y with H(x) = H(y).</td></tr></table><p>A function with the first five is a <strong>weak hash function</strong>. With all six it's a <strong>strong hash function</strong>, which also protects against an attack where one party makes a message and a second party signs it.</p><p>Memory hook: <strong>given h</strong> (one-way) → <strong>given x</strong> (second preimage) → <strong>given nothing</strong> (collision).</p>",
+      "cue": {
+        "q": "What is the difference between second preimage resistance and collision resistance?",
+        "a": "Second preimage: given a specific x, you can't find another y with the same hash. Collision: you can't find any pair at all with the same hash."
+      },
+      "check": {
+        "type": "mc",
+        "question": "\"Given a hash value h, it is infeasible to find any x with H(x) = h.\" This property is:",
+        "explanation": "That's the one-way, or preimage resistant, property.",
+        "answer": "One-way (preimage resistant)",
+        "wrong": [
+          {
+            "text": "Second preimage resistant",
+            "why": "That one starts from a given message x, not a hash value."
+          },
+          {
+            "text": "Collision resistant",
+            "why": "That one is about finding any matching pair."
+          },
+          {
+            "text": "Fixed-length output",
+            "why": "That's property 2, about output size."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Attacking hash functions",
+      "html": "<p>Like ciphers, hash functions face two kinds of attack:</p><table><tr><td>{cryptanalysis|Cryptanalysis}</td><td>Exploiting logical weaknesses in the algorithm.</td></tr><tr><td>Brute force</td><td>Strength depends <strong>only on the length of the hash code</strong>. If collision resistance is needed, the strength is about <strong>2<sup>n/2</sup></strong> for an n-bit hash, because of the {birthday}.</td></tr></table><p>Example: a $10 million machine could find a collision for {md5} (128-bit hash) in <strong>24 days</strong>. So a 128-bit hash is inadequate, and 160 bits or more is needed.</p><p>The simplest hash, the {xorhash}, just XORs all the blocks together. It's fine for spotting random errors but useless for security, because anyone can build a message that gives a chosen value.</p>",
+      "cue": {
+        "q": "Why is a 128-bit hash too short today?",
+        "a": "Because of the birthday attack, collisions take only about 2^64 tries. A $10 million machine could find an MD5 collision in 24 days."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Against brute-force collision search, an n-bit hash has a strength of about:",
+        "explanation": "The birthday attack finds a collision in roughly 2^(n/2) tries.",
+        "answer": "2^(n/2)",
+        "wrong": [
+          {
+            "text": "2^n",
+            "why": "That's the work to find a preimage, not a collision."
+          },
+          {
+            "text": "n²",
+            "why": "Far too small; that's not the birthday bound."
+          },
+          {
+            "text": "2^(2n)",
+            "why": "That's far more work than a collision really needs."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "title": "The SHA family",
+      "html": "<p>The {sha} was developed by NIST and published as <strong>FIPS 180 in 1993</strong> (the standard is called the \"Secure Hash Standard\").</p><table><tr><th>Version</th><th>Facts</th></tr><tr><td>{sha1|SHA-1}</td><td>Revised in 1995 as FIPS 180-1. Based on MD4. <strong>160-bit</strong> hash values. In 2005 NIST announced it would phase out SHA-1 and rely on SHA-2 by 2010.</td></tr><tr><td>{sha2|SHA-2}</td><td>FIPS 180-2 (2002) added SHA-256, SHA-384 and SHA-512; FIPS 180-3 (2008) added SHA-224. Same structure as SHA-1. Also in RFC 6234.</td></tr><tr><td>{sha3|SHA-3}</td><td>A new standard from an open NIST competition, with a different design, as a fallback in case SHA-2 is ever broken.</td></tr></table><p>How SHA-512 works: input under 2<sup>128</sup> bits, processed in <strong>1024-bit blocks</strong>, each through a module of <strong>80 rounds</strong>, giving a <strong>512-bit</strong> digest.</p>",
+      "cue": {
+        "q": "What output size does SHA-1 produce, and what was it based on?",
+        "a": "160 bits, based on MD4."
+      },
+      "check": {
+        "type": "mc",
+        "question": "SHA-512 processes the message in blocks of:",
+        "explanation": "SHA-512 uses 1024-bit blocks, 80 rounds per block, and outputs 512 bits.",
+        "answer": "1024 bits",
+        "wrong": [
+          {
+            "text": "512 bits",
+            "why": "512 bits is the output (digest) size."
+          },
+          {
+            "text": "160 bits",
+            "why": "That's SHA-1's output size."
+          },
+          {
+            "text": "128 bits",
+            "why": "That's AES's block size."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "title": "HMAC",
+      "html": "<p>Why build a MAC from a hash function? Hash functions like SHA-1 <strong>run faster in software</strong> than ciphers like DES, and their <strong>code is freely available</strong>. But a hash on its own <strong>can't be a MAC</strong>, because it uses no secret key. The proposal with the most support for adding a key is {hmac}.</p><p>HMAC's design objectives:</p><table><tr><td>1</td><td>Use available hash functions <strong>without modification</strong>.</td></tr><tr><td>2</td><td>Let the embedded hash be <strong>easily replaced</strong> if a faster or more secure one appears.</td></tr><tr><td>3</td><td><strong>Keep the hash's original performance</strong> without significant slowdown.</td></tr><tr><td>4</td><td><strong>Use and handle keys simply.</strong></td></tr><tr><td>5</td><td>Have a <strong>well-understood cryptographic analysis</strong> of its strength, based on reasonable assumptions about the hash.</td></tr></table>",
+      "cue": {
+        "q": "Why can't SHA-1 be used directly as a MAC?",
+        "a": "It doesn't use a secret key, so anyone could compute it."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which is one of HMAC's design objectives?",
+        "explanation": "HMAC is built so its hash function can be swapped out easily if a better one appears.",
+        "answer": "Allow the embedded hash function to be replaced easily",
+        "wrong": [
+          {
+            "text": "Modify the hash function for extra strength",
+            "why": "HMAC uses hash functions without modification."
+          },
+          {
+            "text": "Remove the need for a secret key",
+            "why": "HMAC exists to add a key."
+          },
+          {
+            "text": "Encrypt the whole message",
+            "why": "HMAC authenticates; it doesn't encrypt."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "title": "MACs from block ciphers: CMAC and CCM",
+      "html": "<p>You can also build MACs from block ciphers:</p><table><tr><th>Scheme</th><th>Facts</th></tr><tr><td>{cmac|CMAC}</td><td>Cipher-based MAC, for use with <strong>AES and 3DES</strong>. NIST SP 800-38B.</td></tr><tr><td>{ccm|CCM}</td><td>Counter with CBC-MAC. NIST SP 800-38C. An {authenc} mode: it protects <strong>confidentiality and authenticity together</strong>. Ingredients: AES, CTR mode and CMAC. A <strong>single key</strong> is used for both encryption and the MAC.</td></tr></table><p>How CCM works: the nonce, associated data and plaintext go through CMAC to make the tag; then the plaintext and the tag are encrypted in CTR mode.</p>",
+      "cue": {
+        "q": "What three ingredients does CCM combine?",
+        "a": "AES, CTR mode (for encryption) and CMAC (for authentication), all with one key."
+      },
+      "check": {
+        "type": "mc",
+        "question": "What does \"authenticated encryption\" mean?",
+        "explanation": "It protects both confidentiality and authenticity at the same time, as CCM does.",
+        "answer": "Protecting confidentiality and authenticity at the same time",
+        "wrong": [
+          {
+            "text": "Encrypting the key with a password",
+            "why": "That's key protection, not authenticated encryption."
+          },
+          {
+            "text": "Using two separate keys for two separate jobs",
+            "why": "CCM uses a single key for both."
+          },
+          {
+            "text": "Signing with a private key",
+            "why": "That's a digital signature."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "title": "Public-key encryption: the idea",
+      "html": "<p>{pubkey}, first publicly proposed by <strong>Diffie and Hellman in 1976</strong>, was the first truly revolutionary advance in encryption in thousands of years. It's based on <strong>mathematical functions</strong>, not simple bit operations, and it uses <strong>two separate keys</strong>.</p><p>Six ingredients: plaintext, encryption algorithm, a {publickey|public} and {privatekey|private key} pair (what one encrypts, the other decrypts), ciphertext, and decryption algorithm.</p><p>Three common misconceptions:</p><table><tr><th>Myth</th><th>Truth</th></tr><tr><td>Public-key is more secure than symmetric.</td><td>Security depends on key length and the work needed to break it. Neither kind is better in principle.</td></tr><tr><td>Public-key has made symmetric encryption obsolete.</td><td>Public-key is much slower, so {symkey} won't be abandoned.</td></tr><tr><td>Key distribution is trivial with public keys.</td><td>You still need a protocol, often with a central agent, and it's no simpler.</td></tr></table>",
+      "cue": {
+        "q": "What are the three misconceptions about public-key encryption?",
+        "a": "That it's more secure than symmetric, that it made symmetric obsolete, and that it makes key distribution trivial."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Is public-key encryption more resistant to cryptanalysis than symmetric encryption?",
+        "explanation": "No. Resistance depends on key length and the work needed to break the cipher, not on the type.",
+        "answer": "No: it depends on key length and the work needed to break it",
+        "wrong": [
+          {
+            "text": "Yes, because it uses two keys",
+            "why": "Two keys don't automatically mean more resistance."
+          },
+          {
+            "text": "Yes, because it is based on maths",
+            "why": "Both kinds can be strong or weak."
+          },
+          {
+            "text": "No, public-key encryption is always weaker",
+            "why": "Neither is weaker in principle."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "title": "Three uses of public-key systems",
+      "html": "<p>The sender uses their own private key, the receiver's public key, or both:</p><table><tr><td>Encryption / decryption</td><td>Sender encrypts with the <strong>receiver's public key</strong>.</td></tr><tr><td>{digsig|Digital signature}</td><td>Sender \"signs\" with <strong>their own private key</strong>, applied to the message or to a small block (such as its hash).</td></tr><tr><td>{keyex|Key exchange}</td><td>Two sides cooperate to agree on a session key.</td></tr></table><p>Not every algorithm does all three:</p><table><tr><th>Algorithm</th><th>Encrypt / decrypt</th><th>Signature</th><th>Key exchange</th></tr><tr><td>{rsa|RSA}</td><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><td>Elliptic curve ({ecc|ECC})</td><td>Yes</td><td>Yes</td><td>Yes</td></tr><tr><td>{dh|Diffie-Hellman}</td><td>No</td><td>No</td><td>Yes</td></tr><tr><td>{dss|DSS}</td><td>No</td><td>Yes</td><td>No</td></tr></table>",
+      "cue": {
+        "q": "Which algorithm does only key exchange, and which does only signatures?",
+        "a": "Diffie-Hellman only does key exchange; DSS only does digital signatures."
+      },
+      "check": {
+        "type": "mc",
+        "question": "To send a confidential message to Bob with public-key encryption, Alice encrypts it with:",
+        "explanation": "Only Bob's private key can decrypt what his public key encrypts.",
+        "answer": "Bob's public key",
+        "wrong": [
+          {
+            "text": "Bob's private key",
+            "why": "Alice never has Bob's private key."
+          },
+          {
+            "text": "Alice's private key",
+            "why": "That would be a signature: anyone could decrypt it with Alice's public key."
+          },
+          {
+            "text": "Alice's public key",
+            "why": "Then only Alice could decrypt it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s10",
+      "title": "Digital signatures",
+      "html": "<p>A {digsig} uses the sender's {privatekey}. In practice the sender hashes the message and encrypts the {digest} with their private key. Anyone can check it with the sender's {publickey}.</p><div class=\"flow\"><span>Hash the message</span><em>→</em><span>Encrypt the hash with sender's private key</span><em>→</em><span>Receiver decrypts with sender's public key</span><em>→</em><span>Compare with their own hash</span></div><p>Compared with a symmetric approach, this has two advantages: it gives a <strong>signature as well as authentication</strong> (only the owner could have made it), and it <strong>needs no shared key to be distributed</strong>.</p>",
+      "cue": {
+        "q": "Which key signs and which key verifies a digital signature?",
+        "a": "The sender's private key signs; anyone verifies with the sender's public key."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why is signing the hash better than signing the whole message?",
+        "explanation": "Public-key operations are slow; the hash is short, so signing it needs much less computation.",
+        "answer": "It needs far less computation, since the hash is short",
+        "wrong": [
+          {
+            "text": "It hides the message from the receiver",
+            "why": "Signing doesn't hide anything."
+          },
+          {
+            "text": "It removes the need for a private key",
+            "why": "The private key still signs the hash."
+          },
+          {
+            "text": "It makes the signature reversible",
+            "why": "Reversibility isn't the goal."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s11",
+      "title": "Requirements for public-key algorithms",
+      "html": "<p>Diffie and Hellman listed the conditions a public-key algorithm must meet:</p><table><tr><td>1</td><td>It's <strong>easy</strong> for B to <strong>generate a key pair</strong>.</td></tr><tr><td>2</td><td>It's <strong>easy</strong> for A, knowing B's public key, to <strong>encrypt</strong>.</td></tr><tr><td>3</td><td>It's <strong>easy</strong> for B to <strong>decrypt</strong> with the private key.</td></tr><tr><td>4</td><td>It's <strong>infeasible</strong> for an opponent who knows the public key to work out the <strong>private key</strong>.</td></tr><tr><td>5</td><td>It's <strong>infeasible</strong> for an opponent who knows the public key and the ciphertext to recover the <strong>message</strong>.</td></tr><tr><td>6</td><td>(Useful, not required) Either key can be used for encryption, the other for decryption.</td></tr></table><p>Memory hook: three things <strong>easy for the owner</strong>, two things <strong>infeasible for the opponent</strong>, plus one bonus.</p>",
+      "cue": {
+        "q": "What must be infeasible for an opponent who knows only the public key?",
+        "a": "Working out the private key, and recovering the message from the public key and the ciphertext."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which is NOT a requirement for a public-key algorithm?",
+        "explanation": "The public key is meant to be public. What must be infeasible is deriving the private key or the message.",
+        "answer": "It is infeasible to learn the public key",
+        "wrong": [
+          {
+            "text": "It is easy to generate a key pair",
+            "why": "That's requirement 1."
+          },
+          {
+            "text": "It is infeasible to find the private key from the public key",
+            "why": "That's requirement 4."
+          },
+          {
+            "text": "It is easy to decrypt with the private key",
+            "why": "That's requirement 3."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s12",
+      "title": "RSA",
+      "html": "<p>{rsa} was developed in <strong>1977 by Ron Rivest, Adi Shamir and Len Adleman at MIT</strong> and published in 1978. It has been the most widely accepted public-key approach ever since. RSA is a block cipher where plaintext and ciphertext are integers between 0 and n − 1.</p><table><tr><th>Step</th><th>Rule</th><th>Example</th></tr><tr><td>Pick primes</td><td>p, q</td><td>p = 17, q = 11</td></tr><tr><td>Compute n</td><td>n = p × q</td><td>n = 187</td></tr><tr><td>Compute φ(n)</td><td>(p − 1)(q − 1)</td><td>16 × 10 = 160</td></tr><tr><td>Pick e</td><td>e shares no factor with φ(n)</td><td>e = 7</td></tr><tr><td>Find d</td><td>d × e mod φ(n) = 1</td><td>d = 23 (23 × 7 = 161)</td></tr><tr><td>Keys</td><td>Public (e, n), private (d, n)</td><td>(7, 187) and (23, 187)</td></tr><tr><td>Encrypt</td><td>C = M<sup>e</sup> mod n</td><td>88<sup>7</sup> mod 187 = 11</td></tr><tr><td>Decrypt</td><td>M = C<sup>d</sup> mod n</td><td>11<sup>23</sup> mod 187 = 88</td></tr></table>",
+      "cue": {
+        "q": "Write the RSA encryption and decryption formulas.",
+        "a": "C = M^e mod n, and M = C^d mod n."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In RSA with p = 17 and q = 11, what is φ(n)?",
+        "explanation": "φ(n) = (p − 1)(q − 1) = 16 × 10 = 160.",
+        "answer": "160",
+        "wrong": [
+          {
+            "text": "187",
+            "why": "187 is n = p × q, not φ(n)."
+          },
+          {
+            "text": "28",
+            "why": "That's p + q."
+          },
+          {
+            "text": "170",
+            "why": "That multiplies 17 by 10, which isn't the formula."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s13",
+      "title": "Diffie-Hellman key exchange",
+      "html": "<p>{dh} was the <strong>first published public-key algorithm</strong>. Its only purpose is to let two users <strong>agree on a secret key</strong> they can then use for encryption. It depends on the difficulty of computing {discretelog|discrete logarithms}.</p><div class=\"flow\"><span>Public: prime q, primitive root α</span><em>→</em><span>Alice: secret X<sub>A</sub>, sends Y<sub>A</sub> = α<sup>X<sub>A</sub></sup> mod q</span><em>→</em><span>Bob: secret X<sub>B</sub>, sends Y<sub>B</sub> = α<sup>X<sub>B</sub></sup> mod q</span><em>→</em><span>Both get K = α<sup>X<sub>A</sub>X<sub>B</sub></sup> mod q</span></div><p>Alice computes K = Y<sub>B</sub><sup>X<sub>A</sub></sup> mod q; Bob computes K = Y<sub>A</sub><sup>X<sub>B</sub></sup> mod q. Same key, never sent.</p><p><strong>Weakness:</strong> plain Diffie-Hellman doesn't authenticate anyone, so it's open to a {mitm} attack. Darth intercepts, makes his own key pairs, and ends up sharing one key with Alice and another with Bob, reading everything in between.</p>",
+      "cue": {
+        "q": "Why is plain Diffie-Hellman open to a man-in-the-middle attack?",
+        "a": "It doesn't authenticate the participants, so an attacker can set up a separate key with each side."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Diffie-Hellman's security depends on the difficulty of:",
+        "explanation": "Computing discrete logarithms: recovering X from α^X mod q.",
+        "answer": "Computing discrete logarithms",
+        "wrong": [
+          {
+            "text": "Factoring large numbers into primes",
+            "why": "That's what RSA relies on."
+          },
+          {
+            "text": "Finding hash collisions",
+            "why": "That's about hash functions."
+          },
+          {
+            "text": "Guessing a 56-bit key",
+            "why": "That's brute force against DES."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s14",
+      "title": "DSS and elliptic-curve cryptography",
+      "html": "<p>Two other public-key algorithms:</p><table><tr><th>Algorithm</th><th>Facts</th></tr><tr><td>{dss|DSS}</td><td>NIST's Digital Signature Standard, <strong>FIPS PUB 186</strong>. Uses SHA-1 and a new technique, the Digital Signature Algorithm (DSA). Proposed in 1991, revised in 1993 and 1996. Designed <strong>only for digital signatures</strong>: unlike RSA, it <strong>can't be used for encryption or key exchange</strong>.</td></tr><tr><td>{ecc|ECC}</td><td>Based on a mathematical construct called the <strong>elliptic curve</strong>. Its main attraction: <strong>equal security to RSA with a far smaller key</strong>, so less processing. The downside: confidence in ECC <strong>isn't yet as high</strong> as in RSA.</td></tr></table>",
+      "cue": {
+        "q": "What is ECC's main advantage over RSA, and its main drawback?",
+        "a": "Equal security with far smaller keys; but confidence in it isn't yet as high as in RSA."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why can't DSS be used to send Bob a secret message?",
+        "explanation": "DSS was designed only for digital signatures. It can't encrypt or exchange keys.",
+        "answer": "It only provides the digital signature function",
+        "wrong": [
+          {
+            "text": "It uses no hash function",
+            "why": "DSS uses SHA-1."
+          },
+          {
+            "text": "It only works with symmetric keys",
+            "why": "DSS is a public-key signature scheme."
+          },
+          {
+            "text": "It was withdrawn in 1993",
+            "why": "It was revised in 1993, not withdrawn."
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q0",
+      "type": "typed",
+      "question": "What does MAC stand for in message authentication?",
+      "explanation": "Message authentication code: a small block made from the message and a shared secret key.",
+      "answer": "message authentication code"
+    },
+    {
+      "id": "q1",
+      "type": "typed",
+      "question": "How many bits long is a SHA-1 hash value?",
+      "explanation": "SHA-1 produces 160-bit hash values.",
+      "answer": "160"
+    },
+    {
+      "id": "q2",
+      "type": "typed",
+      "question": "Which NIST FIPS number is the Digital Signature Standard?",
+      "explanation": "FIPS PUB 186.",
+      "answer": "186",
+      "accept": [
+        "fips 186",
+        "fips pub 186"
+      ]
+    },
+    {
+      "id": "q3",
+      "type": "typed",
+      "question": "Public-key encryption was first publicly proposed in 1976 by Diffie and ____.",
+      "explanation": "Whitfield Diffie and Martin Hellman.",
+      "answer": "Hellman"
+    },
+    {
+      "id": "q4",
+      "type": "typed",
+      "question": "RSA is named after Rivest, Shamir and ____.",
+      "explanation": "Len Adleman. They developed RSA at MIT in 1977.",
+      "answer": "Adleman"
+    },
+    {
+      "id": "q5",
+      "type": "typed",
+      "question": "A MAC built by adding a secret key to a hash function is ____ (abbreviation).",
+      "explanation": "HMAC, the hash-based MAC.",
+      "answer": "HMAC"
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "A secure hash function with only the first five properties (not collision resistance) is called:",
+      "explanation": "Five properties make a weak hash function; all six make a strong one.",
+      "answer": "A weak hash function",
+      "wrong": [
+        {
+          "text": "A strong hash function",
+          "why": "A strong hash function needs collision resistance too."
+        },
+        {
+          "text": "A MAC",
+          "why": "A MAC needs a secret key."
+        },
+        {
+          "text": "A digital signature",
+          "why": "A signature needs a private key."
+        }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "A $10 million machine could find an MD5 collision in about 24 days. What does this show?",
+      "explanation": "MD5's 128-bit hash is too short against collision (birthday) search.",
+      "answer": "A 128-bit hash code is too short",
+      "wrong": [
+        {
+          "text": "MD5 uses a weak secret key",
+          "why": "Hash functions don't use keys."
+        },
+        {
+          "text": "Collision attacks need 2^128 tries",
+          "why": "Thanks to the birthday attack, they need only about 2^64."
+        },
+        {
+          "text": "Hash functions can be reversed",
+          "why": "Finding a collision isn't reversing the hash."
+        }
+      ]
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "In 2005, NIST announced it would phase out:",
+      "explanation": "NIST planned to move from SHA-1 to SHA-2 by 2010.",
+      "answer": "SHA-1, moving to SHA-2 by 2010",
+      "wrong": [
+        {
+          "text": "SHA-2, moving to SHA-1",
+          "why": "It's the other way round."
+        },
+        {
+          "text": "AES, moving to 3DES",
+          "why": "AES replaced 3DES, not the reverse."
+        },
+        {
+          "text": "HMAC, moving to DAA",
+          "why": "DAA is older than HMAC."
+        }
+      ]
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "Which NIST mode is an authenticated encryption mode?",
+      "explanation": "CCM (SP 800-38C) gives confidentiality and authenticity with one key.",
+      "answer": "CCM",
+      "wrong": [
+        {
+          "text": "ECB",
+          "why": "ECB only encrypts, and poorly for structured data."
+        },
+        {
+          "text": "CMAC",
+          "why": "CMAC only authenticates."
+        },
+        {
+          "text": "DAA",
+          "why": "DAA only authenticates."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "What makes HMAC attractive compared with a DES-based MAC?",
+      "explanation": "Hash functions run faster in software than DES, and their code is widely available.",
+      "answer": "Hash functions run faster in software and code is widely available",
+      "wrong": [
+        {
+          "text": "HMAC needs no key",
+          "why": "HMAC needs a secret key."
+        },
+        {
+          "text": "HMAC encrypts the message too",
+          "why": "HMAC only authenticates."
+        },
+        {
+          "text": "HMAC uses public keys",
+          "why": "HMAC uses a shared secret key."
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "Alice signs a message. Which key does Bob use to check the signature?",
+      "explanation": "Signatures are made with the signer's private key and checked with the signer's public key.",
+      "answer": "Alice's public key",
+      "wrong": [
+        {
+          "text": "Alice's private key",
+          "why": "Only Alice has it, and it's for signing."
+        },
+        {
+          "text": "Bob's private key",
+          "why": "Bob's keys play no part in checking Alice's signature."
+        },
+        {
+          "text": "A shared secret key",
+          "why": "That would be a MAC, not a signature."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "Which algorithm supports encryption, digital signatures and key exchange?",
+      "explanation": "RSA (and elliptic curve) support all three uses.",
+      "answer": "RSA",
+      "wrong": [
+        {
+          "text": "Diffie-Hellman",
+          "why": "It does only key exchange."
+        },
+        {
+          "text": "DSS",
+          "why": "It does only digital signatures."
+        },
+        {
+          "text": "SHA-1",
+          "why": "It's a hash function, not a public-key algorithm."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "In RSA, which pair is the private key?",
+      "explanation": "The private key is (d, n); the public key is (e, n).",
+      "answer": "(d, n)",
+      "wrong": [
+        {
+          "text": "(e, n)",
+          "why": "That's the public key."
+        },
+        {
+          "text": "(p, q)",
+          "why": "p and q are used to make the keys and are kept secret, but the private key is (d, n)."
+        },
+        {
+          "text": "(e, d)",
+          "why": "n is part of both keys."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Using RSA with e = 7, n = 187, the message M = 88 encrypts to C = 11. Which key decrypts it?",
+      "explanation": "Decryption uses the private key d = 23: 11^23 mod 187 = 88.",
+      "answer": "d = 23 with n = 187",
+      "wrong": [
+        {
+          "text": "e = 7 with n = 187",
+          "why": "That's the public key, used to encrypt."
+        },
+        {
+          "text": "d = 160",
+          "why": "160 is φ(n), not d."
+        },
+        {
+          "text": "d = 11",
+          "why": "11 is the ciphertext."
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "In Diffie-Hellman, what does Alice send to Bob?",
+      "explanation": "She sends Y_A = α^X_A mod q. Her private X_A stays secret.",
+      "answer": "Y_A = α^X_A mod q",
+      "wrong": [
+        {
+          "text": "Her private value X_A",
+          "why": "X_A must stay secret."
+        },
+        {
+          "text": "The shared key K",
+          "why": "K is never sent; each side computes it."
+        },
+        {
+          "text": "Bob's public value",
+          "why": "Bob sends his own value."
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "type": "mc",
+      "question": "What is ECC's main advantage over RSA?",
+      "explanation": "ECC seems to give equal security with far smaller keys, so less processing.",
+      "answer": "Equal security with much smaller keys",
+      "wrong": [
+        {
+          "text": "It has been trusted for longer",
+          "why": "Confidence in ECC isn't yet as high as in RSA."
+        },
+        {
+          "text": "It needs no private key",
+          "why": "ECC is public-key: it has a private key."
+        },
+        {
+          "text": "It's a symmetric cipher",
+          "why": "ECC is public-key cryptography."
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "type": "mc",
+      "question": "Which statement about public-key and symmetric encryption is true?",
+      "explanation": "Public-key is much slower, so symmetric encryption won't be abandoned.",
+      "answer": "Public-key is slower, so symmetric encryption is still needed",
+      "wrong": [
+        {
+          "text": "Public-key made symmetric encryption obsolete",
+          "why": "That's one of the misconceptions."
+        },
+        {
+          "text": "Public-key is always more secure",
+          "why": "That's another misconception."
+        },
+        {
+          "text": "Public-key makes key distribution trivial",
+          "why": "Also a misconception: protocols are still needed."
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "type": "mc",
+      "question": "A message carries a MAC and a sequence number. What extra assurance does the sequence number give?",
+      "explanation": "An attacker can't change the sequence number without breaking the MAC, so the receiver knows the order is right.",
+      "answer": "The messages are in the proper order",
+      "wrong": [
+        {
+          "text": "The message is confidential",
+          "why": "A MAC doesn't encrypt."
+        },
+        {
+          "text": "The sender can't deny sending it",
+          "why": "That needs a digital signature."
+        },
+        {
+          "text": "The key has not been reused",
+          "why": "That's not what sequence numbers in a MAC show."
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "type": "typed",
+      "question": "CCM uses CTR mode for encryption and ____ for authentication.",
+      "explanation": "CMAC, the cipher-based MAC.",
+      "answer": "CMAC"
+    }
+  ],
+  "glossary": {
+    "authenc": {
+      "name": "authenticated encryption",
+      "full": "Authenticated encryption",
+      "what": "Encryption that protects both the confidentiality and the authenticity (integrity) of the data at the same time.",
+      "plain": "A tamper-evident locked box.",
+      "background": "Until recently the two services were designed separately.",
+      "related": [
+        "ccm"
+      ]
+    },
+    "birthday": {
+      "name": "birthday attack",
+      "full": "Birthday attack",
+      "what": "A brute-force way to find two messages with the same hash in about 2^(n/2) tries for an n-bit hash.",
+      "plain": "In a room of just 23 people, two probably share a birthday.",
+      "background": "It's why 128-bit hashes like MD5 are too short: a $10 million machine could find an MD5 collision in 24 days.",
+      "related": [
+        "collision",
+        "md5"
+      ]
+    },
+    "ccm": {
+      "name": "CCM",
+      "full": "Counter with CBC-MAC",
+      "what": "An authenticated encryption mode (NIST SP 800-38C) that gives confidentiality and authenticity together.",
+      "plain": "Locking the box and sealing it in one step, with one key.",
+      "background": "Ingredients: AES, CTR mode for encryption, and CMAC for authentication. A single key is used for both.",
+      "related": [
+        "authenc",
+        "cmac"
+      ]
+    },
+    "cmac": {
+      "name": "CMAC",
+      "full": "Cipher-based MAC",
+      "what": "A MAC mode built from a block cipher, for use with AES and 3DES (NIST SP 800-38B).",
+      "plain": "Using your locked-box machine to make a seal.",
+      "background": "One of the MACs based on block ciphers; CCM uses it inside.",
+      "related": [
+        "mac",
+        "ccm"
+      ]
+    },
+    "collision": {
+      "name": "collision resistant",
+      "full": "Collision resistant (strong collision resistant)",
+      "what": "It's infeasible to find any pair x, y with H(x) = H(y).",
+      "plain": "Nobody can find any two people with matching fingerprints.",
+      "background": "Property 6. Harder to achieve: brute force needs only about 2^(n/2) tries (birthday attack).",
+      "related": [
+        "birthday",
+        "secondpre"
+      ]
+    },
+    "cryptanalysis": {
+      "name": "cryptanalysis",
+      "full": "Cryptanalysis",
+      "what": "Attacking an algorithm by exploiting logical weaknesses in it, rather than trying every possibility.",
+      "plain": "Looking for a flaw in the lock instead of trying every key.",
+      "background": "For hash functions, the other approach is brute force, whose strength depends only on the hash length.",
+      "related": [
+        "hash",
+        "birthday"
+      ]
+    },
+    "daa": {
+      "name": "DAA",
+      "full": "Data Authentication Algorithm",
+      "what": "An older MAC defined in FIPS PUB 113 that uses DES and keeps the last bits of the ciphertext as the code.",
+      "plain": "Encrypting the message with DES and keeping just the tail as a seal.",
+      "background": "A 16- or 32-bit code was typical. Replaced by stronger block-cipher MACs such as CMAC.",
+      "related": [
+        "mac",
+        "cmac"
+      ]
+    },
+    "dh": {
+      "name": "Diffie-Hellman",
+      "full": "Diffie-Hellman key exchange",
+      "what": "The first published public-key algorithm. It lets two users agree on a secret key over an open channel.",
+      "plain": "Two people mixing paint colours in public, yet ending with the same secret shade.",
+      "background": "Only does key exchange. Relies on the difficulty of computing discrete logarithms. On its own it doesn't authenticate, so it's open to man-in-the-middle attacks.",
+      "related": [
+        "discretelog",
+        "mitm",
+        "keyex"
+      ]
+    },
+    "digest": {
+      "name": "message digest",
+      "full": "Message digest / hash value",
+      "what": "The fixed-size output of a hash function.",
+      "plain": "The fingerprint itself.",
+      "background": "To authenticate a message, the digest must reach the receiver in a way that keeps it authentic, e.g. encrypted or mixed with a secret.",
+      "related": [
+        "hash"
+      ]
+    },
+    "digsig": {
+      "name": "digital signature",
+      "full": "Digital signature",
+      "what": "A value made with the sender's private key that anyone can check with the sender's public key.",
+      "plain": "A handwritten signature that can't be copied onto another document.",
+      "background": "Usually the hash of the message is signed, not the whole message. It proves who sent it and that it wasn't changed.",
+      "related": [
+        "privatekey",
+        "hash",
+        "dss"
+      ]
+    },
+    "discretelog": {
+      "name": "discrete logarithm",
+      "full": "Discrete logarithm",
+      "what": "Finding x when you know α^x mod q. Easy to compute forward, very hard to reverse.",
+      "plain": "Easy to mix two paints, very hard to un-mix them.",
+      "background": "The hard problem that keeps Diffie-Hellman secure.",
+      "related": [
+        "dh"
+      ]
+    },
+    "dss": {
+      "name": "DSS",
+      "full": "Digital Signature Standard",
+      "what": "NIST's standard FIPS PUB 186 for digital signatures. It uses SHA-1 and the Digital Signature Algorithm (DSA).",
+      "plain": "A signature-only pen: it can sign but can't lock boxes.",
+      "background": "Proposed in 1991, revised in 1993 and 1996. Unlike RSA, it can't be used for encryption or key exchange.",
+      "related": [
+        "digsig",
+        "sha1",
+        "rsa"
+      ]
+    },
+    "ecc": {
+      "name": "ECC",
+      "full": "Elliptic-curve cryptography",
+      "what": "Public-key cryptography based on a mathematical construct called an elliptic curve.",
+      "plain": "The same strength of lock in a much smaller size.",
+      "background": "Seems to offer security equal to RSA with far smaller keys, so less processing. Confidence in it isn't yet as high as in RSA.",
+      "related": [
+        "rsa"
+      ]
+    },
+    "hash": {
+      "name": "hash function",
+      "full": "One-way (secure) hash function",
+      "what": "Takes a message of any size and outputs a fixed-size digest H(M). It uses no secret key.",
+      "plain": "A fingerprint of a file: short, fixed size, and different for every file.",
+      "background": "Used in message authentication and digital signatures. On its own it gives no secrecy and no authentication, because anyone can compute it.",
+      "related": [
+        "digest",
+        "preimage",
+        "collision",
+        "sha"
+      ]
+    },
+    "hmac": {
+      "name": "HMAC",
+      "full": "Hash-based message authentication code",
+      "what": "A MAC built by mixing a secret key into an existing hash function such as SHA-1.",
+      "plain": "Adding a secret ingredient to a public recipe, so only you can reproduce the dish.",
+      "background": "Popular because hashes are fast in software and code is freely available. A plain hash can't be a MAC because it has no key.",
+      "related": [
+        "mac",
+        "hash"
+      ]
+    },
+    "keyex": {
+      "name": "key exchange",
+      "full": "Key exchange",
+      "what": "Two sides cooperating so that both end up with the same session key.",
+      "plain": "Agreeing on a secret handshake while strangers listen.",
+      "background": "One of the three uses of public-key systems. Diffie-Hellman does only this.",
+      "related": [
+        "dh"
+      ]
+    },
+    "mac": {
+      "name": "MAC",
+      "full": "Message authentication code",
+      "what": "A small block of data computed from the message and a shared secret key, sent along with the message.",
+      "plain": "A wax seal only you and your friend know how to make.",
+      "background": "MAC = F(K, M). The receiver recomputes it with the same key and compares. It doesn't need to be reversible, unlike encryption.",
+      "related": [
+        "msgauth",
+        "hmac",
+        "daa",
+        "cmac"
+      ]
+    },
+    "md5": {
+      "name": "MD5",
+      "full": "Message Digest 5",
+      "what": "An older hash function with a 128-bit output.",
+      "plain": "An old fingerprint scanner with too few lines.",
+      "background": "A 128-bit hash is now inadequate against collision search.",
+      "related": [
+        "birthday",
+        "sha"
+      ]
+    },
+    "mitm": {
+      "name": "man-in-the-middle",
+      "full": "Man-in-the-middle attack",
+      "what": "An attacker sits between two parties and makes separate keys with each, relaying and reading everything.",
+      "plain": "A postman who opens, reads and reseals every letter between you.",
+      "background": "Plain Diffie-Hellman is vulnerable because it doesn't authenticate the participants.",
+      "related": [
+        "dh"
+      ]
+    },
+    "msgauth": {
+      "name": "message authentication",
+      "full": "Message authentication",
+      "what": "Checking that a message really came from the claimed sender and wasn't changed on the way.",
+      "plain": "Checking the seal on an envelope and the handwriting on it.",
+      "background": "Different from confidentiality: a message can be authentic yet readable by anyone.",
+      "related": [
+        "mac",
+        "hash",
+        "digsig"
+      ]
+    },
+    "preimage": {
+      "name": "one-way",
+      "full": "One-way (preimage resistant)",
+      "what": "Given a hash value h, it's infeasible to find any x with H(x) = h.",
+      "plain": "From a fingerprint you can't rebuild the person.",
+      "background": "Property 4 of a secure hash function.",
+      "related": [
+        "hash",
+        "secondpre",
+        "collision"
+      ]
+    },
+    "privatekey": {
+      "name": "private key",
+      "full": "Private key",
+      "what": "The key of the pair that only its owner keeps.",
+      "plain": "The key to your mailbox.",
+      "background": "Called \"private\" rather than \"secret\" to avoid confusion with symmetric secret keys. Used to decrypt and to sign.",
+      "related": [
+        "publickey",
+        "digsig"
+      ]
+    },
+    "pubkey": {
+      "name": "public-key encryption",
+      "full": "Public-key (asymmetric) encryption",
+      "what": "Encryption that uses a pair of keys: what one key encrypts, only the other can decrypt.",
+      "plain": "A mail slot: anyone can drop a letter in with the public key; only the owner opens it with the private key.",
+      "background": "Proposed publicly by Diffie and Hellman in 1976. Based on mathematical functions, not bit operations.",
+      "related": [
+        "publickey",
+        "privatekey",
+        "rsa",
+        "dh"
+      ]
+    },
+    "publickey": {
+      "name": "public key",
+      "full": "Public key",
+      "what": "The key of the pair that is shared with everyone.",
+      "plain": "Your address: anyone can know it.",
+      "background": "Used to encrypt messages to you and to check your signatures.",
+      "related": [
+        "privatekey",
+        "pubkey"
+      ]
+    },
+    "rsa": {
+      "name": "RSA",
+      "full": "Rivest-Shamir-Adleman",
+      "what": "The most widely used public-key algorithm. It works on integers between 0 and n-1.",
+      "plain": "A lock built from a giant number that's easy to make but very hard to split into its two prime factors.",
+      "background": "Made in 1977 at MIT, published in 1978. Supports encryption, digital signatures and key exchange.",
+      "related": [
+        "pubkey",
+        "dh"
+      ]
+    },
+    "secondpre": {
+      "name": "second preimage resistant",
+      "full": "Second preimage resistant (weak collision resistant)",
+      "what": "Given x, it's infeasible to find a different y with H(y) = H(x).",
+      "plain": "Given your fingerprint, nobody can find another person with the same one.",
+      "background": "Property 5. Stops an attacker swapping in a different message with the same hash.",
+      "related": [
+        "preimage",
+        "collision"
+      ]
+    },
+    "sha": {
+      "name": "SHA",
+      "full": "Secure Hash Algorithm",
+      "what": "NIST's family of hash functions (FIPS 180).",
+      "plain": "The official fingerprint standard.",
+      "background": "SHA (1993), SHA-1 (1995, 160 bits), SHA-2 (2002: 256, 384, 512; 224 added in 2008) and SHA-3.",
+      "related": [
+        "sha1",
+        "sha2",
+        "sha3"
+      ]
+    },
+    "sha1": {
+      "name": "SHA-1",
+      "full": "SHA-1",
+      "what": "A hash function producing 160-bit values, published as FIPS 180-1 in 1995.",
+      "plain": "The fingerprint standard of the late 1990s.",
+      "background": "Based on MD4. In 2005 NIST announced it would phase out SHA-1 and move to SHA-2 by 2010.",
+      "related": [
+        "sha",
+        "sha2"
+      ]
+    },
+    "sha2": {
+      "name": "SHA-2",
+      "full": "SHA-2 (SHA-224, SHA-256, SHA-384, SHA-512)",
+      "what": "The SHA versions with longer hash values: 256, 384 and 512 bits (FIPS 180-2, 2002), plus 224 (FIPS 180-3, 2008).",
+      "plain": "The same fingerprint idea with much finer detail.",
+      "background": "Same structure as SHA-1. SHA-512 takes messages under 2^128 bits, works on 1024-bit blocks, runs 80 rounds and outputs 512 bits.",
+      "related": [
+        "sha1",
+        "sha3"
+      ]
+    },
+    "sha3": {
+      "name": "SHA-3",
+      "full": "SHA-3",
+      "what": "A newer hash standard chosen by an open NIST competition, built differently from SHA-1 and SHA-2.",
+      "plain": "A backup fingerprint system built on a different design, in case the old one fails.",
+      "background": "The winner was Keccak (2012). It was meant as an alternative in case SHA-2's shared design were ever broken.",
+      "related": [
+        "sha2"
+      ]
+    },
+    "symkey": {
+      "name": "symmetric encryption",
+      "full": "Symmetric (conventional) encryption",
+      "what": "Encryption where both sides use the same secret key.",
+      "plain": "One house key, copied for each person.",
+      "background": "Much faster than public-key encryption, so it won't be abandoned.",
+      "related": [
+        "pubkey"
+      ]
+    },
+    "xorhash": {
+      "name": "simple hash",
+      "full": "Simple XOR hash (longitudinal redundancy check)",
+      "what": "Splitting the input into blocks and XORing them together bit by bit.",
+      "plain": "Adding up the digits of a number as a quick check.",
+      "background": "Fine for catching random errors, useless for security: anyone can build a message that matches a given value.",
+      "related": [
+        "hash"
+      ]
+    }
+  }
+}

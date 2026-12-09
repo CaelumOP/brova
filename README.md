@@ -34,6 +34,16 @@ it within about 10 minutes (GitHub Pages lets browsers cache pages that long).
 **Do not rename an exam file later.** The file name is the exam's ID, so renaming
 it loses everyone's saved scores for that exam and breaks links people shared.
 
+## Study notes
+
+The home page lists every course. A course page has its exams, a page per chapter with a
+summary, quick checks, term explanations, a glossary and a quiz, and a practice builder
+that mixes the questions of any chapters you pick into one shuffled round.
+Each chapter is one file, `data/study/<course>/chNN.json` (for example
+`data/study/sec3302/ch04.json`). The build checks every chapter file the same way it checks
+exams. The format and the reasons the study pages look and work differently from the exam
+pages are in [`docs/designs/study.md`](docs/designs/study.md).
+
 ## Add a course or semester
 
 1. Edit [`data/config.json`](data/config.json): add the course (`code`, English

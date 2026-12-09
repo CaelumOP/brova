@@ -1,0 +1,1590 @@
+{
+  "course": "SEC3302",
+  "chapter": 10,
+  "title": "Malicious software",
+  "short": "Malware",
+  "minutes": 24,
+  "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 10 lecture slides",
+  "big": "{malware} is any program slipped onto a system to harm it or its owner. The chapter sorts it by two questions. <strong>How does it spread?</strong> ({propagation}): by infecting other content ({virus|viruses}), by exploiting holes over the network ({worm|worms}, {driveby|drive-by downloads}), or by fooling people ({trojan|trojans}, {phishing}). <strong>What does it do once inside?</strong> ({payload}): wreck things, turn your PC into an attacker's {bot}, steal information, or hide ({rootkit|rootkits}, {backdoor|backdoors}). Then it covers defenses, from keeping systems patched to antivirus and network-edge monitoring, and finishes with {ddos} attacks, which are what botnets are often built for.",
+  "map": [
+    [
+      "virus",
+      "spreads by infecting",
+      "fileinfector"
+    ],
+    [
+      "worm",
+      "finds targets by",
+      "scanning"
+    ],
+    [
+      "bot",
+      "is commanded through the",
+      "c2"
+    ],
+    [
+      "botnet",
+      "is used to launch",
+      "ddos"
+    ],
+    [
+      "rootkit",
+      "keeps hidden access through a",
+      "backdoor"
+    ],
+    [
+      "polymorphic",
+      "defeats scanners that use a",
+      "signature"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "s0",
+      "title": "Sorting malware: how it spreads, what it does",
+      "html": "<p>{malware} is classified first by <strong>{propagation|how it spreads}</strong>, then by <strong>{payload|what it does}</strong> when it arrives.</p><table><tr><th>Propagation</th><th>Example</th></tr><tr><td>Infecting existing executable or interpreted content</td><td>{virus|Viruses}</td></tr><tr><td>Exploiting software vulnerabilities, locally or over a network</td><td>{worm|Worms}, {driveby|drive-by downloads}</td></tr><tr><td>{socialeng|Social engineering}: convincing users to bypass security</td><td>{trojan|Trojans}, {phishing}</td></tr></table><table><tr><th>Payload</th><th>Example</th></tr><tr><td>Corrupting system or data files</td><td>Data destruction, {ransomware}</td></tr><tr><td>Theft of service: making the system a zombie</td><td>{bot|Bots} in a {botnet}</td></tr><tr><td>Theft of information</td><td>{keylogger|Keyloggers}, {spyware}</td></tr><tr><td>Stealthing: hiding from detection</td><td>{rootkit|Rootkits}, {backdoor|backdoors}</td></tr></table><p>Older classifications asked other questions: does it <strong>need a host program</strong> (parasitic, like a virus) or is it <strong>independent</strong> (worms, trojans, bots)? Does it <strong>replicate</strong> (viruses, worms) or not (trojans, spam)? A {blended} uses several infection or spread methods at once to spread faster and do more damage.</p>",
+      "cue": {
+        "q": "What are the two broad questions used to classify malware?",
+        "a": "How it spreads (propagation), then what it does once it reaches a target (payload)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which malware needs a host program to live in?",
+        "explanation": "A virus is parasitic: it attaches to existing executable content. Worms, trojans and bots are self-contained.",
+        "answer": "A virus",
+        "wrong": [
+          {
+            "text": "A worm",
+            "why": "A worm is an independent, self-contained program."
+          },
+          {
+            "text": "A bot",
+            "why": "Bots are independent programs too."
+          },
+          {
+            "text": "A rootkit",
+            "why": "A rootkit is its own set of programs, not a parasite."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s1",
+      "title": "Who makes malware, and how",
+      "html": "<p><strong>{attackkit|Attack kits}.</strong> Writing malware used to need real technical skill. That changed with virus-creation toolkits in the early 1990s and general attack kits in the 2000s, often called <strong>crimeware</strong>. They bundle propagation mechanisms and payload modules that even novices can pick and combine. They're easy to update with newly discovered vulnerabilities, to exploit the window between a weakness being published and {patch|patches} being installed. Result: far more people can deploy malware.</p><p><strong>Attack sources.</strong> Attackers moved from lone individuals to organized and dangerous groups: political activists, criminals and organized crime, companies selling attack services to businesses and nations, and government agencies. This brought more money and motivation, and an <strong>underground economy</strong> selling attack kits, access to compromised hosts, and stolen information.</p><p>Table 10.1 in the textbook also lists terms worth recognising, such as {adware}, downloaders (code that pulls in more malware), exploits (code for one specific vulnerability), flooders (DoS tools) and spammer programs.</p>",
+      "cue": {
+        "q": "What window of opportunity do attack kits exploit?",
+        "a": "The time between a vulnerability being published and patches being deployed to fix it."
+      },
+      "check": {
+        "type": "mc",
+        "question": "What was the biggest effect of attack kits (crimeware)?",
+        "explanation": "Kits let novices assemble malware, which greatly enlarged the population of attackers.",
+        "answer": "Many more people could deploy malware",
+        "wrong": [
+          {
+            "text": "Malware stopped using vulnerabilities",
+            "why": "Kits are updated with the newest vulnerabilities."
+          },
+          {
+            "text": "Antivirus became unnecessary",
+            "why": "The opposite: there's more malware to catch."
+          },
+          {
+            "text": "Only governments could write malware",
+            "why": "Kits opened malware up to everyone, not fewer people."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Viruses and their three parts",
+      "html": "<p>A {virus} is a parasitic piece of software that attaches itself to existing executable content. When the infected program runs, the virus code runs too and copies itself into other programs or content.</p><p>Why viruses dominated early on: personal computers had little or no user authentication and access control, so any program could change any other.</p><p>A virus (and much modern malware) has three parts:</p><table><tr><td>{infvector|Infection mechanism}</td><td>How it spreads and replicates. Also called the <strong>infection vector</strong>.</td></tr><tr><td>{trigger|Trigger}</td><td>The event or condition that decides when the payload runs. Sometimes called a {logicbomb|logic bomb}.</td></tr><tr><td>{payload|Payload}</td><td>What it does besides spreading. Can be damaging, or harmless but noticeable.</td></tr></table><p>The textbook's virus logic figures show how it works: the virus puts itself at the start of a program, runs first, infects other files, checks its trigger, then hands control back so the program seems normal. A {compvirus|compression virus} also shrinks the host so the infected file stays the <strong>same size</strong>, hiding the change.</p>",
+      "cue": {
+        "q": "What are the three parts of a virus?",
+        "a": "Infection mechanism (infection vector), trigger (logic bomb), payload."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A virus deletes files only on Friday the 13th. The \"Friday the 13th\" check is its:",
+        "explanation": "The trigger decides when the payload is activated.",
+        "answer": "Trigger",
+        "wrong": [
+          {
+            "text": "Infection mechanism",
+            "why": "That's how it spreads, not when it acts."
+          },
+          {
+            "text": "Payload",
+            "why": "The payload is the file deleting itself."
+          },
+          {
+            "text": "Dormant phase",
+            "why": "That's a life phase, not one of the three parts."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "title": "A virus's life: four phases",
+      "html": "<div class=\"flow\"><span>Dormant</span><em>→</em><span>Propagation</span><em>→</em><span>Triggering</span><em>→</em><span>Execution</span></div><table><tr><td><strong>Dormant</strong></td><td>Idle, waiting to be activated by some event (a date, a file, a disk filling up). Not every virus has this phase.</td></tr><tr><td><strong>Propagation</strong></td><td>Puts copies of itself into other programs or system areas on the disk. Each copy is now in its own propagation phase.</td></tr><tr><td><strong>Triggering</strong></td><td>Activated to do what it was made for. Can be caused by many system events.</td></tr><tr><td><strong>Execution</strong></td><td>The payload function is performed.</td></tr></table><p>Worms use the <strong>same four phases</strong>.</p>",
+      "cue": {
+        "q": "Which virus phase is optional?",
+        "a": "The dormant phase. Not all viruses have it."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In which phase does a virus place copies of itself in other programs?",
+        "explanation": "Propagation is the copying phase.",
+        "answer": "Propagation",
+        "wrong": [
+          {
+            "text": "Dormant",
+            "why": "It's idle then."
+          },
+          {
+            "text": "Triggering",
+            "why": "That's when it gets activated."
+          },
+          {
+            "text": "Execution",
+            "why": "That's when the payload runs."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Types of virus: by target and by hiding trick",
+      "html": "<p><strong>By target</strong> (what it infects):</p><table><tr><td>{bootsector|Boot sector infector}</td><td>The master boot record or a boot record. Spreads when a system boots from the infected disk.</td></tr><tr><td>{fileinfector|File infector}</td><td>Files the OS or shell treats as executable.</td></tr><tr><td>{macrovirus|Macro virus}</td><td>Files with macro or scripting code that an application interprets.</td></tr><tr><td>{multipartite|Multipartite virus}</td><td>Infects files in multiple ways.</td></tr></table><p><strong>By concealment</strong> (how it hides):</p><table><tr><td>{encvirus|Encrypted}</td><td>Makes a random key and encrypts the rest of itself. A new key each copy, so <strong>no constant bit pattern</strong> to spot.</td></tr><tr><td>{stealth|Stealth}</td><td>Built to hide from antivirus. The <strong>whole virus</strong> is hidden, not just the payload.</td></tr><tr><td>{polymorphic|Polymorphic}</td><td>Mutates with every infection, so detecting it by {signature} is impossible.</td></tr><tr><td>{metamorphic|Metamorphic}</td><td>Rewrites itself <strong>completely</strong> each time, and may change its <strong>behaviour</strong> as well as its appearance.</td></tr></table><p>Polymorphic vs metamorphic: a polymorphic virus changes its disguise. A metamorphic one changes its disguise <em>and can change how it acts</em>.</p>",
+      "cue": {
+        "q": "What's the key difference between polymorphic and metamorphic viruses?",
+        "a": "Polymorphic mutates its appearance (code) each infection. Metamorphic rewrites itself completely and may also change its behaviour."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A virus infects both the boot record and ordinary executable files. It is a:",
+        "explanation": "Infecting in multiple ways makes it multipartite.",
+        "answer": "Multipartite virus",
+        "wrong": [
+          {
+            "text": "Macro virus",
+            "why": "Macro viruses infect documents with scripting code."
+          },
+          {
+            "text": "Stealth virus",
+            "why": "Stealth describes how it hides, not what it infects."
+          },
+          {
+            "text": "Boot sector infector",
+            "why": "It does that, but also infects files, so the better label is multipartite."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "title": "Macro and scripting viruses",
+      "html": "<p>A {macrovirus|macro virus} infects the scripting code (macros) inside documents, for example Word or Excel files, rather than programs. The slides give four reasons they're so threatening:</p><table><tr><td>1</td><td><strong>Platform independent</strong>: it runs wherever the application runs (Windows, Mac...).</td></tr><tr><td>2</td><td>It infects <strong>documents</strong>, not executable code.</td></tr><tr><td>3</td><td>It spreads easily, because documents are <strong>shared in normal use</strong> (e-mail, shared drives).</td></tr><tr><td>4</td><td>Traditional <strong>file system access controls</strong> are of limited use, because users are allowed to edit their own documents anyway.</td></tr></table><p>Everyday version: you'd be careful running an unknown .exe, but you'd happily open a colleague's spreadsheet. That trust is exactly what macro viruses use.</p>",
+      "cue": {
+        "q": "Why don't file access controls help much against macro viruses?",
+        "a": "They infect user documents rather than system programs, and users normally have permission to change their own documents."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why is a macro virus called platform independent?",
+        "explanation": "It lives in the application's macro language, so it runs wherever that application runs.",
+        "answer": "It runs wherever the application runs",
+        "wrong": [
+          {
+            "text": "It infects the BIOS of every PC",
+            "why": "It infects documents, not firmware."
+          },
+          {
+            "text": "It has a copy for each OS built in",
+            "why": "It doesn't need one: the app interprets its code."
+          },
+          {
+            "text": "It never needs a host file",
+            "why": "It lives inside documents."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "title": "Worms",
+      "html": "<p>A {worm} is a program that <strong>actively seeks out</strong> more machines to infect. Each infected machine becomes a launch pad for more. To reach remote systems it can use:</p><table><tr><td>E-mail or instant messaging</td><td>Mails a copy of itself, or sends it as an attachment.</td></tr><tr><td>File sharing</td><td>Copies itself to shared or removable media.</td></tr><tr><td>Remote execution</td><td>Runs a copy on another system.</td></tr><tr><td>Remote file access or transfer</td><td>Copies itself across.</td></tr><tr><td>Remote login</td><td>Logs in and copies itself.</td></tr></table><p>It goes through the same four phases as a virus: dormant, propagation, triggering, execution. In the propagation phase it (1) <strong>searches</strong> for ways in, by looking at host tables, address books, buddy lists and trusted peers, and (2) uses them to <strong>transfer a copy</strong> of itself and get it to run.</p>",
+      "cue": {
+        "q": "What two things does a worm do in its propagation phase?",
+        "a": "Searches for access mechanisms to other systems (address books, host tables...), then uses them to transfer and run a copy of itself."
+      },
+      "check": {
+        "type": "mc",
+        "question": "What mainly separates a worm from a virus?",
+        "explanation": "A worm actively seeks new machines over the network on its own; a virus needs to attach to existing content.",
+        "answer": "It spreads on its own, without a host",
+        "wrong": [
+          {
+            "text": "It has no payload",
+            "why": "Worms can carry any payload."
+          },
+          {
+            "text": "It uses completely different life phases",
+            "why": "Worms use the same four phases as viruses."
+          },
+          {
+            "text": "It can't use e-mail",
+            "why": "E-mail is one of its main routes."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "title": "How worms find targets",
+      "html": "<p>{scanning|Scanning}, or fingerprinting, is how a network worm finds systems to infect:</p><table><tr><td><strong>Random</strong></td><td>Each infected host tries random IP addresses (with a different seed). Creates <strong>lots of traffic</strong>, which can disrupt the Internet even before the real attack.</td></tr><tr><td><strong>{hitlist|Hit list}</strong></td><td>The attacker builds a long list of vulnerable machines first. Each infected machine gets part of the list. <strong>Very short scanning period</strong>, so the infection is hard to notice while it happens.</td></tr><tr><td><strong>{topological|Topological}</strong></td><td>Uses information on the infected machine to find more hosts.</td></tr><tr><td><strong>{localsubnet|Local subnet}</strong></td><td>A host infected behind a firewall looks for targets on its own network, reaching machines the firewall was protecting.</td></tr></table><p>The textbook's propagation model shows an S-shaped curve: a <strong>slow start</strong> (few infected hosts), a <strong>fast spread</strong> (many hosts scanning), then a <strong>slow finish</strong> (few targets left).</p><p><strong>The {morris|Morris worm}</strong> (Robert Morris, 1988, UNIX) is the classic example. It found hosts the current host trusted, then tried to get in by: logging on as a legitimate user (guessing passwords), exploiting a bug in the UNIX <strong>finger</strong> protocol, and using a <strong>trapdoor in the debug option</strong> of the mail program.</p>",
+      "cue": {
+        "q": "Which scanning strategy gives a very short scanning period and why?",
+        "a": "Hit list, because the vulnerable targets are already known and the list is split among infected machines."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A worm reads the victim's address book to pick new targets. Which strategy is this?",
+        "explanation": "Topological scanning uses information found on the infected machine.",
+        "answer": "Topological",
+        "wrong": [
+          {
+            "text": "Random",
+            "why": "Random scanning picks addresses blindly."
+          },
+          {
+            "text": "Hit list",
+            "why": "A hit list is built by the attacker before the attack."
+          },
+          {
+            "text": "Local subnet",
+            "why": "That uses the local network's address structure."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "title": "Modern worm technology",
+      "html": "<p>Newer worms are more dangerous than early ones:</p><table><tr><td>Multiplatform</td><td>Attack many kinds of systems, not just one OS.</td></tr><tr><td>Multi-exploit</td><td>Get in many ways: web servers, browsers, e-mail, file sharing, shared media.</td></tr><tr><td>Ultrafast spreading</td><td>Optimise the rate of spread to hit as many machines as possible in a short time.</td></tr><tr><td>{polymorphic|Polymorphic}</td><td>Each copy has new code (functionally equivalent instructions plus encryption) to dodge filters and detection.</td></tr><tr><td>{metamorphic|Metamorphic}</td><td>Also change their behaviour at different stages of spreading.</td></tr><tr><td>Transport vehicles</td><td>Because they reach so many machines fast, they're ideal for carrying other payloads (like bots).</td></tr><tr><td>{zeroday|Zero-day exploit}</td><td>Use a vulnerability nobody knows yet, for maximum surprise. No {patch} exists.</td></tr></table>",
+      "cue": {
+        "q": "Why are zero-day exploits so useful for worms?",
+        "a": "The vulnerability is unknown until the worm launches, so there is no patch or signature yet: maximum surprise and spread."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A worm's copies each have different code but do the same thing. This is:",
+        "explanation": "Polymorphic: new code each copy, same function.",
+        "answer": "Polymorphic",
+        "wrong": [
+          {
+            "text": "Multiplatform",
+            "why": "That's about attacking many kinds of systems."
+          },
+          {
+            "text": "A zero-day exploit",
+            "why": "That's about using an unknown vulnerability."
+          },
+          {
+            "text": "Multi-exploit",
+            "why": "That's about many ways of getting in."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "title": "Mobile code, drive-bys, spam and trojans",
+      "html": "<p><strong>{mobilecode|Mobile code}</strong> is a program shipped unchanged to many kinds of platforms that runs the same everywhere, often without the user explicitly asking. Vehicles: Java applets, ActiveX, JavaScript, VBScript. It often carries a virus, worm or trojan. Common misuses: {xss|cross-site scripting}, interactive and dynamic websites, e-mail attachments, and downloads from untrusted sites.</p><p><strong>{driveby|Drive-by downloads}</strong> exploit a browser bug: just <em>viewing</em> the attacker's page installs malware, without your knowledge or consent. Unlike a worm, it doesn't actively spread. It <strong>waits</strong> for victims to visit.</p><p><strong>{spam|Spam}</strong> is unsolicited bulk e-mail. It costs network capacity and users' time, is mostly sent by botnets, carries malware and {phishing}. But usually the user still has to <em>choose</em> to open the attachment or install something.</p><p><strong>{trojan|Trojan horses}</strong> are (apparently) useful programs with hidden harmful code. They let attackers do things <em>indirectly</em> that they couldn't do directly. Three models:</p><table><tr><td>1</td><td>Keep doing the original job but <strong>modify</strong> it to do, or hide, malicious activity.</td></tr><tr><td>2</td><td><strong>Replace</strong> the original function completely with a malicious one.</td></tr><tr><td>3</td><td>Keep doing the original job and <strong>additionally</strong> do something separate and malicious.</td></tr></table>",
+      "cue": {
+        "q": "How is a drive-by download different from a worm?",
+        "a": "It doesn't actively propagate; it waits for users to visit the malicious page."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A free \"PDF converter\" really converts PDFs, and also secretly uploads your files. Which trojan model is this?",
+        "explanation": "It keeps the original function and additionally performs a separate malicious activity.",
+        "answer": "Original function plus a separate malicious one",
+        "wrong": [
+          {
+            "text": "Replaces the original function completely",
+            "why": "The converter still works, so nothing was replaced."
+          },
+          {
+            "text": "Modifies the original function to hide activity",
+            "why": "The conversion itself isn't changed; the upload is a separate act."
+          },
+          {
+            "text": "It's a worm, not a trojan",
+            "why": "It doesn't spread by itself; you installed it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s10",
+      "title": "Payloads: corruption and bots",
+      "html": "<p><strong>System corruption.</strong> Examples: destroying data when a trigger fires, showing unwanted messages, {ransomware} (encrypt the data, demand payment for the key), and real-world damage, such as rewriting the {bios} or targeting {ics|industrial control system} software. A {logicbomb|logic bomb} is code set to \"explode\" when certain conditions are met.</p><p><strong>Attack agent.</strong> The malware takes over the machine's computing and network power for the attacker. A {bot|bot (robot), zombie or drone} secretly controls the computer and uses it to launch or manage attacks that are hard to trace to the bot's creator. A {botnet} is a collection of bots acting together.</p><p>Uses of bots: {ddos|DDoS} attacks, spamming, sniffing traffic, keylogging, spreading new malware, installing ad add-ons and {bho|browser helper objects}, attacking {irc|IRC} networks, manipulating online polls and games.</p><p><strong>The {c2|remote control facility}</strong> is what separates a bot from a worm: a worm spreads and activates <em>itself</em>, a bot is <em>controlled from a central facility</em>. Classically via an IRC server, more recently via hidden channels over HTTP, or {p2p|peer-to-peer} to avoid a single point of failure. The controller can activate bots and tell them to download and run updates.</p>",
+      "cue": {
+        "q": "What distinguishes a bot from a worm?",
+        "a": "The remote control facility: a bot is controlled from a central facility, while a worm propagates and activates itself."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why do newer botnets use peer-to-peer control instead of one IRC server?",
+        "explanation": "A single control server can be found and shut down; P2P has no single point of failure.",
+        "answer": "To avoid a single point of failure",
+        "wrong": [
+          {
+            "text": "Because IRC can't send commands",
+            "why": "IRC was the classic control channel."
+          },
+          {
+            "text": "So the bots can spread by themselves",
+            "why": "Self-spreading is a worm trait, not a control choice."
+          },
+          {
+            "text": "To make the attack traffic faster",
+            "why": "It's about resilience of control, not speed."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s11",
+      "title": "Payloads: stealing and hiding",
+      "html": "<p><strong>Information theft:</strong></p><table><tr><td>{keylogger|Keylogger}</td><td>Captures keystrokes to grab logins and passwords.</td></tr><tr><td>{spyware|Spyware}</td><td>Developed in response to efforts to stop keylogging. Monitors a wide range of activity on the system.</td></tr><tr><td>{phishing|Phishing}</td><td>Social engineering: pretends to be a trusted source to win the user's trust.</td></tr><tr><td>{spearphish|Spear-phishing}</td><td>Phishing where recipients are carefully researched and each message is crafted for that person.</td></tr></table><p><strong>Stealthing:</strong></p><p>A {backdoor} (trapdoor) is a secret entry point that skips the usual security checks. It's triggered by a special input, a certain user ID, or an unlikely sequence of events, and is often a network service listening on a non-standard {port|port}.</p><p>A {rootkit} is a set of programs that keeps covert, administrator (root) access while hiding its presence as much as possible. The attacker gets full control: change programs and files, watch processes, send and receive traffic, and backdoor access on demand. It hides by subverting the tools that report processes, files and registry entries.</p><table><tr><td>Persistent</td><td>Activates every boot.</td></tr><tr><td>Memory based</td><td>No persistent code, so it can't survive a reboot.</td></tr><tr><td>User mode</td><td>Intercepts API calls and changes the results.</td></tr><tr><td>{kernel|Kernel mode}</td><td>Intercepts native API calls inside the kernel.</td></tr><tr><td>Virtual machine based</td><td>Installs a thin VM monitor and runs the OS inside a VM above it.</td></tr><tr><td>External mode</td><td>Lives outside normal operation, in the BIOS or system management mode, with direct hardware access.</td></tr></table>",
+      "cue": {
+        "q": "Which kind of rootkit can't survive a reboot?",
+        "a": "A memory-based rootkit, because it has no persistent code."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A rootkit installs a thin virtual machine monitor and runs your OS on top of it. Which type is it?",
+        "explanation": "It runs the OS in a VM it controls: virtual machine based.",
+        "answer": "Virtual machine based",
+        "wrong": [
+          {
+            "text": "User mode",
+            "why": "User mode intercepts API calls inside the OS."
+          },
+          {
+            "text": "External mode",
+            "why": "External mode lives in the BIOS or system management mode."
+          },
+          {
+            "text": "Memory based",
+            "why": "That just means it doesn't survive reboots."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s12",
+      "title": "Defending a host",
+      "html": "<p><strong>Prevention first.</strong> Its elements are policy, awareness, vulnerability mitigation and threat mitigation. In practice, match each spread method:</p><table><tr><td>Exploits (worms)</td><td>Keep every system <strong>patched</strong>.</td></tr><tr><td>Infected content (viruses)</td><td>Set <strong>access controls</strong> so a user's malware can reach fewer files.</td></tr><tr><td>Social engineering</td><td>User <strong>awareness and training</strong>.</td></tr></table><p>If prevention fails: <strong>detection</strong> (find it), <strong>identification</strong> (which malware), <strong>removal</strong> (clean it out). Good countermeasures need: generality, timeliness, resiliency, minimal denial-of-service costs, transparency, and global and local coverage.</p><p><strong>Four generations of antivirus:</strong></p><table><tr><td>1st: simple scanners</td><td>Need a {signature} to identify malware.</td></tr><tr><td>2nd: {heuristic|heuristic scanners}</td><td>Rules of thumb for probable malware, plus {integrity|integrity checking}.</td></tr><tr><td>3rd: {activity|activity traps}</td><td>Memory-resident; identify malware by its <strong>actions</strong>, not its structure.</td></tr><tr><td>4th: full-feature protection</td><td>Packages combining many techniques.</td></tr></table><p><strong>{behavior|Behavior-blocking software}</strong> plugs into the OS and watches programs in real time, blocking malicious actions before they take effect. Advantage: catches new malware that fingerprints or heuristics miss. Limitation: the code must run first to show its behaviour, so it may do some harm before being blocked.</p>",
+      "cue": {
+        "q": "What is the main limitation of behavior-blocking software?",
+        "a": "Malicious code must run on the machine before its behaviour is identified, so it can cause harm before being blocked."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which antivirus generation identifies malware by its actions rather than its structure?",
+        "explanation": "Third-generation activity traps watch what programs do.",
+        "answer": "Third (activity traps)",
+        "wrong": [
+          {
+            "text": "First (simple scanners)",
+            "why": "Those match fixed signatures."
+          },
+          {
+            "text": "Second (heuristic scanners)",
+            "why": "Those look for probable malware by rules and integrity checks."
+          },
+          {
+            "text": "Fourth (full-feature)",
+            "why": "It combines techniques; activity traps were introduced in the third."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s13",
+      "title": "Defending at the network edge",
+      "html": "<p>{perimeter|Perimeter scanning} runs antivirus on the organization's {firewall} and {ids}, often inside e-mail and web proxies or the IDS traffic analysis. Two kinds of monitors:</p><table><tr><td>{ingress|Ingress monitors}</td><td>At the border between the enterprise network and the Internet, watching what comes <strong>in</strong>. Part of the border router or firewall, or a separate passive monitor.</td></tr><tr><td>{egress|Egress monitors}</td><td>At the exit of each LAN and at the Internet border, watching what goes <strong>out</strong> for scanning or other suspicious behaviour. They catch the <em>source</em> of an attack inside your network.</td></tr></table><p><strong>Classes of worm defense:</strong></p><table><tr><td>A</td><td>Signature-based worm scan filtering: a worm signature blocks worm scans entering or leaving.</td></tr><tr><td>B</td><td>Filter-based worm containment: like A, but focuses on worm <strong>content</strong>.</td></tr><tr><td>C</td><td>Payload-classification-based containment: examines packets to see if they contain a worm.</td></tr><tr><td>D</td><td>{trw|Threshold random walk (TRW)} scan detection: spots the randomness in the addresses a scanner picks.</td></tr><tr><td>E</td><td>{ratelimit|Rate limiting}: limits how fast an infected host can send scan-like traffic.</td></tr><tr><td>F</td><td>{ratehalt|Rate halting}: blocks outgoing traffic as soon as the connection rate or variety crosses a threshold.</td></tr></table><p>The textbook's worm-monitoring architecture ties this together: sensors across the network report suspicious activity to a central server, which correlates it, studies the worm in a safe sandbox, builds a fix or signature, tests it, and sends it out.</p>",
+      "cue": {
+        "q": "What does an egress monitor watch for?",
+        "a": "Outgoing traffic showing signs of scanning or other suspicious behaviour, to find the source of an attack inside the network."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which worm defense slows an infected host down instead of blocking it outright?",
+        "explanation": "Rate limiting caps the rate of scan-like traffic; rate halting blocks it.",
+        "answer": "Rate limiting (class E)",
+        "wrong": [
+          {
+            "text": "Rate halting (class F)",
+            "why": "That blocks traffic immediately once a threshold is crossed."
+          },
+          {
+            "text": "TRW scan detection (class D)",
+            "why": "That detects scanners rather than slowing them."
+          },
+          {
+            "text": "Signature-based filtering (class A)",
+            "why": "That blocks matching worm scans."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s14",
+      "title": "Distributed denial of service (DDoS)",
+      "html": "<p>A {ddos} attack makes systems inaccessible by flooding servers, networks or even user machines with useless traffic, so real users can't get in. One way to classify them is by the resource used up:</p><table><tr><td>Internal host resource</td><td>Example: a {synflood|SYN flood}. Zombies send TCP connection requests with fake ({spoof|spoofed}) return addresses until the target's connection table is full.</td></tr><tr><td>Network bandwidth</td><td>Example: an ICMP ECHO flood that fills the target's network link.</td></tr></table><p>The textbook also contrasts a <strong>direct</strong> DDoS (attacker → master zombies → slave zombies → victim) with a {reflector|reflector} DDoS, where zombies send requests with the victim's address as the source to innocent machines, which all reply to the victim. Reflectors make more traffic and are harder to trace.</p><p><strong>Building the attack network.</strong> The attacker needs: DDoS software, a vulnerability in many systems, and a way to find them. The {scanning} strategies are the same as for worms: random, hit list, topological, local subnet.</p><p><strong>Three lines of defense:</strong></p><table><tr><td>Attack prevention and preemption</td><td><em>Before</em> the attack: let the victim keep serving real clients during attack attempts.</td></tr><tr><td>Attack detection and filtering</td><td><em>During</em>: spot it as it starts and respond at once.</td></tr><tr><td>Attack source {traceback} and identification</td><td><em>During and after</em>: find the source to prevent future attacks.</td></tr></table>",
+      "cue": {
+        "q": "What are the three lines of defense against DDoS?",
+        "a": "Prevention and preemption (before), detection and filtering (during), source traceback and identification (during and after)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In a reflector DDoS, who actually sends the flood of packets to the victim?",
+        "explanation": "Zombies spoof the victim's address, so innocent reflectors send their replies to the victim.",
+        "answer": "Innocent reflector machines",
+        "wrong": [
+          {
+            "text": "The attacker's own computer",
+            "why": "The attacker hides behind several layers."
+          },
+          {
+            "text": "The victim's own firewall",
+            "why": "The firewall isn't part of the attack."
+          },
+          {
+            "text": "Only the master zombies",
+            "why": "In a direct attack slaves send; here reflectors do."
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q0",
+      "type": "typed",
+      "question": "Malware that encrypts your data and demands payment for the key is called ____.",
+      "explanation": "Ransomware, a system-corruption payload.",
+      "answer": "ransomware",
+      "accept": [
+        "ransom ware"
+      ]
+    },
+    {
+      "id": "q1",
+      "type": "typed",
+      "question": "A collection of bots acting together is a ____.",
+      "explanation": "A botnet.",
+      "answer": "botnet",
+      "accept": [
+        "bot net"
+      ]
+    },
+    {
+      "id": "q2",
+      "type": "typed",
+      "question": "Malware that keeps hidden root-level access while hiding its presence is a ____.",
+      "explanation": "A rootkit.",
+      "answer": "rootkit",
+      "accept": [
+        "root kit"
+      ]
+    },
+    {
+      "id": "q3",
+      "type": "typed",
+      "question": "Name the virus phase in which the payload function is performed.",
+      "explanation": "Execution phase.",
+      "answer": "execution",
+      "accept": [
+        "execution phase"
+      ]
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "Which set lists the four virus phases in order?",
+      "explanation": "Dormant, propagation, triggering, execution.",
+      "answer": "Dormant, propagation, triggering, execution",
+      "wrong": [
+        {
+          "text": "Propagation, dormant, execution, triggering",
+          "why": "It's dormant first and execution last."
+        },
+        {
+          "text": "Infection, trigger, payload, removal",
+          "why": "Those mix up virus parts with a cleanup step."
+        },
+        {
+          "text": "Scanning, infection, execution, dormant",
+          "why": "Scanning belongs to worm propagation."
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "Which of these is NOT one of the Morris worm's ways in?",
+      "explanation": "It used password guessing, the finger bug and a sendmail debug trapdoor. Not drive-by downloads, which came much later with web browsers.",
+      "answer": "A browser drive-by download",
+      "wrong": [
+        {
+          "text": "Logging on as a legitimate user",
+          "why": "It did try that, by guessing passwords."
+        },
+        {
+          "text": "A bug in the finger protocol",
+          "why": "That was one of its methods."
+        },
+        {
+          "text": "A trapdoor in the mail debug option",
+          "why": "That was one of its methods."
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "Information-theft malware that grew out of efforts to stop keyloggers:",
+      "explanation": "Spyware monitors a much wider range of activity.",
+      "answer": "Spyware",
+      "wrong": [
+        {
+          "text": "Adware",
+          "why": "Adware shows ads; it's not about stopping keylogging."
+        },
+        {
+          "text": "A backdoor",
+          "why": "A backdoor is a hidden entry point."
+        },
+        {
+          "text": "Spear-phishing",
+          "why": "That's targeted social engineering e-mail."
+        }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "Which requirement for malware countermeasures means \"respond quickly to limit spread\"?",
+      "explanation": "Timeliness.",
+      "answer": "Timeliness",
+      "wrong": [
+        {
+          "text": "Transparency",
+          "why": "Transparency means not getting in the way of normal use."
+        },
+        {
+          "text": "Generality",
+          "why": "Generality means handling a wide variety of attacks."
+        },
+        {
+          "text": "Resiliency",
+          "why": "Resiliency means resisting evasion techniques."
+        }
+      ]
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "A virus that rewrites itself with different code each time it infects, so no single signature matches it, is:",
+      "explanation": "A polymorphic virus mutates with every infection. A metamorphic virus goes further and rewrites itself completely, behaviour included.",
+      "answer": "Polymorphic",
+      "wrong": [
+        {
+          "text": "Stealth",
+          "why": "A stealth virus hides from antivirus software; it doesn't change its code each time."
+        },
+        {
+          "text": "Encrypted",
+          "why": "An encrypted virus uses a new key each time, but its decryptor stays the same."
+        },
+        {
+          "text": "Boot sector infector",
+          "why": "That describes what it infects, not how it hides."
+        }
+      ]
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "Which kind of virus infects the master boot record?",
+      "explanation": "Boot sector infectors spread when a system boots from the infected disk.",
+      "answer": "A boot sector infector",
+      "wrong": [
+        {
+          "text": "A macro virus",
+          "why": "Macro viruses infect documents with macro code."
+        },
+        {
+          "text": "A file infector",
+          "why": "File infectors infect executable files."
+        },
+        {
+          "text": "A metamorphic virus",
+          "why": "That describes how it hides, not what it infects."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "typed",
+      "question": "Code set to run its payload only when certain conditions are met, such as a date, is a logic ____.",
+      "explanation": "A logic bomb lies quiet until its condition fires.",
+      "answer": "bomb"
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "Which worm scanning method makes the infection period very short?",
+      "explanation": "With a hit list, the attacker builds the list of vulnerable machines in advance, so each new host infects its share immediately.",
+      "answer": "Hit list",
+      "wrong": [
+        {
+          "text": "Random scanning",
+          "why": "Random probing produces lots of traffic and spreads more slowly."
+        },
+        {
+          "text": "Local subnet scanning",
+          "why": "That only targets the local network behind a firewall."
+        },
+        {
+          "text": "Topological scanning",
+          "why": "It uses information on infected hosts, but it's not the pre-built list."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "What is a drive-by download?",
+      "explanation": "Malware from a compromised website installs itself when the user just views the page, exploiting a browser flaw, without the user's consent.",
+      "answer": "Malware that installs just from visiting a compromised web page",
+      "wrong": [
+        {
+          "text": "A worm spread through USB drives",
+          "why": "That's spreading through removable media."
+        },
+        {
+          "text": "A Trojan the user installs from an e-mail on purpose",
+          "why": "A drive-by needs no deliberate action by the user."
+        },
+        {
+          "text": "Spam that tells users to download a file",
+          "why": "That's social engineering, not a drive-by."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "A program that looks useful but contains hidden code that does something harmful is a:",
+      "explanation": "The Trojan horse relies on the user choosing to run it.",
+      "answer": "Trojan horse",
+      "wrong": [
+        {
+          "text": "Worm",
+          "why": "A worm spreads by itself across the network."
+        },
+        {
+          "text": "Logic bomb",
+          "why": "A logic bomb waits for a condition; it doesn't depend on looking useful."
+        },
+        {
+          "text": "Rootkit",
+          "why": "A rootkit hides root-level access after a break-in."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Phishing messages carefully crafted for one researched person are called:",
+      "explanation": "Spear-phishing targets specific, researched recipients with tailored messages.",
+      "answer": "Spear-phishing",
+      "wrong": [
+        {
+          "text": "Spam",
+          "why": "Spam is bulk, untargeted e-mail."
+        },
+        {
+          "text": "Pharming",
+          "why": "That's redirecting users to fake sites, not tailored messages."
+        },
+        {
+          "text": "Keylogging",
+          "why": "That captures keystrokes."
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "A backdoor is best described as:",
+      "explanation": "A backdoor is a secret entry point that lets someone get in while skipping the normal security access procedures.",
+      "answer": "A secret entry point that bypasses normal access checks",
+      "wrong": [
+        {
+          "text": "A firewall rule that blocks outbound traffic",
+          "why": "That's a defence, not malware."
+        },
+        {
+          "text": "A copy of the master boot record",
+          "why": "That's not related to backdoors."
+        },
+        {
+          "text": "An antivirus signature update",
+          "why": "That's a defence."
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "type": "mc",
+      "question": "A SYN flood exhausts which resource?",
+      "explanation": "Spoofed TCP connection requests fill the target's connection table, an internal host resource, so real users can't connect.",
+      "answer": "The target host's connection table",
+      "wrong": [
+        {
+          "text": "The victim's disk space",
+          "why": "SYN floods don't write to disk."
+        },
+        {
+          "text": "The attacker's bandwidth",
+          "why": "The attacker's own resources aren't the target."
+        },
+        {
+          "text": "The DNS cache",
+          "why": "That's a different attack."
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "type": "typed",
+      "question": "Monitors placed at the exit of each LAN to watch traffic leaving it are ____ monitors.",
+      "explanation": "Egress monitors catch outgoing scans from infected internal machines. Ingress monitors watch the border for incoming traffic.",
+      "answer": "egress"
+    },
+    {
+      "id": "q18",
+      "type": "mc",
+      "question": "If prevention fails, what are the three next steps of malware defence, in order?",
+      "explanation": "First detect that malware is there, then identify which malware it is, then remove all traces so it can't spread further.",
+      "answer": "Detection, identification, removal",
+      "wrong": [
+        {
+          "text": "Identification, removal, detection",
+          "why": "You can't identify malware before detecting it."
+        },
+        {
+          "text": "Removal, detection, identification",
+          "why": "Removing before detecting is impossible."
+        },
+        {
+          "text": "Detection, prevention, recovery",
+          "why": "Prevention is the step that already failed."
+        }
+      ]
+    },
+    {
+      "id": "q19",
+      "type": "mc",
+      "question": "Why did attack kits (crimeware) change the malware landscape?",
+      "explanation": "Toolkits let novices pick propagation mechanisms and payload modules and build malware without real technical skill.",
+      "answer": "They let people with little skill build working malware",
+      "wrong": [
+        {
+          "text": "They made viruses impossible to detect",
+          "why": "Kits produce many variants, but nothing is impossible to detect."
+        },
+        {
+          "text": "They are only used by antivirus vendors",
+          "why": "They're sold and shared among attackers."
+        },
+        {
+          "text": "They replaced worms with macro viruses",
+          "why": "They support many kinds of malware."
+        }
+      ]
+    }
+  ],
+  "glossary": {
+    "activity": {
+      "name": "activity trap",
+      "full": "Activity trap",
+      "what": "A memory-resident program that identifies malware by what it does, not what it looks like.",
+      "plain": "Catching a thief in the act instead of by his face.",
+      "background": "Third-generation antivirus.",
+      "related": [
+        "heuristic",
+        "behavior"
+      ]
+    },
+    "adware": {
+      "name": "adware",
+      "full": "Adware",
+      "what": "Software that shows unwanted ads or redirects browsing to commercial sites.",
+      "plain": "Someone stapling flyers to everything you read.",
+      "background": "One of the malware terms in Table 10.1.",
+      "related": [
+        "spyware",
+        "bho"
+      ]
+    },
+    "attackkit": {
+      "name": "attack kit",
+      "full": "Attack kit (crimeware)",
+      "what": "A toolkit that lets even novices assemble malware from ready-made propagation and payload modules.",
+      "plain": "A \"build your own burglar\" kit sold online.",
+      "background": "Virus-creation toolkits appeared in the early 1990s, general kits in the 2000s. Easily updated with the newest vulnerabilities.",
+      "related": [
+        "malware",
+        "zeroday",
+        "patch"
+      ]
+    },
+    "backdoor": {
+      "name": "backdoor",
+      "full": "Backdoor (trapdoor)",
+      "what": "A secret entry point into a program that lets someone in without the normal security checks.",
+      "plain": "A hidden door in the back wall that only the builder knows about.",
+      "background": "Often a network service listening on an unusual port. The Morris worm used one in the mail program.",
+      "related": [
+        "rootkit",
+        "morris"
+      ]
+    },
+    "behavior": {
+      "name": "behavior-blocking",
+      "full": "Behavior-blocking software",
+      "what": "Software built into the OS that watches programs in real time and blocks malicious actions.",
+      "plain": "A bodyguard who grabs your arm before you touch the hot stove.",
+      "background": "Advantage: stops unknown malware. Limitation: the malware must run first, so it may do some harm before it is blocked.",
+      "related": [
+        "activity",
+        "heuristic"
+      ]
+    },
+    "bho": {
+      "name": "BHO",
+      "full": "Browser Helper Object",
+      "what": "A plug-in that adds features to a web browser.",
+      "plain": "An add-on fitted to your car without asking.",
+      "background": "Bots install unwanted ones and ad add-ons.",
+      "related": [
+        "botnet"
+      ]
+    },
+    "bios": {
+      "name": "BIOS",
+      "full": "Basic Input/Output System",
+      "what": "The firmware that starts the computer before the operating system loads.",
+      "plain": "The building's foundation, set before any furniture.",
+      "background": "Some malware tries to rewrite it. External-mode rootkits live there.",
+      "related": [
+        "rootkit"
+      ]
+    },
+    "blended": {
+      "name": "blended attack",
+      "full": "Blended attack",
+      "what": "Malware that uses several infection or propagation methods at once.",
+      "plain": "A burglar who tries the door, the window and the chimney at the same time.",
+      "background": "Aims for the fastest spread and the worst damage.",
+      "related": [
+        "malware",
+        "propagation"
+      ]
+    },
+    "bootsector": {
+      "name": "boot sector infector",
+      "full": "Boot sector infector",
+      "what": "A virus that infects the master boot record or a boot record and spreads when a system boots from that disk.",
+      "plain": "Poisoning the first page of the instruction manual the computer reads when it wakes up.",
+      "background": "Classified by target.",
+      "related": [
+        "fileinfector",
+        "macrovirus",
+        "multipartite"
+      ]
+    },
+    "bot": {
+      "name": "bot / zombie",
+      "full": "Bot (robot), zombie or drone",
+      "what": "Malware that secretly takes over a computer and uses it to launch or manage attacks for the attacker.",
+      "plain": "A sleepwalker taking orders from someone else.",
+      "background": "Attacks are hard to trace back to the bot's creator. Controlled remotely, which is what separates it from a worm.",
+      "related": [
+        "botnet",
+        "c2",
+        "ddos"
+      ]
+    },
+    "botnet": {
+      "name": "botnet",
+      "full": "Botnet",
+      "what": "A collection of bots that can act together.",
+      "plain": "An army of sleepwalkers.",
+      "background": "Used for DDoS, spam, sniffing, keylogging, spreading malware, installing adware and BHOs, attacking IRC, and rigging polls and games.",
+      "related": [
+        "bot",
+        "c2",
+        "ddos",
+        "spam"
+      ]
+    },
+    "c2": {
+      "name": "remote control facility",
+      "full": "Remote control facility (command and control)",
+      "what": "The channel an attacker uses to send commands to bots.",
+      "plain": "The radio the general uses to order the army.",
+      "background": "Classic: IRC servers. Newer: hidden channels over HTTP, or peer-to-peer to avoid a single point of failure. Can push updates for bots to download and run.",
+      "related": [
+        "bot",
+        "irc",
+        "p2p"
+      ]
+    },
+    "compvirus": {
+      "name": "compression virus",
+      "full": "Compression virus",
+      "what": "A virus that compresses the program it infects so the infected file is the same size as the original.",
+      "plain": "A stowaway who shrinks the luggage so the suitcase weighs the same.",
+      "background": "Defeats the simple check \"did the file size change?\".",
+      "related": [
+        "virus",
+        "stealth"
+      ]
+    },
+    "ddos": {
+      "name": "DDoS",
+      "full": "Distributed Denial of Service",
+      "what": "Flooding a server, network or user system with useless traffic from many machines so legitimate users can't get in.",
+      "plain": "A thousand crowds blocking the shop door at once.",
+      "background": "Classified by resource used: an internal host resource (e.g. SYN flood) or network bandwidth (e.g. ICMP flood). Can be direct or reflector.",
+      "related": [
+        "synflood",
+        "reflector",
+        "botnet"
+      ]
+    },
+    "driveby": {
+      "name": "drive-by download",
+      "full": "Drive-by download",
+      "what": "Malware installed just by visiting a malicious web page that exploits a browser bug.",
+      "plain": "Catching a cold just by walking past someone.",
+      "background": "Doesn't spread actively like a worm. It waits for victims to visit.",
+      "related": [
+        "mobilecode",
+        "worm"
+      ]
+    },
+    "egress": {
+      "name": "egress monitor",
+      "full": "Egress monitor",
+      "what": "Watches traffic going out of LANs and the enterprise, looking for scanning or other suspicious behaviour.",
+      "plain": "The guard checking people leaving.",
+      "background": "Catches the source of an attack inside your own network.",
+      "related": [
+        "ingress",
+        "perimeter"
+      ]
+    },
+    "encvirus": {
+      "name": "encrypted virus",
+      "full": "Encrypted virus",
+      "what": "A virus that encrypts most of its body with a new random key each time it copies itself.",
+      "plain": "A spy who changes disguise every time.",
+      "background": "No constant bit pattern for scanners to match. A small decrypting part stays the same, though.",
+      "related": [
+        "polymorphic",
+        "signature"
+      ]
+    },
+    "fileinfector": {
+      "name": "file infector",
+      "full": "File infector",
+      "what": "A virus that infects files the operating system treats as executable.",
+      "plain": "Hiding inside programs.",
+      "background": "Classified by target.",
+      "related": [
+        "bootsector",
+        "multipartite"
+      ]
+    },
+    "firewall": {
+      "name": "firewall",
+      "full": "Firewall",
+      "what": "A device or program that allows or blocks traffic based on rules, usually at the network border.",
+      "plain": "A security guard at the only gate.",
+      "background": "IPsec in a firewall is hard to bypass if it is the only way in. Antivirus also runs on firewalls for perimeter scanning.",
+      "related": [
+        "perimeter",
+        "ingress"
+      ]
+    },
+    "heuristic": {
+      "name": "heuristic scanner",
+      "full": "Heuristic scanner",
+      "what": "An antivirus scanner that uses rules of thumb to find probable malware, not exact signatures.",
+      "plain": "A guard spotting \"suspicious behaviour\" instead of matching a wanted poster.",
+      "background": "Second generation. Also includes integrity checking.",
+      "related": [
+        "signature",
+        "integrity",
+        "activity"
+      ]
+    },
+    "hitlist": {
+      "name": "hit list",
+      "full": "Hit-list scanning",
+      "what": "The attacker first compiles a long list of vulnerable machines, then infects them, giving each victim a part of the list.",
+      "plain": "A burglar with a pre-made list of unlocked houses.",
+      "background": "Very short scanning period, so the infection is hard to notice while it happens.",
+      "related": [
+        "scanning",
+        "topological"
+      ]
+    },
+    "ics": {
+      "name": "industrial control system",
+      "full": "Industrial control system",
+      "what": "Computers that run physical equipment such as power plants and factories.",
+      "plain": "The control room of a factory.",
+      "background": "Some payloads target them to cause real-world damage (Stuxnet is the famous example).",
+      "related": [
+        "payload"
+      ]
+    },
+    "ids": {
+      "name": "IDS",
+      "full": "Intrusion Detection System",
+      "what": "A system that watches traffic or activity for signs of attack.",
+      "plain": "A burglar alarm.",
+      "background": "Antivirus can be built into its traffic analysis.",
+      "related": [
+        "perimeter",
+        "firewall"
+      ]
+    },
+    "infvector": {
+      "name": "infection mechanism",
+      "full": "Infection mechanism (infection vector)",
+      "what": "How a virus spreads and replicates.",
+      "plain": "How the germ gets from one person to the next.",
+      "background": "One of the three virus parts.",
+      "related": [
+        "virus",
+        "trigger"
+      ]
+    },
+    "ingress": {
+      "name": "ingress monitor",
+      "full": "Ingress monitor",
+      "what": "Watches traffic coming in at the border between the enterprise network and the Internet.",
+      "plain": "The guard checking people coming in.",
+      "background": "Can be part of the border router, external firewall, or a separate passive monitor.",
+      "related": [
+        "egress",
+        "perimeter"
+      ]
+    },
+    "integrity": {
+      "name": "integrity checking",
+      "full": "Integrity checking",
+      "what": "Storing a checksum or hash of each program and checking later whether it changed.",
+      "plain": "Weighing each parcel again to see if anything was added.",
+      "background": "Part of second-generation antivirus.",
+      "related": [
+        "heuristic"
+      ]
+    },
+    "irc": {
+      "name": "IRC",
+      "full": "Internet Relay Chat",
+      "what": "An old text chat system with channels on servers.",
+      "plain": "A public chat room.",
+      "background": "The typical classic way to control bots. Bots also attack IRC networks.",
+      "related": [
+        "c2",
+        "bot"
+      ]
+    },
+    "kernel": {
+      "name": "kernel mode",
+      "full": "Kernel mode",
+      "what": "The most privileged level of the OS, where the core (kernel) runs.",
+      "plain": "The building's control room.",
+      "background": "A kernel-mode rootkit intercepts native kernel calls, which is harder to spot than a user-mode one changing API results.",
+      "related": [
+        "rootkit"
+      ]
+    },
+    "keylogger": {
+      "name": "keylogger",
+      "full": "Keylogger",
+      "what": "Malware that records keystrokes to capture logins and passwords.",
+      "plain": "Someone watching over your shoulder as you type your PIN.",
+      "background": "An information-theft payload. Spyware grew out of efforts to stop keyloggers.",
+      "related": [
+        "spyware",
+        "phishing"
+      ]
+    },
+    "localsubnet": {
+      "name": "local subnet scanning",
+      "full": "Local subnet scanning",
+      "what": "An infected host behind a firewall looks for targets on its own local network.",
+      "plain": "Once inside the building, trying every office door.",
+      "background": "Reaches machines the firewall was protecting.",
+      "related": [
+        "scanning",
+        "firewall"
+      ]
+    },
+    "logicbomb": {
+      "name": "logic bomb",
+      "full": "Logic bomb",
+      "what": "Code inside malware that \"explodes\" (runs its payload) when certain conditions are met.",
+      "plain": "A trap set to go off on a certain date or when a certain file appears.",
+      "background": "Classic example: deleting data when an employee's name disappears from the payroll.",
+      "related": [
+        "trigger",
+        "payload"
+      ]
+    },
+    "macrovirus": {
+      "name": "macro virus",
+      "full": "Macro virus",
+      "what": "A virus in the macro or scripting code inside documents, such as Word or Excel files.",
+      "plain": "A poisoned recipe card hidden in a shared cookbook.",
+      "background": "Dangerous because it is platform independent, infects documents (not programs), spreads by normal sharing, and file access controls barely help.",
+      "related": [
+        "virus",
+        "fileinfector"
+      ]
+    },
+    "malware": {
+      "name": "malware",
+      "full": "Malicious software",
+      "what": "A program inserted into a system, usually covertly, to harm data, apps or the OS, or to annoy the victim.",
+      "plain": "Any unwanted guest sneaking into your house to steal, spy or wreck things.",
+      "background": "Classified first by how it spreads (propagation) and then by what it does (payload).",
+      "related": [
+        "propagation",
+        "payload",
+        "virus",
+        "worm",
+        "trojan"
+      ]
+    },
+    "metamorphic": {
+      "name": "metamorphic",
+      "full": "Metamorphic virus or worm",
+      "what": "Malware that rewrites itself completely each time, and may change its behaviour too.",
+      "plain": "A criminal who changes face and habits every time.",
+      "background": "Harder to detect than polymorphic, because even behaviour can change.",
+      "related": [
+        "polymorphic"
+      ]
+    },
+    "mobilecode": {
+      "name": "mobile code",
+      "full": "Mobile code",
+      "what": "Programs shipped unchanged to many kinds of platforms and run there with the same behaviour, often without the user explicitly asking.",
+      "plain": "A recipe that works in any kitchen and starts cooking as soon as it arrives.",
+      "background": "Vehicles: Java applets, ActiveX, JavaScript, VBScript. Often carries viruses, worms or trojans.",
+      "related": [
+        "xss",
+        "driveby"
+      ]
+    },
+    "morris": {
+      "name": "Morris worm",
+      "full": "The Morris worm (1988)",
+      "what": "One of the first famous Internet worms, released by Robert Morris on UNIX systems.",
+      "plain": "The first big Internet epidemic.",
+      "background": "Got in by guessing passwords to log on as a user, a bug in the finger protocol, and a trapdoor in the mail program's debug option.",
+      "related": [
+        "worm",
+        "backdoor"
+      ]
+    },
+    "multipartite": {
+      "name": "multipartite virus",
+      "full": "Multipartite virus",
+      "what": "A virus that infects files in multiple ways, for example both boot sectors and executables.",
+      "plain": "A germ that can spread by touch and through the air.",
+      "background": "Harder to clean: you must remove every copy everywhere.",
+      "related": [
+        "bootsector",
+        "fileinfector"
+      ]
+    },
+    "p2p": {
+      "name": "peer-to-peer",
+      "full": "Peer-to-peer (P2P)",
+      "what": "Machines talk directly to each other instead of through one central server.",
+      "plain": "Passing notes person to person instead of through a teacher.",
+      "background": "Botnets use it so there is no single server to shut down.",
+      "related": [
+        "c2",
+        "botnet"
+      ]
+    },
+    "patch": {
+      "name": "patch",
+      "full": "Software patch",
+      "what": "An update that fixes a known vulnerability.",
+      "plain": "Fixing the broken lock.",
+      "background": "Keeping everything patched is the first prevention step. Attack kits exploit the gap between a weakness going public and patches being installed.",
+      "related": [
+        "zeroday",
+        "attackkit"
+      ]
+    },
+    "payload": {
+      "name": "payload (malware)",
+      "full": "Malware payload",
+      "what": "What malware does once it reaches a target, besides spreading.",
+      "plain": "What the disease does to the body.",
+      "background": "Types: system corruption, attack agent (bots), information theft, stealthing.",
+      "related": [
+        "malware",
+        "propagation",
+        "trigger"
+      ]
+    },
+    "perimeter": {
+      "name": "perimeter scanning",
+      "full": "Perimeter scanning",
+      "what": "Running antivirus at the network edge: on the firewall, IDS, and e-mail and web proxies.",
+      "plain": "Checking bags at the building entrance instead of in each office.",
+      "background": "Uses ingress and egress monitors.",
+      "related": [
+        "ingress",
+        "egress",
+        "firewall",
+        "ids"
+      ]
+    },
+    "phishing": {
+      "name": "phishing",
+      "full": "Phishing",
+      "what": "A message pretending to come from a trusted source to trick users into giving information or clicking.",
+      "plain": "A fake letter \"from your bank\".",
+      "background": "Exploits trust through social engineering. Spear-phishing targets carefully researched individuals.",
+      "related": [
+        "spearphish",
+        "socialeng",
+        "spam"
+      ]
+    },
+    "polymorphic": {
+      "name": "polymorphic",
+      "full": "Polymorphic virus or worm",
+      "what": "Malware that mutates with every infection so no fixed signature matches it.",
+      "plain": "A criminal with a new face for every crime, same habits.",
+      "background": "Same function, new code each copy (functionally equivalent instructions plus encryption).",
+      "related": [
+        "metamorphic",
+        "encvirus",
+        "signature"
+      ]
+    },
+    "port": {
+      "name": "port",
+      "full": "TCP/UDP port number",
+      "what": "A number that names which program on a machine should get the traffic.",
+      "plain": "An apartment number in a building.",
+      "background": "One of the SPD selectors. HTTP 80, HTTPS 443, IKE 500.",
+      "related": []
+    },
+    "propagation": {
+      "name": "propagation",
+      "full": "Propagation mechanism",
+      "what": "How malware spreads to reach its targets.",
+      "plain": "How the disease travels.",
+      "background": "Three ways: infecting content (viruses), exploiting vulnerabilities (worms, drive-bys), and social engineering (trojans, phishing).",
+      "related": [
+        "malware",
+        "payload",
+        "virus",
+        "worm",
+        "socialeng"
+      ]
+    },
+    "ransomware": {
+      "name": "ransomware",
+      "full": "Ransomware",
+      "what": "Malware that encrypts the user's data and demands payment for the key.",
+      "plain": "Kidnapping your files.",
+      "background": "A system-corruption payload.",
+      "related": [
+        "payload"
+      ]
+    },
+    "ratehalt": {
+      "name": "rate halting",
+      "full": "Rate halting",
+      "what": "Immediately blocks outgoing traffic when the connection rate or the variety of connection attempts crosses a threshold.",
+      "plain": "Cutting the phone line after too many calls.",
+      "background": "Class F worm defense.",
+      "related": [
+        "ratelimit"
+      ]
+    },
+    "ratelimit": {
+      "name": "rate limiting",
+      "full": "Rate limiting",
+      "what": "Limits how fast an infected host can send scan-like traffic.",
+      "plain": "Letting a suspicious caller make only a few calls an hour.",
+      "background": "Class E. Slows the worm down. Rate halting (class F) goes further and blocks traffic once a threshold is crossed.",
+      "related": [
+        "ratehalt",
+        "trw"
+      ]
+    },
+    "reflector": {
+      "name": "reflector attack",
+      "full": "Reflector DDoS",
+      "what": "Zombies send requests with the victim's address forged as the source to innocent machines, which all reply to the victim.",
+      "plain": "Ordering pizzas from every shop in town to your enemy's address.",
+      "background": "Bigger traffic and harder to trace than a direct DDoS.",
+      "related": [
+        "ddos",
+        "spoof"
+      ]
+    },
+    "rootkit": {
+      "name": "rootkit",
+      "full": "Rootkit",
+      "what": "Programs that keep hidden, administrator-level (root) access to a system while hiding evidence of their presence.",
+      "plain": "A burglar who moves in, takes the master keys and edits the cameras so nobody sees him.",
+      "background": "Hides by subverting the tools that list processes, files and registry entries. Types: persistent, memory based, user mode, kernel mode, VM based, external mode.",
+      "related": [
+        "backdoor",
+        "stealth",
+        "kernel"
+      ]
+    },
+    "scanning": {
+      "name": "scanning",
+      "full": "Scanning / fingerprinting",
+      "what": "How a network worm searches for new systems to infect.",
+      "plain": "A burglar walking down the street checking every door.",
+      "background": "Strategies: random, hit list, topological, local subnet. DDoS attackers use the same ones to recruit zombies.",
+      "related": [
+        "hitlist",
+        "topological",
+        "localsubnet",
+        "worm"
+      ]
+    },
+    "signature": {
+      "name": "signature",
+      "full": "Malware signature",
+      "what": "A fixed pattern of bytes that identifies a specific piece of malware.",
+      "plain": "A fingerprint of a known criminal.",
+      "background": "First-generation scanners rely on it. Encryption and polymorphism defeat it.",
+      "related": [
+        "heuristic",
+        "polymorphic"
+      ]
+    },
+    "socialeng": {
+      "name": "social engineering",
+      "full": "Social engineering",
+      "what": "Tricking people into bypassing security, for example by installing a trojan or answering a phishing message.",
+      "plain": "Conning the guard into opening the gate for you.",
+      "background": "Countered mainly by user awareness and training.",
+      "related": [
+        "phishing",
+        "trojan"
+      ]
+    },
+    "spam": {
+      "name": "spam",
+      "full": "Spam",
+      "what": "Unsolicited bulk e-mail.",
+      "plain": "Junk mail by the truckload.",
+      "background": "Costs networks and users. Mostly sent by botnets. Carries malware and phishing, but usually needs the user to open or install something.",
+      "related": [
+        "botnet",
+        "phishing"
+      ]
+    },
+    "spearphish": {
+      "name": "spear-phishing",
+      "full": "Spear-phishing",
+      "what": "Phishing where the attacker researches each recipient and crafts the message for them personally.",
+      "plain": "A fake letter that knows your name, your boss and your last order.",
+      "background": "Far more convincing than mass phishing.",
+      "related": [
+        "phishing"
+      ]
+    },
+    "spoof": {
+      "name": "spoofing",
+      "full": "IP address spoofing",
+      "what": "Faking the source address in a packet.",
+      "plain": "Writing a false return address on an envelope.",
+      "background": "Used in SYN floods, reflector attacks and clogging attacks.",
+      "related": [
+        "reflector",
+        "synflood"
+      ]
+    },
+    "spyware": {
+      "name": "spyware",
+      "full": "Spyware",
+      "what": "Malware that monitors a wide range of activity on the system and sends it to the attacker.",
+      "plain": "A hidden camera in every room.",
+      "background": "Developed in response to efforts to stop keylogging. Can seriously compromise personal information.",
+      "related": [
+        "keylogger"
+      ]
+    },
+    "stealth": {
+      "name": "stealth virus",
+      "full": "Stealth virus",
+      "what": "A virus explicitly designed to hide itself, its whole self and not just its payload, from antivirus software.",
+      "plain": "An intruder who also edits the security camera footage.",
+      "background": "Can use compression or intercept system calls to look clean.",
+      "related": [
+        "rootkit",
+        "compvirus"
+      ]
+    },
+    "synflood": {
+      "name": "SYN flood",
+      "full": "TCP SYN flood",
+      "what": "Sending huge numbers of TCP connection requests (SYN packets) with fake return addresses, filling the target's connection table.",
+      "plain": "Ringing every doorbell and running away, so the owner keeps going to the door.",
+      "background": "An attack on an internal host resource.",
+      "related": [
+        "ddos"
+      ]
+    },
+    "topological": {
+      "name": "topological scanning",
+      "full": "Topological scanning",
+      "what": "Using information on an infected machine (like address books or host lists) to find the next targets.",
+      "plain": "Robbing a house and taking the owner's address book.",
+      "background": "One of the four scanning strategies.",
+      "related": [
+        "scanning",
+        "hitlist",
+        "localsubnet"
+      ]
+    },
+    "traceback": {
+      "name": "traceback",
+      "full": "Attack source traceback",
+      "what": "Following attack traffic back to its real source.",
+      "plain": "Tracing a prank call.",
+      "background": "The third DDoS line of defense, during and after the attack.",
+      "related": [
+        "ddos"
+      ]
+    },
+    "trigger": {
+      "name": "trigger",
+      "full": "Trigger",
+      "what": "The event or condition that decides when the payload runs.",
+      "plain": "The timer on a bomb.",
+      "background": "Sometimes called a logic bomb.",
+      "related": [
+        "logicbomb",
+        "payload",
+        "virus"
+      ]
+    },
+    "trojan": {
+      "name": "Trojan horse",
+      "full": "Trojan horse",
+      "what": "A useful, or apparently useful, program with hidden code that does something harmful when run.",
+      "plain": "The wooden horse gift with soldiers inside.",
+      "background": "Doesn't replicate. Lets an attacker do things indirectly through the user's own permissions.",
+      "related": [
+        "socialeng",
+        "backdoor"
+      ]
+    },
+    "trw": {
+      "name": "TRW",
+      "full": "Threshold Random Walk scan detection",
+      "what": "Detects scanners by spotting the randomness in the addresses they try to connect to.",
+      "plain": "Noticing someone knocking on random doors all down the street.",
+      "background": "Class D worm defense.",
+      "related": [
+        "ratelimit",
+        "scanning"
+      ]
+    },
+    "virus": {
+      "name": "virus",
+      "full": "Computer virus",
+      "what": "Parasitic code that attaches itself to existing executable content and copies itself into other programs.",
+      "plain": "A real virus: it can't live alone, it hijacks a host cell to make copies.",
+      "background": "Parts: infection mechanism, trigger, payload. Phases: dormant, propagation, triggering, execution.",
+      "related": [
+        "infvector",
+        "trigger",
+        "payload",
+        "worm"
+      ]
+    },
+    "worm": {
+      "name": "worm",
+      "full": "Worm",
+      "what": "A self-contained program that actively seeks out more machines to infect over the network.",
+      "plain": "A germ that walks to the next person by itself.",
+      "background": "Unlike a virus, it needs no host program and spreads on its own.",
+      "related": [
+        "virus",
+        "scanning",
+        "bot"
+      ]
+    },
+    "xss": {
+      "name": "cross-site scripting",
+      "full": "Cross-site scripting (XSS)",
+      "what": "Injecting malicious script into a trusted website so it runs in visitors' browsers.",
+      "plain": "Slipping a fake note into a trusted noticeboard.",
+      "background": "A common way to misuse mobile code.",
+      "related": [
+        "mobilecode",
+        "driveby"
+      ]
+    },
+    "zeroday": {
+      "name": "zero-day exploit",
+      "full": "Zero-day exploit",
+      "what": "An attack on a vulnerability nobody knew about until the attack started.",
+      "plain": "A burglar using a secret door the builder didn't know existed.",
+      "background": "Gives worms maximum surprise. No patch exists yet.",
+      "related": [
+        "patch",
+        "worm"
+      ]
+    }
+  }
+}

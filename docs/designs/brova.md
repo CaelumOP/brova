@@ -24,7 +24,7 @@ Students preparing for exams want practice material in the format of the real te
 
 * As soon as a student answers a question, they see whether they were right, the correct answer, and an explanation. "Finish and see score" then gives the total.
 * The score summary shows the total score and correct/total for each topic in the exam.
-* The home page is organized as semester > course > exam and reopens the semester the student last opened.
+* The home page shows a card per course. A course page (`index.html?course=CODE`) lists its practice builder, study chapters and exams (semester > exam) and reopens the semester the student last opened.
 * The author publishes an exam by saving one JSON file in `data/exams/` and pushing to `main`. A GitHub Action validates every exam, builds the exam list, and deploys.
 * An exam that fails validation never reaches the live site. The deploy is blocked and the previous version stays online.
 * On phones, there is no horizontal page scrolling at viewport widths of 320 CSS px and wider (code blocks may scroll inside their own box), and every interactive control has a tap area of at least 44×44 CSS px.
@@ -218,9 +218,9 @@ The site uses one key, `brova`:
 #### index.html (home)
 
 1. Fetches `data/manifest.json`.
-2. Renders the page heading "Practice exams", then one collapsible `<details>` section per semester that has exams, in config order, with `id="s-<semester id>"`. Inside each, one group per course that has exams, in config order, with `id="c-<semester id>-<course code>"`, headed by the bilingual course name. Exam cards follow manifest order.
+2. Without `?course`, renders "Your courses" and a card per course linking to `index.html?course=<code>` (an unknown code shows a notice and the course cards). With `?course`, renders the course page: its practice builder and study chapters (from `data/study/index.json`, if it loads), then one collapsible `<details>` section per semester that has exams for the course, in config order, with `id="s-<semester id>"`. Exam cards follow manifest order.
 3. **Which semester opens:**
-   * If the URL hash names a semester section or course group (the breadcrumb links), only that semester is opened, it is saved as `lastSemester`, and the target is scrolled into view.
+   * If the URL hash names a semester section (the breadcrumb link), only that semester is opened, it is saved as `lastSemester`, and the target is scrolled into view.
    * Otherwise `lastSemester` opens if it exists in the manifest, or else the first semester.
    * The student may open several sections. Opening one saves it as `lastSemester`; closing one saves nothing. The save happens on the summary's `click` (also fired by Enter and Space), not on the `toggle` event, which also fires later for sections opened from code.
 4. Each card shows title, description, question count, and topics. If a score is stored, it shows an "N%" badge (read by screen readers as "Last score N%") with a score bar, followed by "(older version)" when hashes differ. If no score is stored, it shows "Not taken". The card links to `exam.html?id=<id>`.
@@ -236,7 +236,7 @@ The site uses one key, `brova`:
 3. Looks up the exam's manifest entry (for its hash), then the course name in `manifest.courses` by `exam.course` and the semester name in `manifest.semesters` by `exam.semester`. If the entry is missing (a rare stale-cache case, since both files are fetched with `no-cache`), it shows "Could not load this exam. Reload the page." and stops.
 4. Saves the exam's semester as `lastSemester`.
 5. Renders inside try/catch. If rendering throws, shows "This exam could not be displayed" with a "Report this error" link.
-6. **Header**: a breadcrumb, then the exam title as the `h1` (`tabindex="-1"`), the bilingual course name, and the description. The breadcrumb is Home / {semester name} / {course code} / {exam title}, linking to `index.html`, `index.html#s-<semester id>`, and `index.html#c-<semester id>-<course code>`.
+6. **Header**: a breadcrumb, then the exam title as the `h1` (`tabindex="-1"`), the bilingual course name, and the description. The breadcrumb is All courses / {course code} / {semester name} / {exam title}, linking to `index.html`, `index.html?course=<code>`, and `index.html?course=<code>#s-<semester id>`.
 7. **Questions**: each question is a `fieldset` with `id="q-N"`.
    * The `legend` holds two lines: the eyebrow "Q{N} · {topic}" and the question text, so screen readers hear the number when entering the group.
    * An optional code block: a label bar showing `codeLanguage` (or "code" when it is missing) above a `<pre dir="ltr"><code>` colored by `js/syntax.js`.
@@ -762,7 +762,7 @@ All values come from [brova-ui.md](brova-ui.md).
   * **Reload home**:
     * the last opened semester is expanded, and the card shows "N%" and its score bar; an untaken exam shows "Not taken";
     * after editing one explanation in the sample exam and rebuilding, the card shows "(older version)" after the score.
-  * **Breadcrumb from another semester**: with semester A remembered, opening `index.html#c-<semester B>-<course>` opens only semester B, and a reload then opens B.
+  * **Breadcrumb from another semester**: with semester A remembered, opening `index.html?course=<code>#s-<semester B>` opens only semester B, and a reload then opens B.
   * **Clear my scores** asks for confirmation, then every card shows "Not taken" and the remembered semester is cleared.
   * **Scripts fail**: block `js/exam.js` in DevTools and reload an exam. The page shows "Loading… If this stays, reload the page."
   * **Blocked storage** (Chrome: block site data for localhost; or Firefox: `dom.storage.enabled = false`): no errors, no badges, no remembered semester.

@@ -1,11 +1,15 @@
 // Validates `root`, then writes the site to `outDir`: the manifest, the copied files,
 // and the build stamp. Returns problems instead of printing or exiting.
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { validateAll } from "./validate-exams.js";
+import { validateStudy } from "./validate-study.js";
 
 const COPY = ["index.html", "exam.html", "favicon.svg", "favicon.png", "css", "js", "fonts", "data/exams"];
+// The study pages are optional: copied only when the root has a study/ folder.
+const STUDY_COPY = ["study", "data/study"];
 
 export function contentHash(questions) {
   return createHash("sha256").update(JSON.stringify(questions)).digest("hex").slice(0, 8);
@@ -50,10 +54,13 @@ async function stampFiles(dir, stamp) {
 export async function buildSite({ root, outDir, stamp }) {
   const { problems, config, exams } = await validateAll({ root });
   if (problems.length > 0) return { exams: 0, problems };
+  const hasStudy = existsSync(path.join(root, "study"));
+  const study = hasStudy ? await validateStudy({ root, config }) : null;
+  if (study && study.problems.length > 0) return { exams: 0, problems: study.problems };
 
   await rm(outDir, { recursive: true, force: true });
   await mkdir(path.join(outDir, "data"), { recursive: true });
-  for (const item of COPY) {
+  for (const item of hasStudy ? [...COPY, ...STUDY_COPY] : COPY) {
     try {
       await cp(path.join(root, item), path.join(outDir, item), {
         recursive: true,
@@ -66,6 +73,10 @@ export async function buildSite({ root, outDir, stamp }) {
   }
   const manifest = buildManifest(config, exams);
   await writeFile(path.join(outDir, "data", "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  if (study) {
+    await mkdir(path.join(outDir, "data", "study"), { recursive: true });
+    await writeFile(path.join(outDir, "data", "study", "index.json"), `${JSON.stringify(study.index, null, 2)}\n`);
+  }
   await stampFiles(outDir, stamp);
-  return { exams: exams.length, problems: [] };
+  return { exams: exams.length, chapters: study ? study.chapters.length : 0, problems: [] };
 }
