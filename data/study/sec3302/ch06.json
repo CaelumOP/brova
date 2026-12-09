@@ -1,0 +1,1157 @@
+{
+  "course": "SEC3302",
+  "chapter": 6,
+  "title": "Transport-level security",
+  "short": "SSL, TLS, SSH",
+  "minutes": 17,
+  "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 6 lecture slides",
+  "big": "How web traffic and remote logins are protected. {ssl} and its standard successor {tls} sit on top of {tcp} and give any application encryption and integrity. {https} is just HTTP inside TLS. {ssh} secures remote login and can tunnel other connections.",
+  "map": [
+    [
+      "handshake",
+      "creates the",
+      "mastersecret"
+    ],
+    [
+      "mastersecret",
+      "is hashed into keys used by the",
+      "recordp"
+    ],
+    [
+      "https",
+      "runs HTTP inside",
+      "tls"
+    ],
+    [
+      "tls",
+      "is the IETF standard of",
+      "ssl"
+    ],
+    [
+      "ssh",
+      "carries many channels in a",
+      "tunnel"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "s0",
+      "title": "Why the web needs special security",
+      "html": "<p>The web is a client/server app over the Internet. Web servers are easy to set up and content is easy to make, but the software underneath is very complex and may hide flaws. A hacked web server can be a <strong>launching pad</strong> into the whole organization. And many users are untrained in security.</p><p>Threat types: integrity, confidentiality, denial of service, authentication. Security can be added at the network level (IPsec), the transport level (SSL/TLS), or the application level.</p>",
+      "cue": {
+        "q": "Why is a hacked web server so dangerous?",
+        "a": "It can be a launching pad into the organization's whole computer complex."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why can a compromised web server be especially dangerous?",
+        "explanation": "It can be used to attack the rest of the organization.",
+        "answer": "It can be a launching pad into the network",
+        "wrong": [
+          {
+            "text": "Web servers are very hard to configure and manage",
+            "why": "The slides say they're relatively easy to configure."
+          },
+          {
+            "text": "Its content is hard to develop and update",
+            "why": "Web content is increasingly easy to develop."
+          },
+          {
+            "text": "Its users are usually security experts",
+            "why": "The opposite: many users are untrained."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s1",
+      "title": "SSL architecture",
+      "html": "<p>{ssl} is a general-purpose service built as a set of protocols that rely on {tcp}. It has two layers: the {recordp} at the bottom gives basic security to higher protocols such as HTTP, and three SSL protocols sit above it: the {handshake}, the {ccs}, and the {alert}.</p><table><tr><td>{sslconn|Connection}</td><td>A transient, peer-to-peer transport. Each connection belongs to one session.</td></tr><tr><td>{sslsession|Session}</td><td>An association between client and server made by the Handshake. Its security parameters are <strong>shared by many connections</strong>, to avoid renegotiating every time.</td></tr></table>",
+      "cue": {
+        "q": "What's the difference between an SSL session and an SSL connection?",
+        "a": "A session is a long-lived set of security parameters made by the Handshake. A connection is a short transport that uses one session."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Security parameters shared by many connections are defined by the SSL:",
+        "explanation": "The session holds parameters reused across connections.",
+        "answer": "Session",
+        "wrong": [
+          {
+            "text": "Connection",
+            "why": "Connections are transient and each uses a session."
+          },
+          {
+            "text": "Record Protocol",
+            "why": "It applies the parameters, it doesn't define them."
+          },
+          {
+            "text": "Alert Protocol",
+            "why": "It only signals errors."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Session state and connection state",
+      "html": "<table><tr><th>Session state</th><th>Connection state</th></tr><tr><td>Session ID, peer certificate ({x509} v3), compression method, {cipherspec}, {mastersecret} (48 bytes), is resumable</td><td>Server and client randoms, server and client write {mac} secrets, server and client write keys, {iv|IVs}, {seqnum|sequence numbers}</td></tr></table><p>Sequence numbers are set to zero at change cipher spec and may not exceed 2<sup>64</sup> minus 1. In {cbc} mode, the last ciphertext block of a record becomes the IV for the next one.</p>",
+      "cue": {
+        "q": "Is the master secret part of the session state or the connection state?",
+        "a": "Session state."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Sequence numbers are reset to zero when:",
+        "explanation": "A change cipher spec message resets them.",
+        "answer": "Change cipher spec is sent or received",
+        "wrong": [
+          {
+            "text": "Every time a new record is sent",
+            "why": "They increase with each record."
+          },
+          {
+            "text": "The server chooses a new session identifier",
+            "why": "The session ID names the session; it doesn't reset sequence numbers."
+          },
+          {
+            "text": "A warning-level alert is received",
+            "why": "Warnings don't reset them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "title": "The Record Protocol",
+      "html": "<p>The {recordp} gives two services, using keys from the Handshake: <strong>confidentiality</strong> (encryption) and <strong>message integrity</strong> (a {mac}).</p><div class=\"flow\"><span>Fragment</span><em>→</em><span>Compress</span><em>→</em><span>Add MAC</span><em>→</em><span>Encrypt</span><em>→</em><span>Add header</span></div><p>Fragments are at most 2<sup>14</sup> = 16,384 bytes. Compression is optional (the default is none). Memory hook: \"cut, squeeze, seal, lock, label\".</p>",
+      "cue": {
+        "q": "List the Record Protocol steps in order.",
+        "a": "Fragment, compress, add MAC, encrypt, add header."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Correct order of the Record Protocol:",
+        "explanation": "Fragment, compress, add MAC, encrypt, then the header.",
+        "answer": "Fragment, compress, add MAC, encrypt",
+        "wrong": [
+          {
+            "text": "Encrypt, add MAC, compress, fragment",
+            "why": "Reversed. You can't compress encrypted data well."
+          },
+          {
+            "text": "Compress, fragment, encrypt, add MAC",
+            "why": "Fragmenting comes first, and MAC before encryption."
+          },
+          {
+            "text": "Fragment, encrypt, compress, add MAC",
+            "why": "Compression must happen before encryption."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Change Cipher Spec and Alert",
+      "html": "<p>{ccs}: a single byte with value 1. It copies the pending state into the current state, so the new keys take effect.</p><p>{alert}: two bytes. The first is the level, <strong>warning (1)</strong> or <strong>fatal (2)</strong>; the second is a code for the specific alert. A fatal alert ends the connection immediately. Other connections in the same session may continue, but no new connections can start on that session.</p>",
+      "cue": {
+        "q": "What happens after a fatal alert?",
+        "a": "The connection is terminated immediately. Others in the session may continue, but no new ones can start."
+      },
+      "check": {
+        "type": "mc",
+        "question": "What happens when a fatal alert is sent?",
+        "explanation": "Fatal alerts end the connection right away.",
+        "answer": "The connection is terminated immediately",
+        "wrong": [
+          {
+            "text": "It is logged, and the data keeps flowing",
+            "why": "Only a warning might be ignored. Fatal means stop."
+          },
+          {
+            "text": "A new session is negotiated automatically",
+            "why": "No automatic renegotiation happens; the connection just ends."
+          },
+          {
+            "text": "Only the current record is thrown away",
+            "why": "Fatal ends the whole connection, not one record."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "title": "The Handshake in four phases",
+      "html": "<table><tr><td>1</td><td>Establish security capabilities: client_hello ({clienthello}), server_hello</td></tr><tr><td>2</td><td>Server authentication and key exchange: certificate, server_key_exchange, certificate_request, server_hello_done</td></tr><tr><td>3</td><td>Client authentication and key exchange: certificate, client_key_exchange, certificate_verify</td></tr><tr><td>4</td><td>Finish: change_cipher_spec, finished</td></tr></table><p>Pattern: hello, server proves itself, client proves itself, switch to the new keys.</p>",
+      "cue": {
+        "q": "Which handshake phase has client_key_exchange?",
+        "a": "Phase 3, client authentication and key exchange."
+      },
+      "check": {
+        "type": "mc",
+        "question": "client_hello and server_hello are in phase:",
+        "explanation": "Phase 1 establishes security capabilities.",
+        "answer": "1",
+        "wrong": [
+          {
+            "text": "2",
+            "why": "Phase 2 is the server's certificate and key exchange."
+          },
+          {
+            "text": "3",
+            "why": "Phase 3 is the client's key exchange."
+          },
+          {
+            "text": "4",
+            "why": "Phase 4 is change cipher spec and finished."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "title": "Cryptographic computations",
+      "html": "<p>The {mastersecret} is a one-time <strong>48-byte</strong> value made by secure key exchange for the session.</p><p>All other keys are made by hashing the master secret into enough secure bytes, in this order: client write MAC secret, server write MAC secret, client write key, server write key, client write IV, server write IV.</p>",
+      "cue": {
+        "q": "How big is the master secret?",
+        "a": "48 bytes."
+      },
+      "check": {
+        "type": "mc",
+        "question": "The master secret is:",
+        "explanation": "A one-time 48-byte value.",
+        "answer": "48 bytes",
+        "wrong": [
+          {
+            "text": "16 bytes",
+            "why": "Too small. That's a typical AES key size."
+          },
+          {
+            "text": "32 bytes",
+            "why": "Close, but it's 48."
+          },
+          {
+            "text": "64 bytes",
+            "why": "Too big."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "title": "TLS",
+      "html": "<p>{tls} is the {ietf}'s standard version of SSL, defined in {rfc} 5246, and very similar to SSLv3. Differences: version number, MAC (TLS uses {hmac}), {prf}, alert codes, {ciphersuite|cipher suites}, client certificate types, certificate_verify and finished messages, cryptographic computations, padding.</p>",
+      "cue": {
+        "q": "What MAC does TLS use?",
+        "a": "HMAC."
+      },
+      "check": {
+        "type": "mc",
+        "question": "TLS is defined in RFC ____ and is very similar to:",
+        "explanation": "RFC 5246, very similar to SSLv3.",
+        "answer": "5246, SSLv3",
+        "wrong": [
+          {
+            "text": "2818, SSLv2",
+            "why": "2818 is HTTPS."
+          },
+          {
+            "text": "4120, SSH",
+            "why": "4120 is Kerberos v5."
+          },
+          {
+            "text": "4251, WEP",
+            "why": "4251 is SSH architecture."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "title": "HTTPS",
+      "html": "<p>{https} is {http} over SSL or TLS, using {port|port 443} ({rfc} 2818). Encrypted: the URL of the document, its contents, form contents, {cookie|cookies}, and the HTTP header.</p><p>Starting: the HTTP client is also the TLS client. It opens a TCP connection and sends {clienthello}. When the handshake finishes, HTTP data goes as TLS application data. There are three levels of awareness: HTTP, TLS, TCP.</p>",
+      "cue": {
+        "q": "What does HTTPS encrypt?",
+        "a": "URL, document contents, form contents, cookies, HTTP header."
+      },
+      "check": {
+        "type": "mc",
+        "question": "HTTPS uses port:",
+        "explanation": "Port 443 invokes SSL/TLS.",
+        "answer": "443",
+        "wrong": [
+          {
+            "text": "80",
+            "why": "That's plain HTTP."
+          },
+          {
+            "text": "22",
+            "why": "That's SSH."
+          },
+          {
+            "text": "8080",
+            "why": "A common alternate HTTP port, not HTTPS."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "title": "Closing an HTTPS connection",
+      "html": "<p>Either side can announce the end with the HTTP line <strong>Connection: close</strong>. At the TLS level, each side must send a {closenotify} closure alert before closing. A side may send its closure alert and close without waiting for the other's, which is an <strong>incomplete close</strong>.</p><p>An <strong>unannounced TCP close</strong> (no closure alert and no Connection: close) could be a bug, or an attack, so the client should show a security warning.</p>",
+      "cue": {
+        "q": "What should a client do if TCP closes without a closure alert?",
+        "a": "Issue a security warning, it could be an attack."
+      },
+      "check": {
+        "type": "mc",
+        "question": "The TCP connection closes with no TLS closure alert. The client should:",
+        "explanation": "It could be an attack, so warn.",
+        "answer": "Issue a security warning",
+        "wrong": [
+          {
+            "text": "Ignore it",
+            "why": "It may be an attack."
+          },
+          {
+            "text": "Reuse the connection",
+            "why": "It's closed."
+          },
+          {
+            "text": "Send ClientHello again silently",
+            "why": "Should warn, not silently retry."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s10",
+      "title": "SSH: what it is",
+      "html": "<p>{ssh} is a simple, cheap protocol for secure network communications. SSH1 replaced {telnet} and other insecure remote logins. SSH2 fixes flaws, documented in RFCs 4250 to 4256.</p><p>Three protocols: <strong>Transport Layer</strong> (server authentication, confidentiality and integrity, with {fwdsec}), <strong>User Authentication</strong>, and <strong>Connection</strong>.</p><p>The server proves itself with its {hostkey}. A server may have several host keys, and several hosts may share one. Two trust models: the client keeps a <strong>local database</strong> of host names and keys, or keys are certified by a <strong>{ca}</strong>, so the client only needs the CA's root key.</p>",
+      "cue": {
+        "q": "What are the two ways a client can trust an SSH host key?",
+        "a": "A local database of host keys, or a CA certifies them."
+      },
+      "check": {
+        "type": "mc",
+        "question": "SSH was originally designed to replace:",
+        "explanation": "SSH1 was a secure replacement for TELNET.",
+        "answer": "TELNET",
+        "wrong": [
+          {
+            "text": "HTTPS",
+            "why": "HTTPS is web traffic."
+          },
+          {
+            "text": "Kerberos",
+            "why": "Kerberos is authentication, not remote login."
+          },
+          {
+            "text": "DHCP",
+            "why": "DHCP hands out addresses."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s11",
+      "title": "SSH user authentication",
+      "html": "<table><tr><td><strong>publickey</strong></td><td>Client sends its public key, signed with its private key. Server checks the key is allowed and the signature is right.</td></tr><tr><td><strong>password</strong></td><td>Plaintext password, protected by the Transport Layer's encryption.</td></tr><tr><td><strong>hostbased</strong></td><td>The client's <em>host</em> signs with its private key. The server verifies the host, not the user.</td></tr></table>",
+      "cue": {
+        "q": "What does hostbased authentication verify?",
+        "a": "The client's host, not the user directly."
+      },
+      "check": {
+        "type": "mc",
+        "question": "SSH hostbased authentication verifies:",
+        "explanation": "It checks the client host's signature.",
+        "answer": "The client's host",
+        "wrong": [
+          {
+            "text": "The user's password",
+            "why": "That's password authentication."
+          },
+          {
+            "text": "The CA root key",
+            "why": "Not part of user authentication."
+          },
+          {
+            "text": "A Kerberos ticket",
+            "why": "SSH user authentication doesn't use Kerberos tickets here."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s12",
+      "title": "SSH Connection Protocol and port forwarding",
+      "html": "<p>Runs on top of the Transport Layer. The secure connection is a {tunnel} that multiplexes many {channel|channels}. Either side can open one. Channels are flow-controlled with a window, and live in three stages: open, data transfer, close.</p><table><tr><td>session</td><td>Run a remote program (shell, file transfer, command)</td></tr><tr><td>x11</td><td>{x11} graphical apps</td></tr><tr><td>forwarded-tcpip</td><td><strong>Remote</strong> port forwarding</td></tr><tr><td>direct-tcpip</td><td><strong>Local</strong> port forwarding</td></tr></table><p>{portfwd|Port forwarding} (SSH tunneling) turns any insecure TCP connection into a secure one. Memory hook: <strong>d</strong>irect = <strong>d</strong>omestic = local.</p>",
+      "cue": {
+        "q": "Which channel type is local port forwarding?",
+        "a": "direct-tcpip."
+      },
+      "check": {
+        "type": "mc",
+        "question": "direct-tcpip channels are used for:",
+        "explanation": "direct = local. forwarded = remote.",
+        "answer": "Local port forwarding",
+        "wrong": [
+          {
+            "text": "Remote port forwarding",
+            "why": "That's forwarded-tcpip."
+          },
+          {
+            "text": "Graphical X apps",
+            "why": "That's x11."
+          },
+          {
+            "text": "Running a remote shell",
+            "why": "That's session."
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q0",
+      "type": "typed",
+      "question": "HTTPS uses TCP port ____.",
+      "explanation": "Port 443.",
+      "answer": "443"
+    },
+    {
+      "id": "q1",
+      "type": "typed",
+      "question": "In SSL, MAC stands for Message ____ Code.",
+      "explanation": "Message Authentication Code.",
+      "answer": "authentication",
+      "accept": [
+        "authentication code",
+        "message authentication code"
+      ]
+    },
+    {
+      "id": "q2",
+      "type": "typed",
+      "question": "The SSH channel type for remote port forwarding is ____.",
+      "explanation": "forwarded-tcpip.",
+      "answer": "forwarded-tcpip"
+    },
+    {
+      "id": "q3",
+      "type": "typed",
+      "question": "How many bytes is the SSL master secret?",
+      "explanation": "48 bytes.",
+      "answer": "48",
+      "accept": [
+        "48 bytes"
+      ]
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "Which of these is NOT encrypted by HTTPS?",
+      "explanation": "HTTPS encrypts everything HTTP sends (URL, contents, forms, cookies, headers). The IP and TCP headers below it stay readable so the packets can be delivered.",
+      "answer": "The IP addresses and TCP port numbers",
+      "wrong": [
+        {
+          "text": "The URL of the requested document",
+          "why": "The URL is encrypted."
+        },
+        {
+          "text": "Cookies sent from browser to server and back",
+          "why": "Cookies are encrypted."
+        },
+        {
+          "text": "The contents of browser forms",
+          "why": "Form contents are encrypted."
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "Sending your closure alert and closing without waiting for the peer's is:",
+      "explanation": "That's an incomplete close.",
+      "answer": "An incomplete close",
+      "wrong": [
+        {
+          "text": "A fatal alert",
+          "why": "A closure alert is different from a fatal error."
+        },
+        {
+          "text": "An unannounced TCP closure",
+          "why": "That's when no closure alert is sent at all."
+        },
+        {
+          "text": "A Connection: close header",
+          "why": "That's an HTTP line announcing the close, not this."
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "The two services of the SSL Record Protocol are:",
+      "explanation": "Confidentiality and message integrity.",
+      "answer": "Confidentiality and message integrity",
+      "wrong": [
+        {
+          "text": "Authentication and key exchange for the session",
+          "why": "That's the Handshake's job."
+        },
+        {
+          "text": "Compression and reliable delivery of segments",
+          "why": "Compression is just a step, and reliable delivery is TCP's job."
+        },
+        {
+          "text": "Alerting and closing connections",
+          "why": "That's the Alert Protocol."
+        }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "In SSH password authentication, the password is protected by:",
+      "explanation": "The Transport Layer Protocol's encryption.",
+      "answer": "The Transport Layer Protocol's encryption",
+      "wrong": [
+        {
+          "text": "Hashing it with SHA-1 on the client first",
+          "why": "It's sent as plaintext inside the encrypted channel."
+        },
+        {
+          "text": "A one-time Kerberos ticket from the server",
+          "why": "SSH doesn't use Kerberos tickets here."
+        },
+        {
+          "text": "Nothing; it travels as readable plaintext",
+          "why": "It's plaintext inside the message, but the Transport Layer encrypts the message."
+        }
+      ]
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "Which is part of the SSL connection state, not the session state?",
+      "explanation": "Write keys, MAC secrets, IVs and sequence numbers are per connection.",
+      "answer": "Client write key",
+      "wrong": [
+        {
+          "text": "Master secret",
+          "why": "That's session state."
+        },
+        {
+          "text": "Session identifier",
+          "why": "That's session state."
+        },
+        {
+          "text": "Peer certificate",
+          "why": "That's session state."
+        }
+      ]
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "The SSH Connection Protocol multiplexes channels over:",
+      "explanation": "The secure tunnel from the Transport Layer.",
+      "answer": "A secure authenticated tunnel",
+      "wrong": [
+        {
+          "text": "A separate TCP connection for each channel",
+          "why": "All channels share one tunnel."
+        },
+        {
+          "text": "A UDP datagram stream",
+          "why": "SSH runs over TCP, not UDP."
+        },
+        {
+          "text": "A separate TLS session per channel",
+          "why": "SSH doesn't use TLS; channels share the SSH tunnel."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "typed",
+      "question": "The Record Protocol splits each message into blocks of at most how many bytes?",
+      "explanation": "2^14 = 16,384 bytes.",
+      "answer": "16384",
+      "accept": [
+        "2^14"
+      ]
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "After a fatal alert ends one connection, other connections in the same session:",
+      "explanation": "They may continue, but no new connections can start on that session.",
+      "answer": "May go on, but no new ones can start",
+      "wrong": [
+        {
+          "text": "Are all closed at the same moment",
+          "why": "Only the alerted connection ends at once."
+        },
+        {
+          "text": "Move to a new session automatically",
+          "why": "There's no automatic renegotiation."
+        },
+        {
+          "text": "Must each redo the whole Handshake first",
+          "why": "They can continue as they are; only new connections are refused."
+        }
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "SSH's Transport Layer gives forward secrecy. That means:",
+      "explanation": "A key compromised in one session doesn't affect the security of earlier sessions.",
+      "answer": "A stolen key can't unlock earlier sessions",
+      "wrong": [
+        {
+          "text": "Messages are forwarded to the right channel",
+          "why": "That's the Connection Protocol's channel multiplexing."
+        },
+        {
+          "text": "The client can forward local ports to the server",
+          "why": "That's port forwarding, a different feature."
+        },
+        {
+          "text": "Keys are sent ahead before the session begins",
+          "why": "Keys are agreed during key exchange; that isn't forward secrecy."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "In the SSL handshake, which messages make up phase 1?",
+      "explanation": "Phase 1 establishes security capabilities: the client sends client_hello and the server answers with server_hello.",
+      "answer": "client_hello and server_hello",
+      "wrong": [
+        {
+          "text": "certificate and server_key_exchange",
+          "why": "Those are phase 2, where the server authenticates itself."
+        },
+        {
+          "text": "client_key_exchange and certificate_verify",
+          "why": "Those are phase 3, the client's turn."
+        },
+        {
+          "text": "change_cipher_spec and finished",
+          "why": "Those are phase 4, finishing up."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "typed",
+      "question": "The SSL Change Cipher Spec message is a single byte with the value ____.",
+      "explanation": "Its only job is to copy the pending state into the current state.",
+      "answer": "1",
+      "accept": [
+        "one"
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "An SSL alert with level 2 means:",
+      "explanation": "Level 1 is a warning and level 2 is fatal. A fatal alert ends the connection immediately.",
+      "answer": "Fatal: the connection ends at once",
+      "wrong": [
+        {
+          "text": "Warning: the connection continues",
+          "why": "Warning is level 1."
+        },
+        {
+          "text": "The session is resumed",
+          "why": "Alerts report problems; they don't resume sessions."
+        },
+        {
+          "text": "New keys take effect",
+          "why": "That's what Change Cipher Spec does."
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "type": "mc",
+      "question": "How does TLS compute its MAC differently from SSLv3?",
+      "explanation": "TLS uses HMAC (RFC 2104). It also adds a pseudorandom function (PRF) for expanding secrets.",
+      "answer": "TLS uses HMAC",
+      "wrong": [
+        {
+          "text": "TLS drops the MAC and relies on encryption alone",
+          "why": "TLS still authenticates every record."
+        },
+        {
+          "text": "TLS uses a digital signature on every record",
+          "why": "Signing every record would be far too slow. TLS uses a MAC."
+        },
+        {
+          "text": "TLS uses the master secret directly as the MAC",
+          "why": "Keys are derived from the master secret, never used raw."
+        }
+      ]
+    },
+    {
+      "id": "q17",
+      "type": "mc",
+      "question": "In the SSL Record Protocol, which step comes right after compression?",
+      "explanation": "The order is fragment, compress, add MAC, encrypt, add header. The MAC is computed over the compressed data.",
+      "answer": "Add the MAC",
+      "wrong": [
+        {
+          "text": "Encrypt",
+          "why": "Encryption comes after the MAC is added."
+        },
+        {
+          "text": "Add the record header",
+          "why": "The header is the last step."
+        },
+        {
+          "text": "Fragment",
+          "why": "Fragmenting is the first step."
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "type": "typed",
+      "question": "In SSH, the key the server uses to prove its identity to the client is the ____ key.",
+      "explanation": "A server may have several host keys, and several hosts may share one.",
+      "answer": "host",
+      "accept": [
+        "hostkey",
+        "host key"
+      ]
+    },
+    {
+      "id": "q19",
+      "type": "mc",
+      "question": "You use SSH so that a connection to a port on your own computer is carried securely to a remote server. Which channel type is this?",
+      "explanation": "That's local forwarding, which uses the direct-tcpip channel. Remote forwarding uses forwarded-tcpip.",
+      "answer": "direct-tcpip (local port forwarding)",
+      "wrong": [
+        {
+          "text": "forwarded-tcpip (remote port forwarding)",
+          "why": "That forwards a port on the server side back to the client."
+        },
+        {
+          "text": "session",
+          "why": "A session channel runs a remote program such as a shell."
+        },
+        {
+          "text": "x11",
+          "why": "That carries graphical X11 applications."
+        }
+      ]
+    }
+  ],
+  "glossary": {
+    "alert": {
+      "name": "Alert Protocol",
+      "full": "SSL Alert Protocol",
+      "what": "Sends warnings or errors between peers. Two bytes: level and description.",
+      "plain": "A warning light or an alarm.",
+      "background": "Level warning (1) or fatal (2). Fatal ends the connection at once; other connections in the session may go on, but no new ones can start.",
+      "related": [
+        "ssl",
+        "closenotify"
+      ]
+    },
+    "ca": {
+      "name": "CA",
+      "full": "Certificate Authority",
+      "what": "A trusted organization that signs certificates.",
+      "plain": "The passport office.",
+      "background": "Examples: government agencies, banks, companies like DigiCert. If the CA's key is stolen, every certificate it signed is in doubt.",
+      "related": [
+        "x509"
+      ]
+    },
+    "cbc": {
+      "name": "CBC",
+      "full": "Cipher Block Chaining",
+      "what": "A way of using a block cipher where each block is mixed with the previous encrypted block.",
+      "plain": "Each link of a chain depends on the one before it.",
+      "background": "Hides repeating patterns. Needs an IV to start the chain.",
+      "related": [
+        "iv"
+      ]
+    },
+    "ccs": {
+      "name": "Change Cipher Spec",
+      "full": "Change Cipher Spec Protocol",
+      "what": "A one-byte message (value 1) that switches the connection to the newly agreed security settings.",
+      "plain": "Saying \"OK, from now on we speak in code\".",
+      "background": "Copies the pending state to the current state, which resets sequence numbers.",
+      "related": [
+        "handshake",
+        "ssl"
+      ]
+    },
+    "channel": {
+      "name": "channel",
+      "full": "SSH channel",
+      "what": "One logical stream inside the SSH tunnel, with its own number and flow control window.",
+      "plain": "One pipe inside the tunnel.",
+      "background": "Types: session, x11, forwarded-tcpip, direct-tcpip. Life: open, transfer, close.",
+      "related": [
+        "tunnel",
+        "x11",
+        "portfwd"
+      ]
+    },
+    "cipherspec": {
+      "name": "cipher spec",
+      "full": "Cipher spec",
+      "what": "Which encryption algorithm and which hash (for the MAC) a session uses.",
+      "plain": "The settings card: which lock, which seal.",
+      "background": "Part of the session state.",
+      "related": [
+        "ciphersuite"
+      ]
+    },
+    "ciphersuite": {
+      "name": "cipher suite",
+      "full": "Cipher suite",
+      "what": "A named bundle of algorithms: key exchange, encryption, MAC.",
+      "plain": "A combo meal: one name, several items.",
+      "background": "Client lists the ones it supports in ClientHello. In Wi-Fi, STA and AP pick one in the discovery phase.",
+      "related": [
+        "cipherspec",
+        "clienthello"
+      ]
+    },
+    "clienthello": {
+      "name": "ClientHello",
+      "full": "ClientHello message",
+      "what": "The first handshake message: client's version, random, session ID and supported cipher suites.",
+      "plain": "\"Hi, here is what languages I speak.\"",
+      "background": "In HTTPS the browser sends it right after the TCP connection opens.",
+      "related": [
+        "handshake",
+        "ciphersuite"
+      ]
+    },
+    "closenotify": {
+      "name": "close_notify",
+      "full": "TLS close_notify alert",
+      "what": "The closure alert each TLS side sends before closing a connection.",
+      "plain": "Saying \"goodbye\" before hanging up.",
+      "background": "Closing without waiting for the other side's close_notify is an \"incomplete close\". A TCP close with no alert at all should trigger a security warning.",
+      "related": [
+        "alert",
+        "tls",
+        "https"
+      ]
+    },
+    "cookie": {
+      "name": "cookie",
+      "full": "HTTP cookie",
+      "what": "A small piece of data a site stores in your browser and sends back on each request.",
+      "plain": "A wristband the site gives you so it remembers you.",
+      "background": "Often holds login sessions, so HTTPS encrypts it.",
+      "related": [
+        "https"
+      ]
+    },
+    "fwdsec": {
+      "name": "forward secrecy",
+      "full": "Forward secrecy",
+      "what": "If a key is compromised during one session, earlier sessions stay safe.",
+      "plain": "Losing today's key doesn't open yesterday's locked boxes.",
+      "background": "SSH's Transport Layer Protocol provides it.",
+      "related": [
+        "ssh"
+      ]
+    },
+    "handshake": {
+      "name": "Handshake Protocol",
+      "full": "SSL Handshake Protocol",
+      "what": "Lets client and server authenticate each other and agree on algorithms and keys before data is sent.",
+      "plain": "Meeting, showing IDs, and agreeing on a secret language.",
+      "background": "4 phases: capabilities, server auth & key exchange, client auth & key exchange, finish.",
+      "related": [
+        "ssl",
+        "clienthello",
+        "mastersecret"
+      ]
+    },
+    "hmac": {
+      "name": "HMAC",
+      "full": "Hash-based Message Authentication Code",
+      "what": "A standard way to build a MAC from a hash function and a secret key.",
+      "plain": "A tamper seal made with a fingerprint machine plus a secret.",
+      "background": "TLS uses HMAC (SSLv3 used a similar, older MAC). The Wi-Fi PRF uses HMAC-SHA-1.",
+      "related": [
+        "mac",
+        "tls",
+        "prf"
+      ]
+    },
+    "hostkey": {
+      "name": "host key",
+      "full": "SSH server host key",
+      "what": "The server's public/private key pair used to prove the server's identity.",
+      "plain": "The server's ID card.",
+      "background": "A server may have several host keys, and several hosts may share one. Trusted through a local database (known hosts) or a CA signature.",
+      "related": [
+        "ssh",
+        "ca"
+      ]
+    },
+    "http": {
+      "name": "HTTP",
+      "full": "Hypertext Transfer Protocol",
+      "what": "The protocol browsers use to fetch web pages, normally on port 80.",
+      "plain": "Asking a shop for an item by its name.",
+      "background": "Sends everything in plain text, so anyone on the path can read it.",
+      "related": [
+        "https",
+        "port"
+      ]
+    },
+    "https": {
+      "name": "HTTPS",
+      "full": "HTTP over SSL/TLS",
+      "what": "Web traffic sent inside SSL/TLS, on port 443.",
+      "plain": "Ordering from the shop through the sealed tube.",
+      "background": "RFC 2818. Encrypts URL, page contents, forms, cookies and HTTP headers.",
+      "related": [
+        "http",
+        "tls",
+        "port",
+        "closenotify"
+      ]
+    },
+    "ietf": {
+      "name": "IETF",
+      "full": "Internet Engineering Task Force",
+      "what": "The group that writes Internet standards (RFCs).",
+      "plain": "The committee that writes the Internet's rulebook.",
+      "background": "TLS is the IETF's standardized version of SSL.",
+      "related": [
+        "rfc",
+        "tls"
+      ]
+    },
+    "iv": {
+      "name": "IV",
+      "full": "Initialization Vector",
+      "what": "A random starting value fed into a cipher so the same message encrypted twice looks different.",
+      "plain": "Shuffling a deck before dealing, so the same cards do not always come out in the same order.",
+      "background": "Needed by CBC mode. In SSL the last ciphertext block of one record becomes the IV for the next.",
+      "related": [
+        "cbc"
+      ]
+    },
+    "mac": {
+      "name": "MAC",
+      "full": "Message Authentication Code (crypto meaning)",
+      "what": "A short tag computed from a message and a secret key. The receiver recomputes it to check the message was not changed and came from someone with the key.",
+      "plain": "A tamper seal that only people who share the secret can make.",
+      "background": "Careful: in Chapter 6 MAC means this. In Chapter 7 \"MAC address\" or \"MAC spoofing\" means the hardware address, a different thing.",
+      "related": [
+        "hmac"
+      ]
+    },
+    "mastersecret": {
+      "name": "master secret",
+      "full": "Master secret",
+      "what": "A one-time 48-byte secret shared by client and server, from which all session keys are made.",
+      "plain": "The master recipe from which all the day's dishes are made.",
+      "background": "Keys are made by hashing it in order: client MAC secret, server MAC secret, client key, server key, client IV, server IV.",
+      "related": [
+        "handshake",
+        "prf",
+        "iv"
+      ]
+    },
+    "port": {
+      "name": "port",
+      "full": "TCP port number",
+      "what": "A number that identifies which program on a machine should get the traffic.",
+      "plain": "An apartment number in a building.",
+      "background": "HTTP 80, HTTPS 443, SSH 22.",
+      "related": [
+        "tcp",
+        "portfwd"
+      ]
+    },
+    "portfwd": {
+      "name": "port forwarding",
+      "full": "SSH port forwarding (tunneling)",
+      "what": "Sending any TCP connection through SSH so it becomes encrypted.",
+      "plain": "Putting an unlocked parcel inside an armored truck.",
+      "background": "Local forwarding = direct-tcpip channel. Remote forwarding = forwarded-tcpip channel.",
+      "related": [
+        "ssh",
+        "port",
+        "channel"
+      ]
+    },
+    "prf": {
+      "name": "PRF",
+      "full": "Pseudorandom function",
+      "what": "A function that stretches a secret into a long stream of random-looking bytes.",
+      "plain": "A recipe that turns one small seed into a whole field of plants.",
+      "background": "TLS uses one to expand secrets into keys. 802.11i uses one built on HMAC-SHA-1 for nonces, pairwise keys and the GTK.",
+      "related": [
+        "hmac",
+        "mastersecret"
+      ]
+    },
+    "recordp": {
+      "name": "Record Protocol",
+      "full": "SSL Record Protocol",
+      "what": "The SSL layer that gives confidentiality (encryption) and integrity (MAC) to data.",
+      "plain": "The packing line: cut, squeeze, seal, lock, label.",
+      "background": "Steps: fragment (at most 2^14 = 16,384 bytes), compress (optional), add MAC, encrypt, add header.",
+      "related": [
+        "ssl",
+        "mac",
+        "handshake"
+      ]
+    },
+    "rfc": {
+      "name": "RFC",
+      "full": "Request for Comments",
+      "what": "The numbered documents that define Internet standards.",
+      "plain": "The official rulebook pages of the Internet, each with a number.",
+      "background": "Published by the IETF. Examples here: RFC 4120 (Kerberos v5), 5246 (TLS), 2818 (HTTPS), 4250 to 4256 (SSH).",
+      "related": [
+        "ietf"
+      ]
+    },
+    "seqnum": {
+      "name": "sequence number",
+      "full": "Sequence number",
+      "what": "A counter on each message so the receiver can detect reordered, missing or replayed messages.",
+      "plain": "Numbering the pages of a letter.",
+      "background": "Reset to zero at change cipher spec. May not exceed 2^64 minus 1.",
+      "related": [
+        "ccs"
+      ]
+    },
+    "ssh": {
+      "name": "SSH",
+      "full": "Secure Shell",
+      "what": "A protocol for secure remote login and other secure network services.",
+      "plain": "A locked, private phone line into another computer.",
+      "background": "SSH1 replaced TELNET. SSH2 (RFCs 4250 to 4256) fixed flaws. Usually port 22.",
+      "related": [
+        "telnet",
+        "hostkey",
+        "tunnel",
+        "portfwd",
+        "fwdsec"
+      ]
+    },
+    "ssl": {
+      "name": "SSL",
+      "full": "Secure Sockets Layer",
+      "what": "A set of protocols on top of TCP that encrypt and authenticate traffic between two programs.",
+      "plain": "A private sealed tube between your browser and the server.",
+      "background": "Made by Netscape. SSLv3 was the base for TLS.",
+      "related": [
+        "tls",
+        "recordp",
+        "handshake",
+        "tcp"
+      ]
+    },
+    "sslconn": {
+      "name": "SSL connection",
+      "full": "SSL connection",
+      "what": "A transient peer-to-peer transport. Each connection belongs to one session.",
+      "plain": "One visit using your membership card.",
+      "background": "Has its own keys, IVs and sequence numbers.",
+      "related": [
+        "sslsession"
+      ]
+    },
+    "sslsession": {
+      "name": "SSL session",
+      "full": "SSL session",
+      "what": "An association between client and server, created by the Handshake, with security parameters that many connections can share.",
+      "plain": "A membership card that works for many visits.",
+      "background": "Avoids expensive renegotiation for every connection.",
+      "related": [
+        "sslconn",
+        "handshake"
+      ]
+    },
+    "tcp": {
+      "name": "TCP",
+      "full": "Transmission Control Protocol",
+      "what": "The Internet protocol that gives a reliable, ordered connection between two programs.",
+      "plain": "A phone call: connected, in order, nothing lost.",
+      "background": "SSL/TLS and SSH run on top of TCP.",
+      "related": [
+        "port",
+        "ssl"
+      ]
+    },
+    "telnet": {
+      "name": "TELNET",
+      "full": "Telnet",
+      "what": "An old remote login protocol that sends everything, including passwords, in plain text.",
+      "plain": "Shouting your password across a room.",
+      "background": "SSH was built to replace it.",
+      "related": [
+        "ssh"
+      ]
+    },
+    "tls": {
+      "name": "TLS",
+      "full": "Transport Layer Security",
+      "what": "The IETF standard version of SSL (RFC 5246), very similar to SSLv3.",
+      "plain": "SSL's official, improved successor.",
+      "background": "Differences include HMAC, a PRF, more alert codes and cipher suites.",
+      "related": [
+        "ssl",
+        "hmac",
+        "prf",
+        "rfc"
+      ]
+    },
+    "tunnel": {
+      "name": "tunnel",
+      "full": "SSH tunnel",
+      "what": "The secure, authenticated SSH connection that carries many channels inside it.",
+      "plain": "A private underground passage holding many separate pipes.",
+      "background": "Used by the Connection Protocol.",
+      "related": [
+        "channel",
+        "portfwd"
+      ]
+    },
+    "x11": {
+      "name": "X11",
+      "full": "X Window System",
+      "what": "A system for showing graphical programs over a network.",
+      "plain": "Running an app on a far computer but seeing its window on yours.",
+      "background": "SSH's x11 channel carries it securely.",
+      "related": [
+        "channel"
+      ]
+    },
+    "x509": {
+      "name": "X.509",
+      "full": "ITU-T X.509 recommendation",
+      "what": "The standard format for public-key certificates.",
+      "plain": "The standard layout of an ID card.",
+      "background": "Part of the X.500 directory series, first issued 1988. Used by HTTPS, SSL/TLS, S/MIME and more.",
+      "related": [
+        "ca"
+      ]
+    }
+  }
+}

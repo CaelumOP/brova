@@ -1,0 +1,135 @@
+// Checks every study chapter in data/study/<course>/chNN.json under `root`, and builds
+// the study index. Returns problems instead of printing or exiting.
+// The study pages insert chapter HTML as markup, so this check is what keeps that safe:
+// only the tags in ALLOWED_TAGS, with no attributes (except class="flow" on a div), and
+// every {term} must name a glossary entry. See docs/designs/study.md.
+import { readFile, readdir } from "node:fs/promises";
+import path from "node:path";
+import Ajv2020Module from "ajv/dist/2020.js";
+
+const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
+const SCHEMA = new URL("../../data/study-schema.json", import.meta.url);
+const STUDY_DIR = "data/study";
+const COURSE_DIR = /^[a-z]{2,5}[0-9]{3,5}$/;
+const FILE_NAME = /^ch([0-9]{2})\.json$/;
+const ALLOWED_TAGS = new Set(["p", "b", "strong", "i", "em", "sup", "sub", "br", "table", "thead", "tbody", "tr", "td", "th", "ul", "ol", "li", "code", "span", "div"]);
+const TERM = /\{([^{}|]+)(?:\|([^{}]+))?\}/g;
+
+// Returns a list of problems with the markup in `html` (empty when it is fine).
+export function htmlProblems(html) {
+  const out = [];
+  const stack = [];
+  const text = html.replace(TERM, (m, k, label) => label ?? k);
+  for (const match of text.matchAll(/<(\/?)([a-zA-Z0-9]+)([^>]*)>|<|>/g)) {
+    const [whole, close, tag, attrs] = match;
+    if (!tag) { out.push(`stray "${whole}" (write &lt; or &gt;)`); continue; }
+    const name = tag.toLowerCase();
+    if (!ALLOWED_TAGS.has(name)) { out.push(`tag <${name}> is not allowed`); continue; }
+    const a = attrs.trim().replace(/\/$/, "").trim();
+    if (close) {
+      if (a) out.push(`closing tag </${name}> has attributes`);
+      if (stack.at(-1) === name) stack.pop();
+      else out.push(`</${name}> does not match an open tag`);
+      continue;
+    }
+    if (a && !(name === "div" && a === 'class="flow"')) out.push(`<${name}> has attributes "${a}" (only <div class="flow"> may)`);
+    if (name !== "br") stack.push(name);
+  }
+  if (stack.length) out.push(`unclosed tag <${stack.at(-1)}>`);
+  if (/&(?![a-z]+;|#[0-9]+;)/i.test(text)) out.push("bare & (write &amp;)");
+  return out;
+}
+
+function termKeys(text) {
+  return [...text.matchAll(TERM)].map((m) => m[1]);
+}
+
+export async function validateStudy({ root, config }) {
+  const ajv = new Ajv2020({ allErrors: true });
+  const check = ajv.compile(JSON.parse(await readFile(SCHEMA, "utf8")));
+  const problems = [];
+  const chapters = [];
+  const problem = (file, message, rule) => problems.push({ file, question: null, rule, message });
+  const courses = new Map((config?.courses ?? []).map((c) => [c.code, c]));
+
+  let dirs = [];
+  try {
+    dirs = await readdir(path.join(root, STUDY_DIR), { withFileTypes: true });
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    return { problems, chapters, index: { courses: [] } };
+  }
+  for (const dir of dirs.filter((d) => !d.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name))) {
+    const dirFile = `${STUDY_DIR}/${dir.name}`;
+    if (dir.isFile() && dir.name === "index.json") { problem(dirFile, "index.json is written by the build; do not commit it", "study-stray-file"); continue; }
+    if (!dir.isDirectory() || !COURSE_DIR.test(dir.name)) { problem(dirFile, "data/study may only hold course folders named like sec3302", "study-stray-file"); continue; }
+    const code = dir.name.toUpperCase();
+    if (!courses.has(code)) { problem(dirFile, `course "${code}" is not in config.json`, "unknown-course"); continue; }
+    const files = (await readdir(path.join(root, dirFile), { withFileTypes: true })).filter((f) => !f.name.startsWith(".")).sort((a, b) => a.name.localeCompare(b.name));
+    for (const f of files) {
+      const file = `${dirFile}/${f.name}`;
+      const nameMatch = FILE_NAME.exec(f.name);
+      if (!f.isFile() || !nameMatch) { problem(file, "chapter files must be named chNN.json, for example ch04.json", "file-name"); continue; }
+      let data;
+      try {
+        data = JSON.parse((await readFile(path.join(root, file), "utf8")).replace(/^﻿/, ""));
+      } catch (error) {
+        problem(file, `not valid JSON: ${error.message.replace(/\s+/g, " ")}`, "json-parse");
+        continue;
+      }
+      if (!check(data)) {
+        for (const e of check.errors.filter((e) => e.keyword !== "if")) problem(file, `${e.instancePath || "file"} ${e.message}`, "schema");
+        continue;
+      }
+      const before = problems.length;
+      if (data.course !== code) problem(file, `course is "${data.course}" but the folder is ${dir.name}`, "study-course");
+      if (data.chapter !== Number(nameMatch[1])) problem(file, `chapter is ${data.chapter} but the file is ${f.name}`, "study-chapter");
+      const g = data.glossary;
+      const needTerm = (where, key) => { if (!g[key]) problem(file, `${where}: {${key}} is not in the glossary`, "unknown-term"); };
+      const checkHtml = (where, html) => {
+        for (const p of htmlProblems(html)) problem(file, `${where}: ${p}`, "study-html");
+        for (const k of termKeys(html)) needTerm(where, k);
+      };
+      checkHtml("big", data.big);
+      data.map.forEach((row, i) => { needTerm(`map ${i + 1}`, row[0]); needTerm(`map ${i + 1}`, row[2]); });
+      const ids = new Set();
+      const checkQuestion = (where, q) => {
+        if (q.type === "mc") {
+          const texts = [q.answer, ...q.wrong.map((w) => w.text)].map((t) => t.trim().toLowerCase());
+          if (new Set(texts).size !== 4) problem(file, `${where}: two options have the same text`, "duplicate-options");
+        }
+      };
+      data.sections.forEach((s, i) => {
+        const where = `section ${i + 1} (${s.id})`;
+        if (ids.has(s.id)) problem(file, `${where}: duplicate id`, "duplicate-id");
+        ids.add(s.id);
+        checkHtml(where, s.html);
+        checkQuestion(`${where} check`, s.check);
+      });
+      data.quiz.forEach((q, i) => {
+        const where = `quiz ${i + 1} (${q.id})`;
+        if (ids.has(q.id)) problem(file, `${where}: duplicate id`, "duplicate-id");
+        ids.add(q.id);
+        checkQuestion(where, q);
+      });
+      for (const [k, entry] of Object.entries(g)) {
+        for (const r of entry.related) if (!g[r]) problem(file, `glossary ${k}: related term "${r}" is not in the glossary`, "unknown-term");
+      }
+      if (problems.length === before) chapters.push({ course: code, file, data });
+    }
+  }
+
+  const index = {
+    courses: [...courses.values()]
+      .map((c) => ({
+        code: c.code,
+        name: c.name,
+        chapters: chapters
+          .filter((ch) => ch.course === c.code)
+          .map(({ data }) => ({ chapter: data.chapter, title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
+          .sort((a, b) => a.chapter - b.chapter),
+      }))
+      .filter((c) => c.chapters.length > 0),
+  };
+  return { problems, chapters, index };
+}

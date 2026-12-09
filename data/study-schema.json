@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Brova study chapter",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["course", "chapter", "title", "short", "minutes", "source", "big", "map", "sections", "quiz", "glossary"],
+  "properties": {
+    "course": { "type": "string" },
+    "chapter": { "type": "integer", "minimum": 1, "maximum": 99 },
+    "title": { "$ref": "#/$defs/text" },
+    "short": { "$ref": "#/$defs/text" },
+    "minutes": { "type": "integer", "minimum": 1, "maximum": 180 },
+    "source": { "$ref": "#/$defs/text" },
+    "big": { "$ref": "#/$defs/text" },
+    "map": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "array", "prefixItems": [{ "$ref": "#/$defs/key" }, { "$ref": "#/$defs/text" }, { "$ref": "#/$defs/key" }], "items": false, "minItems": 3 }
+    },
+    "sections": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "html", "cue", "check"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^s[0-9]+$" },
+          "part": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label", "title"],
+            "properties": { "label": { "$ref": "#/$defs/text" }, "title": { "$ref": "#/$defs/text" }, "intro": { "$ref": "#/$defs/text" } }
+          },
+          "title": { "$ref": "#/$defs/text" },
+          "html": { "$ref": "#/$defs/text" },
+          "cue": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["q", "a"],
+            "properties": { "q": { "$ref": "#/$defs/text" }, "a": { "$ref": "#/$defs/text" } }
+          },
+          "check": { "$ref": "#/$defs/question" }
+        }
+      }
+    },
+    "quiz": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "allOf": [
+          { "$ref": "#/$defs/question" },
+          { "type": "object", "required": ["id"], "properties": { "id": { "type": "string", "pattern": "^q[0-9]+$" } } }
+        ]
+      }
+    },
+    "glossary": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z0-9]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "full", "what", "plain", "background", "related"],
+        "properties": {
+          "name": { "$ref": "#/$defs/text" },
+          "full": { "$ref": "#/$defs/text" },
+          "what": { "$ref": "#/$defs/text" },
+          "plain": { "$ref": "#/$defs/text" },
+          "background": { "$ref": "#/$defs/text" },
+          "related": { "type": "array", "items": { "$ref": "#/$defs/key" } }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "key": { "type": "string", "pattern": "^[a-z0-9]+$" },
+    "question": {
+      "type": "object",
+      "required": ["type", "question", "explanation", "answer"],
+      "properties": {
+        "id": true,
+        "type": { "enum": ["mc", "typed"] },
+        "question": { "$ref": "#/$defs/text" },
+        "explanation": { "$ref": "#/$defs/text" },
+        "answer": { "$ref": "#/$defs/text" },
+        "wrong": {
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "why"],
+            "properties": { "text": { "$ref": "#/$defs/text" }, "why": { "$ref": "#/$defs/text" } }
+          }
+        },
+        "accept": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+      },
+      "additionalProperties": false,
+      "if": { "properties": { "type": { "const": "mc" } } },
+      "then": { "required": ["wrong"], "not": { "required": ["accept"] } },
+      "else": { "not": { "required": ["wrong"] } }
+    }
+  }
+}

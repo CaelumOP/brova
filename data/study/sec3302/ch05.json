@@ -1,0 +1,1071 @@
+{
+  "course": "SEC3302",
+  "chapter": 5,
+  "title": "Network access control and cloud security",
+  "short": "NAC & Cloud",
+  "minutes": 14,
+  "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 5 lecture slides",
+  "big": "Two topics. First, {nac}: checking users and their devices before they join a network, usually with {dot1x} and {eap}. Second, the cloud: what it is ({nist} definition), who the players are, the main threats, and how to protect data stored with a {cp}.",
+  "map": [
+    [
+      "ar",
+      "asks to join through the",
+      "nas"
+    ],
+    [
+      "nas",
+      "checks with the",
+      "policyserver"
+    ],
+    [
+      "eap",
+      "is carried by",
+      "eapol"
+    ],
+    [
+      "broker",
+      "sits between consumer and",
+      "cp"
+    ],
+    [
+      "auditor",
+      "independently checks the",
+      "cp"
+    ]
+  ],
+  "sections": [
+    {
+      "id": "s0",
+      "title": "What NAC does",
+      "html": "<p>{nac} is an umbrella term for managing access to a network. It authenticates users, decides what data they can reach and what they can do, and <strong>checks the health</strong> of their computer or phone.</p><table><tr><td>{ar|Access requestor (AR)}</td><td>The device trying to connect. Also called {supplicant} or client.</td></tr><tr><td>{policyserver|Policy server}</td><td>Decides what access to grant, often using backend systems such as antivirus, patch management or a user directory.</td></tr><tr><td>{nas|Network access server (NAS)}</td><td>The access control point for remote users. Also called a media gateway, a {ras|remote access server (RAS)}, or (confusingly) a policy server. It may authenticate users itself or use a separate authentication service.</td></tr></table>",
+      "cue": {
+        "q": "What are NAC's three components?",
+        "a": "Access requestor, policy server, network access server."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In NAC, the device trying to access the network is the:",
+        "explanation": "The AR, also called supplicant or client.",
+        "answer": "Access requestor",
+        "wrong": [
+          {
+            "text": "Policy server",
+            "why": "It decides access, it doesn't request it."
+          },
+          {
+            "text": "Network access server",
+            "why": "That is the gate the AR connects through."
+          },
+          {
+            "text": "Cloud broker",
+            "why": "That's a cloud role."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s1",
+      "title": "How NAC enforces access",
+      "html": "<p>Enforcement methods are the actions applied to access requestors. Four common ones:</p><table><tr><td>{dot1x}</td><td>Port stays locked until the device authenticates.</td></tr><tr><td>{vlan|VLANs}</td><td>Put the device in a segment (e.g. quarantine).</td></tr><tr><td>{firewall}</td><td>Allow or block its traffic.</td></tr><tr><td>{dhcp|DHCP management}</td><td>Control whether and which IP address it gets.</td></tr></table><p>Vendors often support several at once so customers can combine them.</p>",
+      "cue": {
+        "q": "Name the four NAC enforcement methods.",
+        "a": "IEEE 802.1X, VLANs, firewall, DHCP management."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which is NOT one of the four common NAC enforcement methods?",
+        "explanation": "The four are 802.1X, VLANs, firewall and DHCP management.",
+        "answer": "SAML",
+        "wrong": [
+          {
+            "text": "IEEE 802.1X",
+            "why": "802.1X is the main one."
+          },
+          {
+            "text": "VLANs",
+            "why": "VLANs are a listed method."
+          },
+          {
+            "text": "DHCP management",
+            "why": "DHCP management is a listed method."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s2",
+      "title": "EAP and its methods",
+      "html": "<p>{eap} is a generic transport for authentication messages between a client and an authentication server. A specific method, installed on both sides, plugs into it.</p><table><tr><td>{eaptls}</td><td>Both client and server use certificates.</td></tr><tr><td>{eapttls}</td><td>Only the server has a certificate. Client logs in inside the tunnel.</td></tr><tr><td>{gpsk}</td><td>Uses a pre-shared key.</td></tr><tr><td>{ikev2}</td><td>Uses the IKEv2 exchange.</td></tr></table><p>The authentication server is often a {radius} server.</p>",
+      "cue": {
+        "q": "What is the difference between EAP-TLS and EAP-TTLS?",
+        "a": "EAP-TLS: both sides use certificates. EAP-TTLS: only the server does, and the client logs in inside a tunnel."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In which EAP method do both client and server authenticate with certificates?",
+        "explanation": "EAP-TLS is mutual certificate authentication.",
+        "answer": "EAP-TLS",
+        "wrong": [
+          {
+            "text": "EAP-TTLS",
+            "why": "Only the server uses a certificate in TTLS."
+          },
+          {
+            "text": "EAP-GPSK",
+            "why": "GPSK uses a pre-shared key, no certificates."
+          },
+          {
+            "text": "EAPOL-Start",
+            "why": "That is a frame type, not a method."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s3",
+      "title": "IEEE 802.1X roles and EAPOL",
+      "html": "<div class=\"flow\"><span>{supplicant|Supplicant}</span><em>↔</em><span>{authenticator|Authenticator}</span><em>↔</em><span>Authentication server ({radius})</span></div><p>EAP messages travel over the LAN as {eapol}. Common frame types: <strong>EAPOL-EAP</strong> (carries an EAP packet), <strong>EAPOL-Start</strong> (supplicant begins), <strong>EAPOL-Logoff</strong> (supplicant leaves), <strong>EAPOL-Key</strong> (sends keys).</p>",
+      "cue": {
+        "q": "Which EAPOL frame starts authentication?",
+        "a": "EAPOL-Start, sent by the supplicant."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A supplicant wants to begin authenticating. It sends:",
+        "explanation": "EAPOL-Start tells the authenticator to begin.",
+        "answer": "EAPOL-Start",
+        "wrong": [
+          {
+            "text": "EAPOL-Logoff",
+            "why": "That ends the session."
+          },
+          {
+            "text": "EAPOL-Key",
+            "why": "That carries keys after authentication."
+          },
+          {
+            "text": "ClientHello",
+            "why": "That is SSL/TLS (Chapter 6)."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s4",
+      "title": "What the cloud is",
+      "html": "<p>{nist} SP 800-145 defines {cloud} as on-demand network access to a shared pool of configurable computing resources that can be rapidly provisioned and released with minimal effort.</p><table><tr><td><strong>5</strong> essential characteristics</td><td>Broad network access, rapid elasticity, measured service, on-demand self-service, resource pooling</td></tr><tr><td><strong>3</strong> service models</td><td>{saas}, {paas}, {iaas}</td></tr><tr><td><strong>4</strong> deployment models</td><td>Public, private, community, hybrid</td></tr></table>",
+      "cue": {
+        "q": "NIST's cloud: how many characteristics, service models, deployment models?",
+        "a": "5, 3, 4."
+      },
+      "check": {
+        "type": "mc",
+        "question": "NIST's cloud definition has:",
+        "explanation": "5 characteristics, 3 service models, 4 deployment models.",
+        "answer": "5 characteristics, 3 service models, 4 deployments",
+        "wrong": [
+          {
+            "text": "3 characteristics, 5 service models, 4 deployments",
+            "why": "There are only 3 service models (SaaS, PaaS, IaaS)."
+          },
+          {
+            "text": "4 characteristics, 3 service models, 5 deployments",
+            "why": "There are 4 deployment models, not 5."
+          },
+          {
+            "text": "5 characteristics, 4 service models, 3 deployments",
+            "why": "Swapped: 3 service, 4 deployment."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s5",
+      "title": "What the provider does in each model",
+      "html": "<table><tr><td>{saas}</td><td>CP deploys, configures, maintains and updates the application.</td></tr><tr><td>{paas}</td><td>CP manages the infrastructure and runs the platform software (runtime, databases, middleware).</td></tr><tr><td>{iaas}</td><td>CP acquires the physical resources: servers, networks, storage, hosting.</td></tr></table><p>Memory hook: SaaS = eat at a restaurant, PaaS = rent a full kitchen, IaaS = rent an empty kitchen.</p>",
+      "cue": {
+        "q": "In which model does the CP only supply physical servers, network and storage?",
+        "a": "IaaS."
+      },
+      "check": {
+        "type": "mc",
+        "question": "The consumer gets the provider's finished application. Which model?",
+        "explanation": "In SaaS the CP runs and updates the app itself.",
+        "answer": "SaaS",
+        "wrong": [
+          {
+            "text": "PaaS",
+            "why": "In PaaS you deploy your own apps on their platform."
+          },
+          {
+            "text": "IaaS",
+            "why": "In IaaS you get raw infrastructure only."
+          },
+          {
+            "text": "Hybrid",
+            "why": "Hybrid is a deployment model, not a service model."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s6",
+      "title": "Who's who: the reference architecture",
+      "html": "<p>NIST SP 500-292 describes <strong>\"what\"</strong> cloud services provide, <strong>not \"how\"</strong> to build them. It names five actors: cloud consumer, {cp}, {auditor}, {broker}, {carrier}.</p><table><tr><td>{carrier|Carrier}</td><td>Connectivity and transport between consumers and CPs.</td></tr><tr><td>{auditor|Auditor}</td><td>Independent check that the CP meets standards.</td></tr><tr><td>{broker|Broker}</td><td><strong>Intermediation</strong>: adds value (identity mgmt, reporting, security). <strong>Aggregation</strong>: combines several services. <strong>Arbitrage</strong>: freely picks among providers.</td></tr></table>",
+      "cue": {
+        "q": "What are the three services a cloud broker can offer?",
+        "a": "Intermediation, aggregation, arbitrage."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A broker combining several providers' services to meet one need is doing:",
+        "explanation": "Aggregation combines multiple services.",
+        "answer": "Service aggregation",
+        "wrong": [
+          {
+            "text": "Service arbitrage",
+            "why": "Arbitrage means choosing among providers, not combining."
+          },
+          {
+            "text": "Service intermediation",
+            "why": "Intermediation adds value to one service."
+          },
+          {
+            "text": "Auditing",
+            "why": "Auditing is an independent check, not a broker job."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s7",
+      "title": "Top cloud threats and fixes",
+      "html": "<p>From the {csa}:</p><table><tr><td>Abuse and nefarious use</td><td>Stricter registration and validation, credit card fraud monitoring, inspect customer network traffic, watch public blacklists</td></tr><tr><td>Malicious insiders</td><td>Strict supply chain management, HR rules in contracts, transparency and compliance reporting, breach notification</td></tr><tr><td>Insecure interfaces and APIs</td><td>Analyse the CP's interface security, strong authentication and access control with encryption, understand the API's dependency chain</td></tr><tr><td>Shared technology issues</td><td>Secure configuration, monitoring, strong admin authentication, patch {sla|SLAs}, vulnerability scans and audits</td></tr><tr><td>Data loss or leakage</td><td>Strong API access control, encrypt and protect integrity in transit, analyse data protection at design and run time, strong key management</td></tr><tr><td>Account or service hijacking</td><td>No shared credentials, {twofa}, proactive monitoring, understand CP policies and SLAs</td></tr><tr><td>Unknown risk profile</td><td>Disclosure of logs, data and infrastructure details (patch levels, firewalls), monitoring and alerting</td></tr></table>",
+      "cue": {
+        "q": "Which threat is countered by banning shared credentials and using two-factor authentication?",
+        "a": "Account or service hijacking."
+      },
+      "check": {
+        "type": "mc",
+        "question": "\"Prohibit sharing of account credentials and use two-factor authentication\" counters:",
+        "explanation": "Both stop someone taking over an account.",
+        "answer": "Account or service hijacking",
+        "wrong": [
+          {
+            "text": "Malicious insiders",
+            "why": "Insiders are handled with supply chain and HR rules."
+          },
+          {
+            "text": "Shared technology issues",
+            "why": "That's about patching and configuration."
+          },
+          {
+            "text": "Abuse and nefarious use of cloud computing",
+            "why": "That's handled with stricter registration and fraud monitoring."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s8",
+      "title": "Protecting data in the cloud",
+      "html": "<p>Data must be secured <strong>at rest, in transit, and in use</strong>. The ideal for data at rest: the client encrypts the database and the CP <strong>never gets the key</strong>. The downside: you can't search or index, so you'd download whole tables to decrypt them.</p><table><tr><td>{multiinst}</td><td>Each subscriber gets its own DBMS on its own {vm}, full control of security admin.</td></tr><tr><td>{multitenant}</td><td>Shared environment, data tagged with a subscriber ID, relies on the CP.</td></tr></table>",
+      "cue": {
+        "q": "What's the ideal way to protect data at rest, and its downside?",
+        "a": "Client encrypts and CP has no key. Downside: hard to search, must download whole tables."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Best protection for data at rest in the cloud:",
+        "explanation": "The client encrypts and the CP never has the key.",
+        "answer": "Client encrypts it and the CP has no key",
+        "wrong": [
+          {
+            "text": "CP encrypts it and keeps the key safe for you",
+            "why": "Then the CP (or an insider) can still read it."
+          },
+          {
+            "text": "Store it unencrypted but tagged with your subscriber ID",
+            "why": "Tagging separates tenants but doesn't protect data."
+          },
+          {
+            "text": "Use a multi-tenant model",
+            "why": "That is a database layout, not data protection."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "title": "Security as a Service",
+      "html": "<p>{secaas} is security delivered via the cloud. {csa} categories: identity and access management, {dlp|data loss prevention}, web security, e-mail security, security assessments, intrusion management, {siem}, encryption, business continuity and disaster recovery, network security.</p>",
+      "cue": {
+        "q": "Name three SecaaS categories.",
+        "a": "Any three: IAM, DLP, web, e-mail, assessments, intrusion management, SIEM, encryption, BC/DR, network security."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which is a CSA SecaaS category?",
+        "explanation": "E-mail security is one of the ten categories.",
+        "answer": "E-mail security",
+        "wrong": [
+          {
+            "text": "Cloud carrier",
+            "why": "That's a reference architecture actor."
+          },
+          {
+            "text": "Ticket granting",
+            "why": "That's Kerberos (Chapter 4)."
+          },
+          {
+            "text": "Multi-instance hosting",
+            "why": "That's a database model."
+          }
+        ]
+      }
+    }
+  ],
+  "quiz": [
+    {
+      "id": "q0",
+      "type": "typed",
+      "question": "What does NAC stand for?",
+      "explanation": "Network Access Control.",
+      "answer": "network access control"
+    },
+    {
+      "id": "q1",
+      "type": "typed",
+      "question": "EAP stands for Extensible ____ Protocol.",
+      "explanation": "Extensible Authentication Protocol.",
+      "answer": "authentication",
+      "accept": [
+        "authentication protocol",
+        "extensible authentication protocol"
+      ]
+    },
+    {
+      "id": "q2",
+      "type": "typed",
+      "question": "NIST defines cloud computing in SP 800-____.",
+      "explanation": "SP 800-145.",
+      "answer": "145",
+      "accept": [
+        "800-145",
+        "sp 800-145"
+      ]
+    },
+    {
+      "id": "q3",
+      "type": "typed",
+      "question": "A shared database where data is tagged with a subscriber ID is the multi-____ model.",
+      "explanation": "Multi-tenant.",
+      "answer": "tenant",
+      "accept": [
+        "multi-tenant",
+        "tenancy",
+        "multi-tenancy"
+      ]
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "Which NAC component decides what access a requestor gets?",
+      "explanation": "The policy server.",
+      "answer": "Policy server",
+      "wrong": [
+        {
+          "text": "Access requestor",
+          "why": "It asks for access."
+        },
+        {
+          "text": "Authenticator",
+          "why": "It relays messages, it doesn't decide."
+        },
+        {
+          "text": "Cloud carrier",
+          "why": "That's a cloud role."
+        }
+      ]
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "Another name for the network access server is:",
+      "explanation": "Also called a media gateway, a remote access server (RAS), or even a policy server.",
+      "answer": "Remote access server",
+      "wrong": [
+        {
+          "text": "Supplicant",
+          "why": "That's the access requestor."
+        },
+        {
+          "text": "Authentication server",
+          "why": "The NAS may use a separate authentication server, but that's a different box."
+        },
+        {
+          "text": "Cloud broker",
+          "why": "That's a cloud role."
+        }
+      ]
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "Each subscriber gets its own DBMS on its own virtual machine. This is:",
+      "explanation": "Multi-instance gives full control.",
+      "answer": "Multi-instance",
+      "wrong": [
+        {
+          "text": "Multi-tenant",
+          "why": "Multi-tenant is shared with tagging."
+        },
+        {
+          "text": "Infrastructure as a Service",
+          "why": "That is a service model, not a database model."
+        },
+        {
+          "text": "Hybrid cloud",
+          "why": "That is a deployment model."
+        }
+      ]
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "The NIST reference architecture focuses on:",
+      "explanation": "It describes what cloud services provide, not a how-to design.",
+      "answer": "The \"what\" of cloud services, not the \"how\"",
+      "wrong": [
+        {
+          "text": "A step-by-step design for building a cloud",
+          "why": "It explicitly says it is not a \"how to\" design."
+        },
+        {
+          "text": "The pricing models of the major providers",
+          "why": "Pricing isn't part of it."
+        },
+        {
+          "text": "Only the IaaS service model and its risks",
+          "why": "It covers all service models and all five actors."
+        }
+      ]
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "An independent entity that checks a CP follows standards is the:",
+      "explanation": "The cloud auditor.",
+      "answer": "Cloud auditor",
+      "wrong": [
+        {
+          "text": "Cloud broker",
+          "why": "A broker helps consumers use services."
+        },
+        {
+          "text": "Cloud carrier",
+          "why": "A carrier provides connectivity."
+        },
+        {
+          "text": "Policy server",
+          "why": "That's NAC."
+        }
+      ]
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "In EAP-TTLS, how does the client usually prove itself?",
+      "explanation": "Inside a TLS tunnel set up with the server's certificate, often with a password.",
+      "answer": "Inside a secure tunnel, e.g. with a password",
+      "wrong": [
+        {
+          "text": "With its own client certificate, like EAP-TLS",
+          "why": "Only the server needs a certificate in TTLS."
+        },
+        {
+          "text": "With a Kerberos TGT issued by the AS",
+          "why": "Kerberos isn't part of EAP-TTLS."
+        },
+        {
+          "text": "It doesn't; only the server authenticates",
+          "why": "It does, just inside the tunnel."
+        }
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "Which countermeasure targets abuse and nefarious use of cloud computing?",
+      "explanation": "Easy sign-up lets attackers in, so registration gets stricter.",
+      "answer": "Stricter registration and validation",
+      "wrong": [
+        {
+          "text": "Prohibit sharing account credentials",
+          "why": "That counters account or service hijacking."
+        },
+        {
+          "text": "Put HR requirements in legal contracts",
+          "why": "That counters malicious insiders."
+        },
+        {
+          "text": "Enforce SLAs for patching and fixes",
+          "why": "That counters shared technology issues."
+        }
+      ]
+    },
+    {
+      "id": "q11",
+      "type": "typed",
+      "question": "In NIST's reference architecture, the actor that provides connectivity and transport between consumers and providers is the cloud ____.",
+      "explanation": "The cloud carrier.",
+      "answer": "carrier",
+      "accept": [
+        "cloud carrier"
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "A device fails NAC's health check. Which enforcement method would place it in a quarantine segment?",
+      "explanation": "VLANs split the network into logical segments, so NAC can drop a failing device into a quarantine VLAN until it's fixed.",
+      "answer": "VLANs",
+      "wrong": [
+        {
+          "text": "DHCP management",
+          "why": "DHCP controls whether a device gets an IP address, not which segment it sits in."
+        },
+        {
+          "text": "IEEE 802.1X",
+          "why": "802.1X keeps the port locked until authentication; it doesn't pick segments."
+        },
+        {
+          "text": "EAP-GPSK",
+          "why": "That's an EAP authentication method, not an enforcement method."
+        }
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "In IEEE 802.1X, which frame does a supplicant send when it is leaving the network?",
+      "explanation": "EAPOL-Logoff tells the authenticator to put the port back into the unauthorized state.",
+      "answer": "EAPOL-Logoff",
+      "wrong": [
+        {
+          "text": "EAPOL-Start",
+          "why": "That's sent to begin authentication."
+        },
+        {
+          "text": "EAPOL-Key",
+          "why": "That carries cryptographic keying material."
+        },
+        {
+          "text": "EAPOL-EAP",
+          "why": "That carries an EAP packet during authentication."
+        }
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Which is one of NIST's five essential characteristics of cloud computing?",
+      "explanation": "The five are broad network access, rapid elasticity, measured service, on-demand self-service and resource pooling.",
+      "answer": "Rapid elasticity",
+      "wrong": [
+        {
+          "text": "Multi-tenancy",
+          "why": "It's common in clouds but isn't on NIST's list of five."
+        },
+        {
+          "text": "Platform as a service",
+          "why": "That's a service model, not an essential characteristic."
+        },
+        {
+          "text": "Hybrid deployment",
+          "why": "Hybrid is one of the four deployment models."
+        }
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "You rent virtual machines, storage and networks, then install your own OS and apps. Which service model is this?",
+      "explanation": "In IaaS the provider supplies the raw resources and the consumer manages everything that runs on them.",
+      "answer": "Infrastructure as a service (IaaS)",
+      "wrong": [
+        {
+          "text": "Software as a service (SaaS)",
+          "why": "In SaaS you just use the provider's finished application."
+        },
+        {
+          "text": "Platform as a service (PaaS)",
+          "why": "PaaS gives you a ready platform (runtime, database) to deploy your code on, not bare machines."
+        },
+        {
+          "text": "Security as a service (SecaaS)",
+          "why": "That's security delivered from the cloud, not a computing model for your apps."
+        }
+      ]
+    },
+    {
+      "id": "q16",
+      "type": "typed",
+      "question": "A cloud used by several organizations that share the same concerns, such as one industry, is a ____ cloud.",
+      "explanation": "NIST's four deployment models are public, private, community and hybrid.",
+      "answer": "community"
+    },
+    {
+      "id": "q17",
+      "type": "mc",
+      "question": "Why is encrypting a database before giving it to the cloud provider not always practical?",
+      "explanation": "If only you hold the key, the provider can't search or index the data, so you may have to download whole tables to decrypt and query them.",
+      "answer": "The provider can't search or index the encrypted data",
+      "wrong": [
+        {
+          "text": "Cloud providers are not allowed to store encrypted data",
+          "why": "They can store it. They just can't work with it without the key."
+        },
+        {
+          "text": "The data becomes readable by every tenant",
+          "why": "Encryption makes it less readable, not more."
+        },
+        {
+          "text": "Encryption only protects data in transit",
+          "why": "Here it protects data at rest, which is the whole point."
+        }
+      ]
+    },
+    {
+      "id": "q18",
+      "type": "typed",
+      "question": "In NIST's reference architecture, the independent party that checks whether a provider meets standards is the cloud ____.",
+      "explanation": "The cloud auditor checks security controls, privacy impact and performance against standards.",
+      "answer": "auditor"
+    },
+    {
+      "id": "q19",
+      "type": "mc",
+      "question": "A cloud broker freely picks among several providers to get the best deal for each request. This is called:",
+      "explanation": "In arbitrage the services aren't fixed: the broker can choose providers flexibly. Aggregation combines fixed services into one.",
+      "answer": "Service arbitrage",
+      "wrong": [
+        {
+          "text": "Service aggregation",
+          "why": "Aggregation combines several services into a new one, with no free choice of providers."
+        },
+        {
+          "text": "Service intermediation",
+          "why": "Intermediation adds value to one service, like identity management or reporting."
+        },
+        {
+          "text": "Service carriage",
+          "why": "Carrying traffic is the cloud carrier's job, not a broker's."
+        }
+      ]
+    }
+  ],
+  "glossary": {
+    "ar": {
+      "name": "AR",
+      "full": "Access Requestor",
+      "what": "The device trying to get onto the network. Also called supplicant or client.",
+      "plain": "The visitor at the gate.",
+      "background": "Can be any device the NAC system manages: laptop, server, printer, camera, any IP device.",
+      "related": [
+        "supplicant",
+        "nac"
+      ]
+    },
+    "auditor": {
+      "name": "cloud auditor",
+      "full": "Cloud auditor",
+      "what": "An independent party that checks a provider meets standards.",
+      "plain": "A health inspector for restaurants.",
+      "background": "Independence is the key word.",
+      "related": [
+        "cp"
+      ]
+    },
+    "authenticator": {
+      "name": "authenticator",
+      "full": "Authenticator",
+      "what": "In 802.1X/EAP, the switch or access point that relays messages between supplicant and authentication server.",
+      "plain": "The guard who passes your ID to the office and waits for a yes or no.",
+      "background": "It does not decide itself; the authentication server does.",
+      "related": [
+        "supplicant",
+        "radius",
+        "dot1x"
+      ]
+    },
+    "broker": {
+      "name": "cloud broker",
+      "full": "Cloud broker",
+      "what": "A middleman that helps consumers use complex cloud services.",
+      "plain": "A travel agent who books flights from different airlines for you.",
+      "background": "Three services: intermediation (add value like identity mgmt), aggregation (combine services), arbitrage (pick among providers).",
+      "related": [
+        "cp",
+        "carrier",
+        "auditor"
+      ]
+    },
+    "carrier": {
+      "name": "cloud carrier",
+      "full": "Cloud carrier",
+      "what": "The network that connects cloud consumers and providers.",
+      "plain": "The road between your house and the shop.",
+      "background": "Provides connectivity and transport. CPs often set up SLAs with carriers.",
+      "related": [
+        "cp",
+        "broker"
+      ]
+    },
+    "cloud": {
+      "name": "cloud computing",
+      "full": "Cloud computing (NIST SP 800-145)",
+      "what": "On-demand network access to a shared pool of computing resources that can be quickly set up and released.",
+      "plain": "Renting electricity from the grid instead of owning a generator.",
+      "background": "NIST: 5 essential characteristics, 3 service models, 4 deployment models.",
+      "related": [
+        "saas",
+        "paas",
+        "iaas",
+        "cp",
+        "nist"
+      ]
+    },
+    "cp": {
+      "name": "CP",
+      "full": "Cloud Provider",
+      "what": "The company offering cloud services.",
+      "plain": "The landlord.",
+      "background": "Provides storage, processing and a cloud interface for each service model.",
+      "related": [
+        "cloud",
+        "broker",
+        "carrier",
+        "auditor"
+      ]
+    },
+    "csa": {
+      "name": "CSA",
+      "full": "Cloud Security Alliance",
+      "what": "An industry group that publishes cloud security guidance, threats lists and SecaaS categories.",
+      "plain": "A club of cloud security experts writing best practices.",
+      "background": "Source of the \"top threats\" list in this chapter.",
+      "related": [
+        "secaas"
+      ]
+    },
+    "dhcp": {
+      "name": "DHCP",
+      "full": "Dynamic Host Configuration Protocol",
+      "what": "The service that hands out IP addresses to devices joining a network.",
+      "plain": "The receptionist who assigns you a desk number.",
+      "background": "NAC can refuse or limit an IP address to control access. Easy to set up, but open to IP spoofing.",
+      "related": [
+        "nac"
+      ]
+    },
+    "dlp": {
+      "name": "DLP",
+      "full": "Data Loss Prevention",
+      "what": "Tools that watch and stop sensitive data leaving where it should not.",
+      "plain": "A guard checking bags so files don't walk out.",
+      "background": "A SecaaS category.",
+      "related": [
+        "secaas"
+      ]
+    },
+    "dot1x": {
+      "name": "IEEE 802.1X",
+      "full": "IEEE 802.1X port-based network access control",
+      "what": "A standard that blocks a network port (wired or wireless) until the device authenticates, using EAP.",
+      "plain": "A turnstile that stays locked until you scan your card.",
+      "background": "Used in NAC (Ch5) and to stop rogue access points in Wi-Fi (Ch7).",
+      "related": [
+        "eap",
+        "supplicant",
+        "authenticator",
+        "eapol"
+      ]
+    },
+    "eap": {
+      "name": "EAP",
+      "full": "Extensible Authentication Protocol",
+      "what": "A generic carrier for authentication messages. The actual method (TLS, TTLS...) plugs into it.",
+      "plain": "A standard envelope: what letter you put inside is up to you.",
+      "background": "Lets networks swap authentication methods without changing the network gear.",
+      "related": [
+        "eaptls",
+        "eapttls",
+        "dot1x",
+        "radius",
+        "eapol"
+      ]
+    },
+    "eapol": {
+      "name": "EAPOL",
+      "full": "EAP over LAN",
+      "what": "How EAP messages are carried over a wired or wireless LAN in 802.1X.",
+      "plain": "The envelope format for local delivery.",
+      "background": "Frame types: EAPOL-EAP (carries EAP), EAPOL-Start (supplicant begins), EAPOL-Logoff (leave), EAPOL-Key (send keys).",
+      "related": [
+        "eap",
+        "dot1x"
+      ]
+    },
+    "eaptls": {
+      "name": "EAP-TLS",
+      "full": "EAP Transport Layer Security",
+      "what": "An EAP method where both client and server prove themselves with certificates.",
+      "plain": "Both people show passports.",
+      "background": "Very secure, but every client needs its own certificate.",
+      "related": [
+        "eap",
+        "eapttls"
+      ]
+    },
+    "eapttls": {
+      "name": "EAP-TTLS",
+      "full": "EAP Tunneled TLS",
+      "what": "An EAP method where only the server has a certificate. A secure tunnel is built, then the client logs in inside it (e.g. password).",
+      "plain": "The bank shows ID, then you whisper your password in a private booth.",
+      "background": "Easier to deploy than EAP-TLS.",
+      "related": [
+        "eap",
+        "eaptls"
+      ]
+    },
+    "firewall": {
+      "name": "firewall",
+      "full": "Firewall",
+      "what": "A filter that allows or blocks traffic based on rules.",
+      "plain": "A security guard checking every package going in or out.",
+      "background": "One of the four NAC enforcement methods, and part of barrier security for mobile devices.",
+      "related": [
+        "nac"
+      ]
+    },
+    "gpsk": {
+      "name": "EAP-GPSK",
+      "full": "EAP Generalized Pre-Shared Key",
+      "what": "An EAP method for mutual authentication using a key both sides already share.",
+      "plain": "A secret handshake agreed beforehand.",
+      "background": "Efficient, no certificates, but every peer needs a pre-shared key with the server.",
+      "related": [
+        "eap"
+      ]
+    },
+    "iaas": {
+      "name": "IaaS",
+      "full": "Infrastructure as a Service",
+      "what": "You rent raw servers, storage and networks and manage the rest yourself.",
+      "plain": "Renting an empty kitchen space.",
+      "background": "CP acquires the physical computing resources: servers, networks, storage, hosting.",
+      "related": [
+        "saas",
+        "paas",
+        "vm"
+      ]
+    },
+    "ikev2": {
+      "name": "EAP-IKEv2",
+      "full": "EAP Internet Key Exchange v2",
+      "what": "An EAP method based on the IKEv2 key exchange protocol.",
+      "plain": "Borrowing the VPN handshake for logins.",
+      "background": "Mutual authentication and session keys using a variety of methods.",
+      "related": [
+        "eap"
+      ]
+    },
+    "multiinst": {
+      "name": "multi-instance",
+      "full": "Multi-instance database model",
+      "what": "Each subscriber gets their own DBMS running on its own virtual machine.",
+      "plain": "Your own apartment.",
+      "background": "Subscriber fully controls roles, users and security admin.",
+      "related": [
+        "multitenant",
+        "vm"
+      ]
+    },
+    "multitenant": {
+      "name": "multi-tenant",
+      "full": "Multi-tenant database model",
+      "what": "Subscribers share one environment, and data is tagged with each subscriber's ID.",
+      "plain": "A shared dorm where every shelf has a name label.",
+      "background": "Looks exclusive but relies on the CP to keep tenants apart.",
+      "related": [
+        "multiinst"
+      ]
+    },
+    "nac": {
+      "name": "NAC",
+      "full": "Network Access Control",
+      "what": "Managing who and what can join a network: authenticate users, decide what they can do, and check the device's health.",
+      "plain": "A building guard who checks your ID and also checks you aren't carrying anything dangerous.",
+      "background": "A sick laptop (old patches, malware) can be blocked or quarantined even with a valid password.",
+      "related": [
+        "ar",
+        "policyserver",
+        "nas",
+        "dot1x"
+      ]
+    },
+    "nas": {
+      "name": "NAS",
+      "full": "Network Access Server",
+      "what": "The access control point that remote users connect through. Also called a media gateway, a remote access server (RAS), or even a policy server.",
+      "plain": "The gate itself.",
+      "background": "May authenticate users itself or rely on a separate authentication service. Careful: the book also calls it a \"policy server\", even though NAC has a separate policy server component.",
+      "related": [
+        "ras",
+        "nac",
+        "policyserver"
+      ]
+    },
+    "nist": {
+      "name": "NIST",
+      "full": "US National Institute of Standards and Technology",
+      "what": "US agency that publishes security and technology standards.",
+      "plain": "The official \"measuring stick\" office for US tech standards.",
+      "background": "Wrote the cloud definition (SP 800-145) and cloud reference architecture (SP 500-292).",
+      "related": [
+        "cloud",
+        "saas"
+      ]
+    },
+    "paas": {
+      "name": "PaaS",
+      "full": "Platform as a Service",
+      "what": "You deploy your own apps on the provider's platform (runtime, database, middleware).",
+      "plain": "Renting a kitchen with all the equipment, you cook.",
+      "background": "CP manages the infrastructure and platform software.",
+      "related": [
+        "saas",
+        "iaas"
+      ]
+    },
+    "policyserver": {
+      "name": "policy server",
+      "full": "Policy server",
+      "what": "The NAC component that decides what access a requestor gets.",
+      "plain": "The manager who decides which rooms a visitor may enter.",
+      "background": "Often checks backend systems (antivirus, patch management, user directory) to judge the device's condition.",
+      "related": [
+        "nac",
+        "nas"
+      ]
+    },
+    "radius": {
+      "name": "RADIUS",
+      "full": "Remote Authentication Dial-In User Service",
+      "what": "A common authentication server protocol that checks credentials for network access.",
+      "plain": "The central office the gate phones to ask \"is this person allowed?\".",
+      "background": "Usually carries the AP-to-authentication-server messages behind EAP and 802.1X.",
+      "related": [
+        "eap",
+        "dot1x",
+        "authenticator"
+      ]
+    },
+    "ras": {
+      "name": "RAS",
+      "full": "Remote Access Server",
+      "what": "Another name for a network access server.",
+      "plain": "The gate for people coming from outside.",
+      "background": "Used for VPN and dial-in users.",
+      "related": [
+        "nas"
+      ]
+    },
+    "saas": {
+      "name": "SaaS",
+      "full": "Software as a Service",
+      "what": "You use the provider's finished application over the network.",
+      "plain": "Eating at a restaurant.",
+      "background": "CP deploys, configures, maintains and updates the app. Example: Gmail.",
+      "related": [
+        "paas",
+        "iaas",
+        "cp"
+      ]
+    },
+    "secaas": {
+      "name": "SecaaS",
+      "full": "Security as a Service",
+      "what": "Security services delivered from the cloud.",
+      "plain": "Hiring a security company instead of training your own guards.",
+      "background": "CSA categories: IAM, DLP, web, e-mail, assessments, intrusion mgmt, SIEM, encryption, business continuity, network security.",
+      "related": [
+        "siem",
+        "dlp",
+        "csa"
+      ]
+    },
+    "siem": {
+      "name": "SIEM",
+      "full": "Security Information and Event Management",
+      "what": "Collects and analyses logs and alerts from many systems in one place.",
+      "plain": "A control room watching every camera at once.",
+      "background": "Helps spot attacks spread across many systems.",
+      "related": [
+        "secaas"
+      ]
+    },
+    "sla": {
+      "name": "SLA",
+      "full": "Service Level Agreement",
+      "what": "A contract stating what service level a provider promises (uptime, patching, response).",
+      "plain": "The guarantee printed on a warranty card.",
+      "background": "Countermeasures often say \"enforce SLAs\" for patching and security.",
+      "related": [
+        "cp"
+      ]
+    },
+    "supplicant": {
+      "name": "supplicant",
+      "full": "Supplicant",
+      "what": "802.1X name for the device asking for network access.",
+      "plain": "The person asking to be let in.",
+      "background": "Same role as the access requestor in NAC and the EAP peer in EAP.",
+      "related": [
+        "ar",
+        "authenticator",
+        "dot1x"
+      ]
+    },
+    "twofa": {
+      "name": "two-factor authentication",
+      "full": "Two-factor authentication",
+      "what": "Logging in with two different kinds of proof, e.g. password plus phone code.",
+      "plain": "A key plus a fingerprint.",
+      "background": "Key countermeasure against account or service hijacking.",
+      "related": []
+    },
+    "vlan": {
+      "name": "VLAN",
+      "full": "Virtual Local Area Network",
+      "what": "A logical network segment separated in software on shared switches.",
+      "plain": "Splitting one big office into separate rooms using movable walls.",
+      "background": "NAC can drop an unhealthy device into a quarantine VLAN.",
+      "related": [
+        "nac"
+      ]
+    },
+    "vm": {
+      "name": "VM",
+      "full": "Virtual Machine",
+      "what": "A software computer running on shared physical hardware.",
+      "plain": "A room inside a bigger house with its own lock.",
+      "background": "Lets clouds give each customer an isolated machine.",
+      "related": [
+        "iaas",
+        "multiinst"
+      ]
+    }
+  }
+}

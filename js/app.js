@@ -34,8 +34,9 @@ function examLink(id) {
 
 function render(manifest) {
   const heading = el("h1", {}, "Practice exams");
+  const study = el("p", { class: "study-link" }, el("a", { href: "study/index.html" }, "Study notes: chapter summaries and quizzes"), " ", icon("arrow-right", 16));
   if (manifest.exams.length === 0) {
-    main.replaceChildren(heading);
+    main.replaceChildren(heading, study);
     showBanner("No exams yet.", { kind: "notice" });
     return;
   }
@@ -61,7 +62,7 @@ function render(manifest) {
     });
 
   const clear = el("button", { type: "button", class: "button-secondary", onclick: () => clearScores(manifest) }, "Clear my scores");
-  main.replaceChildren(heading, ...sections, el("p", { class: "clear-scores" }, clear));
+  main.replaceChildren(heading, study, ...sections, el("p", { class: "clear-scores" }, clear));
   openSemester(sections);
 }
 
