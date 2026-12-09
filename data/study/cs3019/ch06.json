@@ -1,0 +1,1040 @@
+{
+ "course": "CS3019",
+ "chapter": 6,
+ "title": "Master theorem and the space of recursive algorithms",
+ "short": "Master theorem",
+ "minutes": 40,
+ "source": "CS3019 Design and Analysis of Algorithms, Week 7 slides: Master Theorem & Space Complexity of Recursive Algorithms (Dr. Sarah Al-Shareef)",
+ "big": "Two questions for every recursive algorithm. <b>How much memory?</b> Each active call keeps a {frame|stack frame}, so recursive space depends on how many calls are alive <i>at the same time</i>: the deepest root-to-leaf path, not the whole tree. <b>How much time?</b> For T(n) = aT(n/b) + f(n), the {master|Master theorem} compares f(n) with n<sup>log<sub>b</sub> a</sup> and picks one of three cases. The chapter ends with {strassen|Strassen's} matrix multiplication, which beats n<sup>3</sup> by using 7 multiplications instead of 8.",
+ "map": [
+  [
+   "callstack",
+   "holds one",
+   "frame"
+  ],
+  [
+   "recspace",
+   "follows one root-to-leaf path of the",
+   "callstack"
+  ],
+  [
+   "master",
+   "compares f(n) with",
+   "critical"
+  ],
+  [
+   "case1",
+   "is the opposite of",
+   "case3"
+  ],
+  [
+   "case3",
+   "also needs the",
+   "regularity"
+  ],
+  [
+   "strassen",
+   "is solved with the",
+   "master"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "What happens when a function calls itself?",
+   "html": "<pre>ALG Reduce(n):\n    if n &lt;= 1\n        return\n    print(n)\n    Reduce(n/2)</pre><p>When Reduce(8) calls Reduce(4), <b>Reduce(8) has not finished</b>. It must remember enough information to continue once the call returns. That stored information is a <b>{frame|stack frame}</b>, and the frames form the {callstack|call stack}.</p><p>A stack frame holds the parameters, local variables, return address and other call information. It stays in memory <b>until that call returns</b>.</p>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Watch the call stack of Reduce(8)",
+     "cols": [
+      "Event",
+      "Stack (bottom → top)",
+      "Active frames"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Reduce(8) starts, prints 8",
+        "Reduce(8)",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "calls Reduce(4), prints 4",
+        "Reduce(8), Reduce(4)",
+        "2"
+       ],
+       "ask": {
+        "q": "Reduce(8) calls Reduce(4). Is Reduce(8)'s frame removed?",
+        "options": [
+         "Yes",
+         "No, it stays"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "calls Reduce(2), prints 2",
+        "Reduce(8), Reduce(4), Reduce(2)",
+        "3"
+       ]
+      },
+      {
+       "cells": [
+        "calls Reduce(1): base case",
+        "Reduce(8), Reduce(4), Reduce(2), Reduce(1)",
+        "4"
+       ],
+       "note": "The deepest point: 4 frames alive at once.",
+       "ask": {
+        "q": "How many frames are alive at the deepest point?",
+        "options": [
+         "1",
+         "4",
+         "8"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "Reduce(1) returns",
+        "Reduce(8), Reduce(4), Reduce(2)",
+        "3"
+       ]
+      },
+      {
+       "cells": [
+        "the rest return in turn",
+        "(empty)",
+        "0"
+       ]
+      }
+     ],
+     "result": "<p>The most frames alive at once was 4 = log<sub>2</sub> 8 + 1. That maximum, not the total number of calls, decides the space.</p>"
+    }
+   ],
+   "cue": {
+    "q": "What does a stack frame store, and when is it freed?",
+    "a": "Parameters, local variables, return address and other call info; it stays until the call returns."
+   },
+   "check": {
+    "type": "mc",
+    "question": "While Reduce(1) is running, which calls still have frames on the stack?",
+    "explanation": "Every unfinished call keeps its frame until it returns.",
+    "answer": "Reduce(8), Reduce(4), Reduce(2) and Reduce(1)",
+    "wrong": [
+     {
+      "text": "Only Reduce(1)",
+      "why": "The callers haven't returned yet, so their frames remain."
+     },
+     {
+      "text": "Only Reduce(8)",
+      "why": "Every unfinished call keeps its own frame."
+     },
+     {
+      "text": "None, frames are freed when a call starts",
+      "why": "Frames are freed when a call returns."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Recursive space",
+   "html": "<div class=\"eq\">S(n) = maximum recursion depth × space per active call</div><p>If each call uses only constant extra space, then <b>S(n) = Θ(maximum recursion depth)</b>. So for {recspace|recursive space} ask: <b>how many calls are active at the same time?</b></p><div class=\"note\"><b>Time counts work. Space counts memory alive at the same instant.</b></div>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Time and space of Reduce(n)",
+     "problem": "<pre>ALG Reduce(n):\n    if n &lt;= 1: return\n    print(n)\n    Reduce(n/2)</pre><p>Find T(n) and S(n).</p>",
+     "steps": [
+      {
+       "ask": "Write the recurrence for time, then for space.",
+       "do": "<p><b>Recurrences.</b> One call of size n/2 plus constant work: T(n) = T(n/2) + 1. One frame of constant size per level of depth: S(n) = S(n/2) + 1.</p>",
+       "why": "Space follows the chain of active calls."
+      },
+      {
+       "do": "<p><b>Pattern.</b> T(n) = T(n/2<sup>k</sup>) + k and S(n) = S(n/2<sup>k</sup>) + k.</p>"
+      },
+      {
+       "do": "<p><b>Base case.</b> k = log<sub>2</sub> n.</p>"
+      },
+      {
+       "do": "<p><b>Simplify.</b> T(n) = log<sub>2</sub> n + c = Θ(log n), and S(n) = log<sub>2</sub> n + c = Θ(log n).</p>"
+      }
+     ],
+     "answer": "<p>T(n) = Θ(log n), S(n) = Θ(log n)</p>"
+    }
+   ],
+   "cue": {
+    "q": "What is the formula for recursive space?",
+    "a": "S(n) = maximum recursion depth × space per active call; with Θ(1) per call, S(n) = Θ(max depth)."
+   },
+   "check": {
+    "type": "typed",
+    "question": "Reduce(n) has S(n) = S(n/2) + 1. What is its space complexity? Type like log n.",
+    "explanation": "Depth log₂ n with constant space per call.",
+    "answer": "log n",
+    "accept": [
+     "Θ(log n)",
+     "logn",
+     "log2 n",
+     "log₂ n"
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Two recursive calls: time is not space",
+   "html": "<pre>Algorithm E(n)\n    if n &lt;= 1\n        return\n    E(n / 2)\n    E(n / 2)</pre><p>Is the space recurrence 2S(n/2) + 1? <b>No.</b> The calls run <b>one after the other</b>: the first E(n/2) runs and returns, then the second runs. Only one recursive path is active at a time: E(n) → E(n/2) → E(n/4) → … → E(1). So <b>S(n) = S(n/2) + 1 = Θ(log n)</b>.</p><p>Time counts both calls: T(n) = 2T(n/2) + 1. Back-substitution gives T(n) = 2<sup>k</sup>T(n/2<sup>k</sup>) + (2<sup>k</sup> − 1); with k = log<sub>2</sub> n, T(n) = cn + n − 1 = <b>Θ(n)</b>.</p><table><tr><th>Time complexity</th><th>Space complexity</th></tr><tr><td>counts all work performed</td><td>counts the maximum memory in use at the same time</td></tr><tr><td>both recursive branches contribute: 2T(n/2)</td><td>usually only the deepest active path: S(n/2)</td></tr><tr><td>think: the entire recursion tree</td><td>think: one active root-to-leaf path</td></tr></table><div class=\"note\"><b>Do not count the whole recursion tree as stack space.</b></div>",
+   "cue": {
+    "q": "Why is the space of E(n), with two calls E(n/2), only Θ(log n)?",
+    "a": "The calls run one after another, so only one root-to-leaf path is active at a time: S(n) = S(n/2) + 1."
+   },
+   "check": {
+    "type": "mc",
+    "question": "E(n) calls E(n/2) twice, one after the other. Which pair is correct?",
+    "explanation": "Time adds both branches; space follows one path.",
+    "answer": "T(n) = Θ(n), S(n) = Θ(log n)",
+    "wrong": [
+     {
+      "text": "T(n) = Θ(n), S(n) = Θ(n)",
+      "why": "Space doesn't add the two branches, because they're never alive together."
+     },
+     {
+      "text": "T(n) = Θ(log n), S(n) = Θ(log n)",
+      "why": "Time must count both branches: 2T(n/2) + 1."
+     },
+     {
+      "text": "T(n) = Θ(n log n), S(n) = Θ(n)",
+      "why": "There's only constant work per call."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "When recursion depth is not enough",
+   "html": "<pre>Algorithm Example(n)\n    if n &lt;= 1\n        return\n    temp = new array[n]\n    Example(n / 2)</pre><p>The stack is O(log n) deep. But each call also creates an array of its own size, and that memory is still alive while the deeper calls run, so it must be counted:</p><div class=\"eq\">S(n) = S(n/2) + n = n + n/2 + n/4 + … = Θ(n)</div><p>So recursion depth alone is enough <b>only when each stack frame uses Θ(1) extra space</b>.</p>",
+   "cue": {
+    "q": "When can you use recursion depth alone as the space?",
+    "a": "Only when each stack frame uses Θ(1) extra space."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Each call of Example(n) allocates an array of size n, then calls Example(n/2). What is S(n)?",
+    "explanation": "S(n) = S(n/2) + n, a shrinking sum below 2n.",
+    "answer": "Θ(n)",
+    "wrong": [
+     {
+      "text": "Θ(log n)",
+      "why": "That ignores the arrays, which are alive along the whole path."
+     },
+     {
+      "text": "Θ(n log n)",
+      "why": "The arrays shrink: n + n/2 + n/4 + … < 2n."
+     },
+     {
+      "text": "Θ(1)",
+      "why": "Each call allocates memory that stays alive."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "The Master theorem: the idea",
+   "html": "<p>The {master|Master theorem} solves recurrences of the form</p><div class=\"eq\">T(n) = a·T(n/b) + f(n)</div><p>where <b>a ≥ 1</b> is the number of subproblems, <b>b &gt; 1</b> is the shrinking factor (each has size n/b), and <b>f(n)</b> is the non-recursive work for dividing and combining.</p><p>From the recursion tree: level i has a<sup>i</sup> nodes of size n/b<sup>i</sup>, doing a<sup>i</sup>f(n/b<sup>i</sup>) work. The tree has log<sub>b</sub> n levels and a<sup>log<sub>b</sub> n</sup> leaves, and by the logarithm identity <b>a<sup>log<sub>b</sub> n</sup> = n<sup>log<sub>b</sub> a</sup></b>. So n<sup>log<sub>b</sub> a</sup> is the {critical|work of the leaves}, the contribution of the branching structure.</p><div class=\"eq\">T(n) = Σ<sub>i=0</sub><sup>log<sub>b</sub> n − 1</sup> a<sup>i</sup> f(n/b<sup>i</sup>) + Θ(n<sup>log<sub>b</sub> a</sup>)</div><p>Then ask: <b>which is larger, f(n) or n<sup>log<sub>b</sub> a</sup>?</b></p><table><tr><th>Case</th><th>Level costs</th><th>Where the work is</th><th>T(n)</th></tr><tr><td>{case1|1: leaf-dominated}</td><td>grow toward the leaves</td><td>the leaves</td><td>Θ(n<sup>log<sub>b</sub> a</sup>)</td></tr><tr><td>{case2|2: balanced}</td><td>about equal on every level</td><td>spread evenly</td><td>Θ(f(n) log n): cost per level × levels</td></tr><tr><td>{case3|3: root-dominated}</td><td>shrink toward the leaves</td><td>the root (non-recursive work)</td><td>Θ(f(n))</td></tr></table>",
+   "cue": {
+    "q": "What two things does the Master theorem compare, and what do the three cases mean?",
+    "a": "f(n) vs n^(log_b a). Case 1: leaves dominate. Case 2: balanced levels. Case 3: root dominates."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the Master theorem, what does n^(log_b a) represent?",
+    "explanation": "a^(log_b n) = n^(log_b a) leaves, each Θ(1).",
+    "answer": "The total work of the leaves",
+    "wrong": [
+     {
+      "text": "The work at the root",
+      "why": "That's f(n)."
+     },
+     {
+      "text": "The height of the tree",
+      "why": "The height is log_b n."
+     },
+     {
+      "text": "The cost of one leaf",
+      "why": "One leaf costs Θ(1); there are n^(log_b a) of them."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "The Master theorem: the rule",
+   "html": "<p>Let a ≥ 1 and b &gt; 1 be constants, T(n) = aT(n/b) + f(n), and let <b>p = log<sub>b</sub> a</b>.</p><table><tr><th>Case</th><th>Condition</th><th>Result</th></tr><tr><td>1. recursive work dominates</td><td>f(n) = O(n<sup>p − ε</sup>) for some ε &gt; 0</td><td>T(n) = Θ(n<sup>p</sup>)</td></tr><tr><td>2. balanced</td><td>f(n) = Θ(n<sup>p</sup>)</td><td>T(n) = Θ(f(n) log n)</td></tr><tr><td>3. non-recursive work dominates</td><td>f(n) = Ω(n<sup>p + ε</sup>) for some ε &gt; 0, <b>and</b> a·f(n/b) ≤ c·f(n) for some c &lt; 1</td><td>T(n) = Θ(f(n))</td></tr></table><div class=\"note\"><b>The {regularity|regularity rule}</b> in case 3 guarantees that the non-recursive cost on the next level really is shrinking.</div><p><b>Five steps every time:</b> 1. identify a, b, f(n). 2. compute n<sup>log<sub>b</sub> a</sup>. 3. compare f(n) with it. 4. pick the case (check regularity for case 3). 5. state T(n).</p>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Worked example 1: balanced",
+     "problem": "<p>T(n) = 2T(n/2) + n, with T(n) = 1 for n ≤ 2.</p>",
+     "steps": [
+      {
+       "ask": "Identify a, b and f(n).",
+       "do": "<p>a = 2, b = 2, f(n) = n.</p>"
+      },
+      {
+       "ask": "Compute n^(log_b a).",
+       "do": "<p>n<sup>log<sub>b</sub> a</sup> = n<sup>log<sub>2</sub> 2</sup> = n<sup>1</sup> = n.</p>"
+      },
+      {
+       "ask": "Compare f(n) with it.",
+       "do": "<p>f(n) = n = n<sup>log<sub>b</sub> a</sup>: they match, so <b>case 2</b>.</p>",
+       "why": "Equal growth means every level costs the same."
+      },
+      {
+       "do": "<p>T(n) = Θ(f(n) log n) = <b>Θ(n log n)</b>.</p>"
+      }
+     ],
+     "answer": "<p>Θ(n log n)</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Worked example 2: leaf-dominated",
+     "problem": "<p>T(n) = 5T(n/2) + n<sup>2</sup>, T(n) = 1 for n ≤ 1.</p>",
+     "steps": [
+      {
+       "ask": "Identify a, b and f(n).",
+       "do": "<p>a = 5, b = 2, f(n) = n<sup>2</sup>.</p>"
+      },
+      {
+       "ask": "Is log₂ 5 bigger or smaller than 2?",
+       "do": "<p>n<sup>log<sub>2</sub> 5</sup> = n<sup>2.x</sup> (log<sub>2</sub> 5 ≈ 2.32).</p>",
+       "why": "2² = 4 < 5 < 8 = 2³, so log₂ 5 is between 2 and 3."
+      },
+      {
+       "do": "<p>n<sup>2</sup> &lt; n<sup>2.x</sup>: f grows slower, so <b>case 1</b>.</p>"
+      },
+      {
+       "do": "<p>T(n) = Θ(n<sup>log<sub>b</sub> a</sup>) = <b>Θ(n<sup>log<sub>2</sub> 5</sup>)</b>.</p>"
+      }
+     ],
+     "answer": "<p>Θ(n<sup>log<sub>2</sub> 5</sup>)</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Worked example 3: root-dominated",
+     "problem": "<p>T(n) = 2T(n/2) + n<sup>2</sup>, T(n) = 1 for n ≤ 1.</p>",
+     "steps": [
+      {
+       "ask": "Identify a, b and f(n).",
+       "do": "<p>a = 2, b = 2, f(n) = n<sup>2</sup>.</p>"
+      },
+      {
+       "do": "<p>n<sup>log<sub>2</sub> 2</sup> = n<sup>1</sup>.</p>"
+      },
+      {
+       "ask": "Which case, and what must you still check?",
+       "do": "<p>n<sup>2</sup> &gt; n<sup>1</sup>: f grows faster, so <b>case 3</b>, if regularity holds.</p>"
+      },
+      {
+       "ask": "Compute a·f(n/b).",
+       "do": "<p>Regularity: a·f(n/b) = 2(n/2)<sup>2</sup> = ½n<sup>2</sup> ≤ c·n<sup>2</sup> with c = ½ &lt; 1. ✓</p>",
+       "why": "The next level's work really is smaller."
+      },
+      {
+       "do": "<p>T(n) = Θ(f(n)) = <b>Θ(n<sup>2</sup>)</b>.</p>"
+      }
+     ],
+     "answer": "<p>Θ(n<sup>2</sup>)</p>"
+    },
+    {
+     "kind": "tool",
+     "tool": "master"
+    }
+   ],
+   "cue": {
+    "q": "State the five steps for applying the Master theorem.",
+    "a": "Identify a, b, f(n); compute n^(log_b a); compare; pick the case (regularity for case 3); state T(n)."
+   },
+   "check": {
+    "type": "typed",
+    "question": "T(n) = 2T(n/2) + n. Use the Master theorem. Type like n log n.",
+    "explanation": "a = 2, b = 2, n^(log₂ 2) = n = f(n): case 2, Θ(n log n).",
+    "answer": "n log n",
+    "accept": [
+     "nlogn",
+     "Θ(n log n)"
+    ],
+    "hints": [
+     "Compute n^(log_b a) with a = 2 and b = 2.",
+     "f(n) = n matches it exactly. Which case is that?"
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Practice: which case, or can't we use it?",
+   "html": "<p>The Master theorem only fits the form <b>aT(n/b) + f(n)</b>: equal-size subproblems, each a fraction n/b of the input. If the subproblems have different sizes, like T(n/2) + T(n/3), or shrink by subtraction, like T(n − 2), <b>we cannot use it</b>.</p>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "The slides' practice table",
+     "intro": "<p>For each row: find a, b and f(n), compute n<sup>log<sub>b</sub> a</sup>, compare, and predict the case.</p>",
+     "cols": [
+      "Recurrence",
+      "n<sup>log<sub>b</sub> a</sup>",
+      "Case",
+      "T(n)"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "4T(n/2) + n",
+        "n<sup>2</sup>",
+        "Case 1",
+        "Θ(n<sup>2</sup>)"
+       ],
+       "note": "f(n) = n &lt; n².",
+       "ask": {
+        "q": "4T(n/2) + n: which case?",
+        "options": [
+         "Case 1",
+         "Case 2",
+         "Case 3",
+         "Can't use"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "3T(n/3) + n",
+        "n",
+        "Case 2",
+        "Θ(n log n)"
+       ],
+       "note": "f(n) = n matches.",
+       "ask": {
+        "q": "3T(n/3) + n?",
+        "options": [
+         "Case 1",
+         "Case 2",
+         "Case 3",
+         "Can't use"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "T(n/2) + T(n/3)",
+        "–",
+        "Can't use",
+        "–"
+       ],
+       "note": "Two different subproblem sizes.",
+       "ask": {
+        "q": "T(n/2) + T(n/3)?",
+        "options": [
+         "Case 1",
+         "Case 2",
+         "Case 3",
+         "Can't use"
+        ],
+        "answer": 3
+       }
+      },
+      {
+       "cells": [
+        "8T(n/2) + n<sup>2</sup>",
+        "n<sup>3</sup>",
+        "Case 1",
+        "Θ(n<sup>3</sup>)"
+       ],
+       "note": "n² &lt; n³.",
+       "ask": {
+        "q": "8T(n/2) + n²?",
+        "options": [
+         "Case 1",
+         "Case 2",
+         "Case 3",
+         "Can't use"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "9T(n/3) + n<sup>2</sup>",
+        "n<sup>2</sup>",
+        "Case 2",
+        "Θ(n<sup>2</sup> log n)"
+       ],
+       "note": "log₃ 9 = 2, so they match.",
+       "ask": {
+        "q": "9T(n/3) + n²?",
+        "options": [
+         "Case 1",
+         "Case 2",
+         "Case 3",
+         "Can't use"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "4T(n − 2) + n<sup>3</sup>",
+        "–",
+        "Can't use",
+        "–"
+       ],
+       "note": "n − 2 is subtraction, not n/b.",
+       "ask": {
+        "q": "4T(n − 2) + n³?",
+        "options": [
+         "Case 1",
+         "Case 2",
+         "Case 3",
+         "Can't use"
+        ],
+        "answer": 3
+       }
+      },
+      {
+       "cells": [
+        "7T(n/2) + n<sup>2</sup>",
+        "n<sup>log<sub>2</sub> 7</sup> ≈ n<sup>2.81</sup>",
+        "Case 1",
+        "Θ(n<sup>log<sub>2</sub> 7</sup>)"
+       ],
+       "note": "n² &lt; n^2.81. This is Strassen's recurrence.",
+       "ask": {
+        "q": "7T(n/2) + n²?",
+        "options": [
+         "Case 1",
+         "Case 2",
+         "Case 3",
+         "Can't use"
+        ],
+        "answer": 0
+       }
+      }
+     ]
+    }
+   ],
+   "cue": {
+    "q": "When can't the Master theorem be used?",
+    "a": "When the recurrence isn't aT(n/b) + f(n): unequal subproblem sizes (T(n/2) + T(n/3)) or subtraction (T(n − 2))."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Can the Master theorem solve T(n) = 4T(n − 2) + n³?",
+    "explanation": "n − 2 is not n/b.",
+    "answer": "No: n − 2 is not of the form n/b",
+    "wrong": [
+     {
+      "text": "Yes, case 3, because n³ dominates",
+      "why": "f(n) looks big, but the form doesn't match aT(n/b) + f(n)."
+     },
+     {
+      "text": "Yes, case 1, because a = 4 is large",
+      "why": "The theorem doesn't apply at all."
+     },
+     {
+      "text": "Yes, case 2, with b = 2",
+      "why": "There's no b to compute log_b a with."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "Case study: matrix multiplication",
+   "html": "<p>For 2 × 2 matrices, each entry of C = A × B is a row times a column, for example c<sub>11</sub> = a<sub>11</sub>b<sub>11</sub> + a<sub>12</sub>b<sub>21</sub>. In general c<sub>ij</sub> = Σ<sub>k</sub> a<sub>ik</sub>b<sub>kj</sub>.</p><p><b>Classical (iterative).</b> Three nested loops: T(m, n, l) = Θ(mnl), or <b>Θ(n<sup>3</sup>)</b> for square matrices. Space for C: Θ(ml), or Θ(n<sup>2</sup>).</p><p><b>Recursive (naive D&amp;C).</b> Split each matrix into four n/2 × n/2 blocks and compute 8 block products:</p><pre>C11 = RecMM(A11, B11) + RecMM(A12, B21)\nC12 = RecMM(A11, B12) + RecMM(A12, B22)\nC21 = RecMM(A21, B11) + RecMM(A22, B21)\nC22 = RecMM(A21, B12) + RecMM(A22, B22)</pre><div class=\"eq\">T(n) = 8T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>3</sup>)</div><p>Master theorem: n<sup>log<sub>2</sub> 8</sup> = n<sup>3</sup> &gt; n<sup>2</sup>, case 1. No better than classical. Space: temporary sub-matrices dominate, O(n<sup>2</sup>) (stack depth only log<sub>2</sub> n).</p><p><b>{strassen|Strassen's algorithm}</b> computes the product with <b>7</b> multiplications instead of 8 (M1 to M7, using extra additions and subtractions), then combines them: C11 = M1 + M4 − M5 + M7, C12 = M3 + M5, C21 = M2 + M4, C22 = M1 − M2 + M3 + M6.</p><div class=\"eq\">T(n) = 7T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>log<sub>2</sub> 7</sup>) ≈ Θ(n<sup>2.81</sup>)</div><table><tr><th>Approach</th><th>Recurrence</th><th>Time</th><th>Extra space</th></tr><tr><td>Classical (iterative)</td><td>–</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Recursive (8 products)</td><td>8T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Strassen (7 products)</td><td>7T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>log<sub>2</sub> 7</sup>) ≈ O(n<sup>2.81</sup>)</td><td>O(n<sup>2</sup>)</td></tr></table><p>Strassen improves time but not space, and it has bigger constant factors from the extra additions. It was the first proof that matrix multiplication can be done in less than cubic time; modern algorithms push the exponent below 2.4.</p>",
+   "cue": {
+    "q": "Why is Strassen faster than the recursive 8-product method?",
+    "a": "7 recursive multiplications instead of 8: T(n) = 7T(n/2) + Θ(n²) = Θ(n^log2 7) ≈ n^2.81 instead of n³."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why does the naive recursive matrix multiplication not beat the classical one?",
+    "explanation": "n^(log₂ 8) = n³: case 1 gives Θ(n³), the same as three loops.",
+    "answer": "8T(n/2) + Θ(n²) is still Θ(n³)",
+    "wrong": [
+     {
+      "text": "It uses more space",
+      "why": "Both need O(n²); the question is about time."
+     },
+     {
+      "text": "Recursion is always slower",
+      "why": "Strassen is recursive and faster."
+     },
+     {
+      "text": "It does more than 8 multiplications",
+      "why": "It does exactly 8 block products."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Recursive space",
+   "h": "<div class=\"eq\">S(n) = max recursion depth × space per active call</div><p>Θ(1) per frame ⇒ S(n) = Θ(max depth). Count one root-to-leaf path, never the whole tree. Add any memory a call allocates (S(n) = S(n/2) + n = Θ(n)).</p>"
+  },
+  {
+   "t": "Time vs space",
+   "h": "<p>Two calls E(n/2): T(n) = 2T(n/2) + 1 = Θ(n), S(n) = S(n/2) + 1 = Θ(log n).</p>"
+  },
+  {
+   "t": "Master theorem",
+   "h": "<div class=\"eq\">T(n) = a·T(n/b) + f(n), &nbsp; a ≥ 1, b &gt; 1, &nbsp; p = log<sub>b</sub> a</div><table><tr><th>Case</th><th>If</th><th>Then</th></tr><tr><td>1 leaves</td><td>f(n) = O(n<sup>p−ε</sup>)</td><td>Θ(n<sup>p</sup>)</td></tr><tr><td>2 balanced</td><td>f(n) = Θ(n<sup>p</sup>)</td><td>Θ(f(n) log n)</td></tr><tr><td>3 root</td><td>f(n) = Ω(n<sup>p+ε</sup>) and a·f(n/b) ≤ c·f(n), c &lt; 1</td><td>Θ(f(n))</td></tr></table>"
+  },
+  {
+   "t": "Can't use the Master theorem",
+   "h": "<p>Unequal sizes (T(n/2) + T(n/3)) or subtraction (T(n − 2)).</p>"
+  },
+  {
+   "t": "Matrix multiplication",
+   "h": "<p>Classical Θ(n<sup>3</sup>). Recursive 8T(n/2) + Θ(n<sup>2</sup>) = Θ(n<sup>3</sup>). Strassen 7T(n/2) + Θ(n<sup>2</sup>) = Θ(n<sup>log<sub>2</sub> 7</sup>) ≈ n<sup>2.81</sup>. Space O(n<sup>2</sup>) for all three.</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "What decides recursive space complexity?",
+   "explanation": "Space counts memory alive at the same instant.",
+   "answer": "The maximum memory alive at the same time",
+   "wrong": [
+    {
+     "text": "The total number of recursive calls",
+     "why": "Calls that have returned no longer use memory."
+    },
+    {
+     "text": "The total work done",
+     "why": "That's time complexity."
+    },
+    {
+     "text": "The size of the input only",
+     "why": "Input size alone doesn't say how deep the calls go."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "typed",
+   "question": "Reduce(n) halves n until 1. How many frames are alive at the deepest point for n = 16?",
+   "explanation": "Reduce(16), (8), (4), (2), (1): log₂ 16 + 1 = 5.",
+   "answer": "5",
+   "hints": [
+    "List the calls: 16, 8, 4, 2, 1."
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "E(n) makes two sequential calls E(n/2). Why is its space recurrence not 2S(n/2) + 1?",
+   "explanation": "Only one root-to-leaf path is ever active.",
+   "answer": "The first call returns before the second starts",
+   "wrong": [
+    {
+     "text": "Space recurrences never have a 2",
+     "why": "They can if memory adds up at the same time; here it doesn't."
+    },
+    {
+     "text": "The second call is skipped",
+     "why": "Both calls run."
+    },
+    {
+     "text": "The calls share one frame",
+     "why": "Each call has its own frame, just not at the same time."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "typed",
+   "question": "E(n): T(n) = 2T(n/2) + 1. What is its time complexity? Type like n.",
+   "explanation": "T(n) = cn + n − 1 = Θ(n).",
+   "answer": "n",
+   "accept": [
+    "Θ(n)",
+    "O(n)"
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "typed",
+   "question": "Example(n) allocates an array of size n and recurses on n/2. What is S(n)? Type like n.",
+   "explanation": "S(n) = S(n/2) + n = n + n/2 + … = Θ(n).",
+   "answer": "n",
+   "accept": [
+    "Θ(n)",
+    "O(n)"
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "When is S(n) = Θ(maximum recursion depth)?",
+   "explanation": "Otherwise add the memory each frame allocates.",
+   "answer": "When each stack frame uses Θ(1) extra space",
+   "wrong": [
+    {
+     "text": "Always",
+     "why": "Not when calls allocate arrays, like Example(n)."
+    },
+    {
+     "text": "Only for one recursive call",
+     "why": "E(n) has two calls and still follows depth."
+    },
+    {
+     "text": "Only for iterative algorithms",
+     "why": "Iterative algorithms have no recursion depth."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "typed",
+   "question": "For T(n) = aT(n/b) + f(n), the number of leaves a^(log_b n) equals n^(?)",
+   "explanation": "The logarithm identity a^(log_b n) = n^(log_b a).",
+   "answer": "log_b a",
+   "accept": [
+    "logb a",
+    "log_b(a)",
+    "log b a"
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "typed",
+   "question": "T(n) = 4T(n/2) + n. Compute n^(log_b a). Type like n^2.",
+   "explanation": "log₂ 4 = 2.",
+   "answer": "n^2",
+   "accept": [
+    "n²",
+    "n*n"
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "T(n) = 4T(n/2) + n. Which case and result?",
+   "explanation": "n < n²: leaves dominate.",
+   "answer": "Case 1, Θ(n²)",
+   "wrong": [
+    {
+     "text": "Case 2, Θ(n log n)",
+     "why": "f(n) = n doesn't match n²."
+    },
+    {
+     "text": "Case 3, Θ(n)",
+     "why": "f(n) is smaller than n², not larger."
+    },
+    {
+     "text": "Can't use the theorem",
+     "why": "It's in the aT(n/b) + f(n) form."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "T(n) = 9T(n/3) + n². Which case and result?",
+   "explanation": "Balanced: Θ(f(n) log n).",
+   "answer": "Case 2, Θ(n² log n)",
+   "wrong": [
+    {
+     "text": "Case 1, Θ(n²)",
+     "why": "log₃ 9 = 2, so f(n) matches exactly."
+    },
+    {
+     "text": "Case 3, Θ(n²)",
+     "why": "f(n) isn't bigger than n²."
+    },
+    {
+     "text": "Case 2, Θ(n log n)",
+     "why": "Case 2 multiplies f(n) = n² by log n."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "T(n) = 2T(n/2) + n². Which case and result?",
+   "explanation": "Root-dominated, and regularity holds with c = ½.",
+   "answer": "Case 3, Θ(n²)",
+   "wrong": [
+    {
+     "text": "Case 1, Θ(n)",
+     "why": "f(n) = n² is bigger than n."
+    },
+    {
+     "text": "Case 2, Θ(n² log n)",
+     "why": "n² doesn't match n¹."
+    },
+    {
+     "text": "Can't use the theorem",
+     "why": "It fits the form."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "typed",
+   "question": "T(n) = 2T(n/2) + n². In the regularity check a·f(n/b) ≤ c·f(n), what is c? Type a fraction.",
+   "explanation": "2(n/2)² = n²/2, so c = ½.",
+   "answer": "1/2",
+   "accept": [
+    "0.5",
+    "½"
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "What does the regularity rule guarantee in case 3?",
+   "explanation": "a·f(n/b) ≤ c·f(n) with c < 1.",
+   "answer": "The non-recursive cost really shrinks at the next level",
+   "wrong": [
+    {
+     "text": "The leaves dominate",
+     "why": "That's case 1."
+    },
+    {
+     "text": "All levels cost the same",
+     "why": "That's case 2."
+    },
+    {
+     "text": "The recurrence has equal subproblems",
+     "why": "That's about the form, not regularity."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "typed",
+   "question": "T(n) = T(n/2) + 1 (a = 1, b = 2, f(n) = 1). Master theorem result? Type like log n.",
+   "explanation": "n^(log₂ 1) = n⁰ = 1 = f(n): case 2, Θ(1 · log n).",
+   "answer": "log n",
+   "accept": [
+    "Θ(log n)",
+    "logn"
+   ],
+   "hints": [
+    "log₂ 1 = 0, so n^(log_b a) = 1."
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Which recurrence can the Master theorem NOT solve?",
+   "explanation": "Unequal subproblem sizes don't fit aT(n/b) + f(n).",
+   "answer": "T(n) = T(n/2) + T(n/3)",
+   "wrong": [
+    {
+     "text": "T(n) = 3T(n/3) + n",
+     "why": "Case 2."
+    },
+    {
+     "text": "T(n) = 8T(n/2) + n²",
+     "why": "Case 1."
+    },
+    {
+     "text": "T(n) = 7T(n/2) + n²",
+     "why": "Case 1."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "typed",
+   "question": "In case 2, T(n) = Θ(f(n) × ?)",
+   "explanation": "Cost per level × number of levels.",
+   "answer": "log n",
+   "accept": [
+    "logn",
+    "log2 n"
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "typed",
+   "question": "How many recursive multiplications does Strassen's algorithm use?",
+   "explanation": "Seven, instead of 8.",
+   "answer": "7"
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Strassen's recurrence and running time are:",
+   "explanation": "Case 1: Θ(n^(log₂ 7)).",
+   "answer": "7T(n/2) + Θ(n²), Θ(n^(log₂ 7)) ≈ n^2.81",
+   "wrong": [
+    {
+     "text": "8T(n/2) + Θ(n²), Θ(n³)",
+     "why": "That's the naive recursive method."
+    },
+    {
+     "text": "7T(n/2) + Θ(n²), Θ(n² log n)",
+     "why": "log₂ 7 > 2, so it's case 1, not 2."
+    },
+    {
+     "text": "7T(n/7) + Θ(n), Θ(n log n)",
+     "why": "The blocks are n/2 × n/2."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "What does Strassen improve compared with the classical method?",
+   "explanation": "The slides' summary.",
+   "answer": "Time, but not space",
+   "wrong": [
+    {
+     "text": "Space, but not time",
+     "why": "Space stays O(n²)."
+    },
+    {
+     "text": "Both time and space",
+     "why": "Only time improves."
+    },
+    {
+     "text": "Neither",
+     "why": "Time drops from n³ to about n^2.81."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "typed",
+   "question": "Classical matrix multiplication of n × n matrices: what is its time? Type like n^3.",
+   "explanation": "Three nested loops.",
+   "answer": "n^3",
+   "accept": [
+    "n³",
+    "Θ(n^3)",
+    "O(n^3)"
+   ]
+  }
+ ],
+ "glossary": {
+  "frame": {
+   "name": "Stack frame",
+   "full": "Activation record",
+   "what": "The memory an active call keeps: parameters, local variables, return address and other call information. Freed when the call returns.",
+   "plain": "A sticky note each unfinished call leaves so it can resume.",
+   "background": "One per active call.",
+   "related": [
+    "callstack",
+    "recspace"
+   ]
+  },
+  "callstack": {
+   "name": "Call stack",
+   "full": "Active call stack",
+   "what": "The stack of frames of all calls that have started but not returned.",
+   "plain": "The pile of unfinished calls.",
+   "background": "Its maximum height is the recursion depth.",
+   "related": [
+    "frame",
+    "recspace"
+   ]
+  },
+  "recspace": {
+   "name": "Recursive space",
+   "full": "S(n)",
+   "what": "S(n) = maximum recursion depth × space per active call.",
+   "plain": "How much memory is in use at the busiest moment.",
+   "background": "Count one root-to-leaf path, not the whole tree.",
+   "related": [
+    "callstack"
+   ]
+  },
+  "master": {
+   "name": "Master theorem",
+   "full": "Master theorem",
+   "what": "A formula for T(n) = aT(n/b) + f(n), a ≥ 1, b > 1: compare f(n) with n^(log_b a) and pick one of three cases.",
+   "plain": "A shortcut that tells you where the recursion tree's work is.",
+   "background": "Needs equal-size subproblems of size n/b.",
+   "related": [
+    "critical",
+    "case1",
+    "case2",
+    "case3"
+   ]
+  },
+  "critical": {
+   "name": "n^(log_b a)",
+   "full": "Leaf work",
+   "what": "The number of leaves a^(log_b n) = n^(log_b a), the work contributed by the branching structure.",
+   "plain": "How much the leaves cost all together.",
+   "background": "The yardstick f(n) is compared against.",
+   "related": [
+    "master"
+   ]
+  },
+  "case1": {
+   "name": "Case 1",
+   "full": "Leaf-dominated",
+   "what": "f(n) = O(n^(p−ε)): level costs grow toward the leaves; T(n) = Θ(n^p), p = log_b a.",
+   "plain": "The leaves do most of the work.",
+   "background": "Example: 5T(n/2) + n² = Θ(n^(log₂ 5)).",
+   "related": [
+    "master",
+    "case3"
+   ]
+  },
+  "case2": {
+   "name": "Case 2",
+   "full": "Balanced",
+   "what": "f(n) = Θ(n^p): every level costs about the same; T(n) = Θ(f(n) log n).",
+   "plain": "Work is spread evenly across levels.",
+   "background": "Example: 2T(n/2) + n = Θ(n log n).",
+   "related": [
+    "master"
+   ]
+  },
+  "case3": {
+   "name": "Case 3",
+   "full": "Root-dominated",
+   "what": "f(n) = Ω(n^(p+ε)) and the regularity rule holds: level costs shrink; T(n) = Θ(f(n)).",
+   "plain": "The top of the tree does most of the work.",
+   "background": "Example: 2T(n/2) + n² = Θ(n²).",
+   "related": [
+    "regularity",
+    "case1"
+   ]
+  },
+  "regularity": {
+   "name": "Regularity rule",
+   "full": "a·f(n/b) ≤ c·f(n), c < 1",
+   "what": "The extra check for case 3 that the next level's non-recursive work is smaller by a constant factor.",
+   "plain": "Make sure the work really shrinks going down.",
+   "background": "For 2T(n/2) + n², c = ½.",
+   "related": [
+    "case3"
+   ]
+  },
+  "strassen": {
+   "name": "Strassen's algorithm",
+   "full": "Strassen's matrix multiplication",
+   "what": "Multiplies n × n matrices with 7 recursive block products instead of 8: T(n) = 7T(n/2) + Θ(n²) = Θ(n^(log₂ 7)) ≈ n^2.81.",
+   "plain": "A clever trick that saves one multiplication per level.",
+   "background": "First algorithm faster than cubic; same O(n²) space.",
+   "related": [
+    "master"
+   ]
+  }
+ }
+}

@@ -1,0 +1,1020 @@
+{
+ "course": "CS3019",
+ "chapter": 1,
+ "title": "Mathematical foundations for algorithm analysis",
+ "short": "Maths toolkit",
+ "minutes": 30,
+ "source": "CS3019 Design and Analysis of Algorithms, Week 1 slides: Mathematical Foundations (Dr. Sarah Al-Shareef)",
+ "big": "How much work does a computer really have to do, and how does that work <b>grow</b> as the input gets bigger? To answer that, this course needs a small maths toolkit: {summation|summations} for repeated work, {set|sets} for collections, {counting|counting} for the number of possible cases, {probability|probability} for uncertainty, and {matrix|matrices} for structured number crunching.",
+ "map": [
+  [
+   "summation",
+   "describes the work of",
+   "nestedloop"
+  ],
+  [
+   "set",
+   "has all its subsets in its",
+   "powerset"
+  ],
+  [
+   "productrule",
+   "gives the size of a",
+   "searchspace"
+  ],
+  [
+   "permutation",
+   "order matters, unlike",
+   "combination"
+  ],
+  [
+   "searchspace",
+   "is the sample space for",
+   "probability"
+  ],
+  [
+   "matrix",
+   "costs n³ multiplications in",
+   "matmul"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "The big question: how does the work grow?",
+   "html": "<p>This course asks more than <i>can we solve the problem?</i> It asks <b>how does the required work grow</b> as the input grows. In cybersecurity many problems are about scale: scanning logs, searching passwords, comparing files, analysing traffic. A solution that works for 10 inputs may fail completely for 10 million.</p><p><b>Example: password search.</b> An attacker knows the password is only lowercase English letters (26 choices per letter).</p><table><tr><th>Password</th><th>Length</th><th>Candidates to test</th></tr><tr><td>A</td><td>8 letters</td><td>26<sup>8</sup></td></tr><tr><td>B</td><td>12 letters</td><td>26<sup>12</sup></td></tr></table><p>B is only 50% longer, but it is <b>not</b> only 50% harder: it has 26<sup>4</sup> times as many candidates. That gap is what \"how does the work grow\" means.</p><p>The course path for any problem: define the <b>problem</b> (input and output), pick an <b>algorithm</b>, check its <b>correctness</b> (right answer for every valid input), do the <b>analysis</b> (how much time and memory), then look for an <b>improvement</b>. CS2105 asked <i>can we solve it correctly?</i> CS3019 asks <i>can we solve it correctly and efficiently?</i></p><p>The maths in this chapter maps onto what we need to describe:</p><table><tr><th>We need to describe</th><th>Tool</th></tr><tr><td>repeated work</td><td>{summation|summation}</td></tr><tr><td>collections of objects</td><td>{set|sets}</td></tr><tr><td>number of possible cases</td><td>{counting|counting}</td></tr><tr><td>uncertainty</td><td>{probability|probability}</td></tr><tr><td>structured numerical computation</td><td>{matrix|matrices}</td></tr></table>",
+   "cue": {
+    "q": "Why is a 12-letter password not just 50% harder than an 8-letter one?",
+    "a": "Candidates grow from 26^8 to 26^12, which is 26^4 times more, not 1.5 times more."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A password goes from 8 to 12 lowercase letters. How does the number of candidates change?",
+    "explanation": "26¹² ÷ 26⁸ = 26⁴, so the attack is 26⁴ times bigger, far more than 50%.",
+    "answer": "It is multiplied by 26⁴",
+    "wrong": [
+     {
+      "text": "It grows by 50%",
+      "why": "50% is the growth in length, not in candidates. Each extra letter multiplies the count by 26."
+     },
+     {
+      "text": "It is multiplied by 4",
+      "why": "Four extra letters, but each one multiplies by 26, so it's 26 × 26 × 26 × 26."
+     },
+     {
+      "text": "It is multiplied by 12/8",
+      "why": "That ratio compares lengths. The candidates go from 26⁸ to 26¹²."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Summations: writing repeated addition",
+   "html": "<p>A {summation|summation} is a short way to write repeated addition.</p><div class=\"eq\">Σ<sub>i=start</sub><sup>end</sup> f(i) = f(start) + … + f(end)</div><p>The parts: <b>i</b> is the index variable, <b>start</b> its first value, <b>end</b> its last value, and <b>f(i)</b> the term being added each time. For example Σ<sub>i=1</sub><sup>4</sup> i = 1 + 2 + 3 + 4 = 10.</p><p>Three rules you will use all course:</p><table><tr><th>Rule</th><th>Formula</th><th>Where it shows up</th></tr><tr><td>{constsum|Constant sum}</td><td>Σ<sub>i=1</sub><sup>n</sup> c = c + c + … + c = nc</td><td>a constant-cost step repeated n times: work proportional to n</td></tr><tr><td>{arith|Arithmetic series}</td><td>Σ<sub>i=1</sub><sup>n</sup> i = 1 + 2 + … + n = n(n+1)/2</td><td>triangular nested loops</td></tr><tr><td>{geom|Geometric series}</td><td>Σ<sub>i=0</sub><sup>k</sup> 2<sup>i</sup> = 1 + 2 + 4 + … + 2<sup>k</sup> = 2<sup>k+1</sup> − 1</td><td>recursion trees, binary structures, divide-and-conquer, exponential search</td></tr></table><p>Examples from the slides: Σ<sub>i=1</sub><sup>n</sup> 3 = 3n. Σ<sub>i=1</sub><sup>5</sup> i = 5(5+1)/2 = 15. Σ<sub>i=0</sub><sup>4</sup> 2<sup>i</sup> = 2<sup>5</sup> − 1 = 31.</p><div class=\"note\"><b>Watch the start.</b> If the geometric sum starts at i = 1 instead of 0, you lose the first term (1): Σ<sub>i=1</sub><sup>k</sup> 2<sup>i</sup> = 2<sup>k+1</sup> − 2.</div>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Use the arithmetic series formula",
+     "problem": "<p>Find Σ<sub>i=1</sub><sup>5</sup> i without adding term by term.</p>",
+     "steps": [
+      {
+       "ask": "Which of the three rules fits Σ i?",
+       "do": "<p>Match it to a rule: the term is just i, from 1 to n, so it's the <b>arithmetic series</b>.</p>",
+       "why": "The term grows by 1 each time, which is the arithmetic pattern."
+      },
+      {
+       "do": "<p>Here n = 5, so n(n+1)/2 = 5 × 6 / 2.</p>",
+       "why": "Plug the end value in for n."
+      },
+      {
+       "do": "<p>5 × 6 / 2 = 30 / 2 = 15. Check: 1 + 2 + 3 + 4 + 5 = 15. ✓</p>",
+       "why": "A quick check by hand catches formula slips."
+      }
+     ],
+     "answer": "<p>15</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Use the geometric series formula",
+     "problem": "<p>Find Σ<sub>i=0</sub><sup>4</sup> 2<sup>i</sup>.</p>",
+     "steps": [
+      {
+       "ask": "Which rule, and does it start at 0 or 1?",
+       "do": "<p>The term doubles each time and the sum starts at i = 0, so use 2<sup>k+1</sup> − 1 with k = 4.</p>",
+       "why": "Starting at 0 picks the −1 version."
+      },
+      {
+       "do": "<p>2<sup>4+1</sup> − 1 = 2<sup>5</sup> − 1 = 32 − 1 = 31.</p>"
+      },
+      {
+       "do": "<p>Check: 1 + 2 + 4 + 8 + 16 = 31. ✓</p>",
+       "why": "Each power of two is one more than the sum of all the ones before it."
+      }
+     ],
+     "answer": "<p>31</p>"
+    }
+   ],
+   "cue": {
+    "q": "What do the constant, arithmetic and geometric sums equal?",
+    "a": "Σ c = nc; Σ i (1 to n) = n(n+1)/2; Σ 2^i (0 to k) = 2^(k+1) − 1."
+   },
+   "check": {
+    "type": "typed",
+    "question": "Work it out: Σ from i = 1 to 5 of (i + 1). Type the number.",
+    "explanation": "(1+1) + (2+1) + (3+1) + (4+1) + (5+1) = 2 + 3 + 4 + 5 + 6 = 20. This is the slides' practice answer.",
+    "answer": "20",
+    "hints": [
+     "Write out the five terms: i = 1 gives 2, i = 2 gives 3, and so on.",
+     "Add 2 + 3 + 4 + 5 + 6."
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "From code to a summation",
+   "html": "<p>To count how many times a line of code runs, turn each loop into a summation. The slides compare three loop shapes:</p><table><tr><th>Loop</th><th>Runs for n = 4</th><th>General n</th></tr><tr><td>{singleloop|Single loop}: <code>for i = 1 to n</code></td><td>4</td><td>Σ<sub>i=1</sub><sup>n</sup> 1 = n</td></tr><tr><td>{trianglelp|Triangular loop}: <code>for i = 1 to n</code>, <code>for j = 1 to i</code></td><td>1 + 2 + 3 + 4 = 10</td><td>Σ<sub>i=1</sub><sup>n</sup> i = n(n+1)/2</td></tr><tr><td>{nestedloop|Full nested loop}: <code>for i = 1 to n</code>, <code>for j = 1 to n</code></td><td>4 + 4 + 4 + 4 = 16</td><td>n × n = n<sup>2</sup></td></tr></table><p>The triangular loop does fewer operations than the full nested loop (10 vs 16), but both grow in a similar way: roughly with n<sup>2</sup>. That question, <i>do they grow in a similar way?</i>, is where chapter 3 picks up.</p><p><b>Recipe:</b> the inner loop's count is the term; the outer loop's range is the start and end. If the inner body has several operations, multiply.</p>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Count a triangular loop, n = 4",
+     "intro": "<pre>for i = 1 to n\n    for j = 1 to i\n        operation()</pre>",
+     "cols": [
+      "i",
+      "j runs",
+      "operations this round",
+      "running total"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "1",
+        "1",
+        "1"
+       ],
+       "note": "When i = 1, j only goes from 1 to 1."
+      },
+      {
+       "cells": [
+        "2",
+        "1, 2",
+        "2",
+        "3"
+       ],
+       "ask": {
+        "q": "When i = 2, how many times does the inner body run?",
+        "options": [
+         "1",
+         "2",
+         "4"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "3",
+        "1, 2, 3",
+        "3",
+        "6"
+       ],
+       "ask": {
+        "q": "Running total after i = 3?",
+        "options": [
+         "6",
+         "9",
+         "5"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "4",
+        "1, 2, 3, 4",
+        "4",
+        "10"
+       ],
+       "note": "1 + 2 + 3 + 4 = 10 = 4 × 5 / 2.",
+       "ask": {
+        "q": "Final total for n = 4?",
+        "options": [
+         "16",
+         "10",
+         "8"
+        ],
+        "answer": 1
+       }
+      }
+     ],
+     "result": "<p>Total = 10 = n(n+1)/2 with n = 4. A full nested loop would give 4 × 4 = 16.</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Two operations inside a triangular loop",
+     "problem": "<pre>for i = 1 to 5\n    for j = 1 to i\n        operation_1\n        operation_2</pre><p>How many operations run in total?</p>",
+     "steps": [
+      {
+       "ask": "How many operations does one round of i cost?",
+       "do": "<p>The inner loop runs i times, and each run does <b>2</b> operations, so round i does 2i operations.</p>",
+       "why": "Count what one pass of the inner body costs first."
+      },
+      {
+       "do": "<p>Total = Σ<sub>i=1</sub><sup>5</sup> 2i = 2 × Σ<sub>i=1</sub><sup>5</sup> i.</p>",
+       "why": "A constant factor can come out of the sum."
+      },
+      {
+       "do": "<p>2 × 5(5+1)/2 = 2 × 15 = 30.</p>",
+       "why": "Arithmetic series with n = 5."
+      }
+     ],
+     "answer": "<p>30 operations (the slides' answer)</p>"
+    }
+   ],
+   "cue": {
+    "q": "How many times does a triangular loop (j from 1 to i) run in total?",
+    "a": "Σ i from 1 to n = n(n+1)/2; for n = 4 that is 10."
+   },
+   "check": {
+    "type": "mc",
+    "question": "for i = 1 to n: for j = 1 to 3: operation_1. How many times does operation_1 run?",
+    "explanation": "The inner loop always runs 3 times, for each of the n values of i: Σ 3 = 3n (constant-sum rule).",
+    "answer": "3n",
+    "wrong": [
+     {
+      "text": "n³",
+      "why": "The inner loop runs 3 times, not n times, and nothing is cubed."
+     },
+     {
+      "text": "n + 3",
+      "why": "The loops are nested, so the counts multiply, not add."
+     },
+     {
+      "text": "n(n+1)/2",
+      "why": "That's the triangular loop, where the inner bound is i. Here it is the constant 3."
+     }
+    ],
+    "hints": [
+     "How many times does the inner loop run for one value of i?"
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Sets: collections of things",
+   "html": "<p>Algorithms work over collections: users, files, vertices, possible keys, permissions, network hosts, candidate solutions. A {set|set} is a collection of <b>distinct</b> objects, for example S = &#123;a, b, c&#125;.</p><table><tr><th>Idea</th><th>Notation</th><th>Meaning</th></tr><tr><td>Membership</td><td>a ∈ S</td><td>a is in S</td></tr><tr><td>{cardinality|Cardinality}</td><td>|S| = 3</td><td>how many elements S has</td></tr><tr><td>Union</td><td>A ∪ B</td><td>in A or B (or both)</td></tr><tr><td>Intersection</td><td>A ∩ B</td><td>in both A and B</td></tr><tr><td>Difference</td><td>A − B</td><td>in A but not in B</td></tr><tr><td>Subset</td><td>A ⊆ B</td><td>everything in A is also in B</td></tr></table><p><b>Security example:</b> A = hosts flagged by the IDS, B = hosts with failed login attempts. A ∪ B = flagged by either condition, A ∩ B = flagged by both, A − B = flagged by the IDS but with no failed logins, and A ⊆ B is true if every IDS-flagged host also had failed logins.</p><p><b>{powerset|Power set}.</b> P(S) holds <i>every</i> subset of S. If |S| = n then |P(S)| = 2<sup>n</sup>. For S = &#123;a, b, c&#125; that is 2<sup>3</sup> = 8 subsets.</p><div class=\"note\"><b>Why it matters:</b> an algorithm that checks every subset of n items does 2<sup>n</sup> checks. For n = 10 that is 1,024. For n = 40 it is about 1.1 × 10<sup>12</sup>. A problem with 10 items may look easy, while the same method becomes impossible for 40.</div>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Set operations on two small sets",
+     "problem": "<p>Let A = &#123;1, 2, 3, 4&#125; and B = &#123;3, 4, 5&#125;. Find A ∪ B, A ∩ B, A − B and |A ∪ B|.</p>",
+     "steps": [
+      {
+       "ask": "What is in A or B?",
+       "do": "<p>A ∪ B = everything in either: &#123;1, 2, 3, 4, 5&#125;.</p>",
+       "why": "Each element is listed once: sets have no duplicates."
+      },
+      {
+       "ask": "What is in both?",
+       "do": "<p>A ∩ B = only what is in both: &#123;3, 4&#125;.</p>"
+      },
+      {
+       "ask": "What is in A but not B?",
+       "do": "<p>A − B = in A but not in B: &#123;1, 2&#125;.</p>"
+      },
+      {
+       "do": "<p>|A ∪ B| = number of elements in the union = 5.</p>",
+       "why": "The bars mean cardinality, a count."
+      }
+     ],
+     "answer": "<p>&#123;1, 2, 3, 4, 5&#125;, &#123;3, 4&#125;, &#123;1, 2&#125;, and 5</p>"
+    }
+   ],
+   "cue": {
+    "q": "What is |P(S)| when |S| = n, and why does it matter?",
+    "a": "2^n subsets; checking every subset explodes (n = 40 gives about 1.1 × 10^12)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Let A = {1, 2, 3, 4} and B = {3, 4, 5}. What is A − B?",
+    "explanation": "A − B keeps what is in A but not in B: 1 and 2.",
+    "answer": "{1, 2}",
+    "wrong": [
+     {
+      "text": "{5}",
+      "why": "That's B − A: what is in B but not in A."
+     },
+     {
+      "text": "{3, 4}",
+      "why": "That's A ∩ B, the elements in both."
+     },
+     {
+      "text": "{1, 2, 3, 4, 5}",
+      "why": "That's A ∪ B, everything in either."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Counting: how big is the search space?",
+   "html": "<p>{counting|Counting} tells us the size of a {searchspace|search space}, which is how many cases a brute-force method must try.</p><p><b>{productrule|Product rule}.</b> If one choice has a possibilities and another independent choice has b possibilities, there are <b>a × b</b> combined choices. For several slots it becomes <b>(options)<sup>slots</sup></b>.</p><ul><li>4-digit PIN: 10 × 10 × 10 × 10 = 10<sup>4</sup>.</li><li>8-character password using lowercase + uppercase + digits: 26 + 26 + 10 = 62 options per slot, so 62<sup>8</sup> passwords.</li></ul><p>The slides ask: <i>what matters more, length or alphabet size?</i> Length is the exponent, so each extra character multiplies the space by the alphabet size.</p><p><b>Does order matter?</b> That one question picks the formula:</p><table><tr><th></th><th>{permutation|Permutation}: order matters</th><th>{combination|Combination}: order does not matter</th></tr><tr><td>Formula</td><td>P(n, k) = n! / (n − k)!</td><td>C(n, k) = n! / (k! (n − k)!)</td></tr><tr><td>All n items</td><td>n!</td><td>(just 1 group)</td></tr><tr><td>Example</td><td>orders to run 5 jobs: 5! = 120</td><td>choose 3 machines from 10: C(10, 3) = 120</td></tr></table><p>Assigning <b>ordered roles</b> means permutations. Only <b>choosing a group</b> means combinations.</p>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Count codes with the product rule",
+     "problem": "<p>A code is two uppercase letters followed by four digits, repetition allowed. How many codes are possible?</p>",
+     "steps": [
+      {
+       "ask": "How many slots, and how many options in each?",
+       "do": "<p>There are 6 slots. Each letter slot has 26 options; each digit slot has 10.</p>",
+       "why": "List the slots and the options for each."
+      },
+      {
+       "do": "<p>Product rule: 26 × 26 × 10 × 10 × 10 × 10 = 26<sup>2</sup> × 10<sup>4</sup>.</p>",
+       "why": "Independent choices multiply."
+      },
+      {
+       "do": "<p>26<sup>2</sup> = 676, so 676 × 10,000 = 6,760,000 codes.</p>"
+      }
+     ],
+     "answer": "<p>26<sup>2</sup> × 10<sup>4</sup> = 6,760,000. And doubling computer speed would <b>not</b> halve this number: it halves the time per fixed amount of work, but the search space itself does not change.</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Count groups with combinations",
+     "problem": "<p>An administrator must choose 4 machines from 20 for inspection. How many different groups are possible?</p>",
+     "steps": [
+      {
+       "ask": "Permutation or combination?",
+       "do": "<p>Only the group matters, not the order, so use C(n, k) with n = 20 and k = 4.</p>",
+       "why": "Ask: does order matter? No."
+      },
+      {
+       "do": "<p>C(20, 4) = 20! / (4! × 16!) = (20 × 19 × 18 × 17) / (4 × 3 × 2 × 1).</p>",
+       "why": "The 16! cancels with most of 20!."
+      },
+      {
+       "do": "<p>= 116,280 / 24 = 4,845.</p>"
+      }
+     ],
+     "answer": "<p>C(20, 4) = 4,845 groups</p>"
+    }
+   ],
+   "cue": {
+    "q": "When do you use permutations and when combinations?",
+    "a": "Permutations when order matters (ordered roles); combinations when you only choose a group."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which one is a combinations problem?",
+    "explanation": "Choosing a group, where order does not matter, is a combination. This is the slides' own practice question.",
+    "answer": "Choosing 5 hosts out of 10",
+    "wrong": [
+     {
+      "text": "Assigning 5 ordered roles to 10 hosts",
+      "why": "Ordered roles mean order matters: permutations."
+     },
+     {
+      "text": "Counting the orders 5 jobs can run in",
+      "why": "That's 5!, an ordering: permutations."
+     },
+     {
+      "text": "Counting 4-digit PINs",
+      "why": "That's the product rule with repetition, 10⁴."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Probability: reasoning about chance",
+   "html": "<p>For equally likely outcomes, the {probability|probability} of an event E is</p><div class=\"eq\">P(E) = |E| / |Ω|</div><p>where Ω (omega) is the {samplespace|sample space}, every possible outcome, and E is the event, the outcomes we care about.</p><p><b>Example: guessing a 4-digit PIN.</b> There are 10<sup>4</sup> PINs. In one attempt, P = 1 / 10<sup>4</sup>. After k different guesses, P = k / 10<sup>4</sup>.</p><div class=\"note\"><b>Cybersecurity note from the slides:</b> real passwords are usually <i>not</i> uniformly random, so this formula is a best case for the defender. People pick predictable passwords.</div>",
+   "cue": {
+    "q": "What is the chance of guessing a 4-digit PIN within k distinct guesses?",
+    "a": "k / 10^4, since there are 10^4 equally likely PINs."
+   },
+   "check": {
+    "type": "typed",
+    "question": "What is the probability of guessing a 4-digit PIN in 50 different guesses? Type it as a fraction, for example 3/100.",
+    "explanation": "P = k / 10⁴ = 50 / 10,000, which simplifies to 1/200.",
+    "answer": "50/10000",
+    "accept": [
+     "1/200",
+     "0.005",
+     "50/10^4",
+     "5/1000"
+    ],
+    "hints": [
+     "Use P = k / |Ω| with |Ω| = 10⁴."
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Matrices and their cost",
+   "html": "<p>A {matrix|matrix} is a rectangular array of numbers. A matrix with m rows and n columns has dimension m × n, written A ∈ ℝ<sup>m×n</sup>.</p><div class=\"eq\">A = <table><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table> is 2 × 2</div><p>We need matrices mainly because matrix multiplication comes back later in divide-and-conquer (chapter 6).</p><p><b>Addition</b> adds matching entries: one addition per entry, so two n × n matrices need <b>n × n = n<sup>2</sup></b> additions.</p><div class=\"eq\"><table><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table> + <table><tr><td>5</td><td>6</td></tr><tr><td>7</td><td>8</td></tr></table> = <table><tr><td>6</td><td>8</td></tr><tr><td>10</td><td>12</td></tr></table></div><p><b>{matmul|Multiplication}.</b> If A is m × n and B is n × p, then AB is m × p, and each entry is a row of A times a column of B:</p><div class=\"eq\">c<sub>ij</sub> = Σ<sub>k=1</sub><sup>n</sup> a<sub>ik</sub> b<sub>kj</sub></div><pre>for i = 1 to n\n    for j = 1 to n\n        C[i,j] = 0\n        for k = 1 to n\n            C[i,j] += A[i,k] * B[k,j]</pre><p>Three nested loops of n each: <b>n × n × n = n<sup>3</sup></b> multiplications for two n × n matrices.</p>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Multiply two 2 × 2 matrices",
+     "problem": "<p>A = <table><tr><td>1</td><td>2</td></tr><tr><td>0</td><td>3</td></tr></table> and B = <table><tr><td>4</td><td>1</td></tr><tr><td>2</td><td>5</td></tr></table>. Find AB.</p>",
+     "steps": [
+      {
+       "ask": "Which row and column give c₁₁?",
+       "do": "<p>c<sub>11</sub> = row 1 of A · column 1 of B = 1×4 + 2×2 = 8.</p>",
+       "why": "Each entry is a row times a column."
+      },
+      {
+       "do": "<p>c<sub>12</sub> = row 1 · column 2 = 1×1 + 2×5 = 11.</p>"
+      },
+      {
+       "do": "<p>c<sub>21</sub> = row 2 · column 1 = 0×4 + 3×2 = 6.</p>"
+      },
+      {
+       "do": "<p>c<sub>22</sub> = row 2 · column 2 = 0×1 + 3×5 = 15.</p>"
+      }
+     ],
+     "answer": "<p>AB = <table><tr><td>8</td><td>11</td></tr><tr><td>6</td><td>15</td></tr></table> (and A + B = <table><tr><td>5</td><td>3</td></tr><tr><td>2</td><td>8</td></tr></table>)</p>"
+    }
+   ],
+   "cue": {
+    "q": "How many additions and how many multiplications for two n × n matrices?",
+    "a": "Addition: n² additions. Multiplication: n³ multiplications."
+   },
+   "check": {
+    "type": "mc",
+    "question": "If A is 2 × 3 and B is 3 × 4, what is the dimension of AB?",
+    "explanation": "m × n times n × p gives m × p: here 2 × 4.",
+    "answer": "2 × 4",
+    "wrong": [
+     {
+      "text": "3 × 3",
+      "why": "The shared inner size (3) disappears; the outer sizes stay."
+     },
+     {
+      "text": "2 × 3",
+      "why": "That's A's size. AB takes A's rows and B's columns."
+     },
+     {
+      "text": "It can't be multiplied",
+      "why": "It can: A's columns (3) match B's rows (3)."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Summation rules",
+   "h": "<div class=\"eq\">Σ<sub>i=1</sub><sup>n</sup> c = nc</div><div class=\"eq\">Σ<sub>i=1</sub><sup>n</sup> i = n(n+1)/2</div><div class=\"eq\">Σ<sub>i=0</sub><sup>k</sup> 2<sup>i</sup> = 2<sup>k+1</sup> − 1 &nbsp;&nbsp; Σ<sub>i=1</sub><sup>k</sup> 2<sup>i</sup> = 2<sup>k+1</sup> − 2</div>"
+  },
+  {
+   "t": "Loops to sums",
+   "h": "<p>Single loop: n. Triangular loop (j to i): n(n+1)/2. Full nested loop: n<sup>2</sup>. Several operations in the body: multiply.</p>"
+  },
+  {
+   "t": "Sets",
+   "h": "<p>∪ either, ∩ both, A − B in A not B, ⊆ subset, |S| cardinality. |P(S)| = 2<sup>n</sup> subsets.</p>"
+  },
+  {
+   "t": "Counting",
+   "h": "<p>Product rule: a × b; with slots, (options)<sup>slots</sup>.</p><div class=\"eq\">P(n, k) = n! / (n − k)! &nbsp;&nbsp; C(n, k) = n! / (k! (n − k)!)</div><p>Order matters → permutation. Just a group → combination.</p>"
+  },
+  {
+   "t": "Probability",
+   "h": "<div class=\"eq\">P(E) = |E| / |Ω|</div><p>PIN: 1/10<sup>4</sup> per guess, k/10<sup>4</sup> after k distinct guesses.</p>"
+  },
+  {
+   "t": "Matrices",
+   "h": "<p>(m × n)(n × p) = m × p. c<sub>ij</sub> = Σ<sub>k</sub> a<sub>ik</sub>b<sub>kj</sub>. n × n addition: n<sup>2</sup> additions. n × n multiplication: n<sup>3</sup> multiplications.</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "typed",
+   "question": "Σ from i = 1 to m of 4 = ? (in terms of m)",
+   "explanation": "A constant 4 added m times: constant-sum rule gives 4m.",
+   "answer": "4m",
+   "accept": [
+    "4*m",
+    "m*4",
+    "m4"
+   ],
+   "hints": [
+    "Constant sum: Σ c = nc."
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "typed",
+   "question": "Σ from k = 1 to n of k = ? Give the formula.",
+   "explanation": "The arithmetic series.",
+   "answer": "n(n+1)/2",
+   "accept": [
+    "n(n+1)/2",
+    "(n^2+n)/2",
+    "n*(n+1)/2",
+    "(n(n+1))/2",
+    "n(1+n)/2"
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "typed",
+   "question": "Σ from i = 0 to 3 of 2^i = ? Type the number.",
+   "explanation": "2³⁺¹ − 1 = 16 − 1 = 15. Check: 1 + 2 + 4 + 8 = 15.",
+   "answer": "15",
+   "hints": [
+    "Use 2^(k+1) − 1 with k = 3."
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "typed",
+   "question": "Σ from i = 1 to 3 of 2^i = ? Type the number.",
+   "explanation": "Starting at 1 drops the first term: 2³⁺¹ − 2 = 14. Check: 2 + 4 + 8 = 14.",
+   "answer": "14"
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "for i = 1 to n: for j = 1 to 2*i: x++. How many times does x++ run?",
+   "explanation": "Σ 2i = 2 × n(n+1)/2 = n(n+1). This is the slides' practice answer.",
+   "answer": "n(n+1)",
+   "wrong": [
+    {
+     "text": "n(n+1)/2",
+     "why": "That would be j up to i. Here j goes up to 2i, which doubles it."
+    },
+    {
+     "text": "2n",
+     "why": "The inner loop is not constant; it depends on i."
+    },
+    {
+     "text": "n²",
+     "why": "Close in growth, but the exact count is Σ 2i = n(n+1)."
+    }
+   ],
+   "hints": [
+    "Round i runs the inner loop 2i times.",
+    "Pull the 2 out: 2 × Σ i."
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "for i = 1 to n: for j = 1 to i: for k = 1 to 2: x++. How many times does x++ run?",
+   "explanation": "Each round i does i × 2 operations: Σ 2i = n(n+1). Same total as the previous loop, just written differently.",
+   "answer": "n(n+1)",
+   "wrong": [
+    {
+     "text": "2n",
+     "why": "The middle loop depends on i, so it isn't constant."
+    },
+    {
+     "text": "n(n+1)/2",
+     "why": "Forgot the innermost loop, which doubles every round."
+    },
+    {
+     "text": "2n³",
+     "why": "Only the outer loop goes to n; the middle goes to i and the inner to 2."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "typed",
+   "question": "For n = 4, how many times does the body of a full nested loop (both loops 1 to n) run?",
+   "explanation": "4 + 4 + 4 + 4 = 16 = n².",
+   "answer": "16"
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "A triangular loop and a full nested loop both run up to n. Which statement is true?",
+   "explanation": "Exact counts differ (n(n+1)/2 vs n²), but both are dominated by n². The slides use this to motivate asymptotic analysis.",
+   "answer": "The triangular loop does fewer operations, but both grow like n²",
+   "wrong": [
+    {
+     "text": "They do exactly the same number of operations",
+     "why": "For n = 4 it's 10 vs 16."
+    },
+    {
+     "text": "The triangular loop grows like n",
+     "why": "n(n+1)/2 still has an n² term."
+    },
+    {
+     "text": "The full nested loop grows like 2ⁿ",
+     "why": "It's n × n = n², not exponential."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Let A = {a, b, c, d} and B = {c, d, e}. What is B − A?",
+   "explanation": "B − A keeps what is in B but not in A: only e.",
+   "answer": "{e}",
+   "wrong": [
+    {
+     "text": "{a, b}",
+     "why": "That's A − B."
+    },
+    {
+     "text": "{c, d}",
+     "why": "That's A ∩ B."
+    },
+    {
+     "text": "{a, b, c, d, e}",
+     "why": "That's A ∪ B."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "typed",
+   "question": "Let A = {a, b, c, d}. What is |A|?",
+   "explanation": "Cardinality counts the elements: a, b, c, d.",
+   "answer": "4"
+  },
+  {
+   "id": "q10",
+   "type": "typed",
+   "question": "How many subsets does a set of 10 items have? Type the number.",
+   "explanation": "|P(S)| = 2¹⁰ = 1,024.",
+   "answer": "1024",
+   "accept": [
+    "2^10"
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "An algorithm checks every subset of 40 items. Roughly how many checks is that?",
+   "explanation": "2⁴⁰ ≈ 1.1 × 10¹². The slides use this to show why the same method can be fine for 10 items and impossible for 40.",
+   "answer": "About 1.1 × 10¹²",
+   "wrong": [
+    {
+     "text": "About 1,600",
+     "why": "That's 40², a polynomial count. Subsets give 2⁴⁰."
+    },
+    {
+     "text": "About 40,000",
+     "why": "Far too small: 2⁴⁰ is over a trillion."
+    },
+    {
+     "text": "Exactly 80",
+     "why": "That's 2 × 40, not 2⁴⁰."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "typed",
+   "question": "How many 4-digit PINs are there? Type the number.",
+   "explanation": "Product rule: 10 × 10 × 10 × 10 = 10⁴.",
+   "answer": "10000",
+   "accept": [
+    "10^4"
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "An 8-character password may use lowercase, uppercase and digits. How many passwords are possible?",
+   "explanation": "26 + 26 + 10 = 62 options for each of 8 slots: 62⁸.",
+   "answer": "62⁸",
+   "wrong": [
+    {
+     "text": "8⁶²",
+     "why": "Base and exponent are swapped: it's options^slots."
+    },
+    {
+     "text": "26⁸",
+     "why": "That counts lowercase only; add uppercase and digits."
+    },
+    {
+     "text": "62 × 8",
+     "why": "The slots multiply the options together, so it's a power."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "typed",
+   "question": "In how many different orders can 5 jobs be executed? Type the number.",
+   "explanation": "Order matters and all 5 are used: 5! = 120.",
+   "answer": "120",
+   "accept": [
+    "5!"
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "typed",
+   "question": "How many ways to choose 3 machines from 10 (order does not matter)? Type the number.",
+   "explanation": "C(10, 3) = 10!/(3! 7!) = 720/6 = 120.",
+   "answer": "120",
+   "hints": [
+    "Use C(n, k) = n! / (k!(n − k)!).",
+    "(10 × 9 × 8) / (3 × 2 × 1)"
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "Doubling the computer's speed does what to the number of candidate passwords?",
+   "explanation": "The slides' answer: faster hardware halves the time for a fixed amount of work, but the size of the search space itself doesn't change.",
+   "answer": "It stays the same",
+   "wrong": [
+    {
+     "text": "Halves it",
+     "why": "Speed halves the time per guess; the number of candidates is set by the counting rule."
+    },
+    {
+     "text": "Doubles it",
+     "why": "The hardware doesn't change how many passwords exist."
+    },
+    {
+     "text": "Squares it",
+     "why": "Speed has no effect on the count."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Why does the PIN probability formula overestimate an attacker's difficulty in real life?",
+   "explanation": "P(E) = |E|/|Ω| assumes all outcomes are equally likely; people choose predictable passwords.",
+   "answer": "Real passwords are usually not uniformly random",
+   "wrong": [
+    {
+     "text": "PINs have more than 10⁴ values",
+     "why": "A 4-digit PIN has exactly 10⁴ values."
+    },
+    {
+     "text": "Probability can't be used for passwords",
+     "why": "It can; the slides use it for exactly that."
+    },
+    {
+     "text": "Each guess removes two candidates",
+     "why": "Each distinct guess removes one."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "typed",
+   "question": "How many multiplications does the triple-loop algorithm use to multiply two n × n matrices?",
+   "explanation": "Three nested loops of n: n × n × n = n³.",
+   "answer": "n^3",
+   "accept": [
+    "n³",
+    "n*n*n"
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "typed",
+   "question": "How many additions to add two n × n matrices?",
+   "explanation": "One addition per entry, n × n entries.",
+   "answer": "n^2",
+   "accept": [
+    "n²",
+    "n*n"
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "Which matrix is A + B for A = [1 2; 0 3] and B = [4 1; 2 5]?",
+   "explanation": "Add matching entries: 1+4, 2+1, 0+2, 3+5.",
+   "answer": "[5 3; 2 8]",
+   "wrong": [
+    {
+     "text": "[8 11; 6 15]",
+     "why": "That's AB, the product."
+    },
+    {
+     "text": "[4 2; 0 15]",
+     "why": "That multiplies matching entries; addition adds them."
+    },
+    {
+     "text": "[5 3; 2 5]",
+     "why": "Check the bottom-right: 3 + 5 = 8."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "summation": {
+   "name": "Summation",
+   "full": "Summation (Σ notation)",
+   "what": "A short way to write repeated addition: Σ from i = start to end of f(i).",
+   "plain": "A compact for-loop that adds things up.",
+   "background": "In this course it describes how many times loop code runs.",
+   "related": [
+    "constsum",
+    "arith",
+    "geom"
+   ]
+  },
+  "constsum": {
+   "name": "Constant sum",
+   "full": "Σ c = nc",
+   "what": "Adding the same constant c, n times, gives nc.",
+   "plain": "A fixed-cost step repeated n times costs n times as much.",
+   "background": "It turns a simple loop into a count proportional to n.",
+   "related": [
+    "summation",
+    "singleloop"
+   ]
+  },
+  "arith": {
+   "name": "Arithmetic series",
+   "full": "Σ i = n(n+1)/2",
+   "what": "The sum 1 + 2 + … + n, which equals n(n+1)/2.",
+   "plain": "Adding the numbers 1 up to n.",
+   "background": "It appears in triangular nested loops.",
+   "related": [
+    "summation",
+    "trianglelp"
+   ]
+  },
+  "geom": {
+   "name": "Geometric series",
+   "full": "Σ 2^i = 2^(k+1) − 1",
+   "what": "The sum 1 + 2 + 4 + … + 2^k, which equals 2^(k+1) − 1 (or 2^(k+1) − 2 if it starts at i = 1).",
+   "plain": "Adding powers of two; the total is just under the next power.",
+   "background": "It appears in recursion trees, binary structures, divide-and-conquer and exponential search.",
+   "related": [
+    "summation"
+   ]
+  },
+  "singleloop": {
+   "name": "Single loop",
+   "full": "for i = 1 to n",
+   "what": "A loop whose body runs n times: Σ 1 = n.",
+   "plain": "One pass over the input.",
+   "background": "The simplest loop shape in the slides.",
+   "related": [
+    "constsum",
+    "nestedloop"
+   ]
+  },
+  "trianglelp": {
+   "name": "Triangular loop",
+   "full": "Dependent nested loop",
+   "what": "A nested loop whose inner bound depends on the outer variable (j from 1 to i). Runs n(n+1)/2 times.",
+   "plain": "Each row is one longer than the last, like a triangle of stars.",
+   "background": "Fewer operations than a full nested loop, but similar growth.",
+   "related": [
+    "arith",
+    "nestedloop"
+   ]
+  },
+  "nestedloop": {
+   "name": "Full nested loop",
+   "full": "Nested loops, both 1 to n",
+   "what": "Two loops each running n times, one inside the other: n × n = n² runs.",
+   "plain": "Every i meets every j: a full square.",
+   "background": "Matrix addition uses this shape.",
+   "related": [
+    "trianglelp",
+    "singleloop"
+   ]
+  },
+  "set": {
+   "name": "Set",
+   "full": "Set",
+   "what": "A collection of distinct objects, like S = {a, b, c}.",
+   "plain": "A bag where nothing appears twice.",
+   "background": "Algorithms work over sets of users, files, hosts, keys and candidate solutions.",
+   "related": [
+    "cardinality",
+    "powerset"
+   ]
+  },
+  "cardinality": {
+   "name": "Cardinality",
+   "full": "|S|",
+   "what": "The number of elements in a set.",
+   "plain": "How big the set is.",
+   "background": "Written with bars: |{a, b, c}| = 3.",
+   "related": [
+    "set"
+   ]
+  },
+  "powerset": {
+   "name": "Power set",
+   "full": "P(S)",
+   "what": "The set of all subsets of S. If |S| = n then |P(S)| = 2^n.",
+   "plain": "Every possible selection you could make from S.",
+   "background": "Checking all subsets costs 2^n, which explodes as n grows.",
+   "related": [
+    "set",
+    "searchspace"
+   ]
+  },
+  "counting": {
+   "name": "Counting",
+   "full": "Counting principles",
+   "what": "Rules for finding how many possible cases there are: the product rule, permutations and combinations.",
+   "plain": "Working out how many options exist without listing them.",
+   "background": "It gives the size of a search space.",
+   "related": [
+    "productrule",
+    "permutation",
+    "combination"
+   ]
+  },
+  "productrule": {
+   "name": "Product rule",
+   "full": "Product rule",
+   "what": "If one choice has a options and an independent choice has b, there are a × b combined choices.",
+   "plain": "Independent choices multiply.",
+   "background": "For repeated slots: options^slots, like 10^4 PINs.",
+   "related": [
+    "counting",
+    "searchspace"
+   ]
+  },
+  "searchspace": {
+   "name": "Search space",
+   "full": "Search space",
+   "what": "All the candidates a method might need to try.",
+   "plain": "The haystack you are searching through.",
+   "background": "Its size comes from counting; brute force may test all of it.",
+   "related": [
+    "productrule",
+    "powerset"
+   ]
+  },
+  "permutation": {
+   "name": "Permutation",
+   "full": "P(n, k) = n!/(n − k)!",
+   "what": "An arrangement where order matters.",
+   "plain": "Lining things up in order, like ordered roles.",
+   "background": "All n items: n! orders (5 jobs → 120).",
+   "related": [
+    "combination",
+    "counting"
+   ]
+  },
+  "combination": {
+   "name": "Combination",
+   "full": "C(n, k) = n!/(k!(n − k)!)",
+   "what": "A selection where order does not matter.",
+   "plain": "Just picking a group.",
+   "background": "Choose 3 machines from 10 → 120.",
+   "related": [
+    "permutation",
+    "counting"
+   ]
+  },
+  "probability": {
+   "name": "Probability",
+   "full": "P(E) = |E|/|Ω|",
+   "what": "For equally likely outcomes, the number of outcomes in event E divided by the size of the sample space.",
+   "plain": "How likely something is, from 0 to 1.",
+   "background": "Used to reason about guessing a PIN or password.",
+   "related": [
+    "samplespace"
+   ]
+  },
+  "samplespace": {
+   "name": "Sample space",
+   "full": "Ω (omega)",
+   "what": "The set of all possible outcomes.",
+   "plain": "Everything that could happen.",
+   "background": "For a 4-digit PIN it has 10^4 outcomes.",
+   "related": [
+    "probability",
+    "searchspace"
+   ]
+  },
+  "matrix": {
+   "name": "Matrix",
+   "full": "Matrix, A ∈ ℝ^(m×n)",
+   "what": "A rectangular array of numbers with m rows and n columns.",
+   "plain": "A grid of numbers.",
+   "background": "Needed later for divide-and-conquer matrix multiplication.",
+   "related": [
+    "matmul"
+   ]
+  },
+  "matmul": {
+   "name": "Matrix multiplication",
+   "full": "C = AB",
+   "what": "An m × n matrix times an n × p matrix gives an m × p matrix, with c_ij = Σ_k a_ik b_kj.",
+   "plain": "Each answer entry is a row times a column.",
+   "background": "The triple-loop method costs n³ multiplications for n × n matrices.",
+   "related": [
+    "matrix"
+   ]
+  }
+ }
+}

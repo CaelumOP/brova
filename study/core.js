@@ -14,12 +14,22 @@ function dist(a, b) { const d = []; for (let i = 0; i <= a.length; i++) { d[i] =
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
     if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); }
   return d[a.length][b.length]; }
-function grade(q, v) { const n = canon(v); if (q.a.some(x => canon(x) === n)) return { ok: true };
-  for (const x of q.a) { const cc = canon(x); if (/[a-z]/.test(cc) && cc.length >= 5 && n[0] === cc[0] && dist(n, cc) <= (cc.length >= 10 ? 2 : 1)) return { ok: true, near: x }; } return { ok: false }; }
+/* answers with maths: n² = n^2, 2×3 = 2*3, "Θ(n log n)" = "n log n", "T(n) = n" = "n", 1,024 = 1024 */
+const SUP = { "⁰": 0, "¹": 1, "²": 2, "³": 3, "⁴": 4, "⁵": 5, "⁶": 6, "⁷": 7, "⁸": 8, "⁹": 9 }, SUB = { "₀": 0, "₁": 1, "₂": 2, "₃": 3, "₄": 4, "₅": 5, "₆": 6, "₇": 7, "₈": 8, "₉": 9 };
+function mnorm(s) { let t = String(s).trim().replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, m => "^" + [...m].map(c => SUP[c]).join("")).replace(/[₀₁₂₃₄₅₆₇₈₉]/g, c => SUB[c])
+    .replace(/\*\*/g, "^").replace(/[×·∙]/g, "*").replace(/^t\s*\(\s*n\s*\)\s*=\s*/i, "");
+  const w = /^(?:θ|Θ|theta|big[\s-]*theta|O|big[\s-]*o|Ω|omega|big[\s-]*omega)\s*\((.*)\)$/i.exec(t); if (w) t = w[1];
+  if (/^-?[0-9][0-9,]*(\.[0-9]+)?$/.test(t)) t = String(Number(t.replace(/,/g, "")));
+  return t.toLowerCase().replace(/[^a-z0-9^+\-*/().=,{}∪∩]/g, ""); }
+/* exact match after mnorm; small typos are forgiven only in answers made of words (never in maths, where one character changes the answer) */
+const isMath = x => /[0-9^+*/()={}∪∩]/.test(mnorm(x));
+function grade(q, v) { const n = mnorm(v), nw = canon(v); if (q.a.some(x => mnorm(x) === n || (!isMath(x) && canon(x) === nw))) return { ok: true };
+  for (const x of q.a) { const cc = canon(x); if (isMath(x)) continue;
+    if (/[a-z]/.test(cc) && cc.length >= 5 && nw[0] === cc[0] && dist(nw, cc) <= (cc.length >= 10 ? 2 : 1)) return { ok: true, near: x }; } return { ok: false }; }
 /* chapter-file question -> the engine's compact form */
 const toQ = j => j.type === "typed"
-  ? { q: j.question, x: j.explanation, t: 1, s: j.answer, a: [j.answer, ...(j.accept || [])] }
-  : { q: j.question, x: j.explanation, o: [[j.answer, ""], ...j.wrong.map(w => [w.text, w.why])] };
+  ? { q: j.question, x: j.explanation, t: 1, s: j.answer, a: [j.answer, ...(j.accept || [])], h: j.hints || [] }
+  : { q: j.question, x: j.explanation, o: [[j.answer, ""], ...j.wrong.map(w => [w.text, w.why])], h: j.hints || [] };
 
 async function getJson(url) {
   let r;
@@ -63,13 +73,17 @@ function makeQuiz({ st, Q, save }) {
       body = `<div class="opts">${ord.map((oi, p) => { const r = a && oi === 0, w = a && a.p === oi && oi !== 0; return `<button type="button" class="opt${r ? " right" : ""}${w ? " wrong" : ""}" data-q="${id}" data-o="${oi}"${a ? " disabled" : ""}><span class="L">${"ABCD"[p]}</span><span class="tx">${esc(q.o[oi][0])}</span>${r ? `<span class="tag">${a.ok ? "Your answer, correct" : "Correct answer"}</span>` : w ? `<span class="tag">Your answer</span>` : ""}</button>`; }).join("")}</div>`;
       if (a) fb = a.ok ? `<div><span class="k">Correct.</span> ${esc(q.x)}</div>` : `<div><span class="k">Not quite.</span> Why "${esc(q.o[a.p][0])}" is wrong: ${esc(q.o[a.p][1])}</div><div><span class="k ok">Right answer:</span> ${esc(q.o[0][0])}. ${esc(q.x)}</div>`;
     }
-    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${esc(q.q)}</p>${body}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
+    const hs = q.h && q.h.length && !a ? `<div class="hints">${q.h.map((h, i) => `<p class="hint" hidden><b>Hint ${i + 1}:</b> ${esc(h)}</p>`).join("")}<button type="button" class="btn ghost sm" data-hint>Show a hint</button></div>` : "";
+    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${esc(q.q)}</p>${body}${hs}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
   }
   return { ensureOrders, qHTML };
 }
 
-document.addEventListener("click", e => { const sm = e.target.closest("[data-setmode]"); if (sm) setMode(sm.dataset.setmode); });
+document.addEventListener("click", e => { const sm = e.target.closest("[data-setmode]"); if (sm) setMode(sm.dataset.setmode);
+  /* hints open one at a time; they are not saved */
+  const hb = e.target.closest("[data-hint]"); if (hb) { const hs = [...hb.parentElement.querySelectorAll(".hint")], nx = hs.find(h => h.hidden);
+    if (nx) nx.hidden = false; if (!hs.some(h => h.hidden)) hb.remove(); else hb.textContent = "Show another hint"; } });
 applyUI();
 
-return { esc, pad, canon, words, shuffle, mix, grade, toQ, getJson, loadState, saveState, makeQuiz, applyUI };
+return { esc, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, makeQuiz, applyUI };
 })();

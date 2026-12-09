@@ -39,8 +39,8 @@ limited to the `study/` folder:
   * Every value from a chapter file is escaped with `esc()`, except the section HTML, the big
     picture, and term labels.
   * Those HTML fields are checked at build time by `validate-study.js`: only `p b strong i em
-    sup sub br table thead tbody tr td th ul ol li code span div` are allowed, with no
-    attributes except `class="flow"` on a `div`; no stray `<` or `>`; no bare `&`; every
+    sup sub br table thead tbody tr td th ul ol li code span div pre` are allowed, with no
+    attributes except `class="flow"`, `class="eq"` or `class="note"` on a `div`; no stray `<` or `>`; no bare `&`; every
     tag closed; and every `{term}` must be in the chapter's glossary.
   * The `course` and `ch` URL parameters must match fixed patterns before they're used in a
     fetch path.
@@ -87,3 +87,38 @@ page shuffles their positions and balances where the right answer lands. Typed a
 accept small typos in words of five letters or more.
 
 **Never rename a section or question `id` once published.** Saved answers use them.
+
+## Maths and procedure chapters (CS3019 Design and Analysis of Algorithms)
+
+CS3019 is about calculations and procedures (summations, recurrences, the Master theorem,
+greedy traces), so its chapters add four optional pieces on top of the template. Each one comes
+from research on what works for this kind of material:
+
+| Piece | What the reader does | Why |
+| --- | --- | --- |
+| **Worked example** (`extras`, `kind: "example"`) | Reads a problem, tries it on paper, then opens the solution one step at a time. Each step can start with a "your turn first" prompt and ends with a short "why" line | The worked-example effect: studying solved examples beats solving cold for new procedures, more so when steps are shown one at a time with a self-explanation prompt ([MIT TLL](https://tll.mit.edu/teaching-resources/how-people-learn/worked-examples/), [Wikipedia summary](https://en.wikipedia.org/wiki/Worked-example_effect)) |
+| **Trace** (`kind: "trace"`) | Steps through an algorithm row by row like VisuAlgo, and on some rows predicts the next decision (accept or reject, which case, which slot) before it appears; the score of predictions is shown at the end | Algorithm-visualisation studies find that watching does little; predicting and responding is what helps ([Hundhausen et al., meta-study](https://www.academia.edu/15636659/A_Meta_Study_of_Algorithm_Visualization_Effectiveness)) |
+| **Tool** (`kind: "tool"`, `master` or `growth`) | Changes a, b and d and watches the Master theorem pick a case, with the level-by-level cost bars; or picks n and sees how each growth rate reacts when n doubles | Brilliant-style learning by doing: the reader manipulates the idea instead of reading about it |
+| **Rules tab** (`rules`) | One page of every formula and procedure in the chapter, printable | A Cornell-style summary for maths, where the formulas are what gets memorised |
+
+Questions may also have up to three `hints`, shown one at a time (Khan Academy style), and typed
+answers understand maths: `n²`, `n^2`, `Θ(n^2)` and `T(n) = n^2` are the same answer, `1,024` equals
+`1024`, and typos are forgiven only in word answers, never in maths, where one character changes the
+answer. Matrices are written as a small `<table>` inside `<div class="eq">`; set braces must be
+written `&#123;` and `&#125;` because `{key}` is a term link.
+
+```json
+"extras": [
+  { "kind": "example", "title": "...", "problem": "<p>HTML</p>",
+    "steps": [{ "ask": "optional prompt", "do": "<p>HTML</p>", "why": "optional" }], "answer": "<p>optional</p>" },
+  { "kind": "trace", "title": "...", "intro": "<p>optional</p>", "cols": ["HTML headings"],
+    "rows": [{ "cells": ["HTML"], "note": "optional HTML", "ask": { "q": "...", "options": ["2 to 4"], "answer": 0 } }],
+    "result": "<p>optional</p>" },
+  { "kind": "tool", "tool": "master" }
+],
+"rules": [{ "t": "Title", "h": "<p>HTML</p>" }]
+```
+
+Example and trace progress is saved with the chapter's answers (`ex` and `tr` in the same
+`localStorage` entry). Content rule for these chapters: only what the lecture slides teach, worked
+on the slides' own examples and practice questions.

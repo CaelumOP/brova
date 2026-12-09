@@ -40,9 +40,15 @@
             "required": ["q", "a"],
             "properties": { "q": { "$ref": "#/$defs/text" }, "a": { "$ref": "#/$defs/text" } }
           },
+          "extras": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/extra" } },
           "check": { "$ref": "#/$defs/question" }
         }
       }
+    },
+    "rules": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "object", "additionalProperties": false, "required": ["t", "h"], "properties": { "t": { "$ref": "#/$defs/text" }, "h": { "$ref": "#/$defs/text" } } }
     },
     "quiz": {
       "type": "array",
@@ -74,6 +80,58 @@
     }
   },
   "$defs": {
+    "extra": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "title", "problem", "steps"],
+          "properties": {
+            "kind": { "const": "example" },
+            "title": { "$ref": "#/$defs/text" },
+            "problem": { "$ref": "#/$defs/text" },
+            "answer": { "$ref": "#/$defs/text" },
+            "steps": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "type": "object", "additionalProperties": false, "required": ["do"], "properties": { "ask": { "$ref": "#/$defs/text" }, "do": { "$ref": "#/$defs/text" }, "why": { "$ref": "#/$defs/text" } } }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "title", "cols", "rows"],
+          "properties": {
+            "kind": { "const": "trace" },
+            "title": { "$ref": "#/$defs/text" },
+            "intro": { "$ref": "#/$defs/text" },
+            "result": { "$ref": "#/$defs/text" },
+            "cols": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/text" } },
+            "rows": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["cells"],
+                "properties": {
+                  "cells": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                  "note": { "$ref": "#/$defs/text" },
+                  "ask": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["q", "options", "answer"],
+                    "properties": { "q": { "$ref": "#/$defs/text" }, "options": { "type": "array", "minItems": 2, "maxItems": 4, "items": { "$ref": "#/$defs/text" } }, "answer": { "type": "integer", "minimum": 0 } }
+                  }
+                }
+              }
+            }
+          }
+        },
+        { "type": "object", "additionalProperties": false, "required": ["kind", "tool"], "properties": { "kind": { "const": "tool" }, "tool": { "enum": ["master", "growth"] } } }
+      ]
+    },
     "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
     "key": { "type": "string", "pattern": "^[a-z0-9]+$" },
     "question": {
@@ -96,7 +154,8 @@
             "properties": { "text": { "$ref": "#/$defs/text" }, "why": { "$ref": "#/$defs/text" } }
           }
         },
-        "accept": { "type": "array", "items": { "$ref": "#/$defs/text" } }
+        "accept": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+        "hints": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "$ref": "#/$defs/text" } }
       },
       "additionalProperties": false,
       "if": { "properties": { "type": { "const": "mc" } } },

@@ -15,6 +15,30 @@ test("htmlProblems accepts the allowed markup", () => {
   assert.deepEqual(htmlProblems('<p>{key|<b>Key</b>} &amp; <em>x</em></p><div class="flow"><span>A</span><em>→</em></div><table><tr><td>1<br>2</td></tr></table>'), []);
 });
 
+test("htmlProblems accepts the maths blocks and rejects other classes", () => {
+  assert.deepEqual(htmlProblems('<div class="eq">n<sup>2</sup></div><div class="note"><b>Note</b></div><pre>for i = 1 to n</pre>'), []);
+  assert.match(htmlProblems('<div class="evil">x</div>')[0], /has attributes/);
+  assert.match(htmlProblems('<span class="eq">x</span>')[0], /has attributes/);
+  assert.match(htmlProblems('<td colspan="2">x</td>')[0], /has attributes/);
+});
+
+test("checks worked examples, traces and rules", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "brova-study-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, "data", "study", "cs3019");
+  await mkdir(dir, { recursive: true });
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "cs3019", "ch05.json"), "utf8"));
+  const tr = bad.sections.flatMap((s) => s.extras ?? []).find((x) => x.kind === "trace");
+  tr.rows[0].cells.push("one cell too many");
+  tr.rows[1].ask = { q: "?", options: ["a", "b"], answer: 5 };
+  bad.sections.flatMap((s) => s.extras ?? []).find((x) => x.kind === "example").steps[0].do = "<p>{nosuchterm}</p>";
+  bad.rules[0].h = "<script>x</script>";
+  await writeFile(path.join(dir, "ch05.json"), JSON.stringify(bad));
+  const { problems } = await validateStudy({ root, config });
+  const rules = problems.map((p) => p.rule).sort();
+  assert.deepEqual(rules, ["study-html", "study-html", "study-trace", "study-trace", "unknown-term"]);
+});
+
 test("htmlProblems rejects tags, attributes, stray brackets and bare ampersands", () => {
   assert.deepEqual(htmlProblems("<script>x</script>"), ["tag <script> is not allowed", "tag <script> is not allowed"]);
   assert.match(htmlProblems('<p onclick="x">a</p>')[0], /has attributes/);
@@ -58,8 +82,25 @@ test("builds the study pages and their index", async (t) => {
   assert.deepEqual(result.problems, []);
   assert.ok(result.chapters > 0);
   const index = JSON.parse(await readFile(path.join(outDir, "data", "study", "index.json"), "utf8"));
-  assert.equal(index.courses[0].code, "SEC3302");
+  assert.deepEqual(index.courses.map((c) => c.code), ["CS3019", "SEC3302"]);
+  assert.deepEqual(index.courses[0].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8]);
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
   assert.ok(existsSync(path.join(outDir, "fonts", "inter", "inter-latin-var.woff2")));
+});
+
+test("typed answers with maths are graded exactly, words forgive small typos", async () => {
+  const { runInNewContext } = await import("node:vm");
+  const ctx = { window: {}, document: { documentElement: { dataset: {} }, addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } } };
+  runInNewContext(await readFile(path.join(repo, "study", "core.js"), "utf8"), ctx);
+  const { grade, toQ } = ctx.window.BrovaStudy;
+  const q = (answer, accept) => toQ({ type: "typed", question: "q", explanation: "x", answer, accept });
+  assert.equal(grade(q("n^2"), "n²").ok, true);
+  assert.equal(grade(q("n log n"), "Θ(n log n)").ok, true);
+  assert.equal(grade(q("n"), "T(n) = n").ok, true);
+  assert.equal(grade(q("1024"), "1,024").ok, true);
+  assert.equal(grade(q("2n + 1"), "2n - 1").ok, false);
+  assert.equal(grade(q("n^2"), "n^3").ok, false);
+  assert.equal(grade(q("permutation"), "permutaton").near, "permutation");
+  assert.equal(grade(q("ticket-granting ticket"), "ticket granting ticket").ok, true);
 });

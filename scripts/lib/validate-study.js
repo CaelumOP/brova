@@ -1,7 +1,7 @@
 // Checks every study chapter in data/study/<course>/chNN.json under `root`, and builds
 // the study index. Returns problems instead of printing or exiting.
 // The study pages insert chapter HTML as markup, so this check is what keeps that safe:
-// only the tags in ALLOWED_TAGS, with no attributes (except class="flow" on a div), and
+// only the tags in ALLOWED_TAGS, with no attributes (except a class from DIV_CLASSES on a div), and
 // every {term} must name a glossary entry. See docs/designs/study.md.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
@@ -12,7 +12,8 @@ const SCHEMA = new URL("../../data/study-schema.json", import.meta.url);
 const STUDY_DIR = "data/study";
 const COURSE_DIR = /^[a-z]{2,5}[0-9]{3,5}$/;
 const FILE_NAME = /^ch([0-9]{2})\.json$/;
-const ALLOWED_TAGS = new Set(["p", "b", "strong", "i", "em", "sup", "sub", "br", "table", "thead", "tbody", "tr", "td", "th", "ul", "ol", "li", "code", "span", "div"]);
+const ALLOWED_TAGS = new Set(["p", "b", "strong", "i", "em", "sup", "sub", "br", "table", "thead", "tbody", "tr", "td", "th", "ul", "ol", "li", "code", "span", "div", "pre"]);
+const DIV_CLASSES = new Set(["flow", "eq", "note"]);
 const TERM = /\{([^{}|]+)(?:\|([^{}]+))?\}/g;
 
 // Returns a list of problems with the markup in `html` (empty when it is fine).
@@ -32,7 +33,8 @@ export function htmlProblems(html) {
       else out.push(`</${name}> does not match an open tag`);
       continue;
     }
-    if (a && !(name === "div" && a === 'class="flow"')) out.push(`<${name}> has attributes "${a}" (only <div class="flow"> may)`);
+    const cls = /^class="([a-z]+)"$/.exec(a);
+    if (a && !(name === "div" && cls && DIV_CLASSES.has(cls[1]))) out.push(`<${name}> has attributes "${a}" (only <div class="flow|eq|note"> may)`);
     if (name !== "br") stack.push(name);
   }
   if (stack.length) out.push(`unclosed tag <${stack.at(-1)}>`);
@@ -105,6 +107,24 @@ export async function validateStudy({ root, config }) {
         ids.add(s.id);
         checkHtml(where, s.html);
         checkQuestion(`${where} check`, s.check);
+        (s.extras ?? []).forEach((x, j) => {
+          const w = `${where} extra ${j + 1}`;
+          if (x.kind === "example") {
+            checkHtml(`${w} problem`, x.problem);
+            if (x.answer) checkHtml(`${w} answer`, x.answer);
+            x.steps.forEach((st, k) => checkHtml(`${w} step ${k + 1}`, st.do));
+          } else if (x.kind === "trace") {
+            if (x.intro) checkHtml(`${w} intro`, x.intro);
+            if (x.result) checkHtml(`${w} result`, x.result);
+            x.cols.forEach((c) => checkHtml(`${w} column heading`, c));
+            x.rows.forEach((r, k) => {
+              if (r.cells.length !== x.cols.length) problem(file, `${w} row ${k + 1}: ${r.cells.length} cells but ${x.cols.length} columns`, "study-trace");
+              r.cells.forEach((c) => checkHtml(`${w} row ${k + 1}`, c));
+              if (r.note) checkHtml(`${w} row ${k + 1} note`, r.note);
+              if (r.ask && r.ask.answer >= r.ask.options.length) problem(file, `${w} row ${k + 1}: ask.answer is out of range`, "study-trace");
+            });
+          }
+        });
       });
       data.quiz.forEach((q, i) => {
         const where = `quiz ${i + 1} (${q.id})`;
@@ -112,6 +132,7 @@ export async function validateStudy({ root, config }) {
         ids.add(q.id);
         checkQuestion(where, q);
       });
+      (data.rules ?? []).forEach((r, i) => checkHtml(`rule ${i + 1}`, r.h));
       for (const [k, entry] of Object.entries(g)) {
         for (const r of entry.related) if (!g[r]) problem(file, `glossary ${k}: related term "${r}" is not in the glossary`, "unknown-term");
       }
