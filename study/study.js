@@ -31,7 +31,8 @@ function run(D, INDEX, course) {
 const G = {};
 for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, g.what, g.plain, g.background, (g.related || []).join(" ")];
 const c = { id: "ch" + D.chapter, n: D.chapter, name: D.title, short: D.short, min: D.minutes, big: D.big, map: D.map, sec: {}, parts: {}, quiz: {} };
-for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, cue: [s.cue.q, s.cue.a], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
+for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, x: s.extras || [], cue: [s.cue.q, s.cue.a], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
+const RULES = D.rules || [];
 for (const q of D.quiz) c.quiz[q.id] = toQ(q);
 const CH = [c];
 const courseInfo = INDEX && INDEX.courses.find(x => x.code === D.course);
@@ -46,7 +47,7 @@ root.style.setProperty("--c", `var(--k${c.n % 4})`);
 
 const KEY = `brova-study:${course}:ch${pad(c.n)}`;
 const st = loadState(KEY);
-for (const k of ["a", "ord", "quiz", "fx", "qo"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
+for (const k of ["a", "ord", "quiz", "fx", "qo", "ex", "tr"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
 const save = () => saveState(KEY, st);
 
 const T = s => s.replace(/\{([a-z0-9]+)(?:\|([^}]+))?\}/g, (m, k, l) => G[k] ? `<button class="term" type="button" aria-haspopup="dialog" data-t="${k}">${l || esc(G[k][0])}</button>` : (l || k));
@@ -64,7 +65,7 @@ const { ensureOrders, qHTML } = makeQuiz({ st, Q: id => Q[id], save });
 function quizOrder(c) { let o = st.qo[c.id]; if (!Array.isArray(o) || o.length !== c.quizIds.length || !c.quizIds.every(id => o.includes(id))) { o = mix(c.quizIds); st.qo[c.id] = o; save(); } return o; }
 
 /* ---------- views ---------- */
-const views = [{ id: c.id, l: "Ch " + c.n, ln: "Ch " + c.n, s: c.short }, { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: Object.keys(G).length + " terms" }];
+const views = [{ id: c.id, l: "Ch " + c.n, ln: "Ch " + c.n, s: c.short }, ...(RULES.length ? [{ id: "rules", l: "Rules", s: "formula sheet" }] : []), { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: Object.keys(G).length + " terms" }];
 const tabs = document.getElementById("tabs");
 tabs.innerHTML = views.map(v => `<button class="tab" type="button" data-go="${v.id}"${v.id === c.id ? ` style="--tc:var(--c)"` : ""}>${v.ln ? `<span class="w">${esc(v.l)}</span><span class="n">${esc(v.ln)}</span>` : `<span>${esc(v.l)}</span>`}<small class="w"></small><small class="n"></small></button>`).join("");
 const pos = {}; let curView = null, gq = "";
@@ -95,7 +96,7 @@ function chapterView(c) {
   return `${crumb()}<h1>Chapter ${c.n}: ${esc(c.name)}</h1><p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for an explanation</p>
   <div class="big"><div class="label">The big picture</div>${T(c.big)}</div>
   <div class="cmap"><h3>How the key ideas connect</h3>${c.map.map(r => `<div class="crow">${T("{" + r[0] + "}")}<i>${esc(r[1])}</i>${T("{" + r[2] + "}")}</div>`).join("")}</div>
-  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}
+  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
     <div class="check"><div class="label">Quick check</div>${qHTML(c.id + "-" + k)}</div>
     <div class="cue"><button type="button" data-cue aria-expanded="false"><b>Recall:</b> ${esc(s.cue[0])}</button><div class="ans">${esc(s.cue[1])}</div></div></section>`).join("")}
   <section class="quiz" id="${c.id}-quiz"><h2>End-of-chapter quiz</h2>
@@ -108,6 +109,66 @@ function chapterView(c) {
 function resultHTML(c) { const s = quizStats(c); if (s.done < s.n) return `<span class="score">Answer all ${s.n} to see your result.</span>`;
   const miss = s.ids.filter(i => !st.a[i].ok).length, nx = nextOf(c.id);
   return `<h2>${s.ok} / ${s.n}</h2><p>${miss ? `You missed ${miss}. They're saved in Review, so you can retry them later or now.` : "Perfect score. Nice."}</p><div class="row">${miss ? `<button class="btn fill" type="button" data-retry="${c.id}">Retry the ones I missed</button>` : ""}<button class="btn ghost" type="button" data-reset="${c.id}">Restart quiz</button>${nx ? `<button class="btn" type="button" data-go="${nx.id}">Next: ${nx.l} →</button>` : ""}</div>`; }
+
+/* ---------- worked examples, traces and tools (math chapters) ---------- */
+const EXTRA = {};
+function extraHTML(id, x) { EXTRA[id] = x; return x.kind === "example" ? exampleHTML(id) : x.kind === "trace" ? traceHTML(id) : toolHTML(id); }
+function head(label, title) { return `<div class="xhead"><span class="label">${esc(label)}</span><b>${esc(title)}</b></div>`; }
+function exampleHTML(id) {
+  const x = EXTRA[id], steps = x.steps, n = Math.min(+st.ex[id] || 0, steps.length), done = n >= steps.length, nx = steps[n];
+  return `<div class="ex" id="${id}">${head("Worked example", x.title)}<div class="exq">${T(x.problem)}</div>
+  ${n ? `<ol class="steps">${steps.slice(0, n).map(s => `<li><div class="do">${T(s.do)}</div>${s.why ? `<p class="why"><span class="k2">Why</span>${esc(s.why)}</p>` : ""}</li>`).join("")}</ol>` : ""}
+  ${done ? `${x.answer ? `<div class="exa"><span class="k2">Answer</span>${T(x.answer)}</div>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-exreset="${id}">Hide the steps and try again</button></div>`
+  : `<div class="nextstep">${nx.ask ? `<p class="ask"><b>Your turn first.</b> ${esc(nx.ask)}</p>` : n ? "" : `<p class="ask">Try it on paper first, then open one step at a time and compare.</p>`}<div class="row"><button class="btn fill sm" type="button" data-exnext="${id}">Show step ${n + 1} of ${steps.length}</button>${n < steps.length - 1 ? `<button class="btn ghost sm" type="button" data-exall="${id}">Show all steps</button>` : ""}</div></div>`}</div>`;
+}
+function trState(id) { const t = st.tr[id]; return t && typeof t === "object" && t.p && typeof t.p === "object" ? t : (st.tr[id] = { n: 0, p: {} }); }
+function traceHTML(id) {
+  const x = EXTRA[id], t = trState(id), n = Math.min(+t.n || 0, x.rows.length), nx = x.rows[n], cols = x.cols.length;
+  const asked = x.rows.slice(0, n).map((r, i) => r.ask && t.p[i] !== undefined ? +t.p[i] === r.ask.answer : null).filter(v => v !== null);
+  const rowHTML = (r, i) => { const pk = t.p[i], said = r.ask && pk !== undefined;
+    const fb = said ? (+pk === r.ask.answer ? `<span class="k ok">You predicted it.</span> ` : `<span class="k no">You said “${esc(r.ask.options[+pk] || "")}”, but it's “${esc(r.ask.options[r.ask.answer])}”.</span> `) : "";
+    return `<tr${i === n - 1 ? ` class="new"` : ""}>${r.cells.map(cl => `<td>${T(cl)}</td>`).join("")}</tr>${r.note || said ? `<tr class="tnote"><td colspan="${cols}">${fb}${r.note ? T(r.note) : ""}</td></tr>` : ""}`; };
+  let foot;
+  if (n >= x.rows.length) foot = `${x.result ? `<div class="exa">${T(x.result)}</div>` : ""}${asked.length ? `<p class="score">You predicted ${asked.filter(Boolean).length} of ${asked.length} steps right.</p>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-trreset="${id}">Start over</button></div>`;
+  else if (nx.ask) foot = `<div class="pred"><p><b>Predict step ${n + 1}:</b> ${esc(nx.ask.q)}</p><div class="row">${nx.ask.options.map((o, oi) => `<button class="btn sm" type="button" data-tpick="${id}" data-o="${oi}">${esc(o)}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-trnext="${id}">Just show it</button><button class="btn ghost sm" type="button" data-trall="${id}">Show every step</button></div></div>`;
+  else foot = `<div class="row"><button class="btn fill sm" type="button" data-trnext="${id}">${n ? "Next step" : "Start"} (${n + 1} of ${x.rows.length})</button>${n < x.rows.length - 1 ? `<button class="btn ghost sm" type="button" data-trall="${id}">Show every step</button>` : ""}</div>`;
+  return `<div class="tr" id="${id}">${head("Step through it", x.title)}${x.intro ? T(x.intro) : ""}<div class="tscroll"><table class="trace"><thead><tr>${x.cols.map(h => `<th>${T(h)}</th>`).join("")}</tr></thead><tbody>${x.rows.slice(0, n).map(rowHTML).join("")}</tbody></table></div>${foot}</div>`;
+}
+/* T(n) = aT(n/b) + n^d, the form the Master theorem slides use */
+const pw = d => d === 0 ? "1" : d === 1 ? "n" : `n<sup>${esc(fmtN(d))}</sup>`;
+function fmtN(v) { return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(+v.toFixed(2)); }
+function masterOut(a, b, d) {
+  if (!(Number.isInteger(a) && a >= 1 && Number.isFinite(b) && b > 1 && Number.isFinite(d) && d >= 0 && d <= 10 && a <= 1000 && b <= 1000)) return `<p class="score">Use a whole number a ≥ 1, a number b &gt; 1 and a power d ≥ 0.</p>`;
+  const p = Math.log(a) / Math.log(b), exact = Math.abs(p - Math.round(p)) < 1e-9, pr = exact ? Math.round(p) : p, cmp = Math.abs(d - p) < 1e-9 ? 0 : d < p ? -1 : 1, r = a / Math.pow(b, d);
+  const np = exact ? pw(pr) : `n<sup>log<sub>${esc(fmtN(b))}</sub> ${a}</sup> ≈ n<sup>${fmtN(p)}</sup>`;
+  const lv = [0, 1, 2, 3, 4].map(i => Math.pow(r, i)), mx = Math.max(...lv);
+  const cs = cmp < 0 ? ["Case 1", "leaf-dominated", `f(n) = ${pw(d)} grows slower than ${np}, so the leaves do most of the work.`, `Θ(${exact ? pw(pr) : `n<sup>log<sub>${esc(fmtN(b))}</sub> ${a}</sup>`})`]
+    : cmp === 0 ? ["Case 2", "balanced", `f(n) = ${pw(d)} matches ${np}, so every level does about the same work.`, `Θ(${d === 0 ? "log n" : pw(d) + " log n"})`]
+    : ["Case 3", "root-dominated", `f(n) = ${pw(d)} grows faster than ${np}, so the top of the tree does most of the work. Regularity check: a·f(n/b) = ${a}·f(n/${esc(fmtN(b))}) = ${fmtN(r)}·f(n), and c = ${fmtN(r)} &lt; 1, so it passes.`, `Θ(${pw(d)})`];
+  return `<ol class="msteps"><li>a = ${a}, b = ${esc(fmtN(b))}, f(n) = ${pw(d)}</li><li>n<sup>log<sub>b</sub> a</sup> = n<sup>log<sub>${esc(fmtN(b))}</sub> ${a}</sup> = ${exact ? pw(pr) : `n<sup>${fmtN(p)}</sup> (about)`}</li><li>${cs[2]} <b>${cs[0]}</b> (${cs[1]}).</li><li>T(n) = <b>${cs[3]}</b></li></ol>
+  <div class="label">Total work at each level of the recursion tree, as a multiple of f(n): level i does a<sup>i</sup>·f(n/b<sup>i</sup>)</div>
+  <div class="lvls">${lv.map((v, i) => `<div class="lv"><span>Level ${i}</span><span class="bar"><i style="width:${Math.max(2, v / mx * 100)}%"></i></span><span class="v">×${v >= 1e4 ? v.toExponential(1) : fmtN(v)}</span></div>`).join("")}</div>
+  <p class="score">${cmp < 0 ? "Level costs grow toward the leaves." : cmp === 0 ? "Level costs stay the same." : "Level costs shrink toward the leaves."}</p>`;
+}
+const GROWTH = [["Constant", "1", () => 1], ["Logarithmic", "log₂ n", n => Math.log2(n)], ["Linear", "n", n => n], ["Loglinear", "n log₂ n", n => n * Math.log2(n)], ["Quadratic", "n²", n => n * n], ["Exponential", "2ⁿ", null]];
+function big(v) { if (v < 1e6) return v < 100 && !Number.isInteger(v) ? v.toFixed(1) : Math.round(v).toLocaleString("en-US"); const e = Math.floor(Math.log10(v)); return `${(v / 10 ** e).toFixed(2)} × 10<sup>${e}</sup>`; }
+function bigLog(l10) { if (l10 < 6) return Math.round(10 ** l10).toLocaleString("en-US"); const e = Math.floor(l10); return `${(10 ** (l10 - e)).toFixed(2)} × 10<sup>${e}</sup>`; }
+function growthOut(n) {
+  return `<div class="tscroll"><table class="gtab"><thead><tr><th>Growth</th><th>T(${n})</th><th>T(${2 * n})</th><th>Doubling n multiplies the work by</th></tr></thead><tbody>${GROWTH.map(([name, f, fn]) => {
+    if (!fn) return `<tr><td>${name} ${f}</td><td>${bigLog(n * Math.log10(2))}</td><td>${bigLog(2 * n * Math.log10(2))}</td><td>${bigLog(n * Math.log10(2))}</td></tr>`;
+    const x = fn(n), y = fn(2 * n); return `<tr><td>${name} ${f}</td><td>${big(x)}</td><td>${big(y)}</td><td>${(y / x).toFixed(y / x < 3 && y / x !== Math.round(y / x) ? 1 : 0)}</td></tr>`; }).join("")}</tbody></table></div>`;
+}
+function toolHTML(id) {
+  const x = EXTRA[id];
+  if (x.tool === "master") return `<div class="tool" id="${id}">${head("Try it", "Master theorem calculator")}<p class="meta">For recurrences T(n) = a·T(n/b) + n<sup>d</sup>. Change a, b or d and watch which case applies. Use d = 0 for constant work f(n) = 1.</p>
+    <form class="mt" data-mt="${id}">T(n) = <input name="a" type="number" inputmode="numeric" min="1" step="1" value="2" aria-label="a, number of subproblems">·T(n / <input name="b" type="number" inputmode="decimal" min="2" step="1" value="2" aria-label="b, shrinking factor">) + n^<input name="d" type="number" inputmode="decimal" min="0" step="any" value="1" aria-label="d, power of n in f(n)"></form>
+    <div class="row presets"><span class="k2">Slide examples</span>${[[2, 2, 1], [5, 2, 2], [2, 2, 2], [8, 2, 2], [7, 2, 2], [1, 2, 0]].map(([a, b, d]) => `<button class="btn ghost sm" type="button" data-mset="${id}" data-v="${a},${b},${d}">${a === 1 ? "" : a}T(n/${b}) + ${d === 0 ? "1" : d === 1 ? "n" : "n²"}</button>`).join("")}</div>
+    <div class="mout" aria-live="polite">${masterOut(2, 2, 1)}</div></div>`;
+  return `<div class="tool" id="${id}">${head("Try it", "Watch the work grow")}<p class="meta">Pick an input size n. The table shows how much work each growth rate needs at n and at 2n.</p>
+    <div class="sizes" role="group" aria-label="Input size n">${[10, 20, 100, 1000].map(v => `<button type="button" data-gn="${id}" data-v="${v}" aria-pressed="${v === 10}">n = ${v}</button>`).join("")}</div><div class="gout">${growthOut(10)}</div></div>`;
+}
+function rulesView() { return `${crumb()}<h1>Rules and formulas</h1><p class="meta">Everything from chapter ${c.n} worth memorising, on one page. Keep it open while you practise, or print it.</p>
+  ${RULES.map(r => `<div class="rule"><h3>${esc(r.t)}</h3>${T(r.h)}</div>`).join("")}`; }
 
 function missSummary() { const m = missed(), q = m.filter(id => QKIND[id] === "quiz").length;
   return m.length ? `You have <b>${m.length}</b> missed question${m.length === 1 ? "" : "s"} to redo (${m.length - q} quick check${m.length - q === 1 ? "" : "s"}, ${q} from the quiz). Get one right here and it leaves the list.` : `No missed questions right now. A round still mixes in random questions from the whole chapter.`; }
@@ -139,7 +200,7 @@ function glossView() { return `${crumb()}<h1>Glossary</h1><p class="meta">${Obje
 
 function cur() { const h = location.hash.slice(1); return views.some(v => v.id === h) ? h : c.id; }
 function render(keep) { curView = cur(); const cc = CH.find(x => x.id === curView); hidePop();
-  const y = scrollY; main.innerHTML = cc ? chapterView(cc) : curView === "review" ? reviewView() : glossView(); drawTabs(curView);
+  const y = scrollY; main.innerHTML = cc ? chapterView(cc) : curView === "review" ? reviewView() : curView === "rules" ? rulesView() : glossView(); drawTabs(curView);
   if (curView === "glossary") drawGloss(); if (keep) scrollTo(0, y); }
 function refreshQ(id) { const el = document.getElementById("q-" + id); if (el) el.outerHTML = qHTML(id, el.dataset.base);
   const cc = CH.find(x => x.quizIds.includes(id));
@@ -187,6 +248,15 @@ document.addEventListener("click", e => {
   if (pop.classList.contains("show") && !pop.contains(e.target) && pmode !== "pin") { hidePop(); if (sheetMQ.matches) return; }
   const g = e.target.closest("[data-go]"); if (g) { const v = g.dataset.go; if (v === curView) scrollTo(0, 0); else location.hash = v; return; }
   const o = e.target.closest(".opt"); if (o && !o.disabled) { const oi = +o.dataset.o; answer(o.dataset.q, { p: oi, ok: oi === 0 }); return; }
+  const xb = e.target.closest("[data-exnext],[data-exall],[data-exreset],[data-tpick],[data-trnext],[data-trall],[data-trreset]");
+  if (xb) { const d = xb.dataset, id = d.exnext || d.exall || d.exreset || d.tpick || d.trnext || d.trall || d.trreset, x = EXTRA[id], el = document.getElementById(id); if (!x || !el) return;
+    if (x.kind === "example") { st.ex[id] = d.exreset ? 0 : d.exall ? x.steps.length : Math.min((+st.ex[id] || 0) + 1, x.steps.length); }
+    else { const t = trState(id); if (d.trreset) st.tr[id] = { n: 0, p: {} }; else if (d.trall) t.n = x.rows.length; else { if (d.tpick) t.p[t.n] = +d.o; t.n = Math.min((+t.n || 0) + 1, x.rows.length); } }
+    save(); el.outerHTML = x.kind === "example" ? exampleHTML(id) : traceHTML(id);
+    const nw = document.getElementById(id), f = nw && nw.querySelector(d.exreset || d.trreset ? "button" : ".steps li:last-child, tr.new"); if (f && !(d.exreset || d.trreset)) f.scrollIntoView({ block: "nearest" });
+    const b = nw && nw.querySelector("[data-exnext],[data-tpick],[data-trnext],[data-exreset],[data-trreset]"); if (b) b.focus({ preventScroll: true }); return; }
+  const ms = e.target.closest("[data-mset]"); if (ms) { const f = document.querySelector(`[data-mt="${ms.dataset.mset}"]`), [a, b, d] = ms.dataset.v.split(","); f.a.value = a; f.b.value = b; f.d.value = d; drawMaster(f); return; }
+  const gn = e.target.closest("[data-gn]"); if (gn) { const box = document.getElementById(gn.dataset.gn); box.querySelectorAll("[data-gn]").forEach(x => x.setAttribute("aria-pressed", String(x === gn))); box.querySelector(".gout").innerHTML = growthOut(+gn.dataset.v); return; }
   const sh = e.target.closest("[data-show]"); if (sh) { answer(sh.dataset.show, { v: "", ok: false }); return; }
   const cu = e.target.closest("[data-cue]"); if (cu) { const w = cu.parentElement; w.classList.toggle("open"); cu.setAttribute("aria-expanded", String(w.classList.contains("open"))); return; }
   const s = e.target.closest("[data-start]"); if (s) { st.quiz[s.dataset.start] = 1; save(); render(true); return; }
@@ -199,9 +269,10 @@ document.addEventListener("click", e => {
   if (e.target.closest("[data-mix]")) { Object.keys(st.a).filter(k => k.startsWith("r-")).forEach(k => delete st.a[k]); Object.keys(st.ord).filter(k => k.startsWith("r-")).forEach(k => delete st.ord[k]);
     const m = missed(), rest = mix(Object.keys(Q).filter(i => !m.includes(i))); st.rv = mix([...m, ...rest.slice(0, Math.max(4, 10 - m.length))]); save(); render(); scrollTo(0, 0); }
 });
-document.addEventListener("submit", e => { const f = e.target.closest("[data-ty]"); if (!f) return; e.preventDefault(); const id = f.dataset.ty, v = f.v.value.trim(); if (!v) { f.v.focus(); return; }
+document.addEventListener("submit", e => { if (e.target.closest("[data-mt]")) { e.preventDefault(); return; } const f = e.target.closest("[data-ty]"); if (!f) return; e.preventDefault(); const id = f.dataset.ty, v = f.v.value.trim(); if (!v) { f.v.focus(); return; }
   const gr = grade(Q[f.closest(".q").dataset.base], v); answer(id, gr.near ? { v, ok: true, near: gr.near } : { v, ok: gr.ok }); });
-document.addEventListener("input", e => { if (e.target.id === "gs") { gq = e.target.value; drawGloss(); } });
+function drawMaster(f) { f.closest(".tool").querySelector(".mout").innerHTML = masterOut(Number(f.a.value), Number(f.b.value), Number(f.d.value)); }
+document.addEventListener("input", e => { if (e.target.id === "gs") { gq = e.target.value; drawGloss(); return; } const f = e.target.closest("[data-mt]"); if (f) drawMaster(f); });
 addEventListener("hashchange", () => { if (curView) pos[curView] = scrollY; render(); scrollTo(0, pos[curView] || 0); });
 render();
 if (location.hash.length > 1 && !views.some(v => v.id === location.hash.slice(1))) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }

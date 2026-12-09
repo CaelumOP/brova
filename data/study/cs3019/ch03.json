@@ -1,0 +1,931 @@
+{
+ "course": "CS3019",
+ "chapter": 3,
+ "title": "Growth of functions and asymptotic notation",
+ "short": "O, Ω, Θ",
+ "minutes": 35,
+ "source": "CS3019 Design and Analysis of Algorithms, Week 3 slides: Growth of Functions and Asymptotic Notation (Dr. Sarah Al-Shareef)",
+ "big": "Two algorithms can do different exact amounts of work and still <b>grow</b> the same way. {asym|Asymptotic analysis} ignores constants and lower-order terms and keeps only the {dominant|dominant term}, then states it with three {notation|notations}: {bigo|Big-O} (upper bound), {omega|Big-Ω} (lower bound) and {theta|Big-Θ} (tight bound). This chapter also shows how to read the growth of loops, from n and n<sup>2</sup> to log n.",
+ "map": [
+  [
+   "iterative",
+   "is analysed by counting",
+   "loopcount"
+  ],
+  [
+   "loopcount",
+   "gives T(n); keep its",
+   "dominant"
+  ],
+  [
+   "dominant",
+   "is written with",
+   "bigo"
+  ],
+  [
+   "bigo",
+   "and Ω together give",
+   "theta"
+  ],
+  [
+   "order",
+   "ranks the possible",
+   "dominant"
+  ],
+  [
+   "doubling",
+   "runs about log₂ n times, a",
+   "order"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Two ways to repeat work",
+   "html": "<p>Algorithms repeat work in one of two ways:</p><table><tr><th>{iterative|Iterative}</th><th>{recursive|Recursive}</th></tr><tr><td>Repeat operations using loops.</td><td>Solve a problem by calling themselves on smaller instances.</td></tr><tr><td>Analyse by counting loop iterations.</td><td>Running time is often written as a {recurrence|recurrence} (chapters 4 to 6).</td></tr><tr><td>Examples: linear search, insertion sort.</td><td>Examples: binary search, merge sort.</td></tr></table><p>Many algorithms can be written either way; recursion can often be turned into iteration with an explicit stack. And if an algorithm does a fixed number of basic operations whatever the input size, its running time is <b>constant</b>.</p><p><b>Slide practice:</b> <code>for i = 1 to n: print(i)</code> is iterative; <code>mystery(n)</code>, which calls <code>mystery(n − 1)</code>, is recursive; a <code>while i &gt; 0</code> loop that counts down is iterative.</p>",
+   "cue": {
+    "q": "How do iterative and recursive algorithms repeat work, and how is each analysed?",
+    "a": "Iterative: loops, count iterations. Recursive: call themselves on smaller inputs, analysed with a recurrence."
+   },
+   "check": {
+    "type": "mc",
+    "question": "ALG mystery(n): if n ≤ 1 return; mystery(n − 1). What kind of algorithm is this?",
+    "explanation": "It solves the problem by calling itself on n − 1.",
+    "answer": "Recursive",
+    "wrong": [
+     {
+      "text": "Iterative",
+      "why": "There's no loop: it repeats by calling itself."
+     },
+     {
+      "text": "Constant time",
+      "why": "It runs n − 1 calls, which depends on n."
+     },
+     {
+      "text": "Neither",
+      "why": "Calling itself on a smaller input is exactly recursion."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Counting loop iterations",
+   "html": "<p>For a single loop, T(n) = number of iterations. For nested loops, T(n) = inner loop's iterations × outer loop's iterations.</p><table><tr><th>Shape</th><th>Code</th><th>T(n)</th><th>If n doubles</th></tr><tr><td>Single loop</td><td><code>for i = 1 to n: print(\"Welcome\")</code></td><td>n</td><td>T(2n) = 2n: twice the work</td></tr><tr><td>Nested loop</td><td><code>for i = 1 to n: for j = 1 to n: print(\"*\")</code></td><td>n × n = n<sup>2</sup></td><td>T(2n) = (2n)<sup>2</sup> = 4n<sup>2</sup>: four times</td></tr><tr><td>Triangular loop</td><td><code>for i = 1 to n: for j = 1 to i</code></td><td>Σ i = n(n+1)/2 = ½n<sup>2</sup> + ½n</td><td></td></tr><tr><td>{doubling|Doubling loop}</td><td><code>i = 1; while i &lt; n: i = 2*i</code></td><td>≈ log<sub>2</sub> n</td><td></td></tr></table><p><b>Why log for the doubling loop?</b> i takes the values 1, 2, 4, 8, … up to n. If it stops after k iterations then 2<sup>k</sup> ≈ n, so k ≈ log<sub>2</sub> n.</p>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Trace the doubling loop for n = 16",
+     "intro": "<pre>i = 1\nwhile i &lt; n\n    print(\"*\")\n    i = 2 * i</pre>",
+     "cols": [
+      "Iteration",
+      "i before",
+      "i &lt; 16?",
+      "i after (i = 2i)"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "1",
+        "yes",
+        "2"
+       ]
+      },
+      {
+       "cells": [
+        "2",
+        "2",
+        "yes",
+        "4"
+       ],
+       "ask": {
+        "q": "i = 2. Is i < 16, and what does i become?",
+        "options": [
+         "yes, 3",
+         "yes, 4",
+         "no, stop"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "3",
+        "4",
+        "yes",
+        "8"
+       ]
+      },
+      {
+       "cells": [
+        "4",
+        "8",
+        "yes",
+        "16"
+       ],
+       "ask": {
+        "q": "i = 8. What happens?",
+        "options": [
+         "yes, i becomes 16",
+         "no, stop",
+         "yes, i becomes 9"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "–",
+        "16",
+        "no",
+        "loop ends"
+       ],
+       "note": "4 iterations, and log₂ 16 = 4.",
+       "ask": {
+        "q": "i = 16. Does the loop run again?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 1
+       }
+      }
+     ],
+     "result": "<p>4 iterations for n = 16 = 2<sup>4</sup>. Doubling n to 32 adds just one more iteration: that is logarithmic growth.</p>"
+    }
+   ],
+   "cue": {
+    "q": "Why does a loop that doubles i until it reaches n run about log2 n times?",
+    "a": "i goes 1, 2, 4, 8, …; after k steps 2^k ≈ n, so k ≈ log2 n."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A nested loop runs n × n times. How does the work change when n doubles?",
+    "explanation": "T(2n) = (2n)² = 4n² = 4 × T(n).",
+    "answer": "It becomes 4 times bigger",
+    "wrong": [
+     {
+      "text": "It doubles",
+      "why": "That's a single loop."
+     },
+     {
+      "text": "It grows by n",
+      "why": "(2n)² − n² isn't how we compare; the ratio is 4."
+     },
+     {
+      "text": "It stays the same",
+      "why": "It depends on n."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Same growth, different counts",
+   "html": "<p>The slides compare two algorithms:</p><table><tr><th>Algorithm A</th><th>Algorithm B</th></tr><tr><td><code>for i = 1 to n: for j = 1 to n</code></td><td><code>for i = 1 to n: for j = 1 to i</code></td></tr><tr><td>T(n) = n<sup>2</sup></td><td>T(n) = ½n<sup>2</sup> + ½n</td></tr></table><p>B does fewer operations. But as n becomes large, in both the <b>dominant contribution comes from the n<sup>2</sup> term</b>. Exact counts can differ even when the overall growth pattern looks the same. Asymptotic analysis describes that growth more generally.</p><p><b>Why not exact time?</b> Exact execution time depends on the algorithm + implementation + hardware + language + compiler + input. {asym|Asymptotic analysis} only asks: how does T(n) grow as n gets large?</p><p>For T(n) = 3n<sup>2</sup> + 17n + 1000 we focus on n<sup>2</sup>, because n<sup>2</sup> eventually dominates the other terms. <b>Ignore constant factors and lower-order terms; focus on growth.</b></p>",
+   "cue": {
+    "q": "What does asymptotic analysis ignore, and what does it keep?",
+    "a": "It ignores constant factors and lower-order terms and keeps the dominant growth term."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Algorithm A does n² operations and B does ½n² + ½n. Which statement matches the slides?",
+    "explanation": "Different exact counts, same dominant term: that's the point of asymptotic analysis.",
+    "answer": "B does fewer operations, but both grow like n²",
+    "wrong": [
+     {
+      "text": "A grows faster than B asymptotically",
+      "why": "Both are dominated by n²."
+     },
+     {
+      "text": "B grows like n",
+      "why": "Its dominant term is ½n²."
+     },
+     {
+      "text": "They do exactly the same number of operations",
+      "why": "n² ≠ ½n² + ½n."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Order of growth",
+   "html": "<p>The {order|order of growth}, slowest to fastest:</p><div class=\"eq\">1 &lt; log n &lt; n &lt; n log n &lt; n<sup>2</sup> &lt; n<sup>3</sup> &lt; 2<sup>n</sup> &lt; n!</div><table><tr><th>Growth</th><th>Name</th><th>Example</th></tr><tr><td>1</td><td>constant</td><td>array access</td></tr><tr><td>log n</td><td>logarithmic</td><td>binary search</td></tr><tr><td>n</td><td>linear</td><td>linear search</td></tr><tr><td>n log n</td><td>linearithmic</td><td>sorting (merge sort, quicksort)</td></tr><tr><td>n<sup>2</sup></td><td>quadratic</td><td>nested loops, bubble sort</td></tr><tr><td>2<sup>n</sup>, n!</td><td>exponential, factorial</td><td>intractable</td></tr></table><p>The slides' Big-O table of common operations:</p><table><tr><th>Algorithm</th><th>Time</th></tr><tr><td>Linear search</td><td>O(N)</td></tr><tr><td>Binary search</td><td>O(log N)</td></tr><tr><td>Insertion in an unordered array</td><td>O(1)</td></tr><tr><td>Insertion in an ordered array</td><td>O(N)</td></tr><tr><td>Deletion in an unordered array</td><td>O(N)</td></tr><tr><td>Deletion in an ordered array</td><td>O(N)</td></tr><tr><td>Sorting</td><td>O(N<sup>2</sup>)</td></tr></table>",
+   "extras": [
+    {
+     "kind": "tool",
+     "tool": "growth"
+    }
+   ],
+   "cue": {
+    "q": "Write the order of growth from slowest to fastest.",
+    "a": "1 < log n < n < n log n < n² < n³ < 2^n < n!"
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which grows faster for large n?",
+    "explanation": "Exponential beats every polynomial for large enough n.",
+    "answer": "2ⁿ",
+    "wrong": [
+     {
+      "text": "n³",
+      "why": "In the order of growth, n³ < 2ⁿ."
+     },
+     {
+      "text": "n log n",
+      "why": "n log n is below n²."
+     },
+     {
+      "text": "n²",
+      "why": "n² < n³ < 2ⁿ."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Finding the dominant term",
+   "html": "<p>To find the growth of T(n): <b>compare the terms</b>, <b>keep the dominant term</b>, then <b>ignore its constant multiplier</b>.</p><p><b>Rule of thumb:</b> keep the fastest-growing term; ignore constant factors.</p>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Dominant term of 3n² + 17n log n + 1000",
+     "problem": "<p>Let T(n) = 3n<sup>2</sup> + 17n log n + 1000. Find its dominant growth.</p>",
+     "steps": [
+      {
+       "ask": "Rank n², n log n and 1.",
+       "do": "<p><b>Compare the terms:</b> n<sup>2</sup> &gt; n log n &gt; 1 for large enough n.</p>",
+       "why": "Use the order of growth."
+      },
+      {
+       "do": "<p><b>Keep the dominant term:</b> 3n<sup>2</sup>.</p>"
+      },
+      {
+       "do": "<p><b>Ignore the constant:</b> n<sup>2</sup>. The dominant growth is <b>quadratic</b>.</p>",
+       "why": "Constants don't change how something grows."
+      }
+     ],
+     "answer": "<p>n<sup>2</sup>, quadratic</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Four quick ones from the slides",
+     "problem": "<p>Find the dominant growth of each: (a) 7n<sup>3</sup> + 25n + 60, (b) 50n log n + 20n, (c) 5 log n + 100, (d) 15.</p>",
+     "steps": [
+      {
+       "ask": "Try (a) first.",
+       "do": "<p>(a) n<sup>3</sup> beats n and 1 → <b>n<sup>3</sup></b>.</p>"
+      },
+      {
+       "ask": "Now (b).",
+       "do": "<p>(b) n log n beats n → <b>n log n</b>.</p>"
+      },
+      {
+       "ask": "Now (c).",
+       "do": "<p>(c) log n beats the constant 100 → <b>log n</b>.</p>",
+       "why": "Even a big constant loses to anything that grows."
+      },
+      {
+       "ask": "And (d)?",
+       "do": "<p>(d) 15 never changes with n → <b>1</b>, constant.</p>",
+       "why": "A lone constant is written as 1."
+      }
+     ],
+     "answer": "<p>n<sup>3</sup>, n log n, log n, 1. These are also the tight O, Ω and Θ for each.</p>"
+    }
+   ],
+   "cue": {
+    "q": "What are the three steps for finding dominant growth?",
+    "a": "Compare the terms, keep the dominant term, ignore its constant multiplier."
+   },
+   "check": {
+    "type": "typed",
+    "question": "Find the dominant growth of f(n) = 50 n log n + 20n. Type it like n log n.",
+    "explanation": "n log n grows faster than n; drop the 50.",
+    "answer": "n log n",
+    "accept": [
+     "nlogn",
+     "O(n log n)",
+     "Θ(n log n)"
+    ],
+    "hints": [
+     "Which grows faster, n log n or n?"
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Big-O: the upper bound",
+   "html": "<p>{bigo|Big-O} says a function grows <b>no faster</b> than a known growth order.</p><div class=\"note\"><b>Definition.</b> f(n) = O(g(n)) if there exist two constants c and n<sub>0</sub> such that <b>f(n) ≤ c·g(n) for all n ≥ n<sub>0</sub></b>.</div><p>In words: for all large enough n, f(n) is no more than a constant multiple of g(n). n<sub>0</sub> is the point after which the claim is guaranteed. \"For sufficiently large n\" is extremely important: we don't care if the curves cross at n = 2, 5 or 20. Eventually one growth rate dominates.</p><p>O(g(n)) is a <b>set of functions</b> that are upper bounds of f(n). So a function has one <b>tight</b> upper bound (its dominant term) and many <b>loose</b> ones (anything that grows faster).</p>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Is f(n) O(n²), O(n³), or both?",
+     "problem": "<p>f(n) = 3n<sup>2</sup> + 17n log n + 1000. Which are true: A. O(n<sup>2</sup>) B. O(n<sup>3</sup>) C. both D. neither?</p>",
+     "steps": [
+      {
+       "ask": "What's the dominant term?",
+       "do": "<p>Break f into terms and keep the dominant one: 3n<sup>2</sup>.</p>"
+      },
+      {
+       "do": "<p>Ignore the constant: f(n) is <b>O(n<sup>2</sup>)</b>, the tight upper bound.</p>"
+      },
+      {
+       "ask": "Is n³ also above f eventually?",
+       "do": "<p>O(g(n)) is a set of upper bounds. n<sup>3</sup> grows even faster than n<sup>2</sup>, so f(n) is also O(n<sup>3</sup>), a loose bound.</p>",
+       "why": "Anything that grows faster is still an upper bound."
+      }
+     ],
+     "answer": "<p>C: both are true. O(n<sup>2</sup>) is tight, O(n<sup>3</sup>) is loose.</p>"
+    }
+   ],
+   "cue": {
+    "q": "State the definition of f(n) = O(g(n)).",
+    "a": "There are constants c and n0 with f(n) ≤ c·g(n) for all n ≥ n0."
+   },
+   "check": {
+    "type": "mc",
+    "question": "f(n) = 3n² + 17n log n + 1000. Which is true?",
+    "explanation": "The slides' example: answer C. O(n²) is tight; O(n³) is a looser upper bound, still true.",
+    "answer": "f(n) is both O(n²) and O(n³)",
+    "wrong": [
+     {
+      "text": "Only O(n²)",
+      "why": "O(n³) is also an upper bound, just a loose one."
+     },
+     {
+      "text": "Only O(n³)",
+      "why": "O(n²) is the tight upper bound."
+     },
+     {
+      "text": "Neither",
+      "why": "n² bounds it from above, and n³ even more so."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Big-Ω and Big-Θ",
+   "html": "<p>{omega|Big-Ω} is the <b>lower bound</b>: f grows <b>at least as fast</b> as g.</p><div class=\"note\"><b>Definition.</b> f(n) = Ω(g(n)) if there exist constants c and n<sub>0</sub> such that <b>f(n) ≥ c·g(n) for all n ≥ n<sub>0</sub></b>.</div><p>{theta|Big-Θ} is the <b>tight bound</b>: the exact asymptotic growth.</p><div class=\"note\"><b>Definition.</b> Θ(g(n)) = &#123; f(n) : there exist positive constants c<sub>1</sub>, c<sub>2</sub>, n<sub>0</sub> such that <b>0 ≤ c<sub>1</sub>g(n) ≤ f(n) ≤ c<sub>2</sub>g(n) for all n ≥ n<sub>0</sub></b> &#125;.</div><p>Θ only exists when the upper and lower bounds have the <b>same</b> growth function. It doesn't exist for alternating growth, a function that keeps jumping between two growth rates.</p><table><tr><th></th><th>Big-O</th><th>Big-Ω</th><th>Big-Θ</th></tr><tr><td>Bound</td><td>upper</td><td>lower</td><td>tight</td></tr><tr><td>Tight version uses</td><td>the dominant term</td><td>the dominant term</td><td>the dominant term, only if O and Ω match</td></tr><tr><td>Loose version uses</td><td>any term with a higher growth rate</td><td>any term with a lower growth rate</td><td>(no loose version)</td></tr></table><p>For f(n) = 7n<sup>3</sup> + 25n + 60: O(n<sup>3</sup>), Ω(n<sup>3</sup>), so Θ(n<sup>3</sup>). It is also O(2<sup>n</sup>) (loose) and Ω(n) (loose).</p>",
+   "cue": {
+    "q": "What do O, Ω and Θ mean, and when does Θ exist?",
+    "a": "O upper bound, Ω lower bound, Θ tight bound; Θ exists only when the upper and lower bounds match."
+   },
+   "check": {
+    "type": "mc",
+    "question": "f(n) = 5 log n + 100. Which statement is true?",
+    "explanation": "Dominant term log n gives O(log n) and Ω(log n), so Θ(log n).",
+    "answer": "f(n) = Θ(log n)",
+    "wrong": [
+     {
+      "text": "f(n) = Θ(1)",
+      "why": "log n grows, so f isn't bounded by a constant from above."
+     },
+     {
+      "text": "f(n) = Ω(n)",
+      "why": "f grows slower than n, so n can't be a lower bound."
+     },
+     {
+      "text": "f(n) = Θ(n log n)",
+      "why": "f is far below n log n."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "Cases vs bounds: don't mix them up",
+   "html": "<p>Two different questions:</p><table><tr><th>Idea</th><th>What it answers</th></tr><tr><td>Best, average, worst case</td><td><b>Which inputs</b> are we analysing? Each case gives its own running-time function.</td></tr><tr><td>O, Ω, Θ</td><td>What <b>bounds</b> does that running-time function have as n grows?</td></tr></table><div class=\"note\"><b>Convention, not definition.</b> O is often used to report worst-case complexity, Ω for best case, and Θ for average or tight complexity. But that is only a habit: you can give a Θ for the worst case, for example.</div><p>Complexity asks how resource use grows with n. Asymptotic analysis characterises that growth for large n. Asymptotic notation expresses its upper, lower or tight bounds with O, Ω, Θ.</p>",
+   "cue": {
+    "q": "Is 'Big-O means worst case' a definition or a convention?",
+    "a": "A convention. O is a bound on a function; the case says which inputs the function describes."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which statement is correct?",
+    "explanation": "The slides separate the two ideas on purpose.",
+    "answer": "O, Ω, Θ are bounds; cases pick the inputs",
+    "wrong": [
+     {
+      "text": "Big-O always means the worst case",
+      "why": "That's only a convention, not the definition."
+     },
+     {
+      "text": "Ω can only be used for the best case",
+      "why": "Ω is a lower bound on any function."
+     },
+     {
+      "text": "Θ is the same thing as the average case",
+      "why": "Θ is a tight bound; the average case is a choice of inputs."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Loops",
+   "h": "<p>Single: n. Nested: n × n = n<sup>2</sup>. Triangular: n(n+1)/2. Doubling (i = 2i until n): log<sub>2</sub> n.</p>"
+  },
+  {
+   "t": "Order of growth",
+   "h": "<div class=\"eq\">1 &lt; log n &lt; n &lt; n log n &lt; n<sup>2</sup> &lt; n<sup>3</sup> &lt; 2<sup>n</sup> &lt; n!</div>"
+  },
+  {
+   "t": "Dominant term",
+   "h": "<p>Compare terms → keep the fastest-growing → drop its constant.</p>"
+  },
+  {
+   "t": "Big-O (upper)",
+   "h": "<div class=\"eq\">f(n) ≤ c·g(n) for all n ≥ n<sub>0</sub></div>"
+  },
+  {
+   "t": "Big-Ω (lower)",
+   "h": "<div class=\"eq\">f(n) ≥ c·g(n) for all n ≥ n<sub>0</sub></div>"
+  },
+  {
+   "t": "Big-Θ (tight)",
+   "h": "<div class=\"eq\">c<sub>1</sub>g(n) ≤ f(n) ≤ c<sub>2</sub>g(n) for all n ≥ n<sub>0</sub></div><p>Only when O and Ω match.</p>"
+  },
+  {
+   "t": "Common Big-O",
+   "h": "<p>Linear search O(N). Binary search O(log N). Insert unordered O(1). Insert ordered, delete (either) O(N). Sorting O(N<sup>2</sup>).</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "Which is iterative?",
+   "explanation": "A while loop repeats work: iterative (option C in the slides).",
+   "answer": "i = n; while i > 0: print(i); i = i − 1",
+   "wrong": [
+    {
+     "text": "ALG mystery(n): if n ≤ 1 return; mystery(n − 1)",
+     "why": "It calls itself: recursive."
+    },
+    {
+     "text": "Merge sort as given in the slides",
+     "why": "The slides list merge sort as recursive."
+    },
+    {
+     "text": "Binary search as given in the recursive slides",
+     "why": "The slides list it as recursive."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "typed",
+   "question": "for i = 1 to n: for j = 1 to n: print(\"*\"). What is T(n)?",
+   "explanation": "Inner n × outer n.",
+   "answer": "n^2",
+   "accept": [
+    "n²",
+    "n*n"
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "typed",
+   "question": "A single loop has T(n) = n. What is T(2n)?",
+   "explanation": "Doubling n doubles the work.",
+   "answer": "2n",
+   "accept": [
+    "2*n"
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "typed",
+   "question": "A nested loop has T(n) = n². What is T(2n)? Type it like 4n^2.",
+   "explanation": "(2n)² = 4n².",
+   "answer": "4n^2",
+   "accept": [
+    "4n²",
+    "(2n)^2",
+    "4*n^2"
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "typed",
+   "question": "i = 1; while i < n: i = 2*i. About how many iterations for n = 1024?",
+   "explanation": "2¹⁰ = 1024, so about log₂ 1024 = 10.",
+   "answer": "10",
+   "accept": [
+    "log2 1024",
+    "log₂ 1024"
+   ],
+   "hints": [
+    "i goes 1, 2, 4, 8, … How many doublings reach 1024?"
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "A loop multiplies i by 2 each time until it reaches n. Its growth is:",
+   "explanation": "2ᵏ ≈ n gives k ≈ log₂ n.",
+   "answer": "log n",
+   "wrong": [
+    {
+     "text": "n",
+     "why": "i jumps, so it doesn't visit every value."
+    },
+    {
+     "text": "n/2",
+     "why": "Halving the count would still be linear; doubling is much faster."
+    },
+    {
+     "text": "2ⁿ",
+     "why": "That's the value i could reach, not the number of steps."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Why does asymptotic analysis ignore the hardware and compiler?",
+   "explanation": "Exact time depends on many things; growth doesn't.",
+   "answer": "We care about how T(n) grows, not the exact time",
+   "wrong": [
+    {
+     "text": "Hardware doesn't affect running time",
+     "why": "It does; that's why we ignore it."
+    },
+    {
+     "text": "Compilers always produce the same code",
+     "why": "They don't."
+    },
+    {
+     "text": "Exact time is always the same for every input",
+     "why": "It depends on the input too."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "typed",
+   "question": "What is the dominant growth of 7n³ + 25n + 60? Type it like n^3.",
+   "explanation": "Keep n³, drop the 7.",
+   "answer": "n^3",
+   "accept": [
+    "n³",
+    "O(n^3)",
+    "Θ(n^3)"
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "typed",
+   "question": "What is the dominant growth of f(n) = 15?",
+   "explanation": "A constant doesn't grow: Θ(1).",
+   "answer": "1",
+   "accept": [
+    "constant",
+    "O(1)",
+    "Θ(1)"
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "typed",
+   "question": "What is the dominant growth of 5 log n + 100?",
+   "explanation": "log n grows; 100 doesn't.",
+   "answer": "log n",
+   "accept": [
+    "logn",
+    "O(log n)",
+    "Θ(log n)"
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Put these in order from slowest to fastest growth: n log n, n², log n, 2ⁿ.",
+   "explanation": "1 < log n < n < n log n < n² < n³ < 2ⁿ < n!.",
+   "answer": "log n, n log n, n², 2ⁿ",
+   "wrong": [
+    {
+     "text": "n log n, log n, n², 2ⁿ",
+     "why": "log n grows slower than n log n."
+    },
+    {
+     "text": "log n, n², n log n, 2ⁿ",
+     "why": "n log n is below n²."
+    },
+    {
+     "text": "2ⁿ, n², n log n, log n",
+     "why": "That's fastest to slowest."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which growth rate does the slides' table give for merge sort and quicksort?",
+   "explanation": "Linearithmic n log n is sorting by merge or quick sort.",
+   "answer": "n log n (linearithmic)",
+   "wrong": [
+    {
+     "text": "log n",
+     "why": "That's binary search."
+    },
+    {
+     "text": "n²",
+     "why": "That's bubble sort and nested loops."
+    },
+    {
+     "text": "2ⁿ",
+     "why": "That's intractable problems."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "In the definition f(n) ≤ c·g(n) for all n ≥ n₀, what is n₀?",
+   "explanation": "We only care about large enough n.",
+   "answer": "The point after which the bound is guaranteed",
+   "wrong": [
+    {
+     "text": "The number of loop iterations",
+     "why": "n₀ is a threshold on n, not a count."
+    },
+    {
+     "text": "The constant multiplier",
+     "why": "That's c."
+    },
+    {
+     "text": "The smallest possible input",
+     "why": "It's any point after which the inequality always holds."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "f(n) = 7n³ + 25n + 60. Which is a LOOSE upper bound?",
+   "explanation": "Any faster growth rate is a loose upper bound.",
+   "answer": "O(2ⁿ)",
+   "wrong": [
+    {
+     "text": "O(n³)",
+     "why": "That's the tight upper bound."
+    },
+    {
+     "text": "O(n)",
+     "why": "n grows slower than f, so it's not an upper bound."
+    },
+    {
+     "text": "O(1)",
+     "why": "A constant can't bound a growing function."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "f(n) = 7n³ + 25n + 60. Which is a valid lower bound?",
+   "explanation": "Any lower growth rate is a (loose) lower bound; Ω(n³) would be tight.",
+   "answer": "Ω(n)",
+   "wrong": [
+    {
+     "text": "Ω(n⁴)",
+     "why": "f grows slower than n⁴, so n⁴ can't be below it."
+    },
+    {
+     "text": "Ω(2ⁿ)",
+     "why": "2ⁿ eventually passes f."
+    },
+    {
+     "text": "Ω(n³ log n)",
+     "why": "That grows faster than n³."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "typed",
+   "question": "Which notation means a tight bound? Type the Greek letter's name.",
+   "explanation": "Big-Θ: both upper and lower bound with the same function.",
+   "answer": "theta",
+   "accept": [
+    "big theta",
+    "Θ",
+    "big-theta"
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "When does Θ(g(n)) not exist for a function?",
+   "explanation": "Θ needs O and Ω with the same growth function.",
+   "answer": "When its upper and lower bounds don't match",
+   "wrong": [
+    {
+     "text": "When the function has a constant term",
+     "why": "Constants are just dropped."
+    },
+    {
+     "text": "When the function is quadratic",
+     "why": "n² has Θ(n²)."
+    },
+    {
+     "text": "When n₀ is large",
+     "why": "Any n₀ is fine."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "typed",
+   "question": "f(n) = 50 n log n + 20n. Give Big-Θ. Type it like n log n.",
+   "explanation": "O(n log n) and Ω(n log n), so Θ(n log n).",
+   "answer": "n log n",
+   "accept": [
+    "nlogn",
+    "Θ(n log n)",
+    "theta(n log n)"
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "\"Big-O is the worst case.\" According to the slides this is:",
+   "explanation": "O is often used for the worst case, but that is just a convention.",
+   "answer": "Only a convention, not the definition",
+   "wrong": [
+    {
+     "text": "The definition of Big-O",
+     "why": "Big-O is defined as an upper bound on any function."
+    },
+    {
+     "text": "Wrong: Big-O is the best case",
+     "why": "That's not a convention either."
+    },
+    {
+     "text": "True only for recursive algorithms",
+     "why": "The convention has nothing to do with recursion."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "What is the Big-O of insertion into an ordered array?",
+   "explanation": "Keeping the order means shifting elements.",
+   "answer": "O(N)",
+   "wrong": [
+    {
+     "text": "O(1)",
+     "why": "That's insertion into an unordered array."
+    },
+    {
+     "text": "O(log N)",
+     "why": "That's binary search."
+    },
+    {
+     "text": "O(N²)",
+     "why": "That's sorting in the slides' table."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "iterative": {
+   "name": "Iterative algorithm",
+   "full": "Iterative",
+   "what": "An algorithm that repeats work with loops.",
+   "plain": "Does it again and again with a loop.",
+   "background": "Analysed by counting loop iterations. Examples: linear search, insertion sort.",
+   "related": [
+    "recursive",
+    "loopcount"
+   ]
+  },
+  "recursive": {
+   "name": "Recursive algorithm",
+   "full": "Recursive",
+   "what": "An algorithm that solves a problem by calling itself on smaller instances.",
+   "plain": "Solves a smaller copy of the same problem first.",
+   "background": "Analysed with a recurrence. Examples: binary search, merge sort.",
+   "related": [
+    "iterative",
+    "recurrence"
+   ]
+  },
+  "recurrence": {
+   "name": "Recurrence",
+   "full": "Recurrence relation",
+   "what": "An equation that defines the running time T(n) in terms of T on smaller inputs.",
+   "plain": "A formula that refers to itself.",
+   "background": "Covered in chapters 4 to 6.",
+   "related": [
+    "recursive"
+   ]
+  },
+  "loopcount": {
+   "name": "Counting iterations",
+   "full": "T(n) = #iterations",
+   "what": "Single loop: T(n) = iterations. Nested: inner × outer.",
+   "plain": "Count how many times the body runs.",
+   "background": "The main tool for iterative algorithms.",
+   "related": [
+    "iterative",
+    "doubling"
+   ]
+  },
+  "doubling": {
+   "name": "Doubling loop",
+   "full": "i = 2·i",
+   "what": "A loop where the variable doubles each time until it reaches n; it runs about log₂ n times.",
+   "plain": "Jumps 1, 2, 4, 8, … so it reaches n quickly.",
+   "background": "2ᵏ ≈ n gives k ≈ log₂ n.",
+   "related": [
+    "loopcount",
+    "order"
+   ]
+  },
+  "asym": {
+   "name": "Asymptotic analysis",
+   "full": "Asymptotic analysis",
+   "what": "Describing how T(n) grows for large n, ignoring constant factors and lower-order terms.",
+   "plain": "Looking at the big-picture growth, not the exact count.",
+   "background": "Expressed with O, Ω and Θ.",
+   "related": [
+    "dominant",
+    "notation"
+   ]
+  },
+  "dominant": {
+   "name": "Dominant term",
+   "full": "Dominant term",
+   "what": "The fastest-growing term of a function; it eventually outweighs all the others.",
+   "plain": "The term that wins for big n.",
+   "background": "3n² + 17n log n + 1000 → n².",
+   "related": [
+    "asym",
+    "order"
+   ]
+  },
+  "order": {
+   "name": "Order of growth",
+   "full": "1 < log n < n < n log n < n² < n³ < 2ⁿ < n!",
+   "what": "The ranking of common growth rates from slowest to fastest.",
+   "plain": "The ladder of how fast work can grow.",
+   "background": "Exponential and factorial are intractable.",
+   "related": [
+    "dominant"
+   ]
+  },
+  "notation": {
+   "name": "Asymptotic notation",
+   "full": "O, Ω, Θ",
+   "what": "Symbols for asymptotic bounds: O upper, Ω lower, Θ tight.",
+   "plain": "Shorthand for how fast something grows.",
+   "background": "They describe bounds, not which case (best/worst) you analyse.",
+   "related": [
+    "bigo",
+    "omega",
+    "theta"
+   ]
+  },
+  "bigo": {
+   "name": "Big-O",
+   "full": "O(g(n)), upper bound",
+   "what": "f(n) = O(g(n)) if f(n) ≤ c·g(n) for all n ≥ n₀, for some constants c and n₀.",
+   "plain": "f grows no faster than g.",
+   "background": "Tight: the dominant term. Loose: anything faster.",
+   "related": [
+    "omega",
+    "theta"
+   ]
+  },
+  "omega": {
+   "name": "Big-Omega",
+   "full": "Ω(g(n)), lower bound",
+   "what": "f(n) = Ω(g(n)) if f(n) ≥ c·g(n) for all n ≥ n₀, for some constants c and n₀.",
+   "plain": "f grows at least as fast as g.",
+   "background": "Loose: anything slower.",
+   "related": [
+    "bigo",
+    "theta"
+   ]
+  },
+  "theta": {
+   "name": "Big-Theta",
+   "full": "Θ(g(n)), tight bound",
+   "what": "c₁g(n) ≤ f(n) ≤ c₂g(n) for all n ≥ n₀: f is both O(g) and Ω(g).",
+   "plain": "f grows exactly like g.",
+   "background": "Doesn't exist for alternating growth.",
+   "related": [
+    "bigo",
+    "omega"
+   ]
+  }
+ }
+}

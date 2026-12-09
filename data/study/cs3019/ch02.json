@@ -1,0 +1,1026 @@
+{
+ "course": "CS3019",
+ "chapter": 2,
+ "title": "Introduction to algorithm design and analysis",
+ "short": "Analysis basics",
+ "minutes": 35,
+ "source": "CS3019 Design and Analysis of Algorithms, Week 2 slides: Introduction to Algorithm Design & Analysis (Dr. Sarah Al-Shareef)",
+ "big": "An {algorithm|algorithm} is a finite, precise recipe that turns an input into the required output. This chapter shows how to judge one without a stopwatch: count its {basicop|basic operations} as a function of the input size n ({timecx|time complexity}), count the memory it needs ({spacecx|space complexity}), and look at its {bestcase|best}, {avgcase|average} and {worstcase|worst} cases. {linsearch|Linear search} and {binsearch|binary search} show how much the choice of algorithm changes the way the work grows.",
+ "map": [
+  [
+   "algorithm",
+   "is judged by",
+   "timecx"
+  ],
+  [
+   "timecx",
+   "counts",
+   "basicop"
+  ],
+  [
+   "spacecx",
+   "adds input space and",
+   "auxspace"
+  ],
+  [
+   "worstcase",
+   "gives an upper-bound guarantee, unlike",
+   "bestcase"
+  ],
+  [
+   "linsearch",
+   "needs up to n comparisons, while",
+   "binsearch"
+  ],
+  [
+   "binsearch",
+   "needs a",
+   "sorted"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "What is an algorithm?",
+   "html": "<p>An {algorithm|algorithm} is a <b>finite sequence of precise steps</b> for transforming an input into a required output:</p><ul><li>each step must be clear and unambiguous (precise),</li><li>the input set must be well-defined,</li><li>it terminates after a finite number of steps.</li></ul><p><b>Example from the slides.</b> A security operations centre receives alerts in some order of severity and wants them sorted. Input: an array of integers. Algorithm: <i>starting with the second element, insert each element into its correct position among all preceding elements</i> (insertion sort). Output: the same array, sorted.</p><p>The slides test the definition with three candidates:</p><table><tr><th></th><th>Candidate</th><th>Algorithm?</th></tr><tr><td>A</td><td>Take the suspicious file. Do whatever seems appropriate. Return whether it is malicious.</td><td>No: \"whatever seems appropriate\" is not precise.</td></tr><tr><td>B</td><td>For every value in the list: compare it with the current maximum; if larger, make it the new maximum. Return the maximum.</td><td><b>Yes</b>: precise, defined input, finishes.</td></tr><tr><td>C</td><td>Keep testing passwords until you get lucky.</td><td>No: it may never terminate.</td></tr></table>",
+   "cue": {
+    "q": "What three things make a procedure an algorithm?",
+    "a": "Precise, unambiguous steps; a well-defined input; it terminates after a finite number of steps."
+   },
+   "check": {
+    "type": "mc",
+    "question": "\"Keep testing passwords until you get lucky.\" Why is this not an algorithm?",
+    "explanation": "An algorithm must terminate after a finite number of steps, and \"until you get lucky\" gives no such guarantee.",
+    "answer": "It may never finish",
+    "wrong": [
+     {
+      "text": "It uses a loop",
+      "why": "Algorithms can loop; they just have to end."
+     },
+     {
+      "text": "It has no input",
+      "why": "Being lucky isn't the problem; never stopping is."
+     },
+     {
+      "text": "It is about security",
+      "why": "The topic doesn't matter; the definition does."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Which problems can we solve?",
+   "html": "<p>The slides classify computational problems like this:</p><div class=\"flow\"><span>Computational problems</span><em>→</em><span>{undecidable|Undecidable}</span><em>or</em><span>{decidable|Decidable}</span><em>→</em><span>{tractable|Tractable}</span><em>or</em><span>{intractable|Intractable}</span></div><table><tr><th>Class</th><th>Meaning</th><th>Example</th></tr><tr><td>Undecidable</td><td>No single algorithm can always give a correct answer for every possible input.</td><td>The Halting Problem</td></tr><tr><td>Decidable</td><td>An algorithm always gives a correct answer and finishes in finite time.</td><td></td></tr><tr><td>Tractable (decidable)</td><td>Has efficient algorithms; solvable in a reasonable amount of time.</td><td>basic sorting or searching</td></tr><tr><td>Intractable (decidable)</td><td>Solvable in theory, but known algorithms take too much time as the input grows.</td><td>Travelling Salesman, Clique</td></tr></table><p><b>{pseudocode|Pseudocode}</b> describes algorithms with clear logical steps, without relying on any programming language. It looks like code (assignments, if–then–else, for loops, while loops) but is not tied to a language. For example, selection sort:</p><pre>Input:  X = k1, k2, ..., kn\nOutput: sorted X\nfor i = 1 to n do\n    find and output the smallest element k of X\n    remove k from X</pre>",
+   "cue": {
+    "q": "What separates tractable from intractable problems?",
+    "a": "Both are decidable; tractable ones have efficient algorithms, intractable ones take too much time as input grows (e.g. TSP, Clique)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The Travelling Salesman Problem is solvable in theory, but known algorithms take too long as the input grows. Which class is it?",
+    "explanation": "Decidable but too slow for large inputs: intractable.",
+    "answer": "Intractable",
+    "wrong": [
+     {
+      "text": "Undecidable",
+      "why": "Undecidable means no algorithm can always answer; TSP can be solved, just slowly."
+     },
+     {
+      "text": "Tractable",
+      "why": "Tractable problems have efficient algorithms, like sorting."
+     },
+     {
+      "text": "Not a computational problem",
+      "why": "It's one of the slides' examples of a computational problem."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Judging an algorithm: empirical vs theoretical",
+   "html": "<p>When you write a program, think about its resource needs. The slides' performance measures:</p><ul><li><b>Scalability:</b> does it perform well for large inputs?</li><li><b>Efficiency:</b> how much time and memory does it need?</li><li><b>Correctness:</b> does it always produce the correct output?</li><li><b>Simplicity and clarity:</b> is it easy to understand and implement?</li></ul><p>Hardware keeps improving, but algorithms still matter: the goal is to compare algorithms and choose one that fits the problem and its resource limits.</p><table><tr><th></th><th>{empirical|Empirical analysis} (less useful)</th><th>{theoretical|Theoretical analysis} (most important)</th></tr><tr><td>How</td><td>Implement it, pick input data, time it in milliseconds (e.g. <code>System.currentTimeMillis()</code>) on inputs of varying size, study the data.</td><td>Use a high-level description, count basic operations as a function of the input size n, consider all possible inputs.</td></tr><tr><td>Limits</td><td>Must be fully implemented; needs many datasets; patterns are hard to see; depends on hardware, compiler and coding style; tested inputs may not represent others; fair comparison needs the same environment.</td><td>Needs no implementation or particular machine.</td></tr></table><p><b>{inputsize|Input size} n</b> depends on the problem: for an array, the number of elements; for a graph, vertices + edges; for a polynomial, its degree. Complexity describes how resources grow as n grows: time = number of basic operations, space = memory used.</p>",
+   "cue": {
+    "q": "Why don't we just time algorithms with a stopwatch?",
+    "a": "Timing depends on hardware, compiler and coding style and isn't portable; counting basic operations is not."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is the input size n for a graph, according to the slides?",
+    "explanation": "For a graph, n = vertices + edges.",
+    "answer": "Vertices + edges",
+    "wrong": [
+     {
+      "text": "The number of vertices only",
+      "why": "The slides count both vertices and edges."
+     },
+     {
+      "text": "The degree of the graph",
+      "why": "Degree is the input size for a polynomial."
+     },
+     {
+      "text": "The time to read the graph",
+      "why": "Input size is a count of the input, not a time."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Counting time and space",
+   "html": "<p>Computers differ in speed, so we count <b>{basicop|basic operations}</b> instead of seconds. A step is a simple operation that takes constant time; each costs 1:</p><p>arithmetic (+, −, ×, ÷, mod), assignment (=), comparison (==, &lt;, &gt;), array access A[i], boolean operations (and, or, not), function calls.</p><p><b>Step-counting rules:</b> simple statements = 1 step each; loops become summations; dividing the input by x each time gives log<sub>x</sub> n.</p><p><b>{spacecx|Space complexity}</b> is the total memory used as a function of n: <b>input space</b> (to store the input) plus <b>{auxspace|auxiliary space}</b> (extra memory the algorithm uses).</p><table><tr><th>Space rule</th><th>Cost</th></tr><tr><td>simple variable</td><td>constant</td></tr><tr><td>array of size n</td><td>n</td></tr><tr><td>2D array n × n</td><td>n<sup>2</sup></td></tr><tr><td>loops</td><td>no extra space (they reuse the same variables)</td></tr><tr><td>pointer or reference</td><td>1 each</td></tr><tr><td>function call</td><td>overhead: parameters + return address + local variables</td></tr><tr><td>recursion</td><td>depth × local memory per call</td></tr></table>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Count the steps of the summation algorithm",
+     "problem": "<pre>sum = 0\nfor i in range(1, n+1):\n    sum = sum + i\nreturn sum</pre><p>Find the total number of steps and the auxiliary space.</p>",
+     "steps": [
+      {
+       "ask": "What does the first line cost?",
+       "do": "<p><code>sum = 0</code> is one assignment: <b>1 step</b>.</p>",
+       "why": "Simple statements cost 1."
+      },
+      {
+       "ask": "How many steps per iteration?",
+       "do": "<p>The loop runs n times. Each time, <code>sum = sum + i</code> does an addition and an assignment: <b>2 steps</b>, so the loop costs n × 2 = <b>2n</b>.</p>",
+       "why": "Loop cost = iterations × cost of the body."
+      },
+      {
+       "do": "<p><code>return sum</code>: <b>1 step</b>. Total = 1 + 2n + 1 = <b>2n + 2</b>. The work grows proportionally with n.</p>"
+      },
+      {
+       "do": "<p>Space: just two scalar variables, <code>sum</code> and <code>i</code>. The auxiliary space does not grow with n: it is constant.</p>",
+       "why": "Loops reuse the same variables, so they add no space."
+      }
+     ],
+     "answer": "<p>Time: 2n + 2 steps. Auxiliary space: 2 variables, constant.</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Count the steps of MAXIMUM",
+     "problem": "<pre>ALG MAXIMUM(A):\n1. max = A[1]\n2. for i = 2 to n\n3.     if A[i] &gt; max\n4.         max = A[i]   (if true)</pre><p>Find T(n), counting the comparison and the assignment in each iteration.</p>",
+     "steps": [
+      {
+       "do": "<p>Line 1 is one operation: <b>1</b>.</p>"
+      },
+      {
+       "ask": "How many times does the loop run when it starts at i = 2?",
+       "do": "<p>The loop runs for i = 2 to n, which is n − 1 times, with 2 operations each: Σ<sub>i=2</sub><sup>n</sup> 2 = 2(n − 1) = <b>2n − 2</b>.</p>",
+       "why": "Count the iterations carefully: starting at 2 means n − 1 of them."
+      },
+      {
+       "do": "<p>T(n) = 1 + 2n − 2 = <b>2n − 1</b>.</p>"
+      }
+     ],
+     "answer": "<p>T(n) = 2n − 1 (the slides' answer)</p>"
+    }
+   ],
+   "cue": {
+    "q": "Name four kinds of basic operation that each cost 1 step.",
+    "a": "Any of: arithmetic, assignment, comparison, array access, boolean operations, function calls."
+   },
+   "check": {
+    "type": "typed",
+    "question": "The summation algorithm (sum = 0; loop i = 1..n doing sum = sum + i; return sum) uses 2n + 2 steps. How many steps for n = 10?",
+    "explanation": "2(10) + 2 = 22: 1 for the initialisation, 2 per iteration × 10, and 1 for the return.",
+    "answer": "22",
+    "hints": [
+     "Plug n = 10 into 2n + 2."
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Best, worst and average case",
+   "html": "<p>Running time can differ for different inputs <i>of the same size n</i>. So we describe three cases:</p><table><tr><th>Case</th><th>Meaning</th></tr><tr><td>{bestcase|Best case} T<sub>best</sub>(n)</td><td>the input on which the algorithm runs fastest: minimum work</td></tr><tr><td>{worstcase|Worst case} T<sub>worst</sub>(n)</td><td>maximum work: an absolute guarantee it never runs longer, whatever the input</td></tr><tr><td>{avgcase|Average case} T<sub>avg</sub>(n)</td><td>expected time under an assumed probability distribution of inputs: a prediction</td></tr></table><div class=\"eq\">T<sub>best</sub>(n) ≤ T<sub>avg</sub>(n) ≤ T<sub>worst</sub>(n)</div><p><b>Why the worst case?</b> It gives a guarantee (an upper bound), it is safer for critical systems, and it is simpler than average-case analysis.</p>",
+   "cue": {
+    "q": "Why do we usually analyse the worst case?",
+    "a": "It is a guarantee (upper bound), safer for critical systems, and simpler than the average case."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which case is defined using an assumed probability distribution over inputs?",
+    "explanation": "The average case is the expected time under an assumed distribution of inputs.",
+    "answer": "Average case",
+    "wrong": [
+     {
+      "text": "Best case",
+      "why": "The best case is simply the fastest input, no probabilities needed."
+     },
+     {
+      "text": "Worst case",
+      "why": "The worst case is the slowest input; no distribution needed."
+     },
+     {
+      "text": "None of them",
+      "why": "The average case needs one."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Linear search",
+   "html": "<p><b>Searching problem:</b> given an array A[1..n] and an element x, find an index j with A[j] = x.</p><pre>Algorithm: LINEARSEARCH\nInput:  array A[1..n] and an element x\nOutput: j if x = A[j], 1 &lt;= j &lt;= n, and 0 otherwise\n1. j = 1\n2. while (j &lt; n) and (x != A[j]) do\n2.1     j = j + 1\n3. end while\n4. if x = A[j] then return j else return 0</pre><p>{linsearch|Linear search} checks each element in order until it finds x or the array ends. It works on <b>any</b> array, sorted or not. Time: O(n).</p><p>The work to watch is the statement executed repeatedly: the element comparison in line 2.</p><table><tr><th>Where x first appears</th><th>Element comparisons</th></tr><tr><td>first element</td><td>1 (best case)</td></tr><tr><td>middle element</td><td>n/2</td></tr><tr><td>last element</td><td>n</td></tr><tr><td>not in A</td><td>n (worst case)</td></tr></table><p>So linear search does between 1 and n comparisons, inclusive. In the frequency table, line 2 runs K times and line 2.1 runs K − 1 times, where K is between 1 and n.</p>",
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Analyse find(A, x)",
+     "problem": "<pre>ALG find(A, x)\nfor i = 0 to n-1:\n    if A[i] = x:\n        return true\nreturn false</pre><p>What are the best and worst cases? Does the complexity depend on the case?</p>",
+     "steps": [
+      {
+       "ask": "When does the loop stop soonest?",
+       "do": "<p><b>Best case:</b> x is A[0]. One comparison, then return. Constant work.</p>",
+       "why": "The earliest possible exit."
+      },
+      {
+       "ask": "When does it do the most work?",
+       "do": "<p><b>Worst case:</b> x is last or missing. The loop runs all n times: n comparisons.</p>",
+       "why": "Nothing lets it stop early."
+      },
+      {
+       "do": "<p><b>Yes</b>, the work depends on the case: from 1 up to n comparisons for the same n. Space is constant: just i, whatever n is.</p>",
+       "why": "Same size, different inputs, different times: that's why cases exist."
+      }
+     ],
+     "answer": "<p>Best case 1 comparison, worst case n comparisons; constant extra space.</p>"
+    }
+   ],
+   "cue": {
+    "q": "How many comparisons does linear search do in its best and worst case?",
+    "a": "Best: 1 (x is first). Worst: n (x is last or missing)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "x is not in the array at all. How many element comparisons does linear search make?",
+    "explanation": "When x is missing, every element is compared: n comparisons, the worst case.",
+    "answer": "n",
+    "wrong": [
+     {
+      "text": "1",
+      "why": "That's the best case, when x is the first element."
+     },
+     {
+      "text": "n/2",
+      "why": "That's when x is in the middle."
+     },
+     {
+      "text": "0",
+      "why": "It still has to compare against every element to know x is missing."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Binary search",
+   "html": "<p>If A is <b>{sorted|sorted}</b> in non-decreasing order, we can do much better than checking one by one. {binsearch|Binary search} compares x with the middle element:</p><div class=\"eq\">mid = ⌊(low + high) / 2⌋</div><ul><li><b>Case 1: x = A[mid]</b>. Found.</li><li><b>Case 2: x &gt; A[mid]</b>. If x is there, it's in the right half: search A[mid+1 .. high].</li><li><b>Case 3: x &lt; A[mid]</b>. If x is there, it's in the left half: search A[low .. mid−1].</li></ul><pre>Algorithm: BINARY_SEARCH\n1. low = 1; high = n; j = 0\n2. while (low &lt;= high) and (j = 0)\n3.     mid = floor((low + high) / 2)\n4.     if x = A[mid] then j = mid\n5.     else if x &lt; A[mid] then high = mid - 1\n6.     else low = mid + 1\n7. end while\n8. return j</pre><p><b>Why O(log n)?</b> Each step halves the search interval: n → n/2 → n/4 → n/8 → … until one element remains. That takes about <b>log<sub>2</sub> n</b> steps. In the frequency table, the while test runs log<sub>2</sub>(n) + 1 times and lines 3 to 6 run log<sub>2</sub>(n) times, each costing Θ(1). Compare that with linear search's O(n).</p>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Binary search for x = 35 in 14 sorted elements",
+     "intro": "<p>A[1..14] = [1, 4, 5, 7, 8, 9, 10, 12, 15, 22, 23, 27, 32, 35]. Predict each step before it appears.</p>",
+     "cols": [
+      "Step",
+      "low",
+      "high",
+      "mid",
+      "A[mid]",
+      "Decision"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "1",
+        "14",
+        "7",
+        "10",
+        "35 &gt; 10 → low = 8"
+       ],
+       "note": "The left part A[1..7] is discarded.",
+       "ask": {
+        "q": "mid = ⌊(1 + 14) / 2⌋ = ?",
+        "options": [
+         "7",
+         "8",
+         "7.5"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "2",
+        "8",
+        "14",
+        "11",
+        "23",
+        "35 &gt; 23 → low = 12"
+       ],
+       "note": "Discard A[8..11].",
+       "ask": {
+        "q": "A[11] = 23. Which way next?",
+        "options": [
+         "Left half",
+         "Right half",
+         "Found it"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "3",
+        "12",
+        "14",
+        "13",
+        "32",
+        "35 &gt; 32 → low = 14"
+       ],
+       "note": "Discard A[12..13].",
+       "ask": {
+        "q": "New mid = ⌊(12 + 14) / 2⌋ = ?",
+        "options": [
+         "12",
+         "13",
+         "14"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "4",
+        "14",
+        "14",
+        "14",
+        "35",
+        "35 = 35 → found, j = 14"
+       ],
+       "note": "low = high = mid = 14.",
+       "ask": {
+        "q": "A[14] = 35. What now?",
+        "options": [
+         "Go right",
+         "Found: return 14",
+         "Go left"
+        ],
+        "answer": 1
+       }
+      }
+     ],
+     "result": "<p>Found in 4 steps. Linear search would have needed 14 comparisons, since 35 is the last element. log<sub>2</sub> 14 ≈ 3.8.</p>"
+    }
+   ],
+   "cue": {
+    "q": "What does binary search need, and why is it O(log n)?",
+    "a": "A sorted array; each step halves the interval, so about log2 n steps."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Binary search compares x with A[mid] and finds x > A[mid]. What happens next?",
+    "explanation": "x is bigger than the middle, and the array is sorted, so x can only be in the right half.",
+    "answer": "Search A[mid+1 .. high]",
+    "wrong": [
+     {
+      "text": "Search A[low .. mid−1]",
+      "why": "That's for x < A[mid]: the smaller values are on the left."
+     },
+     {
+      "text": "Stop: x is not in the array",
+      "why": "x may still be in the right half."
+     },
+     {
+      "text": "Search A[low .. high] again",
+      "why": "The point is to throw away half each step."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "A glimpse of scalability",
+   "html": "<p>What happens to the work when the input size <b>doubles</b>, n → 2n? From the slides:</p><table><tr><th>Growth</th><th>Effect of doubling n</th></tr><tr><td>Constant 1</td><td>same</td></tr><tr><td>Logarithmic log<sub>2</sub> n</td><td>increases very little (×1.3 at n = 10, ×1.1 at n = 1000)</td></tr><tr><td>Linear n</td><td>2×</td></tr><tr><td>Loglinear n log<sub>2</sub> n</td><td>slightly more than 2×</td></tr><tr><td>Quadratic n<sup>2</sup></td><td>4×</td></tr><tr><td>Exponential 2<sup>n</sup></td><td>enormous: ×1,024 at n = 10, ×1.07 × 10<sup>301</sup> at n = 1000</td></tr></table><p><b>What matters is not only the amount of work, but how it grows with n.</b> That sentence leads straight into chapter 3.</p>",
+   "extras": [
+    {
+     "kind": "tool",
+     "tool": "growth"
+    }
+   ],
+   "cue": {
+    "q": "What happens to quadratic and exponential work when n doubles?",
+    "a": "Quadratic: 4 times. Exponential: multiplied by 2^n (1,024 at n = 10)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "An algorithm's work is n². The input doubles. The work becomes:",
+    "explanation": "(2n)² = 4n².",
+    "answer": "4 times bigger",
+    "wrong": [
+     {
+      "text": "2 times bigger",
+      "why": "That's linear growth."
+     },
+     {
+      "text": "Slightly more than 2 times",
+      "why": "That's n log n."
+     },
+     {
+      "text": "The same",
+      "why": "That's constant time."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "What makes an algorithm",
+   "h": "<p>Finite sequence of precise, unambiguous steps; well-defined input; terminates.</p>"
+  },
+  {
+   "t": "Problem classes",
+   "h": "<p>Undecidable (Halting) vs decidable. Decidable splits into tractable (sorting, searching) and intractable (TSP, Clique).</p>"
+  },
+  {
+   "t": "Counting steps",
+   "h": "<p>Each basic operation = 1 step. Loops → summations. Dividing by x each time → log<sub>x</sub> n.</p><p>Summation algorithm: 2n + 2. MAXIMUM: 2n − 1.</p>"
+  },
+  {
+   "t": "Counting space",
+   "h": "<p>Space = input space + auxiliary space. Variable = constant, array n, n × n array n<sup>2</sup>, loops add nothing, recursion = depth × memory per call.</p>"
+  },
+  {
+   "t": "Cases",
+   "h": "<div class=\"eq\">T<sub>best</sub>(n) ≤ T<sub>avg</sub>(n) ≤ T<sub>worst</sub>(n)</div><p>Worst case = guarantee (upper bound).</p>"
+  },
+  {
+   "t": "Searching",
+   "h": "<p>Linear search: any array, 1 to n comparisons, O(n).</p><p>Binary search: sorted array, mid = ⌊(low + high)/2⌋, about log<sub>2</sub> n steps, O(log n).</p>"
+  },
+  {
+   "t": "Doubling n",
+   "h": "<p>1: same. log n: a little more. n: 2×. n log n: a bit over 2×. n<sup>2</sup>: 4×. 2<sup>n</sup>: enormous.</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "Which of these is an algorithm?",
+   "explanation": "Option B from the slides: every step is precise and it finishes after one pass.",
+   "answer": "For every value in the list, compare it with the current maximum and keep the larger; return the maximum",
+   "wrong": [
+    {
+     "text": "Take the suspicious file, do whatever seems appropriate, return whether it is malicious",
+     "why": "\"Whatever seems appropriate\" isn't precise."
+    },
+    {
+     "text": "Keep testing passwords until you get lucky",
+     "why": "Not guaranteed to terminate."
+    },
+    {
+     "text": "Look at the data and decide",
+     "why": "No precise steps at all."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "The Halting Problem is an example of what?",
+   "explanation": "No single algorithm can always give a correct answer for every input: undecidable.",
+   "answer": "An undecidable problem",
+   "wrong": [
+    {
+     "text": "An intractable problem",
+     "why": "Intractable problems can be solved, just slowly. Halting can't be solved for every input at all."
+    },
+    {
+     "text": "A tractable problem",
+     "why": "Tractable problems have efficient algorithms."
+    },
+    {
+     "text": "A sorting problem",
+     "why": "It's about deciding whether programs halt."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Which pair is listed in the slides as intractable?",
+   "explanation": "The slides name TSP and the Clique problem as intractable.",
+   "answer": "Travelling Salesman and Clique",
+   "wrong": [
+    {
+     "text": "Sorting and searching",
+     "why": "Those are tractable."
+    },
+    {
+     "text": "Halting and sorting",
+     "why": "Halting is undecidable; sorting is tractable."
+    },
+    {
+     "text": "Binary search and linear search",
+     "why": "Both are efficient algorithms, not problems."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which is a limitation of empirical analysis?",
+   "explanation": "Empirical timing isn't portable across platforms.",
+   "answer": "Results depend on the hardware, compiler and coding style",
+   "wrong": [
+    {
+     "text": "It doesn't need the algorithm to be implemented",
+     "why": "It does: that's another of its limits."
+    },
+    {
+     "text": "It considers all possible inputs",
+     "why": "That's theoretical analysis."
+    },
+    {
+     "text": "It counts basic operations",
+     "why": "That's theoretical analysis; empirical measures time."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "typed",
+   "question": "What is n for a polynomial, according to the slides?",
+   "explanation": "For a polynomial, the input size is its degree.",
+   "answer": "degree",
+   "accept": [
+    "its degree",
+    "the degree"
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Which of these counts as a basic operation costing 1 step?",
+   "explanation": "Array access is one of the constant-time steps.",
+   "answer": "An array access A[i]",
+   "wrong": [
+    {
+     "text": "A loop over the whole array",
+     "why": "A loop costs iterations × body, not 1."
+    },
+    {
+     "text": "Sorting the array",
+     "why": "Sorting is many operations."
+    },
+    {
+     "text": "Reading all n inputs",
+     "why": "That's n operations."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "typed",
+   "question": "A loop body costs 3 steps and runs n times. There is 1 step before the loop and 1 return. Total steps?",
+   "explanation": "1 + 3n + 1 = 3n + 2.",
+   "answer": "3n + 2",
+   "accept": [
+    "3n+2",
+    "2+3n"
+   ],
+   "hints": [
+    "Loop cost = iterations × body cost."
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "typed",
+   "question": "MAXIMUM uses T(n) = 2n − 1 steps. What is T(5)?",
+   "explanation": "2(5) − 1 = 9.",
+   "answer": "9"
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "What is auxiliary space?",
+   "explanation": "Space = input space + auxiliary space.",
+   "answer": "Extra memory the algorithm uses beyond the input",
+   "wrong": [
+    {
+     "text": "Memory needed to store the input",
+     "why": "That's input space."
+    },
+    {
+     "text": "The time spent allocating memory",
+     "why": "Space is memory, not time."
+    },
+    {
+     "text": "Memory used by the operating system",
+     "why": "It's the algorithm's own extra memory."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "typed",
+   "question": "How much space does an n × n 2D array take? (in terms of n)",
+   "explanation": "Nested structures multiply sizes: n × n = n².",
+   "answer": "n^2",
+   "accept": [
+    "n²",
+    "n*n"
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "How much extra space does a loop add by itself?",
+   "explanation": "A loop reuses its variables, so it adds no space.",
+   "answer": "None: it reuses the same variables",
+   "wrong": [
+    {
+     "text": "n, one slot per iteration",
+     "why": "Iterations reuse the loop variable."
+    },
+    {
+     "text": "log n",
+     "why": "Loops don't create memory per iteration."
+    },
+    {
+     "text": "n², for nested loops",
+     "why": "Nesting loops doesn't allocate memory either."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which inequality always holds?",
+   "explanation": "Minimum ≤ expected ≤ maximum.",
+   "answer": "T_best(n) ≤ T_avg(n) ≤ T_worst(n)",
+   "wrong": [
+    {
+     "text": "T_worst(n) ≤ T_avg(n) ≤ T_best(n)",
+     "why": "Reversed: the worst case is the most work."
+    },
+    {
+     "text": "T_avg(n) ≤ T_best(n)",
+     "why": "The average can't be below the minimum."
+    },
+    {
+     "text": "T_best(n) = T_worst(n)",
+     "why": "Only true for some algorithms, not in general."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Why is the worst case usually analysed?",
+   "explanation": "Worst case = upper bound, safer for critical systems and simpler than the average case.",
+   "answer": "It gives a guarantee: the algorithm never runs longer",
+   "wrong": [
+    {
+     "text": "It is the most common input",
+     "why": "That would be the average case."
+    },
+    {
+     "text": "It is the fastest input",
+     "why": "That's the best case."
+    },
+    {
+     "text": "It needs a probability distribution",
+     "why": "That's the average case, and it's harder."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "typed",
+   "question": "Linear search: x first appears in the middle of A. About how many comparisons? (in terms of n)",
+   "explanation": "Half the array is checked before reaching the middle.",
+   "answer": "n/2",
+   "accept": [
+    "n / 2",
+    "0.5n",
+    "half"
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Which statement about linear search is true?",
+   "explanation": "Linear search just checks each element in turn.",
+   "answer": "It works on sorted and unsorted arrays",
+   "wrong": [
+    {
+     "text": "It needs a sorted array",
+     "why": "That's binary search."
+    },
+    {
+     "text": "It always makes n comparisons",
+     "why": "It can stop early: 1 comparison in the best case."
+    },
+    {
+     "text": "It is O(log n)",
+     "why": "That's binary search; linear search is O(n)."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "typed",
+   "question": "Binary search on A[1..14]: what is the first mid? (mid = floor((low + high)/2))",
+   "explanation": "⌊(1 + 14)/2⌋ = ⌊7.5⌋ = 7.",
+   "answer": "7"
+  },
+  {
+   "id": "q16",
+   "type": "typed",
+   "question": "Binary search: low = 8, high = 14. What is mid?",
+   "explanation": "⌊(8 + 14)/2⌋ = 11.",
+   "answer": "11"
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Binary search finds x < A[mid]. What is the new search range?",
+   "explanation": "In a sorted array, smaller values are on the left.",
+   "answer": "A[low .. mid−1]",
+   "wrong": [
+    {
+     "text": "A[mid+1 .. high]",
+     "why": "That's for x > A[mid]."
+    },
+    {
+     "text": "A[mid .. high]",
+     "why": "x is smaller, so it can't be on the right."
+    },
+    {
+     "text": "A[low .. high]",
+     "why": "Half the range should be discarded."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "typed",
+   "question": "Binary search on a sorted array of 1,024 elements needs about how many halving steps? (log₂ 1024)",
+   "explanation": "1024 → 512 → … → 1 takes 10 halvings: log₂ 1024 = 10.",
+   "answer": "10",
+   "hints": [
+    "2 to what power is 1024?"
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "When is binary search NOT usable?",
+   "explanation": "Discarding half only works if the order tells you which half x must be in.",
+   "answer": "When the array is not sorted",
+   "wrong": [
+    {
+     "text": "When the array is large",
+     "why": "That's where it helps most."
+    },
+    {
+     "text": "When x is not in the array",
+     "why": "It still works and returns 0."
+    },
+    {
+     "text": "When n is odd",
+     "why": "The floor in the mid formula handles odd sizes."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "An algorithm's work is n log₂ n. The input doubles. The work becomes:",
+   "explanation": "The slides' table: about 2.6× at n = 10 and 2.2× at n = 1000.",
+   "answer": "Slightly more than 2 times bigger",
+   "wrong": [
+    {
+     "text": "Exactly 2 times bigger",
+     "why": "That's linear."
+    },
+    {
+     "text": "4 times bigger",
+     "why": "That's quadratic."
+    },
+    {
+     "text": "The same",
+     "why": "That's constant."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "algorithm": {
+   "name": "Algorithm",
+   "full": "Algorithm",
+   "what": "A finite sequence of precise steps that transforms an input into a required output; each step is unambiguous, the input is well-defined, and it terminates.",
+   "plain": "A recipe a computer can follow exactly and finish.",
+   "background": "Insertion sort and finding the maximum are the slides' examples.",
+   "related": [
+    "pseudocode",
+    "timecx"
+   ]
+  },
+  "pseudocode": {
+   "name": "Pseudocode",
+   "full": "Pseudocode",
+   "what": "A way to write algorithms with code-like steps (assignment, if–then–else, for, while) that isn't tied to a programming language.",
+   "plain": "Code-shaped English.",
+   "background": "All the algorithms in this course are given in pseudocode.",
+   "related": [
+    "algorithm"
+   ]
+  },
+  "undecidable": {
+   "name": "Undecidable problem",
+   "full": "Undecidable",
+   "what": "A problem for which no single algorithm can always give a correct answer for every input.",
+   "plain": "No program can solve it in general.",
+   "background": "Example: the Halting Problem.",
+   "related": [
+    "decidable"
+   ]
+  },
+  "decidable": {
+   "name": "Decidable problem",
+   "full": "Decidable",
+   "what": "A problem an algorithm can always answer correctly in finite time.",
+   "plain": "Solvable by some program.",
+   "background": "Splits into tractable and intractable.",
+   "related": [
+    "tractable",
+    "intractable",
+    "undecidable"
+   ]
+  },
+  "tractable": {
+   "name": "Tractable problem",
+   "full": "Tractable",
+   "what": "A decidable problem with efficient algorithms that run in a reasonable time.",
+   "plain": "Solvable fast enough in practice.",
+   "background": "Examples: basic sorting and searching.",
+   "related": [
+    "intractable",
+    "decidable"
+   ]
+  },
+  "intractable": {
+   "name": "Intractable problem",
+   "full": "Intractable",
+   "what": "A decidable problem whose known algorithms take too much time as the input grows.",
+   "plain": "Solvable in theory, too slow in practice for big inputs.",
+   "background": "Examples: Travelling Salesman, Clique.",
+   "related": [
+    "tractable",
+    "decidable"
+   ]
+  },
+  "empirical": {
+   "name": "Empirical analysis",
+   "full": "Empirical analysis",
+   "what": "Measuring actual running time on chosen inputs, e.g. in milliseconds.",
+   "plain": "Timing it with a stopwatch.",
+   "background": "Less useful: depends on hardware, compiler and coding style.",
+   "related": [
+    "theoretical"
+   ]
+  },
+  "theoretical": {
+   "name": "Theoretical analysis",
+   "full": "Theoretical analysis",
+   "what": "Counting basic operations as a function of input size n from a high-level description, over all inputs.",
+   "plain": "Counting steps on paper.",
+   "background": "The main approach in this course.",
+   "related": [
+    "empirical",
+    "basicop"
+   ]
+  },
+  "inputsize": {
+   "name": "Input size",
+   "full": "n",
+   "what": "The measure of how big the input is: array elements, graph vertices + edges, or a polynomial's degree.",
+   "plain": "How much data the algorithm gets.",
+   "background": "Complexity is written as a function of n.",
+   "related": [
+    "timecx"
+   ]
+  },
+  "basicop": {
+   "name": "Basic operation",
+   "full": "Step",
+   "what": "A simple constant-time operation counted as 1 step: arithmetic, assignment, comparison, array access, boolean operation, function call.",
+   "plain": "One small unit of work.",
+   "background": "Time complexity counts these.",
+   "related": [
+    "timecx"
+   ]
+  },
+  "timecx": {
+   "name": "Time complexity",
+   "full": "Time complexity",
+   "what": "How the number of basic operations grows as the input size grows.",
+   "plain": "How much slower it gets for bigger inputs.",
+   "background": "Measured in steps, not seconds.",
+   "related": [
+    "basicop",
+    "spacecx"
+   ]
+  },
+  "spacecx": {
+   "name": "Space complexity",
+   "full": "Space complexity",
+   "what": "The total memory an algorithm uses as a function of n: input space plus auxiliary space.",
+   "plain": "How much memory it needs as inputs grow.",
+   "background": "Recursion adds depth × memory per call.",
+   "related": [
+    "auxspace",
+    "timecx"
+   ]
+  },
+  "auxspace": {
+   "name": "Auxiliary space",
+   "full": "Auxiliary space",
+   "what": "The extra memory an algorithm uses beyond its input.",
+   "plain": "The scratch paper.",
+   "background": "The summation algorithm needs only 2 variables, constant auxiliary space.",
+   "related": [
+    "spacecx"
+   ]
+  },
+  "bestcase": {
+   "name": "Best case",
+   "full": "T_best(n)",
+   "what": "The running time on the input where the algorithm is fastest.",
+   "plain": "The luckiest input.",
+   "background": "Linear search: x is first, 1 comparison.",
+   "related": [
+    "worstcase",
+    "avgcase"
+   ]
+  },
+  "worstcase": {
+   "name": "Worst case",
+   "full": "T_worst(n)",
+   "what": "The maximum work on any input of size n: a guarantee it never runs longer.",
+   "plain": "The unluckiest input.",
+   "background": "Preferred: a guarantee, safer and simpler.",
+   "related": [
+    "bestcase",
+    "avgcase"
+   ]
+  },
+  "avgcase": {
+   "name": "Average case",
+   "full": "T_avg(n)",
+   "what": "The expected running time under an assumed probability distribution of inputs.",
+   "plain": "What to expect on a typical input.",
+   "background": "Harder to analyse than the worst case.",
+   "related": [
+    "bestcase",
+    "worstcase"
+   ]
+  },
+  "linsearch": {
+   "name": "Linear search",
+   "full": "LINEARSEARCH",
+   "what": "Checks each element in order until x is found or the array ends. O(n), works on any array.",
+   "plain": "Check every box from the start.",
+   "background": "1 comparison at best, n at worst.",
+   "related": [
+    "binsearch"
+   ]
+  },
+  "binsearch": {
+   "name": "Binary search",
+   "full": "BINARY_SEARCH",
+   "what": "On a sorted array, compares x with the middle element and keeps only the half that can contain x. O(log n).",
+   "plain": "Open the dictionary in the middle and throw away half.",
+   "background": "About log₂ n steps.",
+   "related": [
+    "linsearch",
+    "sorted"
+   ]
+  },
+  "sorted": {
+   "name": "Sorted array",
+   "full": "Non-decreasing order",
+   "what": "An array where each element is at least as big as the one before.",
+   "plain": "Already in order.",
+   "background": "Binary search needs it.",
+   "related": [
+    "binsearch"
+   ]
+  }
+ }
+}
