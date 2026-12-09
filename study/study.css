@@ -14,7 +14,13 @@
 :root[data-ui=paper]{color-scheme:light!important}
 :root[data-ui=dark]{color-scheme:dark!important}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:break-word}
+/* Text on small screens (docs/designs/study.md): a long word or code name may break rather than be
+   cut off at the clipped screen edge; headings balance their lines; reading text avoids a last line
+   of one word. Both text-wrap values are ignored by browsers that lack them, which then wrap as before. */
+h1,h2,h3,h4,.xhead b{text-wrap:balance}
+p,li,td,.note,.hint,.fb,.cue button,.opt .tx{text-wrap:pretty}
+code{overflow-wrap:anywhere}
 button,input{font-family:inherit}
 /* One column, centred. The side padding is capped so wide screens don't squeeze it; the top bar uses the same width so the two line up. */
 :root{--w:880px;--pad:clamp(16px,4vw,40px)}
@@ -34,18 +40,24 @@ button,input{font-family:inherit}
 .seg button{font:500 13.5px Inter,system-ui,sans-serif;color:var(--mute);background:none;border:0;border-radius:999px;padding:0 12px;min-height:34px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--card2);color:var(--ink)}
 .modeic{display:none;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);cursor:pointer;padding:0}
-h1{font-size:clamp(28px,4.6vw,38px);line-height:1.12;margin:30px 0 4px;font-weight:700;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(28px,4.6vw,38px);line-height:1.12;margin:30px 0 4px;font-weight:700;letter-spacing:-.01em}
 h2{font-size:22px;line-height:1.25;margin:0 0 10px;font-weight:700}
 .meta{color:var(--mute);font-size:14.5px;margin:0 0 18px}
 .dot{text-decoration:underline dotted var(--term);text-decoration-thickness:1.5px;text-underline-offset:3px}
 .big{background:var(--card);border-radius:14px;padding:16px 20px;border-left:3px solid var(--c)}
 .cmap{margin:18px 0 6px;background:var(--card);border-radius:14px;padding:14px 20px}
 .cmap h3,.label{font-size:13.5px;font-weight:600;color:var(--mute);margin:0 0 8px}
-.crow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:6px 0;border-top:1px solid var(--line);font-size:15.5px}
+/* A concept row reads as one short sentence ("Set → has all its subsets in its → Power set"), so it is
+   laid out as text, not as three flex boxes: as boxes, the last term fell onto a line of its own on
+   phones. As text it wraps between words. No-break spaces (here and in study.js) glue the arrows
+   to the relation's words and the last arrow to the last term, so that term never starts a line
+   on its own; balance then evens the lines out. scripts/check-mobile.js fails if one does. */
+.crow{margin:0;padding:7px 0;border-top:1px solid var(--line);font-size:15.5px;line-height:1.6;text-wrap:balance}
 .crow:first-of-type{border-top:0}
+.nb{white-space:nowrap}
 .crow i{font-style:normal;color:var(--mute);font-size:14px}
-.crow i::before{content:"→ ";color:var(--c)}
-.crow i::after{content:" →";color:var(--c)}
+.crow i::before{content:"→\00a0";color:var(--c)}
+.crow i::after{content:"\00a0→";color:var(--c)}
 .sec{margin:34px 0 0;scroll-margin-top:80px}
 .sec h2 span{color:var(--c);font-weight:600;margin-right:8px}
 .sec p{margin:0 0 12px}
@@ -56,7 +68,15 @@ th{font-weight:600;background:var(--card2)}
 .flow{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:4px 0 14px}
 .flow span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:15px}
 .flow em{font-style:normal;color:var(--mute);font-size:14px}
-.term{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:help;text-decoration:underline dotted var(--term);text-decoration-thickness:1.5px;text-underline-offset:3px;text-align:inherit;border-radius:3px}
+.flow em[data-arr]::after{content:"\00a0" attr(data-arr)}
+.flow em[data-arr]:empty::after{content:attr(data-arr)}
+/* On a phone a flow that wraps breaks its chain in random places, so it stacks top to bottom
+   instead, and its arrows (moved into data-arr by core.js) point down. */
+@media(max-width:600px){.flow{flex-direction:column;align-items:flex-start;gap:4px}.flow em{padding-left:14px}
+.flow em[data-arr="→"]::after{content:"\00a0↓"}.flow em[data-arr="→"]:empty::after{content:"↓"}
+.flow em[data-arr="⇒"]::after{content:"\00a0⇓"}.flow em[data-arr="⇒"]:empty::after{content:"⇓"}
+.flow em[data-arr="↔"]::after{content:"\00a0↕"}.flow em[data-arr="↔"]:empty::after{content:"↕"}}
+.term{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:help;-webkit-box-decoration-break:clone;box-decoration-break:clone;text-decoration:underline dotted var(--term);text-decoration-thickness:1.5px;text-underline-offset:3px;text-align:inherit;border-radius:3px}
 .term:hover{color:var(--term)}
 .term:focus-visible{color:var(--term);outline:2px solid var(--term);outline-offset:2px}
 .check{margin:14px 0 0;background:var(--card);border-radius:14px;padding:14px 18px;border:1px solid var(--line)}
@@ -113,7 +133,7 @@ th{font-weight:600;background:var(--card2)}
 #pop .full{color:var(--mute);font-size:13.5px;margin:0 0 8px;padding-right:96px}
 #pop p{margin:6px 0}
 #pop .rel{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#pop .rel .term{background:var(--card2);border-radius:999px;padding:4px 12px;font-size:13.5px;text-decoration:none;min-height:36px}
+#pop .rel .term{display:inline-flex;align-items:center;background:var(--card2);border-radius:999px;padding:4px 12px;font-size:13.5px;text-decoration:none;min-height:36px}
 #pop .ctl{position:absolute;top:8px;right:8px;display:flex;gap:4px}
 #pop .ctl button{font:500 13px Inter,system-ui,sans-serif;color:var(--mute);background:var(--card2);border:0;border-radius:8px;min-height:36px;min-width:40px;padding:0 10px;cursor:pointer}
 #pop.pinned .pin{color:var(--bg);background:var(--acc)}
@@ -220,7 +240,8 @@ sup,sub{line-height:0;font-size:.72em}
 .ask b{color:var(--c)}
 .exa{margin:8px 0 10px;padding:10px 14px;border-radius:10px;background:var(--card2)}
 .exa p{margin:0}
-.tscroll{overflow-x:auto;margin:6px 0 10px;border-radius:12px}
+.tscroll{overflow-x:auto;margin:6px 0 10px;border-radius:12px;overscroll-behavior-x:contain}
+.tscroll>table{margin:0}
 .trace,.gtab{margin:0;background:var(--card2);font-variant-numeric:tabular-nums;min-width:100%}
 .trace td,.trace th,.gtab td,.gtab th{white-space:nowrap}
 .trace th,.gtab th{background:var(--bg);font-size:14px}
