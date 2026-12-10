@@ -1,0 +1,1470 @@
+{
+ "course": "SEC3104",
+ "chapter": 5,
+ "title": "Detecting cyber incidents",
+ "short": "Detection",
+ "minutes": 40,
+ "source": "SEC3104 Security Risk Management, Lecture 5: Detecting Cyber Incidents (Prof. Sultan Almotiri)",
+ "big": "No defence is perfect, so the {detect|Detect} function aims to spot incidents fast. This chapter covers {anomaly|anomaly detection} from a {baseline|baseline}, the four detection techniques, the tools ({siem|SIEM}, {edr|EDR}, {ndr|NDR}, {ueba|UEBA}, {ids|IDS} and {ips|IPS}), the {soc|SOC}, real cases, {threatintel|threat intelligence}, {deception|deception}, {soar|SOAR} against {alertfatigue|alert fatigue}, and how to measure detection with {mttd|MTTD}.",
+ "map": [
+  [
+   "anomaly",
+   "compares behaviour against a",
+   "baseline"
+  ],
+  [
+   "siem",
+   "correlates alerts from",
+   "edr"
+  ],
+  [
+   "ids",
+   "only alerts, unlike the",
+   "ips"
+  ],
+  [
+   "soar",
+   "is the cure for",
+   "alertfatigue"
+  ],
+  [
+   "soc",
+   "watches the",
+   "siem"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "The DETECT function",
+   "html": "<p>Use case: Olivia, a junior sysadmin at an NGO, sees the website struggling and many \"503 Service Unavailable\" errors. Her anomaly detection system alerts on a spike in traffic from unusual regions, far above normal. She recognizes a likely DDoS and calls the cloud provider's security team, who launch a \"red alert\" mitigation. Thanks to preparation, operations recover quickly and the team reviews the response afterwards.</p><p><b>Assumption:</b> no defence is perfect; breaches will happen. <b>Goal:</b> discover anomalies and incidents quickly to minimize damage. {detect|DETECT} enables faster response, reduced financial and reputational impact, regulatory compliance and continuous security monitoring.</p><p><b>Key categories:</b> {anomaly|anomaly detection} (analytics for unusual behaviour), {contmon|continuous monitoring} (SIEM) and {threathunt|threat hunting} (proactive search for threats that evade automated detection).</p><p>Statistic: IBM's Cost of a Data Breach Report 2023 found that organizations that identify and contain a breach in under 200 days save <b>$1.2 million</b> on average.</p>",
+   "cue": {
+    "q": "Name the three DETECT categories.",
+    "a": "Anomaly detection, continuous monitoring, threat hunting."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is the starting assumption of the DETECT function?",
+    "explanation": "The slide's assumption.",
+    "answer": "No defence is perfect; breaches will happen",
+    "wrong": [
+     {
+      "text": "Good protection stops every attack",
+      "why": "The slide assumes breaches will happen."
+     },
+     {
+      "text": "Only insiders cause breaches",
+      "why": "Not on the slide."
+     },
+     {
+      "text": "Detection replaces protection",
+      "why": "Not on the slide."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Incident types and detection challenges",
+   "html": "<p><b>Types of cyber incidents:</b> malware infection; denial of service (DoS/DDoS); {exfil|data exfiltration}; insider threats; phishing campaigns.</p><p><b>Challenges in detection:</b> continuous system changes; sophisticated attacker techniques; enormous volumes of data to analyse; {falsepos|false positives} and alert fatigue.</p>",
+   "cue": {
+    "q": "What is data exfiltration?",
+    "a": "Unauthorized transfer of sensitive data from a computer or network to an external location."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which is listed as a challenge in detection?",
+    "explanation": "The four challenges: system changes, sophisticated techniques, huge data volumes, false positives and alert fatigue.",
+    "answer": "False positives and alert fatigue",
+    "wrong": [
+     {
+      "text": "Too few logs to analyse",
+      "why": "The slide says enormous volumes of data."
+     },
+     {
+      "text": "Attackers always use old techniques",
+      "why": "The slide says sophisticated techniques."
+     },
+     {
+      "text": "Systems never change",
+      "why": "The slide says continuous system changes."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Anomaly detection and baselines",
+   "html": "<p>Goal: anomalous activity is detected and its potential impact is understood.</p><ul><li><b>{baseline|Baseline} behaviour:</b> understand what \"normal\" looks like for your network, users and systems.</li><li><b>{correlation|Event correlation}:</b> link related events from different sources to find an attack pattern.</li><li><b>Impact analysis:</b> assess the possible scope and damage of an anomaly.</li></ul><p><b>Establishing a baseline:</b> track normal system, user and network behaviour; time-based profiling for behaviour patterns; external factors (IP reputation, threat intelligence feeds).</p>",
+   "cue": {
+    "q": "What are the three parts of anomaly detection?",
+    "a": "Baseline behaviour, event correlation, impact analysis."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Linking related events from different sources to find an attack pattern is…",
+    "explanation": "That's the slide's definition of event correlation.",
+    "answer": "Event correlation",
+    "wrong": [
+     {
+      "text": "Baseline behaviour",
+      "why": "Baseline is understanding normal."
+     },
+     {
+      "text": "Impact analysis",
+      "why": "Impact analysis sizes the damage."
+     },
+     {
+      "text": "Threat hunting",
+      "why": "Threat hunting is proactive searching."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Anomaly detection techniques and UEBA",
+   "html": "<table><tbody><tr><td><b>Statistical analysis</b></td><td>Builds baselines of normal behaviour (traffic, logins, transfers) and uses statistical models to spot significant deviations.</td></tr><tr><td><b>Machine learning models</b></td><td>Learn from historical data to identify patterns and predict behaviour; adapt over time to catch complex, evolving attacks.</td></tr><tr><td><b>{signature|Signature-based}</b></td><td>Flags matches to known signatures (malware hashes, attack patterns, malicious IPs). Very effective for known threats; misses new ({zeroday|zero-day}) attacks.</td></tr><tr><td><b>{heuristic|Heuristic analysis}</b></td><td>Rule-based and behavioural analysis that flags suspicious actions (odd file access, abnormal processes). Finds unknown threats; sits between signature and anomaly/ML methods.</td></tr></tbody></table><p><b>{ueba|UEBA}</b> (User and Entity Behaviour Analytics) uses machine learning to analyse human and machine behaviour. It detects insider threats, compromised accounts and lateral movement. Example: an account logging in at 3 AM from a foreign country and downloading masses of data, when the user normally works 9 to 5 locally. Tools: Microsoft Azure Sentinel, Splunk UBA, Exabeam.</p>",
+   "cue": {
+    "q": "What is the weakness of signature-based detection?",
+    "a": "It misses new or unknown (zero-day) attacks."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which technique flags suspicious behaviour like odd file access, finding unknown threats without exact signatures?",
+    "explanation": "Heuristic analysis spots malicious-like behaviour rather than exact signatures.",
+    "answer": "Heuristic analysis",
+    "wrong": [
+     {
+      "text": "Signature-based detection",
+      "why": "It needs a known signature."
+     },
+     {
+      "text": "Statistical analysis",
+      "why": "Statistical analysis compares against baselines with statistical models."
+     },
+     {
+      "text": "Data classification",
+      "why": "Not a detection technique."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which detection technique?",
+     "bins": [
+      "Statistical",
+      "Machine learning",
+      "Signature-based",
+      "Heuristic"
+     ],
+     "items": [
+      {
+       "t": "Matches a file's hash against a list of known malware",
+       "bin": 2,
+       "why": "Known hashes are signatures."
+      },
+      {
+       "t": "Builds a baseline of normal logins and flags big deviations with statistical models",
+       "bin": 0,
+       "why": "That's statistical analysis."
+      },
+      {
+       "t": "Learns from historical data and improves over time",
+       "bin": 1,
+       "why": "Machine learning adapts over time."
+      },
+      {
+       "t": "Flags an abnormal process behaving like malware, with no known signature",
+       "bin": 3,
+       "why": "Behaviour rules = heuristic analysis."
+      },
+      {
+       "t": "Very effective for known threats, misses zero-day attacks",
+       "bin": 2,
+       "why": "Signature-based detection's strength and weakness."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "The incident detection lifecycle and continuous monitoring",
+   "html": "<div class=\"flow\"><span>Data collection</span><em>→</em><span>Alert generation</span><em>→</em><span>Triage and investigation</span><em>→</em><span>Confirmation and documentation</span></div><p><b>{contmon|Security continuous monitoring}</b>. Goal: systems and assets are monitored at discrete intervals to identify events and verify that protective measures work.</p><ul><li><b>Network monitoring:</b> analysing traffic for malicious patterns.</li><li><b>Host monitoring:</b> monitoring endpoints (laptops, servers) for suspicious activity.</li><li><b>Vulnerability scanning:</b> proactively searching for known weaknesses.</li></ul><p><b>Establishing monitoring systems:</b> design effective alerting thresholds; use dashboards for real-time visibility; tune regularly for accuracy.</p><p><b>DDoS detection case:</b> recognize traffic spikes; use DNS and traffic analysis tools; collaborate with cloud providers for mitigation.</p>",
+   "cue": {
+    "q": "Name the four stages of the incident detection lifecycle.",
+    "a": "Data collection, alert generation, triage and investigation, confirmation and documentation."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Monitoring laptops and servers for suspicious activity is…",
+    "explanation": "Host monitoring watches endpoints.",
+    "answer": "Host monitoring",
+    "wrong": [
+     {
+      "text": "Network monitoring",
+      "why": "Network monitoring analyses traffic."
+     },
+     {
+      "text": "Vulnerability scanning",
+      "why": "Scanning looks for known weaknesses."
+     },
+     {
+      "text": "Threat intelligence",
+      "why": "That's external data about threats."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Incident detection lifecycle",
+     "steps": [
+      "Data collection",
+      "Alert generation",
+      "Triage and investigation",
+      "Confirmation and documentation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "SIEM: the brain of detection",
+   "html": "<p>A {siem|SIEM} is a central platform that aggregates and analyses log data from across the organization (firewalls, endpoints, servers, cloud), correlates events to find suspicious patterns and generates alerts. It correlates events using pre-defined rules to produce high-fidelity alerts.</p><p>Example rule: <i>\"Alert if 10 failed login attempts from a single IP are followed by a successful login within 5 minutes.\"</i></p><p>Tools: Splunk Enterprise Security, IBM QRadar, Microsoft Sentinel, Elastic SIEM.</p><p><b>SIEM architecture</b> (figure): log collectors, log parsing and normalization, log storage, correlation engine, alerts, dashboards and reports.</p>",
+   "cue": {
+    "q": "What does a SIEM do?",
+    "a": "Aggregates and analyses logs from across the organization, correlates events and generates alerts."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which SIEM architecture part links events using rules?",
+    "explanation": "The correlation engine applies the pre-defined rules.",
+    "answer": "Correlation engine",
+    "wrong": [
+     {
+      "text": "Log collectors",
+      "why": "They gather logs."
+     },
+     {
+      "text": "Log storage",
+      "why": "It stores logs."
+     },
+     {
+      "text": "Dashboards",
+      "why": "They display results."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "EDR, NDR, IDS and IPS",
+   "html": "<table><thead><tr><th>Tool</th><th>What it does</th></tr></thead><tbody><tr><td><b>{edr|EDR}</b></td><td>Software on endpoints that records activity for investigation and response. Goes beyond antivirus: detects malicious behaviour, not just known signatures. Monitors processes, registry changes, network connections. Tools: CrowdStrike Falcon, Microsoft Defender for Endpoint, SentinelOne.</td></tr><tr><td><b>{ndr|NDR}</b></td><td>Analyses network traffic, often with behavioural analytics. Ideal for unknown threats, lateral movement and {c2|command-and-control} traffic. Uses non-signature methods (ML, traffic analysis). Tools: Darktrace, ExtraHop, Corelight.</td></tr><tr><td><b>{ids|IDS}</b></td><td>Passive. Connected to a SPAN port or tap, gets a copy of traffic, <b>alerts</b> the SOC. Does not block. Like a security camera that alerts a guard.</td></tr><tr><td><b>{ips|IPS}</b></td><td>Active. In-line (e.g. between firewall and internal network). <b>Blocks</b> or drops malicious packets in real time; can also alert. Like a guard who sees a threat and stops it.</td></tr></tbody></table>",
+   "cue": {
+    "q": "What is the key difference between an IDS and an IPS?",
+    "a": "An IDS is passive and only alerts; an IPS sits in-line and blocks malicious traffic in real time."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which tool sits in-line and drops malicious packets?",
+    "explanation": "An IPS is active and in-line; its key value is prevention.",
+    "answer": "IPS",
+    "wrong": [
+     {
+      "text": "IDS",
+      "why": "An IDS only alerts; it does not block."
+     },
+     {
+      "text": "SIEM",
+      "why": "A SIEM correlates logs and alerts."
+     },
+     {
+      "text": "UEBA",
+      "why": "UEBA analyses behaviour."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "IDS or IPS?",
+     "bins": [
+      "IDS",
+      "IPS"
+     ],
+     "items": [
+      {
+       "t": "Receives a copy of traffic from a SPAN port or tap",
+       "bin": 0,
+       "why": "An IDS is passive and works on a copy."
+      },
+      {
+       "t": "Placed in-line between the firewall and internal network",
+       "bin": 1,
+       "why": "An IPS sits in the traffic path."
+      },
+      {
+       "t": "Like a security camera that records and alerts a guard",
+       "bin": 0,
+       "why": "The slide's IDS analogy."
+      },
+      {
+       "t": "Like a guard who sees a threat and stops it",
+       "bin": 1,
+       "why": "The slide's IPS analogy."
+      },
+      {
+       "t": "Does not block the traffic itself",
+       "bin": 0,
+       "why": "IDS only alerts."
+      },
+      {
+       "t": "Key value is prevention",
+       "bin": 1,
+       "why": "IPS blocks in real time."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which detection tool?",
+     "bins": [
+      "SIEM",
+      "EDR",
+      "NDR",
+      "UEBA"
+     ],
+     "items": [
+      {
+       "t": "Correlates logs from firewalls, servers and cloud to raise alerts",
+       "bin": 0,
+       "why": "That's a SIEM."
+      },
+      {
+       "t": "Records process and registry activity on a laptop",
+       "bin": 1,
+       "why": "Endpoint visibility is EDR."
+      },
+      {
+       "t": "Spots command-and-control traffic between machines",
+       "bin": 2,
+       "why": "Network traffic analysis is NDR."
+      },
+      {
+       "t": "Flags a user downloading huge amounts at 3 AM from abroad",
+       "bin": 3,
+       "why": "Behaviour analytics on users is UEBA."
+      },
+      {
+       "t": "CrowdStrike Falcon",
+       "bin": 1,
+       "why": "Named as an EDR tool."
+      },
+      {
+       "t": "Darktrace",
+       "bin": 2,
+       "why": "Named as an NDR tool."
+      },
+      {
+       "t": "IBM QRadar",
+       "bin": 0,
+       "why": "Named as a SIEM tool."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "The SOC and the power of integration",
+   "html": "<p>The {soc|Security Operations Center} is the central team and facility for 24/7 detection and analysis.</p><ul><li><b>Tier 1:</b> monitors alerts, triages and escalates.</li><li><b>Tier 2:</b> investigates escalated incidents.</li><li><b>Tier 3:</b> threat hunters and advanced analysts.</li></ul><p><b>SIEM + EDR + NDR together</b> (the SOC visibility triad): SIEM is the central correlator and alert dashboard; EDR gives deep forensic data from endpoints; NDR gives visibility into east-west network traffic. Together they give multi-layered, \"defence-in-depth\" detection that is greater than the sum of its parts.</p>",
+   "cue": {
+    "q": "What does each SOC tier do?",
+    "a": "Tier 1 monitors, triages and escalates; Tier 2 investigates; Tier 3 hunts threats and does advanced analysis."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which SOC tier are the threat hunters?",
+    "explanation": "Tier 3: threat hunters and advanced analysts.",
+    "answer": "Tier 3",
+    "wrong": [
+     {
+      "text": "Tier 1",
+      "why": "Tier 1 monitors and triages."
+     },
+     {
+      "text": "Tier 2",
+      "why": "Tier 2 investigates escalated incidents."
+     },
+     {
+      "text": "Tier 0",
+      "why": "Not on the slide."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which SOC tier?",
+     "bins": [
+      "Tier 1",
+      "Tier 2",
+      "Tier 3"
+     ],
+     "items": [
+      {
+       "t": "Watches alerts, triages them and escalates",
+       "bin": 0,
+       "why": "Tier 1."
+      },
+      {
+       "t": "Investigates incidents escalated to them",
+       "bin": 1,
+       "why": "Tier 2."
+      },
+      {
+       "t": "Proactively hunts for hidden threats",
+       "bin": 2,
+       "why": "Tier 3 threat hunters."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "Case studies: Colonial Pipeline and an insider",
+   "html": "<p>Two cases show what detection catches and misses.</p>",
+   "cue": {
+    "q": "What was the lesson of the Colonial Pipeline case?",
+    "a": "Stronger identity protection (MFA) and UEBA could have given early warning."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the insider case, what turned the DLP and UEBA alerts into a high-severity incident?",
+    "explanation": "The SIEM combined the DLP and UEBA alerts into one high-severity incident.",
+    "answer": "SIEM correlation",
+    "wrong": [
+     {
+      "text": "The attacker reporting himself",
+      "why": "Not in the case."
+     },
+     {
+      "text": "A firewall rule",
+      "why": "Not in the case."
+     },
+     {
+      "text": "Cyber insurance",
+      "why": "Not in the case."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Colonial Pipeline ransomware",
+     "problem": "<p>Attackers used a compromised VPN password found on the dark web to enter Colonial's network, then deployed DarkSide ransomware, forcing a shutdown of a major US fuel pipeline.</p>",
+     "steps": [
+      {
+       "ask": "What was likely missing on that password?",
+       "do": "<p>The single password was likely <b>not protected with MFA</b>.</p>"
+      },
+      {
+       "ask": "Which signal was likely missed before the ransomware ran?",
+       "do": "<p>A single, unused account being active and moving through the network: a strong <b>UEBA</b> signal.</p>"
+      },
+      {
+       "ask": "When was it finally detected?",
+       "do": "<p>Only \"reactively\", when the ransomware executed and encrypted files.</p>"
+      },
+      {
+       "ask": "Lesson?",
+       "do": "<p>Strengthening identity protection (MFA) and implementing UEBA could have given early warning.</p>"
+      }
+     ]
+    },
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Detecting an insider",
+     "problem": "<p>An angry employee planning to leave for a competitor starts accessing and downloading large volumes of intellectual property (customer lists, source code, design documents), far outside their job.</p>",
+     "steps": [
+      {
+       "ask": "Which tool fired first?",
+       "do": "<p><b>DLP</b> alerted on an attempt to email a sensitive file to a personal account.</p>"
+      },
+      {
+       "ask": "Which tool spotted the unusual access?",
+       "do": "<p><b>UEBA</b> flagged the abnormal data access and download volume.</p>"
+      },
+      {
+       "ask": "How did it become one incident?",
+       "do": "<p><b>SIEM correlation</b> combined the DLP and UEBA alerts into a high-severity incident for the SOC.</p>",
+       "why": "Combining techniques gives context and confirms malicious intent."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "Threat intelligence and deception",
+   "html": "<p><b>{threatintel|Threat intelligence feeds}</b>: consuming curated data ({ioc|IOCs}, {ttp|TTPs}) about known threats: external feeds, internal indicators, and sharing with industry groups. They automatically block or alert on known malicious IPs, domains and file hashes. Feeds go directly into SIEMs, firewalls and EDR. Sources: vendor feeds (CrowdStrike, Mandiant), ISACs, open source (OTX).</p><p><b>{deception|Deception technology}</b>: planting {honeypot|honeypots} or fake credentials (honey tokens). Any interaction with these decoys is malicious by definition and triggers an immediate high-fidelity alert. Example: a fake \"HR Salaries\" file share with no business purpose. Tools: Attivo Networks, Illusive Networks.</p>",
+   "cue": {
+    "q": "Why does touching a honeypot give a high-fidelity alert?",
+    "a": "Because the decoy has no legitimate purpose, so any interaction is malicious by definition."
+   },
+   "check": {
+    "type": "mc",
+    "question": "IOCs are…",
+    "explanation": "From the threat intelligence notes.",
+    "answer": "Indicators of Compromise such as IPs, domains and file hashes",
+    "wrong": [
+     {
+      "text": "Tactics, techniques and procedures",
+      "why": "That's TTPs."
+     },
+     {
+      "text": "Internal operating controls",
+      "why": "Not the slide's meaning."
+     },
+     {
+      "text": "A type of firewall",
+      "why": "Not the slide's meaning."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "title": "Alert fatigue, SOAR and measuring detection",
+   "html": "<p><b>{alertfatigue|Alert fatigue}:</b> SOCs are flooded with thousands of low-level alerts daily, so critical alerts get missed and analysts burn out. Solution: <b>tuning</b> rules to reduce false positives, and <b>automation ({soar|SOAR})</b> for common, low-risk alerts.</p><p><b>SOAR</b> automates repetitive SOC tasks. Example playbook when SIEM alerts on a user-reported phishing email:</p><p><b>Measuring detection</b> (\"you can't manage what you don't measure\"): {mttd|MTTD} (reduce it); alert volume and false positive rate (are rules getting smarter?); detection coverage (what percentage of cloud, endpoints and network you monitor).</p>",
+   "cue": {
+    "q": "What are the two solutions to alert fatigue?",
+    "a": "Tuning rules to reduce false positives, and automating common low-risk alerts with SOAR."
+   },
+   "check": {
+    "type": "mc",
+    "question": "MTTD measures…",
+    "explanation": "Mean Time to Detect.",
+    "answer": "The average time from a threat entering to it being detected",
+    "wrong": [
+     {
+      "text": "The average time to restore a business process",
+      "why": "That's closer to RTO (Lecture 6)."
+     },
+     {
+      "text": "The number of employees trained",
+      "why": "Not a detection metric."
+     },
+     {
+      "text": "The cost of a SIEM",
+      "why": "Not a detection metric."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "The SOAR phishing playbook",
+     "steps": [
+      "SIEM generates an alert for a user-reported phishing email",
+      "Quarantine the email across all mailboxes",
+      "Check the URL in a sandbox",
+      "If malicious, block the URL at the firewall",
+      "Create a ticket for the IR team"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "title": "Building a mature detection program",
+   "html": "<table><thead><tr><th>Phase 1: Foundational</th><th>Phase 2: Operational</th><th>Phase 3: Advanced</th></tr></thead><tbody><tr><td>Centralize logs (SIEM). Implement basic EDR. Define a few critical detection rules.</td><td>Establish a 24/7 SOC. Integrate threat intelligence. Begin threat hunting.</td><td>Full SOAR automation. Proactive deception technology. Advanced UEBA and NDR.</td></tr></tbody></table><p><b>Post-incident detection review:</b> analyse detection effectiveness; update tools and policies; capture lessons learned.</p><p><b>Summary:</b> effective detection relies on understanding normal behaviour; use layered tools and techniques; prepare, automate and keep improving.</p>",
+   "cue": {
+    "q": "What belongs in Phase 1 of a detection program?",
+    "a": "Centralize logs in a SIEM, implement basic EDR, define a few critical detection rules."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Establishing a 24/7 SOC belongs to which phase?",
+    "explanation": "Phase 2: 24/7 SOC, threat intelligence, begin threat hunting.",
+    "answer": "Phase 2: Operational",
+    "wrong": [
+     {
+      "text": "Phase 1: Foundational",
+      "why": "Phase 1 is SIEM, basic EDR, a few rules."
+     },
+     {
+      "text": "Phase 3: Advanced",
+      "why": "Phase 3 is full SOAR, deception, advanced UEBA and NDR."
+     },
+     {
+      "text": "It is not in any phase",
+      "why": "It is in Phase 2."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which phase?",
+     "bins": [
+      "Phase 1 Foundational",
+      "Phase 2 Operational",
+      "Phase 3 Advanced"
+     ],
+     "items": [
+      {
+       "t": "Centralize logs in a SIEM",
+       "bin": 0,
+       "why": "Foundational."
+      },
+      {
+       "t": "Full SOAR automation",
+       "bin": 2,
+       "why": "Advanced."
+      },
+      {
+       "t": "Begin threat hunting",
+       "bin": 1,
+       "why": "Operational."
+      },
+      {
+       "t": "Implement basic EDR",
+       "bin": 0,
+       "why": "Foundational."
+      },
+      {
+       "t": "Proactive deception technology",
+       "bin": 2,
+       "why": "Advanced."
+      },
+      {
+       "t": "Integrate threat intelligence",
+       "bin": 1,
+       "why": "Operational."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "t": "DETECT",
+   "h": "<p>Assume breaches will happen; find them fast. Categories: anomaly detection · continuous monitoring (SIEM) · threat hunting. Under 200 days saves $1.2M (IBM 2023).</p><p><b>Incidents:</b> malware · DoS/DDoS · exfiltration · insider · phishing. <b>Challenges:</b> change · sophisticated attackers · data volume · false positives.</p>"
+  },
+  {
+   "t": "Anomaly detection",
+   "h": "<p>Baseline · event correlation · impact analysis.</p><table><tbody><tr><td>Statistical</td><td>deviations from a baseline</td></tr><tr><td>Machine learning</td><td>learns, adapts</td></tr><tr><td>Signature</td><td>known threats; misses zero-day</td></tr><tr><td>Heuristic</td><td>behaviour rules; finds unknown</td></tr></tbody></table>"
+  },
+  {
+   "t": "Lifecycle and monitoring",
+   "h": "<div class=\"flow\"><span>Data collection</span><em>→</em><span>Alert generation</span><em>→</em><span>Triage and investigation</span><em>→</em><span>Confirmation and documentation</span></div><p>Continuous monitoring: network · host · vulnerability scanning.</p>"
+  },
+  {
+   "t": "Tools",
+   "h": "<table><tbody><tr><td>SIEM</td><td>brain: collect, correlate, alert (Splunk, QRadar, Sentinel)</td></tr><tr><td>EDR</td><td>endpoints, behaviour (CrowdStrike, Defender, SentinelOne)</td></tr><tr><td>NDR</td><td>network, lateral movement, C2 (Darktrace)</td></tr><tr><td>UEBA</td><td>user and entity behaviour (ML)</td></tr><tr><td>IDS</td><td>passive, SPAN/tap, alerts only (camera)</td></tr><tr><td>IPS</td><td>in-line, blocks (guard)</td></tr><tr><td>SOAR</td><td>automates playbooks</td></tr></tbody></table><p>SOC tiers: 1 triage · 2 investigate · 3 hunt.</p>"
+  },
+  {
+   "t": "Metrics and maturity",
+   "h": "<p>MTTD (reduce) · alert volume and false positive rate · detection coverage.</p><p><b>Phase 1</b> SIEM, basic EDR, few rules · <b>Phase 2</b> 24/7 SOC, threat intel, hunting · <b>Phase 3</b> SOAR, deception, advanced UEBA/NDR.</p>"
+  }
+ ],
+ "sheet": "Chapter 5 summary sheet",
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "DETECT means implementing activities to…",
+   "explanation": "Definition from the DETECT categories slide.",
+   "answer": "Identify the occurrence of a cybersecurity event",
+   "wrong": [
+    {
+     "text": "Restore services after an incident",
+     "why": "That's Recover."
+    },
+    {
+     "text": "Implement safeguards",
+     "why": "That's Protect."
+    },
+    {
+     "text": "Take action against incidents",
+     "why": "That's Respond."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Per IBM's 2023 report, identifying and containing a breach in under 200 days saves on average…",
+   "explanation": "The slide's statistic.",
+   "answer": "$1.2 million",
+   "wrong": [
+    {
+     "text": "$1.4 billion",
+     "why": "That's Equifax's settlement."
+    },
+    {
+     "text": "$1.6 million",
+     "why": "That's Target's FireEye tool cost."
+    },
+    {
+     "text": "Nothing",
+     "why": "There is a saving."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Which is NOT one of the five listed types of cyber incidents?",
+   "explanation": "Types: malware, DoS/DDoS, data exfiltration, insider threats, phishing campaigns.",
+   "answer": "Software licensing",
+   "wrong": [
+    {
+     "text": "Phishing campaigns",
+     "why": "Listed."
+    },
+    {
+     "text": "Insider threats",
+     "why": "Listed."
+    },
+    {
+     "text": "Malware infection",
+     "why": "Listed."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which is part of establishing a baseline?",
+   "explanation": "Baseline: track normal behaviour, time-based profiling, external factors.",
+   "answer": "Time-based profiling for behaviour patterns",
+   "wrong": [
+    {
+     "text": "Deleting old logs",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Blocking all foreign IPs",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Buying cyber insurance",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "Signature-based detection is very effective for…",
+   "explanation": "It misses new/unknown attacks.",
+   "answer": "Known threats",
+   "wrong": [
+    {
+     "text": "Zero-day attacks",
+     "why": "It misses these."
+    },
+    {
+     "text": "Unknown insider behaviour",
+     "why": "That needs behavioural methods."
+    },
+    {
+     "text": "Every possible attack",
+     "why": "It misses new ones."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Which technique 'learns from historical data' and adapts over time?",
+   "explanation": "ML models adapt over time.",
+   "answer": "Machine learning models",
+   "wrong": [
+    {
+     "text": "Signature-based detection",
+     "why": "Uses fixed known signatures."
+    },
+    {
+     "text": "Heuristic analysis",
+     "why": "Uses rule-based and behavioural rules."
+    },
+    {
+     "text": "Vulnerability scanning",
+     "why": "Not an anomaly technique."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "UEBA detects…",
+   "explanation": "Listed on the UEBA slide.",
+   "answer": "Insider threats, compromised accounts and lateral movement",
+   "wrong": [
+    {
+     "text": "Only printer faults",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Only known malware hashes",
+     "why": "That's signature detection."
+    },
+    {
+     "text": "Only DDoS traffic",
+     "why": "Not its listed focus."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "What comes right after 'alert generation' in the detection lifecycle?",
+   "explanation": "Collection → alert → triage and investigation → confirmation and documentation.",
+   "answer": "Triage and investigation",
+   "wrong": [
+    {
+     "text": "Data collection",
+     "why": "That comes first."
+    },
+    {
+     "text": "Confirmation and documentation",
+     "why": "That comes last."
+    },
+    {
+     "text": "Recovery",
+     "why": "Not in the detection lifecycle."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Which is part of establishing monitoring systems?",
+   "explanation": "Thresholds, dashboards and regular tune-ups.",
+   "answer": "Design effective alerting thresholds",
+   "wrong": [
+    {
+     "text": "Turn off dashboards",
+     "why": "Dashboards give real-time visibility."
+    },
+    {
+     "text": "Never tune rules",
+     "why": "Regular tune-ups keep accuracy."
+    },
+    {
+     "text": "Alert on everything equally",
+     "why": "Thresholds must be effective."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "The SIEM example rule alerts when…",
+   "explanation": "The slide's example rule.",
+   "answer": "10 failed logins from one IP are followed by a success within 5 minutes",
+   "wrong": [
+    {
+     "text": "Any user logs in",
+     "why": "Too broad."
+    },
+    {
+     "text": "A file is printed",
+     "why": "Not the example."
+    },
+    {
+     "text": "The firewall restarts",
+     "why": "Not the example."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Why does EDR go 'beyond antivirus'?",
+   "explanation": "Stated on the EDR slide.",
+   "answer": "It detects malicious behaviour, not just known malware signatures",
+   "wrong": [
+    {
+     "text": "It only scans for known signatures",
+     "why": "That's antivirus."
+    },
+    {
+     "text": "It replaces the SIEM",
+     "why": "They work together."
+    },
+    {
+     "text": "It blocks network packets in-line",
+     "why": "That's an IPS."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "NDR gives visibility into…",
+   "explanation": "Integration slide: NDR gives visibility into east-west traffic.",
+   "answer": "East-west network traffic",
+   "wrong": [
+    {
+     "text": "Endpoint registry changes",
+     "why": "That's EDR."
+    },
+    {
+     "text": "User payroll data",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Paper documents",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "An IDS is deployed on…",
+   "explanation": "IDS deployment.",
+   "answer": "A SPAN port or tap, receiving a copy of traffic",
+   "wrong": [
+    {
+     "text": "In-line between firewall and internal network",
+     "why": "That's an IPS."
+    },
+    {
+     "text": "Every user's phone",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "The backup tape",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "What does a SOC Tier 1 analyst do?",
+   "explanation": "Tier 1.",
+   "answer": "Monitors alerts, triages and escalates",
+   "wrong": [
+    {
+     "text": "Hunts threats proactively",
+     "why": "Tier 3."
+    },
+    {
+     "text": "Investigates escalated incidents in depth",
+     "why": "Tier 2."
+    },
+    {
+     "text": "Approves the risk appetite",
+     "why": "That's the board (Lecture 8)."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "SIEM + EDR + NDR together give…",
+   "explanation": "Greater than the sum of its parts.",
+   "answer": "Multi-layered, defence-in-depth detection",
+   "wrong": [
+    {
+     "text": "A single point of failure",
+     "why": "The opposite of the slide's point."
+    },
+    {
+     "text": "Less visibility",
+     "why": "They add visibility."
+    },
+    {
+     "text": "No need for a SOC",
+     "why": "The SOC uses them."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "How did attackers get into Colonial Pipeline?",
+   "explanation": "From the case.",
+   "answer": "A compromised VPN password found on the dark web",
+   "wrong": [
+    {
+     "text": "A phishing email to an HVAC vendor",
+     "why": "That's Target (Lecture 8)."
+    },
+    {
+     "text": "An unpatched Apache Struts server",
+     "why": "That's Equifax (Lecture 4)."
+    },
+    {
+     "text": "A trojanized software update",
+     "why": "That's SolarWinds (Lecture 6)."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "TTPs describe…",
+   "explanation": "From the threat intelligence notes.",
+   "answer": "How attackers operate: tactics, techniques and procedures",
+   "wrong": [
+    {
+     "text": "Malicious IP addresses",
+     "why": "Those are IOCs."
+    },
+    {
+     "text": "Firewall throughput",
+     "why": "Not related."
+    },
+    {
+     "text": "Recovery time targets",
+     "why": "Not related."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Which is a source of threat intelligence feeds on the slide?",
+   "explanation": "Sources: vendor feeds, ISACs, open source (OTX).",
+   "answer": "ISACs",
+   "wrong": [
+    {
+     "text": "CMDB",
+     "why": "That's an asset database."
+    },
+    {
+     "text": "CVSS",
+     "why": "That scores vulnerabilities."
+    },
+    {
+     "text": "RBAC",
+     "why": "That's access control."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "The fake 'HR Salaries' file share is an example of…",
+   "explanation": "A honeypot with no legitimate purpose.",
+   "answer": "Deception technology",
+   "wrong": [
+    {
+     "text": "Data classification",
+     "why": "Not the slide's example."
+    },
+    {
+     "text": "SOAR",
+     "why": "SOAR automates tasks."
+    },
+    {
+     "text": "Patch management",
+     "why": "Not related."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "Which is a consequence of alert fatigue?",
+   "explanation": "From the alert fatigue slide.",
+   "answer": "Critical alerts get missed and analysts burn out",
+   "wrong": [
+    {
+     "text": "Fewer alerts are generated",
+     "why": "The problem is too many alerts."
+    },
+    {
+     "text": "Attackers stop attacking",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "MTTD drops to zero",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "In the SOAR playbook, what happens if the URL is malicious?",
+   "explanation": "Playbook step after the sandbox check.",
+   "answer": "Block the URL at the firewall",
+   "wrong": [
+    {
+     "text": "Delete the SIEM",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Email the attacker",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Ignore the alert",
+     "why": "SOAR acts on it."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "type": "mc",
+   "question": "'Detection coverage' measures…",
+   "explanation": "One of the detection metrics.",
+   "answer": "What percentage of assets (cloud, endpoints, network) you monitor",
+   "wrong": [
+    {
+     "text": "How fast you restore systems",
+     "why": "That relates to recovery."
+    },
+    {
+     "text": "How many alerts are false",
+     "why": "That's false positive rate."
+    },
+    {
+     "text": "The time to detect a threat",
+     "why": "That's MTTD."
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "type": "mc",
+   "question": "Advanced UEBA and NDR belong to which detection phase?",
+   "explanation": "Phase 3: full SOAR, deception, advanced UEBA and NDR.",
+   "answer": "Phase 3: Advanced",
+   "wrong": [
+    {
+     "text": "Phase 1: Foundational",
+     "why": "Phase 1 is SIEM, basic EDR, a few rules."
+    },
+    {
+     "text": "Phase 2: Operational",
+     "why": "Phase 2 is SOC, threat intel, hunting."
+    },
+    {
+     "text": "Post-incident review",
+     "why": "That's a review, not a phase."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "detect": {
+   "name": "Detect",
+   "full": "NIST CSF Detect function",
+   "what": "Implementing activities to identify the occurrence of a cybersecurity event.",
+   "plain": "Noticing quickly when something goes wrong.",
+   "background": "Lecture 5. Assumption: no defence is perfect and breaches will happen, so discover them fast to minimize damage.",
+   "related": [
+    "anomaly",
+    "contmon",
+    "threathunt"
+   ]
+  },
+  "anomaly": {
+   "name": "Anomaly detection",
+   "full": "Anomaly detection",
+   "what": "Using analytics to find unusual behaviour. Goal: anomalous activity is detected and its potential impact is understood.",
+   "plain": "Spotting what doesn't look normal.",
+   "background": "Lecture 5. Built on a baseline, event correlation and impact analysis.",
+   "related": [
+    "baseline",
+    "correlation",
+    "ueba"
+   ]
+  },
+  "contmon": {
+   "name": "Continuous monitoring",
+   "full": "Security continuous monitoring",
+   "what": "Monitoring systems and assets at discrete intervals to identify cybersecurity events and verify that protective measures work: network monitoring, host monitoring, vulnerability scanning.",
+   "plain": "Keeping a constant eye on systems.",
+   "background": "Lecture 5. The slide links it to SIEM.",
+   "related": [
+    "siem",
+    "detect"
+   ]
+  },
+  "threathunt": {
+   "name": "Threat hunting",
+   "full": "Threat hunting",
+   "what": "Proactively searching for threats that evade automated detection.",
+   "plain": "Going looking for hidden attackers instead of waiting for alarms.",
+   "background": "Lecture 5 DETECT category; done by Tier 3 SOC analysts.",
+   "related": [
+    "detect",
+    "soc"
+   ]
+  },
+  "baseline": {
+   "name": "Baseline",
+   "full": "Baseline behaviour",
+   "what": "Understanding what 'normal' looks like for your network, users and systems.",
+   "plain": "Knowing what a normal day looks like.",
+   "background": "Lecture 5. Built by tracking normal behaviour, time-based profiling, and external factors (IP reputation, threat intelligence).",
+   "related": [
+    "anomaly"
+   ]
+  },
+  "correlation": {
+   "name": "Event correlation",
+   "full": "Event correlation",
+   "what": "Linking related events from different sources to identify an attack pattern.",
+   "plain": "Joining the dots between alerts.",
+   "background": "Lecture 5, anomaly detection; SIEM does this with rules.",
+   "related": [
+    "siem",
+    "anomaly"
+   ]
+  },
+  "signature": {
+   "name": "Signature-based detection",
+   "full": "Signature-based detection",
+   "what": "Uses known threat signatures (malware hashes, attack patterns, malicious IPs) to flag matches.",
+   "plain": "Matching against a 'wanted' list.",
+   "background": "Lecture 5: very effective for known threats but misses new or unknown (zero-day) attacks.",
+   "related": [
+    "heuristic",
+    "zeroday"
+   ]
+  },
+  "heuristic": {
+   "name": "Heuristic analysis",
+   "full": "Heuristic analysis",
+   "what": "Rule-based and behavioural analysis that flags suspicious actions (odd file access, abnormal processes).",
+   "plain": "Spotting behaviour that looks like an attack, even without a match.",
+   "background": "Lecture 5: finds unknown threats; sits between signature and anomaly/ML methods.",
+   "related": [
+    "signature"
+   ]
+  },
+  "zeroday": {
+   "name": "Zero-day",
+   "full": "Zero-day attack",
+   "what": "A new or unknown attack with no known signature.",
+   "plain": "A brand-new trick nobody has a fingerprint for yet.",
+   "background": "Lecture 5: signature-based detection misses these.",
+   "related": [
+    "signature"
+   ]
+  },
+  "ueba": {
+   "name": "UEBA",
+   "full": "User and Entity Behaviour Analytics",
+   "what": "Uses machine learning to analyse patterns of human and machine behaviour. Detects insider threats, compromised accounts and lateral movement.",
+   "plain": "Learns how each user normally behaves and flags strange behaviour.",
+   "background": "Lecture 5 example: an account logging in at 3 AM from a foreign country and downloading huge amounts of data when the user normally works 9 to 5 locally. Tools: Azure Sentinel, Splunk UBA, Exabeam.",
+   "related": [
+    "anomaly",
+    "siem"
+   ]
+  },
+  "siem": {
+   "name": "SIEM",
+   "full": "Security Information and Event Management",
+   "what": "A central platform that aggregates and analyses log data from across the organization, correlates events and generates alerts.",
+   "plain": "The brain that collects every log and raises the alarm.",
+   "background": "Lecture 5 calls it the 'brain' of detection. Tools: Splunk ES, IBM QRadar, Microsoft Sentinel, Elastic SIEM.",
+   "related": [
+    "correlation",
+    "edr",
+    "ndr"
+   ]
+  },
+  "edr": {
+   "name": "EDR",
+   "full": "Endpoint Detection and Response",
+   "what": "Advanced software on endpoints that records activity and gives deep visibility for investigation and response.",
+   "plain": "A flight recorder and guard on every laptop and server.",
+   "background": "Lecture 5: goes beyond antivirus by detecting malicious behaviour, not just known signatures. Tools: CrowdStrike Falcon, Microsoft Defender for Endpoint, SentinelOne.",
+   "related": [
+    "siem",
+    "ndr"
+   ]
+  },
+  "ndr": {
+   "name": "NDR",
+   "full": "Network Detection and Response",
+   "what": "Analyses network traffic to detect suspicious activity, often with behavioural analytics.",
+   "plain": "Watches the traffic between machines for strange patterns.",
+   "background": "Lecture 5: ideal for unknown threats, lateral movement and command-and-control traffic. Tools: Darktrace, ExtraHop, Corelight (Zeek/Bro logs).",
+   "related": [
+    "siem",
+    "edr",
+    "c2"
+   ]
+  },
+  "c2": {
+   "name": "C2",
+   "full": "Command and control",
+   "what": "Communications between an attacker and the systems they control.",
+   "plain": "The attacker's remote-control channel.",
+   "background": "Lecture 5: NDR is ideal for spotting C2 traffic.",
+   "related": [
+    "ndr"
+   ]
+  },
+  "ids": {
+   "name": "IDS",
+   "full": "Intrusion Detection System",
+   "what": "A passive system that analyses a copy of network traffic (from a SPAN port or tap) for known attacks or policy violations and alerts the SOC. It does not block traffic.",
+   "plain": "A security camera that records and alerts a guard.",
+   "background": "Lecture 5 analogy.",
+   "related": [
+    "ips",
+    "soc"
+   ]
+  },
+  "ips": {
+   "name": "IPS",
+   "full": "Intrusion Prevention System",
+   "what": "An active system placed in-line (e.g. between the firewall and internal network) that blocks or drops malicious packets in real time. It can also alert.",
+   "plain": "A guard who sees a threat and stops it.",
+   "background": "Lecture 5 analogy. Its key value is prevention.",
+   "related": [
+    "ids"
+   ]
+  },
+  "soc": {
+   "name": "SOC",
+   "full": "Security Operations Center",
+   "what": "The central team and facility responsible for 24/7 detection and analysis.",
+   "plain": "The security control room.",
+   "background": "Lecture 5: Tier 1 monitors and triages, Tier 2 investigates, Tier 3 hunts threats.",
+   "related": [
+    "siem",
+    "threathunt"
+   ]
+  },
+  "ioc": {
+   "name": "IOC",
+   "full": "Indicators of Compromise",
+   "what": "Evidence of known threats such as IPs, domains and file hashes.",
+   "plain": "Fingerprints left by known attacks.",
+   "background": "Lecture 5, threat intelligence feeds (notes). Lecture 6: FireEye shared IOCs after SolarWinds.",
+   "related": [
+    "ttp",
+    "threatintel"
+   ]
+  },
+  "ttp": {
+   "name": "TTP",
+   "full": "Tactics, Techniques and Procedures",
+   "what": "How attackers operate.",
+   "plain": "The attacker's playbook.",
+   "background": "Lecture 5 notes on threat intelligence feeds.",
+   "related": [
+    "ioc",
+    "threatintel"
+   ]
+  },
+  "threatintel": {
+   "name": "Threat intelligence feeds",
+   "full": "Threat intelligence feeds",
+   "what": "Curated data about known threats (IOCs, TTPs), ingested into SIEMs, firewalls and EDR to block or alert on known malicious IPs, domains and hashes.",
+   "plain": "A shared list of known bad things, fed into your tools.",
+   "background": "Lecture 5. Sources: vendor feeds (CrowdStrike, Mandiant), ISACs, open source (OTX).",
+   "related": [
+    "ioc",
+    "ttp",
+    "siem"
+   ]
+  },
+  "deception": {
+   "name": "Deception technology",
+   "full": "Deception technology",
+   "what": "Planting honeypots or fake credentials (honey tokens) in the network; any interaction with these decoys is by definition malicious and triggers a high-fidelity alert.",
+   "plain": "Bait that only an intruder would touch.",
+   "background": "Lecture 5 example: a fake 'HR Salaries' file share. Tools: Attivo Networks, Illusive Networks.",
+   "related": [
+    "honeypot"
+   ]
+  },
+  "honeypot": {
+   "name": "Honeypot",
+   "full": "Honeypot / honey token",
+   "what": "A decoy system or fake credential planted to catch attackers.",
+   "plain": "A trap that looks valuable.",
+   "background": "Lecture 5, deception technology.",
+   "related": [
+    "deception"
+   ]
+  },
+  "alertfatigue": {
+   "name": "Alert fatigue",
+   "full": "Alert fatigue",
+   "what": "SOCs flooded with thousands of low-level alerts, so critical ones get missed and analysts burn out.",
+   "plain": "Too many alarms, so people stop noticing.",
+   "background": "Lecture 5. Solution: tuning rules to cut false positives, and SOAR automation.",
+   "related": [
+    "soar",
+    "falsepos"
+   ]
+  },
+  "falsepos": {
+   "name": "False positive",
+   "full": "False positive",
+   "what": "An alert that fires when there is no real threat.",
+   "plain": "A false alarm.",
+   "background": "Lecture 5: a detection challenge; tuning reduces them; false positive rate is a detection metric.",
+   "related": [
+    "alertfatigue"
+   ]
+  },
+  "soar": {
+   "name": "SOAR",
+   "full": "Security Orchestration, Automation and Response",
+   "what": "Automates repetitive SOC tasks with playbooks.",
+   "plain": "A robot assistant that handles routine alerts.",
+   "background": "Lecture 5 example: a reported phishing email is quarantined everywhere, its URL checked in a sandbox, blocked at the firewall if malicious, and a ticket opened.",
+   "related": [
+    "alertfatigue",
+    "siem"
+   ]
+  },
+  "mttd": {
+   "name": "MTTD",
+   "full": "Mean Time to Detect",
+   "what": "The average time from when a threat enters your environment to when it is detected.",
+   "plain": "How long attackers go unnoticed, on average.",
+   "background": "Lecture 5: the goal is to reduce it. Lecture 6 lists it with MTTR, RTO and RPO.",
+   "related": [
+    "falsepos"
+   ]
+  },
+  "exfil": {
+   "name": "Data exfiltration",
+   "full": "Data exfiltration",
+   "what": "Unauthorized transfer of sensitive data from a computer or network to an external location.",
+   "plain": "Data being smuggled out.",
+   "background": "Lecture 5 notes; listed as a type of cyber incident.",
+   "related": [
+    "dlp"
+   ]
+  },
+  "dlp": {
+   "name": "DLP",
+   "full": "Data Loss Prevention",
+   "what": "A tool that alerts on or blocks sensitive data leaving.",
+   "plain": "A guard on outgoing data.",
+   "background": "Lecture 5 insider case: DLP alerted when an employee tried to email a sensitive file to a personal account.",
+   "related": [
+    "exfil",
+    "ueba"
+   ]
+  }
+ }
+}

@@ -151,6 +151,37 @@ Example and trace progress is saved with the chapter's answers (`ex` and `tr` in
 `localStorage` entry). Content rule for these chapters: only what the lecture slides teach, worked
 on the slides' own examples and practice questions.
 
+## List-and-process chapters (SEC3104 Security Risk Management)
+
+SEC3104 has no maths. It is definitions, frameworks (ISO, NIST CSF), lists of controls, lifecycles
+(response phases, the policy lifecycle) and real breach cases. What students must do in the exam is
+tell similar things apart (IDS or IPS? standard or procedure? Tier 2 or Tier 3?) and remember steps in
+order. So its chapters keep the template and swap the maths pieces for these:
+
+| Piece | What the reader does | Why |
+| --- | --- | --- |
+| **Sort it** (`extras`, `kind: "sort"`) | Puts each item (a tool, a statement, an example) into one of 2 to 6 groups and sees why straight away; items come in a shuffled order | Interleaved classification: mixing look-alike categories and choosing between them is what teaches the difference ([Kang, interleaved training and category learning](https://www.unh.edu/teaching-learning-resource-hub/sites/default/files/media/2023-06/itow-interleaved-training-and-category-learning-kang.pdf)); comparing cases side by side beats studying them one at a time ([Alfieri et al., contrasting cases meta-analysis](https://www.lrdc.pitt.edu/Schunn/papers/ContrastingCasesMeta-AlfieriEtAl2013.pdf)) |
+| **Put it in order** (`kind: "order"`) | Taps the steps of a process in order from a shuffled pool; a wrong tap places nothing and says it comes later | Parsons-style ordering: rebuilding a sequence from parts teaches procedures with less load than recalling them cold ([Parsons problems](https://en.wikipedia.org/wiki/Parsons_problems)) |
+| **Case study** (`kind: "example"` with `label: "Case study"`) | Reads a breach from the slides (Equifax, Colonial Pipeline, NotPetya, Target…) and opens what failed and the lesson one step at a time, guessing first | Scenario-based learning is the standard approach in cyber security courses ([Strathclyde, scenario-based curriculum for cyber education](https://strathprints.strath.ac.uk/id/eprint/80894)) |
+| **Risk matrix** (`kind: "tool"`, `tool: "matrix"`) | Taps a square of the slides' 3 × 3 likelihood × impact matrix and reads the level | The one calculation in the course, learnt by doing |
+| **Summary sheet** (`rules` with top-level `sheet`) | The Rules tab becomes a one-page summary of lists, comparisons and steps, titled by `sheet` | Cornell-style summary, as for CS3019 |
+
+```json
+"extras": [
+  { "kind": "sort", "title": "...", "intro": "<p>optional</p>", "bins": ["2 to 6 group names"],
+    "items": [{ "t": "HTML", "bin": 0, "why": "HTML" }] },
+  { "kind": "order", "title": "...", "intro": "<p>optional</p>", "steps": ["3 to 10 HTML steps, in the right order"], "result": "<p>optional</p>" },
+  { "kind": "example", "label": "Case study", "title": "...", "problem": "<p>HTML</p>", "steps": [{ "ask": "...", "do": "<p>HTML</p>" }] },
+  { "kind": "tool", "tool": "matrix" }
+],
+"sheet": "Chapter 3 summary sheet"
+```
+
+Sort and order progress is saved with the chapter's answers (`so` and `od`). The build checks that every
+`bin` is in range, that no two groups or steps share a name, and the HTML of every item, reason and step.
+Content rule: only what the lecture slides and their speaker notes say. Every quiz question is multiple
+choice, and every wrong option says why it is wrong.
+
 ## Addresses and links
 
 Links use clean addresses: `./` for home, `./?course=CODE` for a course, `exam?id=ID`,
