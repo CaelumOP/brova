@@ -1,0 +1,990 @@
+{
+ "course": "SEC3204",
+ "chapter": 9,
+ "title": "Static and dynamic, source and binary analysis",
+ "short": "Static & dynamic",
+ "minutes": 35,
+ "source": "SEC3204 Software Security, Lecture 9: Static and Dynamic Analysis, Source and Binary (Green Stay hotel booking lab)",
+ "big": "Two questions give four methods: do you run it ({staticana|static} or {dynana|dynamic}), and do you examine {sourcean|source} or {binaryan|binary}? Static sees every path but may report false issues; dynamic gives real evidence for the inputs tried. Java compiles to {bytecode|bytecode} that keeps names, so {javap|javap} can read it. In the Green Stay hotel app, read the {paramq9|parameterized} overlap query, run the JAR and check {statuscode|status codes} with {devtools|DevTools} and {curl|curl}, and remember what tests miss: a {race9|race}, an open {h2console|H2 console}.",
+ "map": [
+  [
+   "staticana",
+   "of source includes",
+   "semgrep"
+  ],
+  [
+   "staticana",
+   "of binary uses",
+   "javap"
+  ],
+  [
+   "javap",
+   "reads",
+   "bytecode"
+  ],
+  [
+   "bytecode",
+   "runs on the",
+   "jvm"
+  ],
+  [
+   "dynana",
+   "of binary uses",
+   "devtools"
+  ],
+  [
+   "curl",
+   "bypasses the page to test the server's",
+   "statuscode"
+  ],
+  [
+   "dynana",
+   "with one request at a time misses a",
+   "race9"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Two questions, four methods",
+   "html": "<p>Ask two questions about any analysis:</p><ol><li><b>Do I run it?</b> No = {staticana|static}. Yes = {dynana|dynamic}.</li><li><b>What do I examine?</b> The .java files = {sourcean|source}. The compiled .class or .jar = {binaryan|binary}.</li></ol><table><thead><tr><th></th><th>Source</th><th>Binary</th></tr></thead><tbody><tr><td><b>Static</b></td><td>Read the source: manual review, {semgrep|Semgrep}</td><td>Inspect the bytecode: {javap|javap}, a decompiler</td></tr><tr><td><b>Dynamic</b></td><td>Run with the source: debugger, breakpoints</td><td>Run the JAR: browser, {devtools|DevTools}, {curl|curl}</td></tr></tbody></table><table><thead><tr><th></th><th>Strength</th><th>Limit</th></tr></thead><tbody><tr><td>Static</td><td>Sees every path; safe; fast</td><td>May report things that never happen</td></tr><tr><td>Dynamic</td><td>Real evidence of real behavior</td><td>Only covers the inputs you tried</td></tr></tbody></table><div class=\"note\"><b>Link to Chapter 8:</b> SAST is static analysis of source; DAST tests a running app. Source or binary only says which artifact you look at.</div>",
+   "cue": {
+    "q": "What two questions place a method in the grid?",
+    "a": "Do I run it (static or dynamic)? Do I examine source or binary?"
+   },
+   "check": {
+    "type": "mc",
+    "question": "You run javap -c on BookingController.class. Which method?",
+    "explanation": "You read the compiled class without running it.",
+    "answer": "Static + binary",
+    "wrong": [
+     {
+      "text": "Static + source",
+      "why": "You're not reading the .java file."
+     },
+     {
+      "text": "Dynamic + binary",
+      "why": "Nothing is being run."
+     },
+     {
+      "text": "Dynamic + source",
+      "why": "No debugger, nothing running."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Place it in the grid",
+     "bins": [
+      "Static + source",
+      "Static + binary",
+      "Dynamic + source",
+      "Dynamic + binary"
+     ],
+     "items": [
+      {
+       "t": "Read book() in BookingController.java without starting the app",
+       "bin": 0,
+       "why": "Reading source, not running."
+      },
+      {
+       "t": "Run javap -c on BookingController.class",
+       "bin": 1,
+       "why": "Reading bytecode, not running."
+      },
+      {
+       "t": "Set a breakpoint in book() and step through a request",
+       "bin": 2,
+       "why": "Running with the source in a debugger."
+      },
+      {
+       "t": "Start the JAR and submit two overlapping bookings",
+       "bin": 3,
+       "why": "Running the compiled app."
+      },
+      {
+       "t": "Run Semgrep over the src folder",
+       "bin": 0,
+       "why": "A static tool on source."
+      },
+      {
+       "t": "Watch POST /api/bookings in DevTools",
+       "bin": 3,
+       "why": "Observing the running app from outside."
+      },
+      {
+       "t": "Open the JAR in a decompiler",
+       "bin": 1,
+       "why": "Inspecting the compiled artifact."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "title": "From source to bytecode",
+   "html": "<div class=\"flow\"><em>.java source →</em> <em>javac compiles →</em> <em>.class {bytecode|bytecode} →</em> <em>.jar package →</em> <span>{jvm|JVM} runs it</span></div><p>Java bytecode is <b>not</b> native machine code like a compiled C program. It keeps class and method names, so it's much easier to inspect.</p><ul><li><code>jar tf target/hotel-booking-lab-1.0.0.jar</code> lists what's inside the JAR.</li><li><code>javap -classpath target/classes -c -p edu.uqu.hotel.BookingController</code> prints each method's instructions without running anything.</li><li>The SQL strings are still readable in the bytecode.</li></ul><div class=\"note\">Bytecode shows what the code <b>contains</b>. It can't prove what happens at runtime.</div>",
+   "cue": {
+    "q": "Why is Java bytecode easier to inspect than a compiled C program?",
+    "a": "It keeps class and method names, and strings like SQL stay readable."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What does javap -c do?",
+    "explanation": "It disassembles the .class file.",
+    "answer": "Prints a class's bytecode instructions without running it",
+    "wrong": [
+     {
+      "text": "Runs the application on port 8080",
+      "why": "That's java -jar."
+     },
+     {
+      "text": "Compiles .java into .class",
+      "why": "That's javac."
+     },
+     {
+      "text": "Lists the files inside a JAR",
+      "why": "That's jar tf."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Java build pipeline",
+     "steps": [
+      ".java source",
+      "javac compiles",
+      ".class bytecode",
+      ".jar package",
+      "JVM runs it"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Meet Green Stay",
+   "html": "<p>Green Stay is a small Spring Boot app with three rooms (Palm Suite, Garden Room, Family Room) and one booking form. Every booking follows the same path:</p><div class=\"flow\"><em>Browser form (index.html) →</em> <em>POST /api/bookings (JSON) →</em> <em>book(): validation →</em> <em>SQL via JdbcTemplate →</em> <em>H2 bookings table →</em> <span>JSON response + {statuscode|status code}</span></div><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td>BookingController.java</td><td>Rooms and bookings: validation, the overlap check, database writes. The main file.</td></tr><tr><td>HotelBookingApplication.java</td><td>Starts Spring Boot</td></tr><tr><td>static/index.html</td><td>The page and its JavaScript</td></tr><tr><td>schema.sql, data.sql</td><td>Create the tables and insert the three rooms</td></tr><tr><td>application.properties</td><td>DB location, port 8080, H2 console at /db-console</td></tr></tbody></table><p><b>The five checks in book():</b></p><table><thead><tr><th>Check</th><th>If it fails</th></tr></thead><tbody><tr><td>Guest name present, not blank, at most 80 characters</td><td>400</td></tr><tr><td>Check-out is after check-in</td><td>400</td></tr><tr><td>Check-in is not in the past</td><td>400</td></tr><tr><td>The room exists</td><td>404</td></tr><tr><td>No overlapping booking for that room</td><td>409</td></tr></tbody></table><div class=\"note\">The name check limits <b>length</b> only. It doesn't restrict which characters are allowed.</div>",
+   "cue": {
+    "q": "Which status code means “that room is already booked for those dates”?",
+    "a": "409 Conflict."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A booking for room 99 (which doesn't exist) returns…",
+    "explanation": "The room-exists check fails.",
+    "answer": "404",
+    "wrong": [
+     {
+      "text": "400",
+      "why": "400 is for bad names or dates."
+     },
+     {
+      "text": "409",
+      "why": "409 is for overlapping bookings."
+     },
+     {
+      "text": "200",
+      "why": "It can't succeed for a missing room."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which status code?",
+     "bins": [
+      "200",
+      "400",
+      "404",
+      "409"
+     ],
+     "items": [
+      {
+       "t": "Valid booking, 10 to 12 Jan 2027",
+       "bin": 0,
+       "why": "All five checks pass: 2 nights, 840 SAR."
+      },
+      {
+       "t": "Check-out before check-in",
+       "bin": 1,
+       "why": "Bad dates."
+      },
+      {
+       "t": "Check-in yesterday",
+       "bin": 1,
+       "why": "Past dates are rejected."
+      },
+      {
+       "t": "Blank guest name sent with curl",
+       "bin": 1,
+       "why": "The server still checks the name."
+      },
+      {
+       "t": "Room 99",
+       "bin": 2,
+       "why": "No such room."
+      },
+      {
+       "t": "11 to 13 Jan when 10 to 12 is already booked",
+       "bin": 3,
+       "why": "Overlap."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Static + source: read the overlap check",
+   "html": "<p>Find each SQL string and see how values reach JdbcTemplate:</p><pre>Integer conflicts = db.queryForObject(\n  \"SELECT COUNT(*) FROM bookings\n   WHERE room_id = ? AND check_in &lt; ? AND check_out &gt; ?\",\n  Integer.class,\n  request.roomId(), request.checkOut(), request.checkIn());</pre><p>Each <code>?</code> is a placeholder: values travel separately from the SQL text, so this is a {paramq9|parameterized query}.</p><p><b>The overlap rule:</b> an existing stay overlaps if it <b>starts before the new check-out</b> and <b>ends after the new check-in</b>.</p><div class=\"note\">{semgrep|Semgrep} reporting “0 findings” means no rule matched. It does not prove the app is secure.</div>",
+   "cue": {
+    "q": "State the overlap rule in words.",
+    "a": "An existing stay overlaps if it starts before the new check-out and ends after the new check-in."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why is the overlap query safe from SQL injection?",
+    "explanation": "The SQL text never contains user input.",
+    "answer": "Values are passed separately through ? placeholders",
+    "wrong": [
+     {
+      "text": "User input is pasted into the SQL string",
+      "why": "That would be the unsafe pattern."
+     },
+     {
+      "text": "The table is called bookings",
+      "why": "Table names don't matter."
+     },
+     {
+      "text": "Semgrep found 0 findings",
+      "why": "0 findings isn't proof; the placeholders are the reason."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Does it overlap? Existing stay 10 to 13 Jan",
+     "cols": [
+      "New stay",
+      "Existing starts before new check-out?",
+      "Existing ends after new check-in?",
+      "Overlap?"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "12 to 14 Jan",
+        "10 &lt; 14: yes",
+        "13 &gt; 12: yes",
+        "Yes → 409"
+       ],
+       "ask": {
+        "q": "12 to 14 Jan: does it overlap 10 to 13?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "13 to 15 Jan",
+        "10 &lt; 15: yes",
+        "13 &gt; 13: no",
+        "No → 200"
+       ],
+       "ask": {
+        "q": "13 to 15 Jan: checking in the day the other guest leaves. Overlap?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "8 to 10 Jan",
+        "10 &lt; 10: no",
+        "13 &gt; 8: yes",
+        "No → 200"
+       ],
+       "ask": {
+        "q": "8 to 10 Jan: leaving the day the other guest arrives. Overlap?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "9 to 15 Jan",
+        "10 &lt; 15: yes",
+        "13 &gt; 9: yes",
+        "Yes → 409"
+       ],
+       "ask": {
+        "q": "9 to 15 Jan surrounds the whole stay. Overlap?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 0
+       }
+      }
+     ],
+     "result": "<p>Both conditions must be true. Same-day changeover (check out and check in on the 13th) is allowed.</p>"
+    },
+    {
+     "kind": "bug",
+     "title": "Which line lets input change the SQL?",
+     "lines": [
+      "String name = request.guestName();",
+      "String sql = \"SELECT COUNT(*) FROM bookings WHERE guest_name = '\" + name + \"'\";",
+      "Integer n = db.queryForObject(sql, Integer.class);"
+     ],
+     "bug": 1,
+     "why": "The guest name is pasted into the SQL text, so a quote in the name can change the query. This is the pattern you look for in a static source review.",
+     "fix": [
+      "String name = request.guestName();",
+      "Integer n = db.queryForObject(",
+      "    \"SELECT COUNT(*) FROM bookings WHERE guest_name = ?\",",
+      "    Integer.class, name);"
+     ],
+     "fixWhy": "Same style as Green Stay's overlap check: a ? placeholder, and the value passed separately.",
+     "lang": "Java",
+     "intro": "<p>A made-up variant for practice, not Green Stay's real code.</p>"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Dynamic + binary: run it and watch",
+   "html": "<p>Start the app with <code>java -jar target/hotel-booking-lab-1.0.0.jar</code> and test from outside.</p><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>Valid booking 10 to 12 Jan 2027</td><td>200, 2 nights, 840 SAR</td></tr><tr><td>Check-out before check-in</td><td>400</td></tr><tr><td>Past check-in</td><td>400</td></tr><tr><td>Overlap 11 to 13 Jan</td><td>409</td></tr><tr><td>Blank name via {curl|curl}</td><td>400</td></tr><tr><td>Room 99</td><td>404</td></tr></tbody></table><p><b>Why curl?</b> The page may block a blank name in the browser, but an attacker doesn't have to use the page. curl tests the <b>server's</b> check.</p><div class=\"note\">Browser checks help the user. Server checks protect the system.</div><p>In {devtools|DevTools} → Network you see <code>GET /api/rooms</code>, <code>POST /api/bookings</code> with its JSON payload, and <code>GET /api/bookings</code>. Trust the status code, not the page's message. The database persists in <code>./data/hotel-db</code>.</p>",
+   "cue": {
+    "q": "Why test a blank name with curl rather than the form?",
+    "a": "curl skips the browser's checks, so it proves the server rejects it too."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why do server-side checks matter even if the page validates the form?",
+    "explanation": "Browser checks are for the user's convenience.",
+    "answer": "Requests can be sent without the page, so only the server's checks protect the system",
+    "wrong": [
+     {
+      "text": "The browser's checks are slower",
+      "why": "Speed isn't the point."
+     },
+     {
+      "text": "Servers can't receive JSON",
+      "why": "They can; that's how the app works."
+     },
+     {
+      "text": "DevTools turns off validation automatically",
+      "why": "Not true, and not the reason."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Run a dynamic test",
+     "steps": [
+      "Start the JAR (java -jar)",
+      "Open the page and DevTools → Network",
+      "Send the request (form or curl)",
+      "Read the status code and response",
+      "Record the evidence in the lab report"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "What tests don't reveal",
+   "html": "<p>A careful reviewer of Green Stay may still raise issues that <b>no test above would show</b>:</p><table><thead><tr><th>Finding</th><th>Why it matters</th></tr></thead><tbody><tr><td>The overlap check and the insert are two separate statements</td><td>{race9|Race condition}: two requests at the same moment could both pass</td></tr><tr><td>New booking's id read with <code>SELECT MAX(id)</code></td><td>Under concurrent use it may return another guest's row</td></tr><tr><td><code>GET /api/bookings</code> returns every guest name to any visitor</td><td>No accounts or authentication: an information disclosure</td></tr><tr><td>{h2console|H2 console} at /db-console, user sa, empty password</td><td>Anyone can query the database</td></tr><tr><td>Names shown with <code>textContent</code></td><td>Good: markup in a name is shown as plain text, not run</td></tr></tbody></table><p>These are acceptable in a classroom prototype, and show why you combine static review with dynamic tests.</p><p><b>Lab report fields:</b> method, input or artifact, expected result, observed result, evidence (code line, rule, status, response, bytecode), conclusion, one limitation.</p>",
+   "cue": {
+    "q": "Why didn't the runtime tests catch the race condition?",
+    "a": "They sent one request at a time; the race needs two at the same moment."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The overlap check and insert run as two separate statements. What's the risk?",
+    "explanation": "A check-then-insert race.",
+    "answer": "Two simultaneous requests could both pass the check and double-book",
+    "wrong": [
+     {
+      "text": "SQL injection through the dates",
+      "why": "The query is parameterized."
+     },
+     {
+      "text": "The page shows names as HTML",
+      "why": "It uses textContent, which is safe."
+     },
+     {
+      "text": "Bookings are lost on restart",
+      "why": "The DB persists in ./data/hotel-db."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Problem or fine?",
+     "bins": [
+      "A finding",
+      "Fine as is"
+     ],
+     "items": [
+      {
+       "t": "H2 console at /db-console with sa and an empty password",
+       "bin": 0,
+       "why": "Open database access."
+      },
+      {
+       "t": "GET /api/bookings shows all guest names to anyone",
+       "bin": 0,
+       "why": "Information disclosure."
+      },
+      {
+       "t": "Names displayed with textContent",
+       "bin": 1,
+       "why": "Markup is shown as text."
+      },
+      {
+       "t": "Overlap query uses ? placeholders",
+       "bin": 1,
+       "why": "Parameterized."
+      },
+      {
+       "t": "SELECT MAX(id) to get the new booking",
+       "bin": 0,
+       "why": "Can return another guest's row."
+      },
+      {
+       "t": "Check-then-insert as two statements",
+       "bin": 0,
+       "why": "Race condition."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "You read book() in BookingController.java without starting the app. Which method?",
+   "explanation": "Reading source, not running.",
+   "answer": "Static + source",
+   "wrong": [
+    {
+     "text": "Dynamic + source",
+     "why": "Nothing is running."
+    },
+    {
+     "text": "Static + binary",
+     "why": "You're reading .java, not .class."
+    },
+    {
+     "text": "Dynamic + binary",
+     "why": "Nothing is running."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "You start the app with java -jar and submit two overlapping bookings. Which method?",
+   "explanation": "Running the compiled JAR.",
+   "answer": "Dynamic + binary",
+   "wrong": [
+    {
+     "text": "Static + binary",
+     "why": "You're running it."
+    },
+    {
+     "text": "Dynamic + source",
+     "why": "You're not in a debugger with the source."
+    },
+    {
+     "text": "Static + source",
+     "why": "You're running it."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Main limit of dynamic analysis?",
+   "explanation": "Untried paths stay unchecked.",
+   "answer": "It only covers the inputs you actually tried",
+   "wrong": [
+    {
+     "text": "It can't produce real evidence",
+     "why": "Real evidence is its strength."
+    },
+    {
+     "text": "It needs the source code",
+     "why": "Dynamic + binary doesn't."
+    },
+    {
+     "text": "It's slower than reading every path",
+     "why": "The issue is coverage, not speed."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Main limit of static analysis?",
+   "explanation": "It lacks runtime context.",
+   "answer": "It may report things that never happen at runtime",
+   "wrong": [
+    {
+     "text": "It must run the program",
+     "why": "Static doesn't run it."
+    },
+    {
+     "text": "It sees only one path",
+     "why": "It sees every path."
+    },
+    {
+     "text": "It's unsafe to perform",
+     "why": "It's safe: nothing runs."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "Semgrep reports 0 findings. What can you conclude?",
+   "explanation": "Absence of findings isn't proof.",
+   "answer": "No rule matched; it doesn't prove the app is secure",
+   "wrong": [
+    {
+     "text": "The app is secure",
+     "why": "That overclaims."
+    },
+    {
+     "text": "Semgrep crashed",
+     "why": "0 findings is a normal result."
+    },
+    {
+     "text": "There's no SQL in the app",
+     "why": "The rules just didn't match."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Why is Java bytecode easier to inspect than native code?",
+   "explanation": "Strings like SQL also stay readable.",
+   "answer": "It keeps class and method names",
+   "wrong": [
+    {
+     "text": "It's encrypted",
+     "why": "It isn't."
+    },
+    {
+     "text": "It's always open source",
+     "why": "Bytecode isn't source."
+    },
+    {
+     "text": "It only runs in a browser",
+     "why": "It runs on the JVM."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Which command lists the files inside a JAR?",
+   "explanation": "t = table of contents.",
+   "answer": "jar tf",
+   "wrong": [
+    {
+     "text": "javap -c",
+     "why": "That disassembles a class."
+    },
+    {
+     "text": "java -jar",
+     "why": "That runs it."
+    },
+    {
+     "text": "javac",
+     "why": "That compiles source."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Existing stay 10 to 13 Jan. Which new stay does NOT overlap?",
+   "explanation": "The existing stay doesn't end after the 13th check-in.",
+   "answer": "13 to 15 Jan",
+   "wrong": [
+    {
+     "text": "12 to 14 Jan",
+     "why": "Starts before the 13th check-out: overlaps."
+    },
+    {
+     "text": "9 to 15 Jan",
+     "why": "Covers the whole stay."
+    },
+    {
+     "text": "11 to 12 Jan",
+     "why": "Inside the stay."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "What does a 409 mean in Green Stay?",
+   "explanation": "409 Conflict.",
+   "answer": "The room already has an overlapping booking",
+   "wrong": [
+    {
+     "text": "The room doesn't exist",
+     "why": "That's 404."
+    },
+    {
+     "text": "The name is blank",
+     "why": "That's 400."
+    },
+    {
+     "text": "The booking succeeded",
+     "why": "That's 200."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "“Browser checks help the user. Server checks…”",
+   "explanation": "Only server checks can't be skipped.",
+   "answer": "…protect the system",
+   "wrong": [
+    {
+     "text": "…are optional",
+     "why": "They're the ones that matter for security."
+    },
+    {
+     "text": "…slow the app down",
+     "why": "Not the point."
+    },
+    {
+     "text": "…replace testing",
+     "why": "They need testing too."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "What does the name check in book() NOT do?",
+   "explanation": "It limits presence and length only.",
+   "answer": "Restrict which characters are allowed",
+   "wrong": [
+    {
+     "text": "Reject a blank name",
+     "why": "It does."
+    },
+    {
+     "text": "Reject names over 80 characters",
+     "why": "It does."
+    },
+    {
+     "text": "Reject a missing name",
+     "why": "It does."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which finding would NO runtime test in the lab reveal?",
+   "explanation": "It needs simultaneous requests.",
+   "answer": "The check-then-insert race condition",
+   "wrong": [
+    {
+     "text": "A past check-in returns 400",
+     "why": "The lab tests that."
+    },
+    {
+     "text": "Room 99 returns 404",
+     "why": "The lab tests that."
+    },
+    {
+     "text": "An overlap returns 409",
+     "why": "The lab tests that."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Green Stay shows guest names with textContent. Why is that good?",
+   "explanation": "It prevents XSS.",
+   "answer": "Markup in a name is shown as plain text, not run",
+   "wrong": [
+    {
+     "text": "It makes the page load faster",
+     "why": "Not the security reason."
+    },
+    {
+     "text": "It encrypts the name",
+     "why": "It doesn't."
+    },
+    {
+     "text": "It hides the name",
+     "why": "The name is shown."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "SAST is which kind of analysis in the grid?",
+   "explanation": "It reads source without running.",
+   "answer": "Static analysis of source",
+   "wrong": [
+    {
+     "text": "Dynamic analysis of binary",
+     "why": "That's closer to DAST."
+    },
+    {
+     "text": "Static analysis of binary",
+     "why": "SAST tools usually read source."
+    },
+    {
+     "text": "Dynamic analysis of source",
+     "why": "That's debugging."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Where does DevTools' Network tab fit?",
+   "explanation": "The app is running; you observe from outside.",
+   "answer": "Dynamic + binary: watching the running app's requests",
+   "wrong": [
+    {
+     "text": "Static + source",
+     "why": "Nothing is read from source."
+    },
+    {
+     "text": "Static + binary",
+     "why": "The app is running."
+    },
+    {
+     "text": "Dynamic + source",
+     "why": "No debugger or source involved."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Why is the H2 console at /db-console a finding?",
+   "explanation": "Anyone could query the database.",
+   "answer": "It's reachable with user sa and an empty password",
+   "wrong": [
+    {
+     "text": "It uses parameterized queries",
+     "why": "That's good, not a finding."
+    },
+    {
+     "text": "It runs on port 8080",
+     "why": "The port isn't the issue."
+    },
+    {
+     "text": "It stores data in ./data/hotel-db",
+     "why": "Persistence isn't the issue."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "staticana": {
+   "name": "Static analysis",
+   "full": "Static analysis",
+   "what": "Examining code or a compiled artifact without running it.",
+   "plain": "Reading, not running.",
+   "background": "Chapter 9. Sees every path, safe and fast, but may report things that never happen at runtime.",
+   "related": [
+    "dynana"
+   ]
+  },
+  "dynana": {
+   "name": "Dynamic analysis",
+   "full": "Dynamic analysis",
+   "what": "Running the program and observing its real behavior.",
+   "plain": "Running it and watching.",
+   "background": "Chapter 9. Gives real evidence, but only covers the inputs you actually tried.",
+   "related": [
+    "staticana"
+   ]
+  },
+  "sourcean": {
+   "name": "Source analysis",
+   "full": "Source analysis",
+   "what": "Examining the human-written source files (.java).",
+   "plain": "Looking at the code people wrote.",
+   "background": "Chapter 9. Static + source: manual review, Semgrep. Dynamic + source: debugger and breakpoints.",
+   "related": [
+    "binaryan"
+   ]
+  },
+  "binaryan": {
+   "name": "Binary analysis",
+   "full": "Binary analysis",
+   "what": "Examining the compiled artifact (.class bytecode or .jar) instead of the source.",
+   "plain": "Looking at what the compiler produced.",
+   "background": "Chapter 9. Static + binary: javap, a decompiler. Dynamic + binary: run the JAR and use the browser, DevTools, curl.",
+   "related": [
+    "bytecode"
+   ]
+  },
+  "bytecode": {
+   "name": "Bytecode",
+   "full": "Java bytecode",
+   "what": "The instructions in a .class file that the JVM runs.",
+   "plain": "Java's compiled form.",
+   "background": "Chapter 9. Not native machine code: it keeps class and method names, so it's easier to inspect than a compiled C program. SQL strings stay readable.",
+   "related": [
+    "javap",
+    "jvm"
+   ]
+  },
+  "jvm": {
+   "name": "JVM",
+   "full": "Java Virtual Machine",
+   "what": "The runtime that executes Java bytecode.",
+   "plain": "The engine that runs .class files.",
+   "background": "Chapter 9. Pipeline: .java → javac → .class → .jar → JVM.",
+   "related": [
+    "bytecode"
+   ]
+  },
+  "javap": {
+   "name": "javap",
+   "full": "javap -c",
+   "what": "A JDK tool that prints the bytecode instructions of a compiled class without running it.",
+   "plain": "Shows what's inside a .class file.",
+   "background": "Chapter 9. javap -classpath target/classes -c -p edu.uqu.hotel.BookingController. It reveals instructions and strings; it can't prove runtime behavior.",
+   "related": [
+    "bytecode"
+   ]
+  },
+  "semgrep": {
+   "name": "Semgrep",
+   "full": "Semgrep",
+   "what": "A rule-based static analysis tool that searches source code for patterns.",
+   "plain": "A pattern-finder for code.",
+   "background": "Chapter 9. “0 findings” only means no rule matched; it does not prove the app is secure.",
+   "related": [
+    "staticana"
+   ]
+  },
+  "devtools": {
+   "name": "DevTools",
+   "full": "Browser DevTools (Network tab)",
+   "what": "Browser tools that show every request and response the page makes.",
+   "plain": "Watching the page talk to the server.",
+   "background": "Chapter 9. Green Stay: GET /api/rooms, POST /api/bookings (JSON payload), GET /api/bookings. Trust the status code.",
+   "related": [
+    "curl"
+   ]
+  },
+  "curl": {
+   "name": "curl",
+   "full": "curl",
+   "what": "A command-line tool that sends HTTP requests directly, without the web page.",
+   "plain": "Talking to the server without the browser form.",
+   "background": "Chapter 9. Bypasses browser checks, so it tests the server's own validation.",
+   "related": [
+    "devtools"
+   ]
+  },
+  "paramq9": {
+   "name": "Parameterized query",
+   "full": "Parameterized query",
+   "what": "SQL with ? placeholders; values travel separately from the SQL text.",
+   "plain": "Fixed SQL, data in slots.",
+   "background": "Chapter 9. The Green Stay overlap check uses one, so input can't change the query.",
+   "related": [
+    "semgrep"
+   ]
+  },
+  "race9": {
+   "name": "Race condition",
+   "full": "Race condition (check-then-insert)",
+   "what": "Two requests at the same moment both pass a check before either writes, so both succeed.",
+   "plain": "Two people grab the last seat at once.",
+   "background": "Chapter 9. Green Stay's overlap check and insert are separate statements. SELECT MAX(id) can also return another guest's row.",
+   "related": [
+    "dynana"
+   ]
+  },
+  "h2console": {
+   "name": "H2 console",
+   "full": "H2 database console",
+   "what": "A built-in web page for querying the H2 database.",
+   "plain": "A back door into the database.",
+   "background": "Chapter 9. Enabled at /db-console with user sa and an empty password: fine for a classroom, a finding in production.",
+   "related": [
+    "race9"
+   ]
+  },
+  "statuscode": {
+   "name": "Status code",
+   "full": "HTTP status code",
+   "what": "The number in a response that says what happened: 200 OK, 400 bad request, 404 not found, 409 conflict.",
+   "plain": "The server's verdict on a request.",
+   "background": "Chapter 9. Green Stay: 400 bad name or dates, 404 unknown room, 409 overlap, 200 success.",
+   "related": [
+    "devtools"
+   ]
+  }
+ },
+ "sheet": "Chapter 9 summary sheet",
+ "rules": [
+  {
+   "t": "The grid",
+   "h": "<table><tbody><tr><td>Static + source</td><td>manual review, Semgrep</td></tr><tr><td>Static + binary</td><td>javap, decompiler</td></tr><tr><td>Dynamic + source</td><td>debugger, breakpoints</td></tr><tr><td>Dynamic + binary</td><td>browser, DevTools, curl</td></tr></tbody></table>"
+  },
+  {
+   "t": "Strengths and limits",
+   "h": "<p>Static: every path, safe, fast; may report false issues. Dynamic: real evidence; only the inputs tried. Semgrep 0 findings ≠ secure.</p>"
+  },
+  {
+   "t": "Java pipeline",
+   "h": "<p>.java → javac → .class bytecode → .jar → JVM. Bytecode keeps names and SQL strings. jar tf lists; javap -c disassembles.</p>"
+  },
+  {
+   "t": "Green Stay checks",
+   "h": "<p>Name present, not blank, ≤80 → 400 · out after in → 400 · not in the past → 400 · room exists → 404 · no overlap → 409. Valid 10 to 12 Jan 2027 → 200, 2 nights, 840 SAR.</p>"
+  },
+  {
+   "t": "Overlap rule",
+   "h": "<p>Existing starts before new check-out AND ends after new check-in. 10 to 13 vs 12 to 14: overlap. vs 13 to 15: no.</p>"
+  },
+  {
+   "t": "Tests miss",
+   "h": "<p>Check-then-insert race · SELECT MAX(id) · GET /api/bookings shows all names · H2 console sa / empty password. Good: textContent.</p>"
+  }
+ ]
+}

@@ -1,0 +1,1388 @@
+{
+ "course": "SEC3204",
+ "chapter": 1,
+ "title": "Software security: an overview",
+ "short": "Overview",
+ "minutes": 25,
+ "source": "SEC3204 Software Security, Lecture 1: Software Security, An Overview (Dr. Aziz Alshehri), slides and speaker notes",
+ "big": "{correctness|Correctness} asks whether software does what we want; {security|security} asks whether an {adversary|attacker} can make it do what we don't. Breaches start from {defect|defects}: {flaw|flaws} in the design or {bug|bugs} in the code that become {vulnerability|vulnerabilities}. {blackbox|Black-box} defenses (OS, firewall, IDS, anti-virus) help but miss bugs like {heartbleed|Heartbleed}, so {softsec|software security} fixes the code itself and keeps the {cia|CIA} properties safe.",
+ "map": [
+  [
+   "security",
+   "preserves",
+   "cia"
+  ],
+  [
+   "flaw",
+   "is a design kind of",
+   "defect"
+  ],
+  [
+   "bug",
+   "can become a",
+   "vulnerability"
+  ],
+  [
+   "adversary",
+   "hunts for a",
+   "vulnerability"
+  ],
+  [
+   "heartbleed",
+   "slipped past",
+   "blackbox"
+  ],
+  [
+   "softsec",
+   "fixes the code instead of",
+   "blackbox"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Correct is not the same as secure",
+   "html": "<p>Two different questions:</p><ul><li><b>{correctness|Correctness}:</b> does the software do what we want? <i>Example: a banking user can transfer money successfully.</i></li><li><b>{security|Security}:</b> can an attacker make the software do something we do <b>not</b> want? <i>Example: a user cannot transfer money out of another person's account.</i></li></ul><div class=\"note\"><b>Key idea:</b> a program can be correct but still insecure. Correctness = the wanted behavior works. Security = the unwanted behavior is prevented, even when an {adversary|adversary} is actively trying.</div>",
+   "cue": {
+    "q": "What is the difference between correctness and security?",
+    "a": "Correctness: the system does what it should. Security: it prevents what it should not do, even against an attacker."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A banking app transfers money perfectly, but a user can also move money out of someone else's account. The app is…",
+    "explanation": "The wanted behavior works (correct), but an unwanted behavior is not prevented (insecure).",
+    "answer": "Correct but insecure",
+    "wrong": [
+     {
+      "text": "Secure but incorrect",
+      "why": "The transfer works, so it is correct; the problem is the unwanted transfer."
+     },
+     {
+      "text": "Both correct and secure",
+      "why": "Moving another person's money is exactly what security must prevent."
+     },
+     {
+      "text": "Neither, because it has no bugs",
+      "why": "Having no visible bugs does not make it secure."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "What security protects: the CIA triad",
+   "html": "<p>The aim of computer security is to preserve the system's {cia|Confidentiality, Integrity and Availability}. Each kind of undesired behavior breaks one of them:</p><table><thead><tr><th>Undesired behavior</th><th>Property broken</th><th>Examples</th></tr></thead><tbody><tr><td>Stealing information</td><td>{confidentiality|Confidentiality}</td><td>Corporate secrets (plans, source code), personal info (card numbers, SSNs)</td></tr><tr><td>Modifying information or functionality</td><td>{integrity|Integrity}</td><td>Installing spyware or a botnet client, destroying records or logs</td></tr><tr><td>Denying access</td><td>{availability|Availability}</td><td>Users unable to buy products or reach their bank</td></tr></tbody></table>",
+   "cue": {
+    "q": "Name the three properties and what breaks each.",
+    "a": "Confidentiality (stealing info), integrity (modifying info or functionality), availability (denying access)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "An attacker deletes a company's system logs. Which property is violated?",
+    "explanation": "Destroying records such as logs is modifying information: an integrity violation.",
+    "answer": "Integrity",
+    "wrong": [
+     {
+      "text": "Confidentiality",
+      "why": "Nothing was read or stolen; it was destroyed."
+     },
+     {
+      "text": "Availability",
+      "why": "Availability is about denying access to legitimate users."
+     },
+     {
+      "text": "Correctness",
+      "why": "Correctness is not one of the three security properties."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which property is broken?",
+     "bins": [
+      "Confidentiality",
+      "Integrity",
+      "Availability"
+     ],
+     "items": [
+      {
+       "t": "Product plans and source code are stolen",
+       "bin": 0,
+       "why": "Stealing information breaks confidentiality."
+      },
+      {
+       "t": "Spyware is installed on a laptop",
+       "bin": 1,
+       "why": "Installing unwanted software modifies functionality: integrity."
+      },
+      {
+       "t": "Customers cannot buy anything from the shop",
+       "bin": 2,
+       "why": "Denying access to legitimate users breaks availability."
+      },
+      {
+       "t": "Credit card numbers are leaked",
+       "bin": 0,
+       "why": "Personal information was stolen."
+      },
+      {
+       "t": "Account records are destroyed",
+       "bin": 1,
+       "why": "Destroying records is modifying information."
+      },
+      {
+       "t": "Users cannot reach their banking information",
+       "bin": 2,
+       "why": "Legitimate users are denied access."
+      },
+      {
+       "t": "A botnet client is added to a server",
+       "bin": 1,
+       "why": "Unwanted software changes what the system does."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Defects: flaws, bugs and vulnerabilities",
+   "html": "<p>A {defect|software defect} is any problem that makes software behave incorrectly or miss its requirements. It lives in one of two places:</p><table><thead><tr><th>Where</th><th>Name</th><th>Example</th></tr></thead><tbody><tr><td>Design</td><td>{flaw|Flaw}</td><td>The system is designed without proper access control</td></tr><tr><td>Implementation (code)</td><td>{bug|Bug}</td><td>A programmer writes an incorrect security check</td></tr></tbody></table><p>Many breaches begin when an attacker {exploit|exploits} a {vulnerability|vulnerability}, for example a login page that lets an attacker bypass authentication.</p>",
+   "cue": {
+    "q": "Where can a defect occur, and what is each kind called?",
+    "a": "In the design (a flaw) or in the implementation/code (a bug)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A system is designed with no access control at all. This defect is a…",
+    "explanation": "A defect in the design is called a flaw.",
+    "answer": "Flaw",
+    "wrong": [
+     {
+      "text": "Bug",
+      "why": "A bug is a defect in the code, not in the design."
+     },
+     {
+      "text": "Patch",
+      "why": "A patch fixes a problem; it is not a defect."
+     },
+     {
+      "text": "Firewall",
+      "why": "A firewall is a defense, not a defect."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Flaw or bug?",
+     "bins": [
+      "Flaw (design)",
+      "Bug (code)"
+     ],
+     "items": [
+      {
+       "t": "The system is designed without proper access control",
+       "bin": 0,
+       "why": "The problem is in the design itself."
+      },
+      {
+       "t": "A programmer writes an incorrect security check",
+       "bin": 1,
+       "why": "The design was fine; the code is wrong."
+      },
+      {
+       "t": "The Flash Player vulnerability used in the RSA breach",
+       "bin": 1,
+       "why": "The lecture calls it an implementation bug."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Case: the RSA breach, 2011",
+   "html": "<p>A brief history of notable breaches from the lecture:</p><ul><li><b>RSA, March 2011:</b> stole tokens that allowed later attacks on customers using RSA SecurID devices.</li><li><b>Adobe, October 2013:</b> stole source code and 130 million customer records, including passwords.</li><li><b>Target, November 2013:</b> stole around 40 million credit and debit cards.</li></ul><p>The RSA attack combined social engineering with a software {vulnerability|vulnerability}:</p><div class=\"flow\"><em>Phishing email →</em> <em>Excel file →</em> <em>Malicious Flash →</em> <em>Exploit vulnerability →</em> <span>Execute code</span></div>",
+   "cue": {
+    "q": "How did the RSA 2011 attack get in?",
+    "a": "Spear-phishing email with an Excel file containing malicious Flash that exploited a Flash Player vulnerability to run code."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What did the RSA attackers combine to compromise the system?",
+    "explanation": "A trusted-looking phishing email (social engineering) delivered a file that exploited a Flash bug.",
+    "answer": "Social engineering and a software vulnerability",
+    "wrong": [
+     {
+      "text": "A firewall misconfiguration and a weak password",
+      "why": "The lecture describes phishing plus a Flash vulnerability."
+     },
+     {
+      "text": "A stolen laptop and a database dump",
+      "why": "Neither is part of the RSA story."
+     },
+     {
+      "text": "Only a brute-force password attack",
+      "why": "No password guessing is described."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "How one email opened RSA",
+     "problem": "<p>Employees received a spear-phishing email that seemed to come from a trusted source. It carried an Excel file. Guess what happened at each stage before opening it.</p>",
+     "steps": [
+      {
+       "ask": "Why did an employee open the file?",
+       "do": "<p>The email was crafted to look trustworthy (social engineering), so the victim opened the attached Excel file.</p>"
+      },
+      {
+       "ask": "What was hidden in the spreadsheet?",
+       "do": "<p>Malicious Flash content.</p>"
+      },
+      {
+       "ask": "What did the Flash content do when the file opened?",
+       "do": "<p>It exploited a vulnerability in Adobe Flash Player, an implementation {bug|bug}.</p>"
+      },
+      {
+       "ask": "What did the attacker gain?",
+       "do": "<p>The ability to execute malicious code on the victim's computer. Lesson: one software bug plus a convincing email was enough.</p>"
+      }
+     ]
+    },
+    {
+     "kind": "order",
+     "title": "The RSA attack flow",
+     "steps": [
+      "Phishing email",
+      "Excel file",
+      "Malicious Flash",
+      "Exploit vulnerability",
+      "Execute code"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Why attackers change the bug story",
+   "html": "<p><b>From the correctness view:</b> all software is buggy. Normal users rarely see most bugs, or work around them. Most post-deployment bugs come from rare feature interactions or unhandled edge cases, so companies fix only the ones most likely to affect normal users. Fixing every bug before release would be too expensive.</p><p><b>From the security view:</b> an {adversary|adversary} <i>actively hunts</i> for defects in exactly those rare interactions and edge cases. A normal user who hits a bug sees a crash and avoids it; an adversary works to find the bug and exploit it.</p><div class=\"note\"><b>To ensure security</b> we must eliminate bugs and design flaws, and/or make them harder to exploit.</div>",
+   "cue": {
+    "q": "Why is an unfixed rare bug a bigger deal for security than for correctness?",
+    "a": "Normal users rarely meet it, but an adversary deliberately searches rare interactions and edge cases to exploit it."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is the key difference between a normal user and an adversary?",
+    "explanation": "A normal user avoids a crash; an adversary works to find bugs and exploit them.",
+    "answer": "The adversary deliberately looks for bugs to exploit them",
+    "wrong": [
+     {
+      "text": "The adversary uses a faster computer",
+      "why": "Speed is not the difference the lecture names."
+     },
+     {
+      "text": "Normal users find more bugs",
+      "why": "Normal users rarely see most bugs."
+     },
+     {
+      "text": "Adversaries only attack popular features",
+      "why": "They target rare feature interactions and edge cases."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Software security vs. black-box defenses",
+   "html": "<p>{softsec|Software security} focuses on the secure design and implementation of software: its focus of study is <b>the code</b>. Many popular approaches instead treat software as a {blackbox|black box}: OS security, anti-virus, firewalls.</p><p>Those are like walls around a weak interior. They work up to a point, but clever attackers often bypass them and attack the weaknesses inside. Software security addresses the weaknesses directly.</p><p><b>{ossec|OS security}:</b> programs request resources through {syscall|system calls}; the OS checks its policies. <i>Ahmed's programs cannot read Mohammed's files.</i></p><div class=\"flow\"><em>Program →</em> <em>System call →</em> <em>OS security check →</em> <span>Resource</span></div><p><b>Its limits:</b> the OS lets a university database program access student records, but only the application can decide which student may see which record. The OS also cannot always stop indirect leaks, such as a secret revealed by response time.</p>",
+   "cue": {
+    "q": "What can OS security not do?",
+    "a": "Understand application rules (which student sees which record) or always prevent indirect leaks like timing."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In a university database, who must decide which student may see which records?",
+    "explanation": "The OS lets the program access the records; the application rules decide per student.",
+    "answer": "The application",
+    "wrong": [
+     {
+      "text": "The operating system",
+      "why": "The OS cannot understand all application rules."
+     },
+     {
+      "text": "The firewall",
+      "why": "Firewalls control network traffic, not record-level rules."
+     },
+     {
+      "text": "The anti-virus",
+      "why": "Anti-virus scans for malware, not access rules."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Firewalls, IDSs and anti-virus, and their limits",
+   "html": "<table><thead><tr><th>Tool</th><th>What it does</th><th>Limit</th></tr></thead><tbody><tr><td>{firewall|Firewall}</td><td>Allows or blocks connections (IP, port, protocol)</td><td>Allowed traffic is not always safe; a trusted device can be infected</td></tr><tr><td>{ids|IDS}</td><td>Detects suspicious or known attack patterns in traffic (source, content, frequency)</td><td>Attackers change the pattern to avoid detection</td></tr><tr><td>{antivirus|Anti-virus}</td><td>Scans files and programs using signatures and behavior analysis</td><td>Can be bypassed</td></tr></tbody></table><p>Firewall = control traffic. IDS = detect attacks in traffic. Anti-virus = detect malware in files. All share a trade-off: deeper inspection catches more but slows the system down.</p>",
+   "cue": {
+    "q": "Firewall vs IDS vs anti-virus in one line each?",
+    "a": "Firewall controls traffic; IDS detects attacks in network traffic; anti-virus detects malware in files and programs."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A firewall allows HTTP traffic to a website. What can still go wrong?",
+    "explanation": "Allowed traffic is not always safe.",
+    "answer": "An attacker sends a malicious request through the same allowed connection",
+    "wrong": [
+     {
+      "text": "Nothing, allowed traffic is always safe",
+      "why": "The lecture says the opposite."
+     },
+     {
+      "text": "The firewall starts scanning files for malware",
+      "why": "That is anti-virus work."
+     },
+     {
+      "text": "The OS stops all system calls",
+      "why": "Unrelated to the firewall limitation."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Firewall, IDS or anti-virus?",
+     "bins": [
+      "Firewall",
+      "IDS",
+      "Anti-virus"
+     ],
+     "items": [
+      {
+       "t": "Block traffic from a specific IP address or TCP port",
+       "bin": 0,
+       "why": "Allowing or blocking connections is the firewall's job."
+      },
+      {
+       "t": "Detect packets that match a known attack pattern",
+       "bin": 1,
+       "why": "Watching traffic for attacks is an IDS."
+      },
+      {
+       "t": "Scan a downloaded program for malware signatures",
+       "bin": 2,
+       "why": "Files and programs are anti-virus territory."
+      },
+      {
+       "t": "Flag a program that behaves suspiciously",
+       "bin": 2,
+       "why": "Behavior analysis of programs is an anti-virus technique."
+      },
+      {
+       "t": "Look at how often traffic is sent from one source",
+       "bin": 1,
+       "why": "An IDS examines source, content and frequency."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Case: Heartbleed",
+   "html": "<p>SSL/TLS is the core protocol for encrypted web communication. {heartbleed|Heartbleed} was a bug in the OpenSSL implementation (versions 1.0.1 to 1.0.1f), discovered in March 2014 but in released code since March 2012. A carefully crafted packet made OpenSSL read and return parts of the server's memory, leaking passwords, keys and other private data.</p><p><b>Why black-box security was not enough:</b></p><ul><li>Nothing happened at the level of system calls or files, so the OS and anti-virus could do nothing.</li><li>An IDS could block basic attack packets, but packet chunking could slip past simple filters.</li><li>The stolen data left on the encrypted channel, invisible to forensics.</li></ul><p>Software security attacks the source of the problem: <b>the buggy code</b>.</p>",
+   "cue": {
+    "q": "Why couldn't the OS, anti-virus or IDS fully stop Heartbleed?",
+    "a": "No system-call or file activity to see; chunked packets bypass basic IDS filters; leaked data was encrypted. The fix had to be in the code."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What did a Heartbleed attack packet cause?",
+    "explanation": "That memory could contain passwords, keys and other private information.",
+    "answer": "OpenSSL read and returned parts of the server's memory",
+    "wrong": [
+     {
+      "text": "The server deleted its files",
+      "why": "Heartbleed leaked data; it did not delete files."
+     },
+     {
+      "text": "The firewall opened every port",
+      "why": "It was a bug in OpenSSL, not the firewall."
+     },
+     {
+      "text": "The anti-virus quarantined OpenSSL",
+      "why": "Anti-virus could not see the attack at all."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Could the walls stop Heartbleed?",
+     "problem": "<p>A server runs a vulnerable OpenSSL. An attacker sends a crafted heartbeat packet. Before each step, guess whether this defense helps.</p>",
+     "steps": [
+      {
+       "ask": "Can the OS block it?",
+       "do": "<p>No. The issue is not at the level of system calls or deposited files.</p>"
+      },
+      {
+       "ask": "Can anti-virus spot it?",
+       "do": "<p>No. There is no malicious file to scan.</p>"
+      },
+      {
+       "ask": "Can an IDS block it?",
+       "do": "<p>Basic attack packets, yes, but packet chunking may bypass basic filters, and the leaked data travels on the encrypted channel.</p>"
+      },
+      {
+       "ask": "So what is the real fix?",
+       "do": "<p>Fix the buggy code. That is what {softsec|software security} is about.</p>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "What you will learn, and how",
+   "html": "<p>The goal is more secure software through better <b>design</b>, <b>implementation</b> and <b>assurance</b>. You will wear both hats:</p><ul><li>{blackhat|Black hat}: which defects are vulnerabilities, and how are they exploited?</li><li>{whitehat|White hat}: how do we prevent defects before deploying, and make the rest harder to exploit?</li></ul><p><b>Low-level (C/C++):</b> buffer overflows (stack, heap, integer overflow, over-writing and over-reading), format string mismatches, dangling pointers: all violations of {memsafety|memory safety}. Attacks: stack smashing, format string attacks, stale memory access, return-oriented programming (ROP). Defenses: a memory-safe (better, type-safe) language, or automated defenses such as {canary|stack canaries}, non-executable data (W+X / DEP), {aslr|ASLR}, memory-safety enforcement, control-flow integrity, plus safe patterns and libraries.</p><p><b>Web:</b> SQL injection, cross-site scripting (XSS), cross-site request forgery (CSRF), session hijacking.</p><div class=\"note\"><b>The common theme:</b> be careful who and what you trust: validate input. Reduce possible damage and make exploitation harder.</div>",
+   "cue": {
+    "q": "What is the shared theme of memory and web defenses?",
+    "a": "Validate untrusted input; reduce possible damage and make exploitation harder."
+   },
+   "check": {
+    "type": "mc",
+    "question": "According to the lecture, what is the easiest way to avoid memory-safety vulnerabilities?",
+    "explanation": "The slide says this is easiest; a type-safe language is better still.",
+    "answer": "Use a memory-safe programming language",
+    "wrong": [
+     {
+      "text": "Use a firewall",
+      "why": "Firewalls don't fix memory errors in code."
+     },
+     {
+      "text": "Write all code in C",
+      "why": "C programs are the ones susceptible to these bugs."
+     },
+     {
+      "text": "Never test the software",
+      "why": "Testing is part of assurance, not a way to avoid bugs."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Black hat or white hat question?",
+     "bins": [
+      "Black hat",
+      "White hat"
+     ],
+     "items": [
+      {
+       "t": "Which defects constitute vulnerabilities?",
+       "bin": 0,
+       "why": "Finding exploitable defects is the attacker's view."
+      },
+      {
+       "t": "How are these defects exploited?",
+       "bin": 0,
+       "why": "Exploitation is the black-hat question."
+      },
+      {
+       "t": "How do we prevent defects before deploying?",
+       "bin": 1,
+       "why": "Prevention is the defender's view."
+      },
+      {
+       "t": "How do we make remaining vulnerabilities harder to exploit?",
+       "bin": 1,
+       "why": "Hardening is the white-hat goal."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Memory or web vulnerability?",
+     "bins": [
+      "Low-level memory (C/C++)",
+      "Web"
+     ],
+     "items": [
+      {
+       "t": "Buffer overflow on the stack",
+       "bin": 0,
+       "why": "A memory-safety violation."
+      },
+      {
+       "t": "SQL injection",
+       "bin": 1,
+       "why": "Listed under securing the WWW."
+      },
+      {
+       "t": "Dangling pointer dereference",
+       "bin": 0,
+       "why": "Accessing memory the pointer no longer owns."
+      },
+      {
+       "t": "Cross-site request forgery (CSRF)",
+       "bin": 1,
+       "why": "A web attack from the lecture."
+      },
+      {
+       "t": "Format string mismatch",
+       "bin": 0,
+       "why": "A C/C++ memory-safety issue."
+      },
+      {
+       "t": "Session hijacking",
+       "bin": 1,
+       "why": "A web attack from the lecture."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "Secure development across the life cycle",
+   "html": "<p>Consider security in every phase, each with its own activities:</p><table><thead><tr><th>Phase</th><th>Activities</th></tr></thead><tbody><tr><td>Requirements</td><td>Define security requirements and abuse cases</td></tr><tr><td>Design</td><td>Architectural risk analysis (threat modeling), security-conscious design</td></tr><tr><td>Implementation / testing</td><td>Code reviews, risk-based security testing, penetration testing</td></tr></tbody></table><ul><li><b>Requirements and design:</b> identify sensitive data and resources, define C, I and A requirements for them, consider threats and abuse cases, and apply secure design principles in three main categories: <i>favor simplicity</i>, <i>trust with reluctance</i>, <i>defend in depth</i>. Exemplar: the Very Secure FTP daemon.</li><li><b>Rules and tools:</b> coding rules; automated code review (static analysis, symbolic execution, which underlies white-box fuzz testing); penetration testing in a real deployment (fuzz testing, attack patterns).</li></ul><p>The course has four units: <b>memory attacks</b>, <b>memory defenses</b>, <b>secure design and development</b>, <b>automated code review</b>.</p>",
+   "cue": {
+    "q": "What are the three main categories of secure design principles?",
+    "a": "Favor simplicity, trust with reluctance, defend in depth."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which activity belongs to the design phase in the lecture?",
+    "explanation": "Design activities are threat modeling and security-conscious design.",
+    "answer": "Architectural risk analysis (threat modeling)",
+    "wrong": [
+     {
+      "text": "Penetration testing",
+      "why": "That is a testing/assurance activity."
+     },
+     {
+      "text": "Defining abuse cases only after release",
+      "why": "Abuse cases belong in requirements, before release."
+     },
+     {
+      "text": "Code reviews",
+      "why": "Code reviews are listed under implementation/testing."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Secure development phases",
+     "steps": [
+      "Requirements",
+      "Design",
+      "Implementation",
+      "Testing / assurance"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "title": "About the course",
+   "html": "<ul><li><b>Instructor:</b> Dr. Aziz Alshehri. <b>Textbook:</b> <i>Software Security: Building Security In</i>, Gary McGraw.</li><li><b>Background:</b> C (most examples), stack, heap and memory, basic Unix.</li><li><b>Learning outcomes:</b> describe common vulnerabilities; recognize best practices for developing and testing secure software; design and develop secure software that meets its functional requirements; employ security design principles; discuss how design reviews help security.</li><li><b>Term project:</b> groups of 4 to 5 from the same section, a security analysis of an open-source software, report and presentation.</li><li><b>AI tools:</b> a supplement, not a substitute. Verify what they say; they cannot guarantee secure code.</li><li><b>Attendance:</b> missing 15% without excuse means denial from the final exam.</li></ul><table><thead><tr><th>Activity</th><th>Weight</th></tr></thead><tbody><tr><td>Two quizzes</td><td>10</td></tr><tr><td>Labs</td><td>10</td></tr><tr><td>Long-term project</td><td>20</td></tr><tr><td>Midterm</td><td>20</td></tr><tr><td>Final</td><td>40</td></tr></tbody></table>",
+   "cue": {
+    "q": "What does the term project ask you to do?",
+    "a": "In a group of 4 to 5, perform a security analysis of an open-source software, then report and present."
+   },
+   "check": {
+    "type": "mc",
+    "question": "How should AI tools be used in this course, according to the slides?",
+    "explanation": "AI may struggle with complex scenarios and cannot guarantee secure code.",
+    "answer": "As a supplement to learning, verifying what they say",
+    "wrong": [
+     {
+      "text": "To write all lab answers",
+      "why": "The slides say not to rely on AI to do the work."
+     },
+     {
+      "text": "Never, they are banned",
+      "why": "The slides allow responsible use as a learning tool."
+     },
+     {
+      "text": "As proof that code is secure",
+      "why": "AI cannot guarantee secure code."
+     }
+    ]
+   }
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "“Security is about what a system should NOT do.” Which statement matches this idea?",
+   "explanation": "Security prevents unwanted behavior.",
+   "answer": "A user cannot transfer money from another person's account",
+   "wrong": [
+    {
+     "text": "A user can transfer money successfully",
+     "why": "That is correctness: the wanted behavior working."
+    },
+    {
+     "text": "A file reloads exactly as it was saved",
+     "why": "Also correctness."
+    },
+    {
+     "text": "The program has no syntax errors",
+     "why": "Compiling says nothing about preventing attacks."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Which statement about correctness and security is TRUE?",
+   "explanation": "Key idea from Lecture 1.",
+   "answer": "A program can be correct but still insecure",
+   "wrong": [
+    {
+     "text": "A correct program is always secure",
+     "why": "Correctness does not prevent undesired behavior."
+    },
+    {
+     "text": "A secure program never has bugs",
+     "why": "All software is buggy; security is about defects being hard to exploit."
+    },
+    {
+     "text": "Security only matters for incorrect programs",
+     "why": "Correct programs can still be attacked."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Credit card numbers are stolen from a shop. Which CIA property is violated?",
+   "explanation": "Stealing personal information violates confidentiality.",
+   "answer": "Confidentiality",
+   "wrong": [
+    {
+     "text": "Integrity",
+     "why": "Nothing was modified."
+    },
+    {
+     "text": "Availability",
+     "why": "Users were not denied access."
+    },
+    {
+     "text": "Authentication",
+     "why": "Not one of the three CIA properties."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "A botnet client is installed on a company server. Which property is violated first?",
+   "explanation": "Installing unwanted software modifies functionality.",
+   "answer": "Integrity",
+   "wrong": [
+    {
+     "text": "Confidentiality",
+     "why": "Installing software is a modification, not a theft of information."
+    },
+    {
+     "text": "Availability",
+     "why": "The slide lists this under integrity."
+    },
+    {
+     "text": "Correctness",
+     "why": "Not a CIA property."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "Customers cannot reach their online banking. Which property is violated?",
+   "explanation": "Denying access to legitimate users breaks availability.",
+   "answer": "Availability",
+   "wrong": [
+    {
+     "text": "Integrity",
+     "why": "No information was modified."
+    },
+    {
+     "text": "Confidentiality",
+     "why": "No information was stolen."
+    },
+    {
+     "text": "Non-repudiation",
+     "why": "Not part of the CIA triad from Lecture 1."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "A defect in the code is called a…",
+   "explanation": "Implementation defects are bugs; design defects are flaws.",
+   "answer": "Bug",
+   "wrong": [
+    {
+     "text": "Flaw",
+     "why": "A flaw is a design defect."
+    },
+    {
+     "text": "Exploit",
+     "why": "An exploit uses a vulnerability; it is not the defect."
+    },
+    {
+     "text": "Firewall",
+     "why": "A defense, not a defect."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "The Flash vulnerability used in the RSA breach is described as…",
+   "explanation": "Lecture 1: “The Flash vulnerability is an implementation bug!”",
+   "answer": "An implementation bug",
+   "wrong": [
+    {
+     "text": "A design flaw",
+     "why": "The lecture classifies it as an implementation bug."
+    },
+    {
+     "text": "A firewall misconfiguration",
+     "why": "It was in Adobe Flash Player code."
+    },
+    {
+     "text": "An availability attack",
+     "why": "It allowed code execution."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Why don't companies fix every bug before deploying?",
+   "explanation": "From the correctness view in Lecture 1.",
+   "answer": "It would be too expensive, so they fix the ones most likely to affect normal users",
+   "wrong": [
+    {
+     "text": "Bugs cannot be fixed after release",
+     "why": "Patches fix bugs after release."
+    },
+    {
+     "text": "Attackers never find rare bugs",
+     "why": "Attackers look for exactly those bugs."
+    },
+    {
+     "text": "All bugs are harmless",
+     "why": "Some bugs become vulnerabilities."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "To ensure security, the lecture says we must…",
+   "explanation": "That is the slide's conclusion.",
+   "answer": "Eliminate bugs and design flaws, and/or make them harder to exploit",
+   "wrong": [
+    {
+     "text": "Only add more firewalls",
+     "why": "Black-box defenses alone leave the weak interior."
+    },
+    {
+     "text": "Only test with normal inputs",
+     "why": "Attackers use unusual inputs."
+    },
+    {
+     "text": "Hide the source code",
+     "why": "Hiding code is not on the list."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "What is the focus of study in software security?",
+   "explanation": "Software security focuses on the design and implementation of the software itself.",
+   "answer": "The code",
+   "wrong": [
+    {
+     "text": "Network cables",
+     "why": "Not mentioned."
+    },
+    {
+     "text": "Only the anti-virus",
+     "why": "That is black-box security."
+    },
+    {
+     "text": "The firewall rules",
+     "why": "Also black-box security."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Why does the lecture compare firewalls and anti-virus to castle walls?",
+   "explanation": "Clever attackers often bypass outer defenses to attack weaknesses within.",
+   "answer": "They defend the outside while weaknesses inside the software remain",
+   "wrong": [
+    {
+     "text": "They make software impossible to attack",
+     "why": "Attackers often bypass them."
+    },
+    {
+     "text": "They fix bugs in the code",
+     "why": "They ignore the code."
+    },
+    {
+     "text": "They replace secure design",
+     "why": "Software security addresses weaknesses directly; walls do not."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "A secret is revealed through how long an application takes to respond. Why can't the OS stop this?",
+   "explanation": "Lecture 1, limitations of OS security.",
+   "answer": "The OS cannot always prevent indirect information leaks from application behavior",
+   "wrong": [
+    {
+     "text": "Because the OS does not use system calls",
+     "why": "Programs do use system calls."
+    },
+    {
+     "text": "Because firewalls block the OS",
+     "why": "Unrelated."
+    },
+    {
+     "text": "Because timing leaks are impossible",
+     "why": "The slide gives this as a real limitation."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Which tool controls network traffic by allowing or blocking connections?",
+   "explanation": "Firewall = control traffic.",
+   "answer": "Firewall",
+   "wrong": [
+    {
+     "text": "IDS",
+     "why": "An IDS detects attacks; it does not control connections."
+    },
+    {
+     "text": "Anti-virus",
+     "why": "Anti-virus scans files and programs."
+    },
+    {
+     "text": "OS scheduler",
+     "why": "Not a network control."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "How can attackers get past an IDS that looks for known attack patterns?",
+   "explanation": "IDS detection depends on known patterns.",
+   "answer": "Change the pattern of the attack",
+   "wrong": [
+    {
+     "text": "Use HTTPS only",
+     "why": "The slide's IDS limitation is pattern changes."
+    },
+    {
+     "text": "Turn off the firewall",
+     "why": "Unrelated to how the IDS detects."
+    },
+    {
+     "text": "Send fewer bytes than usual",
+     "why": "Not the limitation the slide names."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "What is the trade-off with more detailed anti-virus scanning?",
+   "explanation": "Security vs. performance from Lecture 1.",
+   "answer": "Better detection but slower performance",
+   "wrong": [
+    {
+     "text": "Faster performance but no detection",
+     "why": "Deeper scanning slows things down."
+    },
+    {
+     "text": "It guarantees software security",
+     "why": "Anti-virus cannot guarantee software security."
+    },
+    {
+     "text": "It removes the need for patches",
+     "why": "Not stated."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Heartbleed was a bug in…",
+   "explanation": "Versions 1.0.1 to 1.0.1f.",
+   "answer": "The OpenSSL implementation of SSL/TLS",
+   "wrong": [
+    {
+     "text": "Adobe Flash Player",
+     "why": "That was the RSA breach."
+    },
+    {
+     "text": "A firewall product",
+     "why": "It was in OpenSSL."
+    },
+    {
+     "text": "The Windows kernel",
+     "why": "It was in OpenSSL."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "Which defense attacks the source of the Heartbleed problem?",
+   "explanation": "Black-box defenses were incomplete; the fix is in the code.",
+   "answer": "Software security methods on the buggy code",
+   "wrong": [
+    {
+     "text": "Anti-virus signatures",
+     "why": "There was no file to scan."
+    },
+    {
+     "text": "OS access controls",
+     "why": "Nothing happened at the system-call level."
+    },
+    {
+     "text": "Stronger passwords",
+     "why": "Leaked memory could contain any passwords."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Which of these is NOT listed as a violation of memory safety?",
+   "explanation": "SQL injection is a web vulnerability; the others are memory-safety violations.",
+   "answer": "SQL injection",
+   "wrong": [
+    {
+     "text": "Buffer overflow",
+     "why": "Listed as a memory-safety violation."
+    },
+    {
+     "text": "Format string mismatch",
+     "why": "Listed as a memory-safety violation."
+    },
+    {
+     "text": "Dangling pointer dereference",
+     "why": "Listed as a memory-safety violation."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "Which is an automated defense for C/C++ programs listed in Lecture 1?",
+   "explanation": "Along with stack canaries, W+X/DEP, SoftBound and CFI.",
+   "answer": "Address space layout randomization (ASLR)",
+   "wrong": [
+    {
+     "text": "Cross-site scripting",
+     "why": "That is an attack, not a defense."
+    },
+    {
+     "text": "Session hijacking",
+     "why": "That is an attack."
+    },
+    {
+     "text": "Spear phishing",
+     "why": "That is an attack technique."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "“How do we make vulnerabilities we don't manage to avoid harder to exploit?” is a… question",
+   "explanation": "Prevention and hardening are the defender's view.",
+   "answer": "White hat",
+   "wrong": [
+    {
+     "text": "Black hat",
+     "why": "Black hat asks which defects are vulnerabilities and how they are exploited."
+    },
+    {
+     "text": "Grey hat",
+     "why": "The lecture uses only black and white hats."
+    },
+    {
+     "text": "Red team",
+     "why": "Not a term from this lecture."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "Which design principle category is NOT one of the three named in Lecture 1?",
+   "explanation": "The three are favor simplicity, trust with reluctance and defend in depth.",
+   "answer": "Hide the design",
+   "wrong": [
+    {
+     "text": "Favor simplicity",
+     "why": "One of the three."
+    },
+    {
+     "text": "Trust with reluctance",
+     "why": "One of the three."
+    },
+    {
+     "text": "Defend in depth",
+     "why": "One of the three."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "type": "mc",
+   "question": "What are the course's four main units?",
+   "explanation": "From the content summary slide.",
+   "answer": "Memory attacks, memory defenses, secure design/development, automated code review",
+   "wrong": [
+    {
+     "text": "Networks, crypto, firewalls, law",
+     "why": "Not the four units listed."
+    },
+    {
+     "text": "Phishing, malware, spam, botnets",
+     "why": "Not the units."
+    },
+    {
+     "text": "HTML, CSS, JavaScript, SQL",
+     "why": "Not the units."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "correctness": {
+   "name": "Correctness",
+   "full": "Correctness",
+   "what": "The system performs its intended functions correctly: does the software do what we want?",
+   "plain": "The wanted things work.",
+   "background": "Lecture 1. Example: a banking user can transfer money successfully. It is what system builders focus on first.",
+   "related": [
+    "security"
+   ]
+  },
+  "security": {
+   "name": "Security",
+   "full": "Computer security",
+   "what": "Preventing unauthorized or malicious actions: can an attacker make the software do something we do not want?",
+   "plain": "The unwanted things are blocked, even when someone tries hard.",
+   "background": "Lecture 1. Example: a user cannot transfer money from another person's account. Correctness is about what a system should do; security is about what it should not do.",
+   "related": [
+    "correctness",
+    "cia"
+   ]
+  },
+  "cia": {
+   "name": "CIA",
+   "full": "Confidentiality, Integrity, Availability",
+   "what": "The three properties computer security aims to preserve.",
+   "plain": "Keep it secret, keep it right, keep it running.",
+   "background": "Lecture 1. Stealing information breaks confidentiality, modifying information or functionality breaks integrity, denying access breaks availability.",
+   "related": [
+    "confidentiality",
+    "integrity",
+    "availability"
+   ]
+  },
+  "confidentiality": {
+   "name": "Confidentiality",
+   "full": "Confidentiality",
+   "what": "Information is not stolen or seen by people who should not see it.",
+   "plain": "Secrets stay secret.",
+   "background": "Lecture 1. Violated by stealing corporate secrets (product plans, source code) or personal information (credit card numbers, SSNs).",
+   "related": [
+    "cia"
+   ]
+  },
+  "integrity": {
+   "name": "Integrity",
+   "full": "Integrity",
+   "what": "Information and functionality are not modified or misused without permission.",
+   "plain": "Nobody changes what they shouldn't.",
+   "background": "Lecture 1. Violated by installing unwanted software (spyware, botnet client) or destroying records (accounts, logs, plans).",
+   "related": [
+    "cia"
+   ]
+  },
+  "availability": {
+   "name": "Availability",
+   "full": "Availability",
+   "what": "Legitimate users can still use the system.",
+   "plain": "The service is there when you need it.",
+   "background": "Lecture 1. Violated when users are unable to purchase products or access banking information.",
+   "related": [
+    "cia"
+   ]
+  },
+  "defect": {
+   "name": "Software defect",
+   "full": "Software defect",
+   "what": "Any problem that causes the software to behave incorrectly or fail to meet its requirements.",
+   "plain": "Something wrong in the software.",
+   "background": "Lecture 1. Defects occur in two places: the design (a flaw) or the implementation (a bug).",
+   "related": [
+    "flaw",
+    "bug"
+   ]
+  },
+  "flaw": {
+   "name": "Flaw",
+   "full": "Design flaw",
+   "what": "A defect in the design.",
+   "plain": "The plan itself is wrong.",
+   "background": "Lecture 1. Example: the system is designed without proper access control.",
+   "related": [
+    "defect",
+    "bug"
+   ]
+  },
+  "bug": {
+   "name": "Bug",
+   "full": "Implementation bug",
+   "what": "A defect in the code.",
+   "plain": "The plan was fine, the code is wrong.",
+   "background": "Lecture 1. Example: a programmer writes an incorrect security check. The Flash vulnerability in the RSA breach was an implementation bug.",
+   "related": [
+    "defect",
+    "flaw",
+    "vulnerability"
+   ]
+  },
+  "vulnerability": {
+   "name": "Vulnerability",
+   "full": "Vulnerability",
+   "what": "A weakness that an attacker can exploit. Many security breaches begin when an attacker exploits one.",
+   "plain": "A weak spot an attacker can use.",
+   "background": "Lecture 1. Example: a login page that allows an attacker to bypass authentication.",
+   "related": [
+    "bug",
+    "exploit"
+   ]
+  },
+  "exploit": {
+   "name": "Exploit",
+   "full": "Exploit",
+   "what": "To use a vulnerability to make the software do something its owners did not want, such as running the attacker's code.",
+   "plain": "Turning a weak spot into an attack.",
+   "background": "Lecture 1. In the RSA breach, malicious Flash content exploited a Flash Player vulnerability to execute code.",
+   "related": [
+    "vulnerability"
+   ]
+  },
+  "adversary": {
+   "name": "Adversary",
+   "full": "Adversary (attacker)",
+   "what": "Someone actively and maliciously trying to make the system misbehave.",
+   "plain": "Not a normal user: someone hunting for bugs on purpose.",
+   "background": "Lecture 1. A normal user who hits a bug sees a crash and avoids it; an adversary works to find a bug and exploit it.",
+   "related": [
+    "security"
+   ]
+  },
+  "softsec": {
+   "name": "Software security",
+   "full": "Software security",
+   "what": "A kind of computer security that focuses on the secure design and implementation of software, using the best languages, tools and methods.",
+   "plain": "Fixing security in the code itself, not just guarding around it.",
+   "background": "Lecture 1. Its focus of study is the code. Many popular approaches (OS security, anti-virus, firewalls) treat software as a black box.",
+   "related": [
+    "blackbox"
+   ]
+  },
+  "blackbox": {
+   "name": "Black-box security",
+   "full": "Black-box security",
+   "what": "Approaches that treat software as a black box and ignore its code, such as OS security, anti-virus and firewalls.",
+   "plain": "Guarding the walls without looking inside the building.",
+   "background": "Lecture 1. Like walls around a weak interior: attackers often bypass outer defenses to attack weaknesses within.",
+   "related": [
+    "softsec",
+    "firewall",
+    "ids",
+    "antivirus"
+   ]
+  },
+  "syscall": {
+   "name": "System call",
+   "full": "System call",
+   "what": "How a program asks the operating system for a resource, such as reading or writing a file or sending network data.",
+   "plain": "A program's request to the OS.",
+   "background": "Lecture 1. Program → System Call → OS Security Check → Resource.",
+   "related": [
+    "ossec"
+   ]
+  },
+  "ossec": {
+   "name": "OS security",
+   "full": "Operating system security",
+   "what": "The OS applies security policies to decide what a program may do with system resources.",
+   "plain": "The OS decides who may touch which files and ports.",
+   "background": "Lecture 1. It cannot understand all application rules and cannot always stop indirect leaks (for example through response time).",
+   "related": [
+    "syscall",
+    "blackbox"
+   ]
+  },
+  "firewall": {
+   "name": "Firewall",
+   "full": "Firewall",
+   "what": "Controls network traffic by allowing or blocking connections, for example by IP address, port or protocol.",
+   "plain": "A gate that lets some traffic in and blocks the rest.",
+   "background": "Lecture 1. Allowed traffic is not always safe: an attacker can send a malicious request through an allowed HTTP connection.",
+   "related": [
+    "ids",
+    "blackbox"
+   ]
+  },
+  "ids": {
+   "name": "IDS",
+   "full": "Intrusion Detection System",
+   "what": "Monitors network traffic to detect suspicious or known attacks, for example packets that match a known attack pattern.",
+   "plain": "An alarm that watches the traffic.",
+   "background": "Lecture 1. Examines source, content and frequency. Attackers may change an attack's pattern to avoid detection.",
+   "related": [
+    "firewall",
+    "antivirus"
+   ]
+  },
+  "antivirus": {
+   "name": "Anti-virus",
+   "full": "Anti-virus scanner",
+   "what": "Scans files and programs for signs of malware using signatures and behavior analysis.",
+   "plain": "A scanner for bad files.",
+   "background": "Lecture 1. Like an IDS but for files instead of traffic. More detailed scanning means better detection but slower performance; it can be bypassed.",
+   "related": [
+    "ids",
+    "blackbox"
+   ]
+  },
+  "heartbleed": {
+   "name": "Heartbleed",
+   "full": "Heartbleed (OpenSSL bug)",
+   "what": "A bug in OpenSSL versions 1.0.1 to 1.0.1f where a crafted packet made the server read and return portions of its memory.",
+   "plain": "A bug that let attackers read a server's memory: passwords, keys and more.",
+   "background": "Lecture 1. Discovered March 2014, in released code since March 2012. The OS, anti-virus and IDS could not fully stop it: the fix is in the buggy code.",
+   "related": [
+    "softsec",
+    "blackbox"
+   ]
+  },
+  "memsafety": {
+   "name": "Memory safety",
+   "full": "Memory safety",
+   "what": "Programs only access memory they own. Buffer overflows, format string mismatches and dangling pointers all violate it.",
+   "plain": "No reading or writing outside your own space.",
+   "background": "Lecture 1. The easiest way to avoid these vulnerabilities is a memory-safe (better still, type-safe) language; for C/C++ use automated defenses and safe patterns.",
+   "related": [
+    "canary",
+    "aslr"
+   ]
+  },
+  "canary": {
+   "name": "Stack canary",
+   "full": "Stack canary",
+   "what": "An automated defense for C/C++ programs, listed with non-executable data, ASLR, memory-safety enforcement and CFI.",
+   "plain": "A guard value that helps catch stack overflows.",
+   "background": "Lecture 1 lists it among the automated defenses for C/C++.",
+   "related": [
+    "memsafety",
+    "aslr"
+   ]
+  },
+  "aslr": {
+   "name": "ASLR",
+   "full": "Address Space Layout Randomization",
+   "what": "An automated defense for C/C++ programs listed in Lecture 1.",
+   "plain": "Shuffles where things sit in memory so attacks are harder.",
+   "background": "Lecture 1 lists it with stack canaries, non-executable data (W+X or DEP), memory-safety enforcement (e.g. SoftBound) and control-flow integrity (CFI).",
+   "related": [
+    "memsafety",
+    "canary"
+   ]
+  },
+  "blackhat": {
+   "name": "Black hat",
+   "full": "Black hat",
+   "what": "The attacker's view: which security-relevant defects are vulnerabilities, and how are they exploited?",
+   "plain": "Thinking like the attacker.",
+   "background": "Lecture 1. The course wears both hats.",
+   "related": [
+    "whitehat"
+   ]
+  },
+  "whitehat": {
+   "name": "White hat",
+   "full": "White hat",
+   "what": "The defender's view: how do we prevent security-relevant defects before deploying, and make the ones we miss harder to exploit?",
+   "plain": "Thinking like the defender.",
+   "background": "Lecture 1. The course wears both hats.",
+   "related": [
+    "blackhat"
+   ]
+  }
+ },
+ "sheet": "Chapter 1 summary sheet",
+ "rules": [
+  {
+   "t": "Correctness vs security",
+   "h": "<p><b>Correctness:</b> desired behavior works. <b>Security:</b> undesired behavior is prevented, even against an adversary. A program can be correct but insecure.</p>"
+  },
+  {
+   "t": "CIA",
+   "h": "<table><tbody><tr><td>Confidentiality</td><td>stealing information</td></tr><tr><td>Integrity</td><td>modifying information or functionality</td></tr><tr><td>Availability</td><td>denying access</td></tr></tbody></table>"
+  },
+  {
+   "t": "Defects",
+   "h": "<p>Design defect = <b>flaw</b>. Code defect = <b>bug</b>. Breaches begin by exploiting a vulnerability. To ensure security: eliminate bugs and flaws and/or make them harder to exploit.</p>"
+  },
+  {
+   "t": "Black-box defenses",
+   "h": "<p><b>OS:</b> checks system calls; cannot understand app rules or stop indirect leaks. <b>Firewall:</b> controls traffic; allowed traffic can be malicious. <b>IDS:</b> detects known patterns; attackers change patterns. <b>Anti-virus:</b> signatures + behavior; can be bypassed. More inspection = slower.</p>"
+  },
+  {
+   "t": "Cases",
+   "h": "<p><b>RSA 2011:</b> phishing → Excel → malicious Flash → exploit → execute code. <b>Heartbleed (2014):</b> OpenSSL bug leaked server memory; OS, AV and IDS could not stop it; fix the code.</p>"
+  },
+  {
+   "t": "Course map",
+   "h": "<p>Black hat + white hat. Memory attacks and defenses (canaries, W+X/DEP, ASLR, SoftBound, CFI). Web: SQLi, XSS, CSRF, session hijacking. Theme: validate input. Design principles: favor simplicity, trust with reluctance, defend in depth. Units: memory attacks, memory defenses, secure design/development, automated code review.</p>"
+  },
+  {
+   "t": "Grading",
+   "h": "<p>Quizzes 10 · Labs 10 · Project 20 · Midterm 20 · Final 40.</p>"
+  }
+ ]
+}

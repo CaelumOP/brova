@@ -47,7 +47,7 @@ root.style.setProperty("--c", `var(--k${c.n % 4})`);
 
 const KEY = `brova-study:${course}:ch${pad(c.n)}`;
 const st = loadState(KEY);
-for (const k of ["a", "ord", "quiz", "fx", "qo", "ex", "tr", "so", "od"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
+for (const k of ["a", "ord", "quiz", "fx", "qo", "ex", "tr", "so", "od", "bg"]) if (!st[k] || typeof st[k] !== "object") st[k] = {};
 const save = () => saveState(KEY, st);
 
 /* A term is a <span role="button">, not a <button>: a <button> is one unbreakable box, so on a phone a
@@ -197,7 +197,24 @@ function matrixHTML(id) {
   <tr><th></th>${MATRIX.lv.map(v => `<th scope="col">${v}</th>`).join("")}</tr><tr><th></th><th colspan="3" class="ax">Likelihood</th></tr></tbody></table></div>
   <div class="rmout" aria-live="polite">${matrixOut(2, 2)}</div></div>`;
 }
-const XRENDER = { example: exampleHTML, trace: traceHTML, tool: id => EXTRA[id].tool === "matrix" ? matrixHTML(id) : toolHTML(id), sort: sortHTML, order: orderHTML };
+/* ---------- find the bug (SEC3204 and other code chapters) ----------
+   Juice Shop's "find it, then fix it" coding challenge: tap the line that creates the weakness, then read
+   why it breaks and the safer version. A wrong tap is marked and a hint shown; nothing is given away. */
+function bgState(id) { let t = st.bg[id]; if (!t || typeof t !== "object" || !Array.isArray(t.w)) t = st.bg[id] = { w: [], f: 0 }; return t; }
+const codeLine = (s, i) => `<span class="ln">${i + 1}</span><span class="cx">${esc(s) || " "}</span>`;
+function bugHTML(id) {
+  const x = EXTRA[id], t = bgState(id), found = !!t.f, w = t.w.map(Number);
+  const line = (s, i) => { const cls = found && i === x.bug ? " hit" : w.includes(i) ? " miss" : "";
+    return found || w.includes(i) ? `<div class="cl${cls}">${codeLine(s, i)}</div>` : `<button type="button" class="cl" data-bpick="${id}" data-i="${i}" aria-label="Line ${i + 1}: ${esc(s.trim() || "blank")}">${codeLine(s, i)}</button>`; };
+  const miss = w.length ? `${w.length} wrong tap${w.length === 1 ? "" : "s"}` : "";
+  return `<div class="bug" id="${id}">${head("Find the bug", x.title)}${x.intro ? T(x.intro) : ""}<p class="meta">${found ? "" : "Tap the line that creates the weakness."}${x.lang ? ` <span class="clang">${esc(x.lang)}</span>` : ""}</p>
+  <div class="code">${x.lines.map(line).join("")}</div>
+  ${found ? `<div class="bfb bad"><p><span class="k">Line ${x.bug + 1}.</span> ${t.s ? "Here is the line." : miss ? `Found after ${miss}.` : "Found first time."}</p>${T(x.why)}</div>
+  <div class="label">Safer version</div><div class="code good">${x.fix.map((s, i) => `<div class="cl">${codeLine(s, i)}</div>`).join("")}</div><div class="bfb good">${T(x.fixWhy)}</div>
+  <div class="row"><button class="btn ghost sm" type="button" data-breset="${id}">Hide the answer and try again</button></div>`
+  : `${w.length ? `<p class="ofb"><span class="k">Not line ${w[w.length - 1] + 1}.</span> ${esc(x.hint || "That line does not let untrusted data or an unchecked value cause harm. Look again.")}</p>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-bshow="${id}">Show me</button></div>`}</div>`;
+}
+const XRENDER = { bug: bugHTML, example: exampleHTML, trace: traceHTML, tool: id => EXTRA[id].tool === "matrix" ? matrixHTML(id) : toolHTML(id), sort: sortHTML, order: orderHTML };
 function toolHTML(id) {
   const x = EXTRA[id];
   if (x.tool === "master") return `<div class="tool" id="${id}">${head("Try it", "Master theorem calculator")}<p class="meta">For recurrences T(n) = a·T(n/b) + n<sup>d</sup>. Change a, b or d and watch which case applies. Use d = 0 for constant work f(n) = 1.</p>
@@ -296,6 +313,10 @@ document.addEventListener("click", e => {
     save(); el.outerHTML = x.kind === "example" ? exampleHTML(id) : traceHTML(id);
     const nw = document.getElementById(id), f = nw && nw.querySelector(d.exreset || d.trreset ? "button" : ".steps li:last-child, tr.new"); if (f && !(d.exreset || d.trreset)) f.scrollIntoView({ block: "nearest" });
     const b = nw && nw.querySelector("[data-exnext],[data-tpick],[data-trnext],[data-exreset],[data-trreset]"); if (b) b.focus({ preventScroll: true }); return; }
+  const bx = e.target.closest("[data-bpick],[data-bshow],[data-breset]");
+  if (bx) { const d = bx.dataset, id = d.bpick || d.bshow || d.breset, x = EXTRA[id], el = document.getElementById(id); if (!x || !el) return;
+    const t = bgState(id); if (d.breset) st.bg[id] = { w: [], f: 0 }; else if (d.bshow) { t.f = 1; t.s = 1; } else { const i = +d.i; if (i === x.bug) t.f = 1; else if (!t.w.includes(i)) t.w.push(i); }
+    save(); el.outerHTML = bugHTML(id); const nw = document.getElementById(id), b = nw.querySelector("[data-bpick],[data-breset]"); if (b) b.focus({ preventScroll: true }); return; }
   const sx = e.target.closest("[data-spick],[data-sreset],[data-opick],[data-oreset]");
   if (sx) { const d = sx.dataset, id = d.spick || d.sreset || d.opick || d.oreset, x = EXTRA[id], el = document.getElementById(id); if (!x || !el) return;
     if (x.kind === "sort") { if (d.sreset) delete st.so[id]; else soState(id, x.items.length).p[d.i] = +d.b; }

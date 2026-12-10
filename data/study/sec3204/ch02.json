@@ -1,0 +1,1490 @@
+{
+ "course": "SEC3204",
+ "chapter": 2,
+ "title": "Software engineering overview: the secure software life cycle",
+ "short": "Secure life cycle",
+ "minutes": 30,
+ "source": "SEC3204 Software Security, Lecture 2: Software Engineering Overview I, Secure Software Life Cycle (slides and interactive lecture)",
+ "big": "Security is not a step at the end: it runs through the whole {ssdlc|secure life cycle}. In design, write {secreq|security requirements} next to {funcreq|functional} ones and separate {policy|policy} (what) from {mechanism|mechanism} (how). In code, treat input as {untrusted|untrusted} because a {bug2|bug} can become a {vuln2|vulnerability}. In testing, leave the {happypath|happy path}. After release, ship safe {patch|patches} through a {secupdate|secure update mechanism}.",
+ "map": [
+  [
+   "secreq",
+   "adds protection rules to a",
+   "funcreq"
+  ],
+  [
+   "policy",
+   "is enforced by a",
+   "mechanism"
+  ],
+  [
+   "authn",
+   "is not enough without",
+   "authz"
+  ],
+  [
+   "bug2",
+   "may become a",
+   "vuln2"
+  ],
+  [
+   "vuln2",
+   "is fixed after release by a",
+   "patch"
+  ],
+  [
+   "patch",
+   "must arrive through a",
+   "secupdate"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Security is not a final step",
+   "html": "<p>Picture an online banking app: well designed, fast, fully implemented, tested, ready to release. One day before release someone asks: <i>“Is it secure?”</i> That question is <b>too late</b>.</p><table><thead><tr><th>Dangerous approach</th><th>Better approach</th></tr></thead><tbody><tr><td>Develop → Test → Finish → <b>Add security</b></td><td>Secure design → secure implementation → security testing → secure deployment → secure updates</td></tr></tbody></table><p><b>Why it's hard:</b> large systems have thousands or millions of lines of code, and an attacker may need only <b>one</b> exploitable vulnerability.</p><div class=\"flow\"><em>Attacker: “Where is one weakness?”</em> <span>Defender: “Where could any weakness exist?”</span></div>",
+   "cue": {
+    "q": "When should security be implemented?",
+    "a": "Throughout the entire software life cycle: it is a continuous process, not a one-time activity."
+   },
+   "check": {
+    "type": "mc",
+    "question": "At what point should security be implemented?",
+    "explanation": "The lecture's opening question: security belongs in every stage.",
+    "answer": "Throughout the entire software life cycle",
+    "wrong": [
+     {
+      "text": "Only during testing",
+      "why": "Security cannot be confined to one stage."
+     },
+     {
+      "text": "After deployment",
+      "why": "By then it is too late to design it in."
+     },
+     {
+      "text": "Only during coding",
+      "why": "Design, testing, deployment and updates also matter."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "The software life cycle and process activities",
+   "html": "<p>Software does not start with coding. A {lifecycle|life cycle} organizes how software moves from an idea to operation and later change:</p><div class=\"flow\"><em>Design →</em> <em>Implementation →</em> <em>Testing →</em> <em>Deployment →</em> <span>Updates</span></div><p>Four basic <b>process activities</b> describe WHAT work happens:</p><table><thead><tr><th>Activity</th><th>Question</th><th>Course registration example</th></tr></thead><tbody><tr><td>{spec|Specification}</td><td>What should the system do?</td><td>SEC3204 requires SEC2201</td></tr><tr><td>Design &amp; implementation</td><td>How will we build it?</td><td>Registration module + prerequisite check</td></tr><tr><td>{validation|Validation}</td><td>Does it meet the requirement?</td><td>Try registering without SEC2201; it must fail</td></tr><tr><td>{evolution|Evolution}</td><td>What changes later?</td><td>Add a maximum-credit rule and update tests</td></tr></tbody></table><div class=\"note\"><b>Don't mix them up:</b> activities (Specification, Validation…) are not process models (Waterfall, Agile…). A model organizes the activities.</div>",
+   "cue": {
+    "q": "Name the four process activities.",
+    "a": "Specification, design and implementation, validation, evolution."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Trying to register without the prerequisite to confirm the system rejects it is which activity?",
+    "explanation": "Validation checks the software against its requirements using reviews and testing.",
+    "answer": "Validation",
+    "wrong": [
+     {
+      "text": "Specification",
+      "why": "Specification defines the rule; it does not test it."
+     },
+     {
+      "text": "Evolution",
+      "why": "Evolution changes the software later."
+     },
+     {
+      "text": "Waterfall",
+      "why": "Waterfall is a process model, not an activity."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Put the life cycle in order",
+     "steps": [
+      "Design",
+      "Implementation",
+      "Testing",
+      "Deployment",
+      "Updates"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Match each example to its activity",
+     "bins": [
+      "Specification",
+      "Design & implementation",
+      "Validation",
+      "Evolution"
+     ],
+     "items": [
+      {
+       "t": "Define the prerequisite rule",
+       "bin": 0,
+       "why": "Deciding what the system should do."
+      },
+      {
+       "t": "Implement the prerequisite check",
+       "bin": 1,
+       "why": "Choosing the structure and writing the code."
+      },
+      {
+       "t": "Test registration without the prerequisite",
+       "bin": 2,
+       "why": "Checking the software against the requirement."
+      },
+      {
+       "t": "Add a new credit rule later",
+       "bin": 3,
+       "why": "Changing the software when needs change."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Process models: how the work is organized",
+   "html": "<table><thead><tr><th>Model</th><th>Main idea</th><th>Strength</th><th>Limitation / security note</th></tr></thead><tbody><tr><td>{waterfall|Waterfall}</td><td>Phase by phase</td><td>Clear planning when requirements are stable</td><td>Late change is costly</td></tr><tr><td>{incremental|Incremental}</td><td>Build and deliver in small pieces</td><td>Early delivery and feedback</td><td>Structure may degrade without refactoring</td></tr><tr><td>{agile|Agile}</td><td>Short iterations (sprints)</td><td>Handles changing requirements</td><td>Speed does not automatically create security</td></tr><tr><td>{integconf|Integration &amp; configuration}</td><td>Assemble existing components</td><td>Reuse, faster development</td><td>Inherits dependency and configuration risks</td></tr></tbody></table><p><b>Waterfall phases:</b> requirements → design → implementation &amp; unit testing → integration &amp; system testing → operation &amp; maintenance. Security goes into <b>every</b> phase, not only testing.</p><p><b>Agile + security:</b> story “As a student, I want to view my grades” gets the condition “a student may view only their own grades”. During the sprint: implement authorization → test normal access → change the student ID → fix failures before the sprint ends. Security is part of the {dod|Definition of Done}.</p>",
+   "cue": {
+    "q": "Which model inherits third-party risks, and why?",
+    "a": "Integration and configuration, because it assembles existing libraries, services and components."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A team builds mostly from existing libraries and services. What risk does the lecture attach to this model?",
+    "explanation": "Integration and configuration trades speed for inherited risks.",
+    "answer": "It inherits dependency, configuration and third-party vulnerabilities",
+    "wrong": [
+     {
+      "text": "Late changes are impossible",
+      "why": "That is the Waterfall limitation (costly, not impossible)."
+     },
+     {
+      "text": "There is no feedback",
+      "why": "Not the named limitation."
+     },
+     {
+      "text": "It cannot be tested",
+      "why": "Not stated."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which process model?",
+     "bins": [
+      "Waterfall",
+      "Incremental",
+      "Agile",
+      "Integration & configuration"
+     ],
+     "items": [
+      {
+       "t": "Work moves phase by phase; best when requirements are stable",
+       "bin": 0,
+       "why": "Sequential phases are Waterfall."
+      },
+      {
+       "t": "Each delivery adds a useful slice of functionality",
+       "bin": 1,
+       "why": "Building in smaller pieces is incremental."
+      },
+      {
+       "t": "Short sprints with frequent feedback and reprioritization",
+       "bin": 2,
+       "why": "Sprints are Agile."
+      },
+      {
+       "t": "The system is assembled from frameworks and commercial components",
+       "bin": 3,
+       "why": "Reuse of existing parts."
+      },
+      {
+       "t": "Late changes can force rework of earlier requirements and design",
+       "bin": 0,
+       "why": "The Waterfall limitation."
+      },
+      {
+       "t": "Security must be in the Definition of Done",
+       "bin": 2,
+       "why": "The Agile security note."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Coping with change",
+   "html": "<p>Change is inevitable. Example: the password rule goes from “at least 6 characters” to “at least 12 characters + MFA for sensitive actions”.</p><ul><li><b>Engineering impact:</b> requirements → design → code → tests → documentation may all need changes.</li><li><b>Security impact:</b> a new vulnerability may force rapid change, and patches and updates need a safe process.</li></ul><p>Good processes make change <b>controlled</b> rather than chaotic.</p>",
+   "cue": {
+    "q": "What can a new password rule force you to change?",
+    "a": "Requirements, design, code, tests and documentation."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why does the lecture say updates need a safe process?",
+    "explanation": "Good processes make change controlled rather than chaotic.",
+    "answer": "A new vulnerability may force rapid change, and rushed changes must stay controlled",
+    "wrong": [
+     {
+      "text": "Because updates never change code",
+      "why": "Updates are new code."
+     },
+     {
+      "text": "Because documentation never changes",
+      "why": "Documentation may change too."
+     },
+     {
+      "text": "Because Waterfall forbids change",
+      "why": "Change happens in every model."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Design: requirements before code",
+   "html": "<p>Before coding, understand what the software should do: who uses it, what data and resources it touches, which actions are allowed and which must be <b>prevented</b>. A secure implementation starts with a sound design.</p><table><thead><tr><th></th><th>{funcreq|Functional}</th><th>{secreq|Security}</th></tr></thead><tbody><tr><td>Describes</td><td>What the system should do</td><td>Restrictions and protection conditions</td></tr><tr><td>Example</td><td>Users can view their bank balance</td><td>A user may access only accounts they are authorized for</td></tr><tr><td>Asks</td><td>“Can I do the feature?”</td><td>“Under what protection rules may I do it?”</td></tr></tbody></table><p>“The system shall allow users to log in” raises security questions: Who may log in? How is identity verified? What happens after repeated failures? What can each user access?</p>",
+   "cue": {
+    "q": "Functional vs security requirement, one example each?",
+    "a": "Functional: users can view their balance. Security: a user may view only accounts they are authorized for."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“A user may access only accounts for which the user is authorized” is a…",
+    "explanation": "It states a restriction and protection condition.",
+    "answer": "Security requirement",
+    "wrong": [
+     {
+      "text": "Functional requirement",
+      "why": "Functional describes a feature, not a restriction."
+     },
+     {
+      "text": "Process model",
+      "why": "Process models organize work."
+     },
+     {
+      "text": "Security mechanism",
+      "why": "A mechanism is HOW; this sentence is a requirement."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Functional or security requirement?",
+     "bins": [
+      "Functional",
+      "Security"
+     ],
+     "items": [
+      {
+       "t": "Users can view their bank account balance",
+       "bin": 0,
+       "why": "Describes what the system does."
+      },
+      {
+       "t": "A user may access only accounts they are authorized for",
+       "bin": 1,
+       "why": "A protection condition."
+      },
+      {
+       "t": "The system shall allow users to log in",
+       "bin": 0,
+       "why": "A feature; security questions follow from it."
+      },
+      {
+       "t": "Only instructors may modify student grades",
+       "bin": 1,
+       "why": "A restriction on who may act."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "When security requirements are missing",
+   "html": "<p>Requirement: “Students can view grades.” Implementation: <code>/grades?student=1001</code>. You are logged in as student 1001 and change it to <code>student=1002</code>: you see another student's grades.</p><ul><li>{authn|Authentication} answered <i>“Who are you?”</i></li><li>{authz|Authorization} was never enforced for <i>“Which record may you access?”</i></li></ul><p><b>Fix:</b> authenticate the user AND authorize access <b>on the server</b> before returning the record. The basic function works, but the policy is not enforced: correct functionality does not automatically mean secure functionality.</p><div class=\"flow\"><em>Normal user: login → view profile → logout</em> <span>Attacker: login → change parameters → try other data</span></div><p>Design question: <b>what can an attacker do that we did not intend?</b></p>",
+   "cue": {
+    "q": "In the grades demo, what was checked and what was missing?",
+    "a": "Authentication (who you are) worked; authorization (which record you may see) was missing on the server."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A student changes /transcript?id=1001 to id=1002 and gets another transcript. Where could this have been addressed?",
+    "explanation": "A missing requirement, a missing authorization check and inadequate testing can all contribute.",
+    "answer": "Design, implementation and testing",
+    "wrong": [
+     {
+      "text": "Design only",
+      "why": "Implementation and testing could also have caught it."
+     },
+     {
+      "text": "Implementation only",
+      "why": "The requirement was missing too."
+     },
+     {
+      "text": "Testing only",
+      "why": "The design and code were also at fault."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Find the missing check",
+     "lines": [
+      "function getGrades(request) {",
+      "  const user = requireLogin(request);",
+      "  const id = request.query.student;",
+      "  const record = db.grades.find(id);",
+      "  return record;",
+      "}"
+     ],
+     "bug": 3,
+     "why": "<p>The record is fetched for whatever student ID the URL names. Login proved who the user is, but nothing checks that this user may see this record, so changing 1001 to 1002 works.</p>",
+     "fix": [
+      "function getGrades(request) {",
+      "  const user = requireLogin(request);",
+      "  const id = request.query.student;",
+      "  if (id !== user.studentId) return forbidden();",
+      "  return db.grades.find(id);",
+      "}"
+     ],
+     "fixWhy": "<p>The server authorizes the request before returning the record: logged-in student 1001 gets a 403 for student 1002.</p>",
+     "lang": "Illustrative pseudocode",
+     "intro": "<p>This server code is the grades demo from the lecture, written out. Login works.</p>",
+     "hint": "Login is there. Look for where a record is fetched using a value the user controls."
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "Policy vs mechanism",
+   "html": "<table><thead><tr><th>{policy|Policy} = WHAT</th><th>{mechanism|Mechanism} = HOW</th></tr></thead><tbody><tr><td>Only instructors may modify student grades</td><td>Authentication, authorization checks, access-control rules, isolation, memory protection</td></tr></tbody></table><p>First define the rule. Then choose mechanisms that enforce it.</p>",
+   "cue": {
+    "q": "Policy vs mechanism in one line?",
+    "a": "Policy says WHAT must be protected or enforced; mechanism says HOW it is enforced."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“Authorization checks on every grade update” is a…",
+    "explanation": "It is HOW the policy is enforced.",
+    "answer": "Security mechanism",
+    "wrong": [
+     {
+      "text": "Security policy",
+      "why": "The policy is the rule (only instructors may modify grades)."
+     },
+     {
+      "text": "Functional requirement",
+      "why": "It is a protection mechanism, not a feature."
+     },
+     {
+      "text": "Process activity",
+      "why": "Process activities are specification, validation and so on."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Policy or mechanism?",
+     "bins": [
+      "Policy (what)",
+      "Mechanism (how)"
+     ],
+     "items": [
+      {
+       "t": "Only instructors may modify student grades",
+       "bin": 0,
+       "why": "A rule about what must be enforced."
+      },
+      {
+       "t": "Authentication",
+       "bin": 1,
+       "why": "A way of enforcing the rule."
+      },
+      {
+       "t": "Access-control rules",
+       "bin": 1,
+       "why": "Listed as a mechanism."
+      },
+      {
+       "t": "Memory protection",
+       "bin": 1,
+       "why": "Listed as a mechanism."
+      },
+      {
+       "t": "A student may view only their own grades",
+       "bin": 0,
+       "why": "A rule, not a tool."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Implementation: bugs vs vulnerabilities",
+   "html": "<p>Implementation turns design into code. Humans make mistakes; security asks <b>which mistakes can be exploited</b>.</p><table><thead><tr><th>{bug2|Bug} without a vulnerability</th><th>Bug that becomes a {vuln2|vulnerability}</th></tr></thead><tbody><tr><td><code>sum(numbers) / len(numbers)</code> crashes on an empty list, but gives no unauthorized access</td><td><code>\"SELECT * FROM users WHERE name='\" + username + \"'\"</code> with input <code>admin' OR '1'='1</code> changes the query's meaning</td></tr></tbody></table><p><b>Small code, big problem:</b> <code>char name[8]; scanf(\"%s\", name);</code> with input <code>AZIZALSHEHRI</code> exceeds the buffer: memory corruption, a crash or, when exploitable, a vulnerability. Should we trust the user to type only 7 characters? <b>No.</b></p><p>{untrusted|External input} (keyboard, web forms, network packets, files, databases, APIs) is untrusted until validated.</p>",
+   "cue": {
+    "q": "Is every bug a vulnerability?",
+    "a": "No. A vulnerability is a weakness that can violate a security property; a crash on an empty list may not."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which is a bug that can become a vulnerability?",
+    "explanation": "Attacker-controlled input can change the meaning of the query.",
+    "answer": "Building SQL by joining a raw username into the query",
+    "wrong": [
+     {
+      "text": "average() crashing on an empty list",
+      "why": "The lecture says this bug does not by itself give unauthorized access."
+     },
+     {
+      "text": "A misspelled label on a button",
+      "why": "Not a security property violation."
+     },
+     {
+      "text": "A slow loop in a report",
+      "why": "Performance, not security."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Small code, big problem",
+     "lines": [
+      "char name[8];",
+      "scanf(\"%s\", name);",
+      "printf(\"Hello %s\", name);"
+     ],
+     "bug": 1,
+     "why": "<p><code>%s</code> reads any number of characters into an 8-byte buffer. Input like AZIZALSHEHRI does not fit: memory corruption, a crash, or in exploitable cases a vulnerability.</p>",
+     "fix": [
+      "char name[8];",
+      "if (scanf(\"%7s\", name) != 1) return;",
+      "printf(\"Hello %s\", name);"
+     ],
+     "fixWhy": "<p>The width limit reads at most 7 characters plus the terminator, so the input cannot run past the buffer. (Illustrative fix: the lecture's point is never to trust the user to stay within 7 characters.)</p>",
+     "lang": "C"
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "Implementation security: five questions",
+   "html": "<table><thead><tr><th>Concept</th><th>Meaning</th><th>Example problem</th><th>Safer direction</th></tr></thead><tbody><tr><td>Memory safety</td><td>Prevent invalid memory access</td><td><code>char name[8]</code> + oversized input</td><td>Bounds checks, memory-safe languages</td></tr><tr><td>Type safety</td><td>Use values according to valid types</td><td>Wrong cast breaks assumptions</td><td>Strong typing, checked conversions</td></tr><tr><td>Input handling</td><td>Validate and safely process external data</td><td>Raw input changes an SQL command</td><td>Parameterized queries, validation</td></tr><tr><td>Privileges</td><td>Give code only the authority it needs</td><td>Service runs as root unnecessarily</td><td>Least privilege</td></tr><tr><td>Error handling</td><td>Fail safely without leaking internals</td><td>Stack trace reveals paths or secrets</td><td>Generic user error, protected logs</td></tr></tbody></table><p>Writing code that works is necessary; writing code that stays safe under adversarial input is the challenge.</p>",
+   "cue": {
+    "q": "Give the safer direction for privileges and for error handling.",
+    "a": "Least privilege; generic user error messages with protected logs."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A service runs as root even though it only reads one folder. Which concept is ignored?",
+    "explanation": "Code should get only the authority it needs.",
+    "answer": "Privileges (least privilege)",
+    "wrong": [
+     {
+      "text": "Type safety",
+      "why": "No value is misused as the wrong type."
+     },
+     {
+      "text": "Error handling",
+      "why": "Nothing here is about failures leaking information."
+     },
+     {
+      "text": "Memory safety",
+      "why": "No invalid memory access is described."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which concept is at risk?",
+     "bins": [
+      "Memory safety",
+      "Type safety",
+      "Input handling",
+      "Privileges",
+      "Error handling"
+     ],
+     "items": [
+      {
+       "t": "An oversized input overruns char name[8]",
+       "bin": 0,
+       "why": "Invalid memory access."
+      },
+      {
+       "t": "A wrong cast breaks the program's assumptions",
+       "bin": 1,
+       "why": "Values not used according to their type."
+      },
+      {
+       "t": "Raw input changes an SQL command",
+       "bin": 2,
+       "why": "External data not safely processed."
+      },
+      {
+       "t": "A service runs as root without needing to",
+       "bin": 3,
+       "why": "More authority than needed."
+      },
+      {
+       "t": "A stack trace shows file paths to the user",
+       "bin": 4,
+       "why": "Failure leaks internals."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "Testing: beyond the happy path",
+   "html": "<p>Traditional testing: does the software produce the expected output for expected use? Security testing: can unexpected, malformed, boundary or malicious input cause unsafe behavior?</p><table><thead><tr><th>Input</th><th>Class</th><th>Why test it?</th></tr></thead><tbody><tr><td>Age = 20</td><td>Normal</td><td>Expected use</td></tr><tr><td>Age = -100</td><td>Abnormal</td><td>Broken domain assumption</td></tr><tr><td>Name = A × 10,000</td><td>Boundary / stress</td><td>Length assumption</td></tr><tr><td>Email = abc@@@</td><td>Malformed</td><td>Format assumption</td></tr></tbody></table><p>The {happypath|happy path} (correct input → normal processing → correct result) is not enough: attackers want the paths developers forgot to test.</p><p><b>Can testing prove there are no vulnerabilities?</b> No. Passing 10, 1,000 or 1,000,000 tests does not cover every input, state and environment. Testing gives evidence, not proof.</p>",
+   "cue": {
+    "q": "Why can't testing prove a program has no vulnerabilities?",
+    "a": "The space of inputs, states, environments and attacker actions is enormous; tests give evidence, not proof."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Requirement: names at most 20 characters. Developer A tests 5 and 20; Developer B asks about 21, 1,000 and 10,000. Who thinks like a security engineer?",
+    "explanation": "B tests whether the software ENFORCES the requirement when the assumption is violated.",
+    "answer": "Developer B",
+    "wrong": [
+     {
+      "text": "Developer A",
+      "why": "A only tests inputs that follow the assumption."
+     },
+     {
+      "text": "Both equally",
+      "why": "Only B explores violated assumptions."
+     },
+     {
+      "text": "Neither, length never matters",
+      "why": "Length assumptions are a classic weakness."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Normal or abnormal input?",
+     "bins": [
+      "Normal",
+      "Abnormal / boundary / malformed"
+     ],
+     "items": [
+      {
+       "t": "Age = 20",
+       "bin": 0,
+       "why": "Expected use."
+      },
+      {
+       "t": "Age = -100",
+       "bin": 1,
+       "why": "Breaks the domain assumption."
+      },
+      {
+       "t": "Name = Aziz",
+       "bin": 0,
+       "why": "Expected use."
+      },
+      {
+       "t": "Name = A × 10,000",
+       "bin": 1,
+       "why": "Stresses the length assumption."
+      },
+      {
+       "t": "Email = student@uqu.edu.sa",
+       "bin": 0,
+       "why": "Normal format."
+      },
+      {
+       "t": "Email = abc@@@",
+       "bin": 1,
+       "why": "Malformed format."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "title": "Security testing techniques (preview)",
+   "html": "<table><thead><tr><th>Technique</th><th>Core idea</th><th>Example</th><th>Good at</th></tr></thead><tbody><tr><td>Manual testing</td><td>A human deliberately tries abusive behavior</td><td>Change ?student=1001 to 1002</td><td>Business logic, attacker reasoning</td></tr><tr><td>{sanitizer|Sanitizers}</td><td>Instrument the runtime to detect unsafe operations</td><td>AddressSanitizer reports out-of-bounds access</td><td>Memory errors on executed paths</td></tr><tr><td>{fuzzing2|Fuzzing}</td><td>Generate many unusual or malformed inputs</td><td>Huge strings, empty values, unusual bytes</td><td>Unexpected input at scale</td></tr><tr><td>{symexec|Symbolic execution}</td><td>Reason about paths with symbolic inputs</td><td>Find x with x &gt; 10 and x &lt; 20</td><td>Systematic path constraints</td></tr></tbody></table><p>Think like an attacker: for “Enter your name:”, try very long input, empty input, unexpected characters and malformed input. Can you violate an assumption?</p>",
+   "cue": {
+    "q": "Which technique would find the student=1002 problem best, and which finds memory errors at runtime?",
+    "a": "Manual testing for the business-logic ID change; sanitizers for memory errors on executed paths."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which technique automatically generates huge strings, empty values and unusual bytes?",
+    "explanation": "Fuzzing generates many unusual or malformed inputs at scale.",
+    "answer": "Fuzzing",
+    "wrong": [
+     {
+      "text": "Symbolic execution",
+      "why": "It reasons about path constraints rather than throwing random input."
+     },
+     {
+      "text": "Sanitizers",
+      "why": "They detect unsafe operations; they don't generate inputs."
+     },
+     {
+      "text": "Manual testing",
+      "why": "A human tries cases by hand."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which technique?",
+     "bins": [
+      "Manual testing",
+      "Sanitizers",
+      "Fuzzing",
+      "Symbolic execution"
+     ],
+     "items": [
+      {
+       "t": "A tester changes ?student=1001 to 1002",
+       "bin": 0,
+       "why": "Human attacker reasoning."
+      },
+      {
+       "t": "AddressSanitizer reports an out-of-bounds access",
+       "bin": 1,
+       "why": "Runtime instrumentation."
+      },
+      {
+       "t": "Thousands of malformed files are generated automatically",
+       "bin": 2,
+       "why": "Unusual inputs at scale."
+      },
+      {
+       "t": "Find the values of x that satisfy x &gt; 10 and x &lt; 20",
+       "bin": 3,
+       "why": "Reasoning about path constraints."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "title": "Release, patches and secure updates",
+   "html": "<p>Release is <b>not</b> the end of security: real users, real data, unexpected environments, attackers and newly found vulnerabilities.</p><div class=\"flow\"><em>January: no known vulnerability →</em> <em>March: weakness discovered →</em> <span>April: attackers exploit it</span></div><p>The software may not have changed; our <b>knowledge</b> of its weaknesses did.</p><div class=\"flow\"><em>Vulnerability found →</em> <em>Develop fix →</em> <em>Test fix →</em> <em>Release patch →</em> <span>Install update</span></div><p>A {patch|patch} is new software: it must be correct, tested, securely delivered and securely installed. If an attacker replaces a legitimate update, the update mechanism becomes an attack vector, so the {secupdate|update mechanism} must verify source and integrity.</p>",
+   "cue": {
+    "q": "Why must the update mechanism itself be secure?",
+    "a": "An attacker who replaces a legitimate update gets malicious software installed as if trusted."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Software with no code changes becomes insecure in April. How?",
+    "explanation": "Our knowledge of its weaknesses changed, not the code.",
+    "answer": "A weakness was discovered and attackers began exploiting it",
+    "wrong": [
+     {
+      "text": "The code rewrote itself",
+      "why": "The software did not change."
+     },
+     {
+      "text": "Patches always add bugs",
+      "why": "Not the lecture's point."
+     },
+     {
+      "text": "Release makes software insecure automatically",
+      "why": "The point is that new weaknesses get discovered."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "The patch flow",
+     "steps": [
+      "Vulnerability found",
+      "Develop fix",
+      "Test fix",
+      "Release patch",
+      "Install update"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "title": "Modern engineering: CI with security checks",
+   "html": "<p>Modern teams repeat short cycles: write → integrate → test → release → improve. In {ci|continuous integration}, developers integrate changes often: write code → commit → build automatically → run tests → integrate. Finding problems early is usually easier than after release.</p><div class=\"flow\"><em>Code →</em> <em>Commit →</em> <em>Build →</em> <em>Functional tests →</em> <em>Security checks →</em> <span>Deploy</span></div><table><thead><tr><th>Weak practice</th><th>Better practice</th></tr></thead><tbody><tr><td>“We will check security someday.”</td><td>Run repeatable security checks as part of the pipeline</td></tr></tbody></table><p><b>One example through the life cycle (online account):</b> design: only authorized users may access an account → implementation: authentication and authorization logic → testing: valid, invalid, boundary and adversarial scenarios → deployment: release and configure securely → vulnerability found: develop and test a fix → secure update: deliver the patch safely → continue: monitor and improve.</p>",
+   "cue": {
+    "q": "Where do security checks go in a CI pipeline?",
+    "a": "After the build and functional tests, before deploy, run repeatably on every change."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which is the better CI practice according to the lecture?",
+    "explanation": "Security checks should accompany software changes repeatedly.",
+    "answer": "Run repeatable security checks as part of the pipeline",
+    "wrong": [
+     {
+      "text": "Check security someday before a big release",
+      "why": "That is the weak practice."
+     },
+     {
+      "text": "Skip tests to deploy faster",
+      "why": "Tests find problems early."
+     },
+     {
+      "text": "Only test security after an incident",
+      "why": "Too late."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Security in the CI pipeline",
+     "steps": [
+      "Code",
+      "Commit",
+      "Build",
+      "Functional tests",
+      "Security checks",
+      "Deploy"
+     ]
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "Which is the dangerous approach to security?",
+   "explanation": "Adding security only at the end is too late.",
+   "answer": "Develop → Test → Finish → Add security",
+   "wrong": [
+    {
+     "text": "Secure design → secure implementation → security testing",
+     "why": "That is the better approach."
+    },
+    {
+     "text": "Security in every sprint",
+     "why": "That is good practice."
+    },
+    {
+     "text": "Security checks in the CI pipeline",
+     "why": "Also good practice."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Why is software security difficult, according to Lecture 2?",
+   "explanation": "Defenders must consider every possible weakness.",
+   "answer": "An attacker may need only one exploitable vulnerability among millions of lines",
+   "wrong": [
+    {
+     "text": "Attackers must find every weakness",
+     "why": "The attacker needs only one."
+    },
+    {
+     "text": "Large systems have no bugs",
+     "why": "They have many lines and likely bugs."
+    },
+    {
+     "text": "Security is a one-time activity",
+     "why": "It is continuous."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "“Define services, behavior and constraints” describes which process activity?",
+   "explanation": "Specification decides what to build.",
+   "answer": "Specification",
+   "wrong": [
+    {
+     "text": "Validation",
+     "why": "Validation checks against requirements."
+    },
+    {
+     "text": "Evolution",
+     "why": "Evolution changes software later."
+    },
+    {
+     "text": "Deployment",
+     "why": "Not one of the four activities."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which process model best handles frequently changing requirements?",
+   "explanation": "Short iterations with frequent feedback and reprioritization.",
+   "answer": "Agile",
+   "wrong": [
+    {
+     "text": "Waterfall",
+     "why": "Late changes are costly in Waterfall."
+    },
+    {
+     "text": "Integration and configuration",
+     "why": "Its strength is reuse, not change handling."
+    },
+    {
+     "text": "None, change cannot be handled",
+     "why": "Agile handles it well."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "What is the Agile security warning in Lecture 2?",
+   "explanation": "Security must be part of the Definition of Done.",
+   "answer": "Speed does not automatically create security",
+   "wrong": [
+    {
+     "text": "Agile forbids security testing",
+     "why": "It is included in every sprint."
+    },
+    {
+     "text": "Agile has no sprints",
+     "why": "Agile is built on sprints."
+    },
+    {
+     "text": "Agile is only for documentation",
+     "why": "Not true."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Where should security be added in the Waterfall model?",
+   "explanation": "Not only during testing or before release.",
+   "answer": "In every phase",
+   "wrong": [
+    {
+     "text": "Only in testing",
+     "why": "Too narrow."
+    },
+    {
+     "text": "Only before release",
+     "why": "Too late."
+    },
+    {
+     "text": "Only in operation and maintenance",
+     "why": "Too late."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "“A student must be able to view only their own grades” is attached to a user story as…",
+   "explanation": "The functional story gets a security condition.",
+   "answer": "A security condition",
+   "wrong": [
+    {
+     "text": "A functional story",
+     "why": "The story is “I want to view my grades.”"
+    },
+    {
+     "text": "A process model",
+     "why": "Not a model."
+    },
+    {
+     "text": "A patch",
+     "why": "Nothing is being fixed after release."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "“Only instructors may modify student grades” is a…",
+   "explanation": "Policy defines WHAT must be enforced.",
+   "answer": "Security policy",
+   "wrong": [
+    {
+     "text": "Security mechanism",
+     "why": "A mechanism is HOW (e.g., authorization checks)."
+    },
+    {
+     "text": "Functional requirement",
+     "why": "It restricts, it doesn't describe a feature."
+    },
+    {
+     "text": "Test case",
+     "why": "It's a rule, not a test."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "In the grades demo, authentication worked. What was missing?",
+   "explanation": "Authentication answers who you are; authorization answers what you may access.",
+   "answer": "Server-side authorization for which record the user may access",
+   "wrong": [
+    {
+     "text": "A stronger password",
+     "why": "The user was legitimately logged in."
+    },
+    {
+     "text": "A firewall",
+     "why": "The problem is in the application logic."
+    },
+    {
+     "text": "A longer student ID",
+     "why": "Longer IDs don't enforce authorization."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "“A vulnerability is…”",
+   "explanation": "Lecture 2 definition.",
+   "answer": "A weakness that can be used to violate a security property",
+   "wrong": [
+    {
+     "text": "Any mistake in software",
+     "why": "That's a bug; not every bug is a vulnerability."
+    },
+    {
+     "text": "A software change that fixes a problem",
+     "why": "That's a patch."
+    },
+    {
+     "text": "A step in the CI pipeline",
+     "why": "Not a definition of vulnerability."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Input admin' OR '1'='1 is typed into a login that builds SQL by joining strings. What happens?",
+   "explanation": "Attacker-controlled input becomes part of the command.",
+   "answer": "The input can change the meaning of the SQL query",
+   "wrong": [
+    {
+     "text": "The program simply crashes harmlessly",
+     "why": "It is a vulnerability, not a harmless crash."
+    },
+    {
+     "text": "Nothing, quotes are ignored",
+     "why": "Quotes change the query structure."
+    },
+    {
+     "text": "The database is encrypted",
+     "why": "Unrelated."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which input sources should be treated as untrusted until validated?",
+   "explanation": "All external input is untrusted unless appropriately validated.",
+   "answer": "Keyboard, web forms, network packets, files, databases and APIs",
+   "wrong": [
+    {
+     "text": "Only web forms",
+     "why": "The list is much longer."
+    },
+    {
+     "text": "Only network packets",
+     "why": "Files, APIs and others count too."
+    },
+    {
+     "text": "None if the user is logged in",
+     "why": "Logged-in users can still send malicious input."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Which concept's safer direction is “generic user error + protected logs”?",
+   "explanation": "Fail safely without leaking internals.",
+   "answer": "Error handling",
+   "wrong": [
+    {
+     "text": "Type safety",
+     "why": "Its safer direction is strong typing and checked conversions."
+    },
+    {
+     "text": "Privileges",
+     "why": "Its safer direction is least privilege."
+    },
+    {
+     "text": "Memory safety",
+     "why": "Its safer direction is bounds checks and memory-safe languages."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "Email = abc@@@ is classified as…",
+   "explanation": "It breaks the format assumption.",
+   "answer": "Malformed",
+   "wrong": [
+    {
+     "text": "Normal",
+     "why": "It is not a valid format."
+    },
+    {
+     "text": "Boundary / stress",
+     "why": "That is the 10,000-character name."
+    },
+    {
+     "text": "Happy path",
+     "why": "Happy path means correct input."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "A program passed all functional tests. Which statement is correct?",
+   "explanation": "Quick Challenge #3.",
+   "answer": "Functional correctness alone does not guarantee security",
+   "wrong": [
+    {
+     "text": "The program is definitely secure",
+     "why": "Passing tests is evidence, not proof."
+    },
+    {
+     "text": "Security testing is unnecessary",
+     "why": "Security testing asks different questions."
+    },
+    {
+     "text": "The program will never need updates",
+     "why": "New weaknesses are discovered after release."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which technique instruments a program at runtime to report out-of-bounds memory access?",
+   "explanation": "Good at memory errors on executed paths.",
+   "answer": "Sanitizers (e.g. AddressSanitizer)",
+   "wrong": [
+    {
+     "text": "Fuzzing",
+     "why": "Fuzzing generates inputs."
+    },
+    {
+     "text": "Symbolic execution",
+     "why": "It reasons about path constraints."
+    },
+    {
+     "text": "Manual testing",
+     "why": "A human tries abusive behavior."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "A patch is new software. What must also be true of it?",
+   "explanation": "From the security patches slide.",
+   "answer": "It must be correct, tested, securely delivered and securely installed",
+   "wrong": [
+    {
+     "text": "It can skip testing because it's small",
+     "why": "Patches need testing too."
+    },
+    {
+     "text": "It must be installed without verification",
+     "why": "The source and integrity should be verified."
+    },
+    {
+     "text": "It can only be released yearly",
+     "why": "Not stated."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "An attacker swaps a legitimate update with malware. What has become the attack vector?",
+   "explanation": "The mechanism used to fix security problems must itself be secure.",
+   "answer": "The update mechanism",
+   "wrong": [
+    {
+     "text": "The firewall",
+     "why": "Not described."
+    },
+    {
+     "text": "The happy path",
+     "why": "Not relevant."
+    },
+    {
+     "text": "The Definition of Done",
+     "why": "Not relevant."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "In CI, where do security checks belong?",
+   "explanation": "Repeatable security checks accompany changes.",
+   "answer": "In the pipeline, after build and functional tests, on every change",
+   "wrong": [
+    {
+     "text": "Once a year by a separate team",
+     "why": "The weak practice is “someday.”"
+    },
+    {
+     "text": "Only after deployment",
+     "why": "Earlier is easier."
+    },
+    {
+     "text": "Nowhere, CI is only for builds",
+     "why": "CI includes tests and security checks."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "Which is one of the lecture's “Five things to remember”?",
+   "explanation": "Also: starts before coding, belongs in design, implementation mistakes become vulnerabilities, test adversarial behavior.",
+   "answer": "Security continues after release through updates and patches",
+   "wrong": [
+    {
+     "text": "Security ends at release",
+     "why": "The opposite."
+    },
+    {
+     "text": "Testing guarantees perfect security",
+     "why": "Testing cannot prove absence."
+    },
+    {
+     "text": "Security starts after coding",
+     "why": "It starts before coding."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "lifecycle": {
+   "name": "Software life cycle",
+   "full": "Software life cycle",
+   "what": "How software moves from an idea to operation and later change: design, implementation, testing, deployment (release), updates.",
+   "plain": "The stages every piece of software goes through.",
+   "background": "Lecture 2. Software does not start with coding: important decisions are made before implementation begins.",
+   "related": [
+    "ssdlc"
+   ]
+  },
+  "ssdlc": {
+   "name": "Secure software life cycle",
+   "full": "Secure software life cycle",
+   "what": "The life cycle with security in every stage: define security requirements, implement respecting security properties, test for weaknesses, deploy carefully, respond with updates and patches, repeat.",
+   "plain": "Security at every stage, never stopping.",
+   "background": "Lecture 2. “Security never stops.” Security is a continuous process, not a one-time activity.",
+   "related": [
+    "lifecycle",
+    "patch"
+   ]
+  },
+  "spec": {
+   "name": "Specification",
+   "full": "Specification (process activity)",
+   "what": "Defining the services, behavior and constraints of the system before coding.",
+   "plain": "Decide what to build.",
+   "background": "Lecture 2. Example: “SEC3204 requires SEC2201.”",
+   "related": [
+    "validation",
+    "evolution"
+   ]
+  },
+  "validation": {
+   "name": "Validation",
+   "full": "Validation (process activity)",
+   "what": "Checking the software against its requirements using reviews and testing.",
+   "plain": "Check that it does what was asked.",
+   "background": "Lecture 2. Example: try to register without the prerequisite; it must fail.",
+   "related": [
+    "spec"
+   ]
+  },
+  "evolution": {
+   "name": "Evolution",
+   "full": "Evolution (process activity)",
+   "what": "Modifying the software when needs or environments change.",
+   "plain": "Change it later.",
+   "background": "Lecture 2. Example: add a maximum-credit rule and update the tests.",
+   "related": [
+    "spec"
+   ]
+  },
+  "waterfall": {
+   "name": "Waterfall",
+   "full": "Waterfall model",
+   "what": "A process model that organizes activities mainly as sequential phases: requirements, design, implementation and unit testing, integration and system testing, operation and maintenance.",
+   "plain": "One phase after another, like steps down a waterfall.",
+   "background": "Lecture 2. Clear planning when requirements are stable; late changes can need significant rework. Security belongs in every phase.",
+   "related": [
+    "incremental",
+    "agile"
+   ]
+  },
+  "incremental": {
+   "name": "Incremental development",
+   "full": "Incremental development",
+   "what": "The system is built and delivered in smaller pieces, each adding useful functionality.",
+   "plain": "Build a bit, deliver a bit.",
+   "background": "Lecture 2. Early delivery and feedback; the structure may degrade without refactoring.",
+   "related": [
+    "waterfall",
+    "agile"
+   ]
+  },
+  "agile": {
+   "name": "Agile",
+   "full": "Agile development",
+   "what": "Development in short iterations (sprints) with frequent feedback, reprioritization, implementation and testing.",
+   "plain": "Short sprints that adapt to change.",
+   "background": "Lecture 2. Responds well to changing requirements; speed does not automatically create security, so security must be in the Definition of Done.",
+   "related": [
+    "dod",
+    "waterfall"
+   ]
+  },
+  "integconf": {
+   "name": "Integration and configuration",
+   "full": "Integration and configuration",
+   "what": "Assembling the system from existing software, libraries, services, frameworks or commercial components.",
+   "plain": "Build by reusing parts.",
+   "background": "Lecture 2. Faster development and reuse, but the project inherits dependency, configuration and third-party risks.",
+   "related": [
+    "agile"
+   ]
+  },
+  "dod": {
+   "name": "Definition of Done",
+   "full": "Definition of Done",
+   "what": "The conditions a sprint's work must meet to count as finished.",
+   "plain": "What “finished” means for the team.",
+   "background": "Lecture 2: in Agile, security must be part of the Definition of Done.",
+   "related": [
+    "agile"
+   ]
+  },
+  "funcreq": {
+   "name": "Functional requirement",
+   "full": "Functional requirement",
+   "what": "Describes what the system should do.",
+   "plain": "A feature: “Can I do it?”",
+   "background": "Lecture 2. Example: users can view their bank account balance.",
+   "related": [
+    "secreq"
+   ]
+  },
+  "secreq": {
+   "name": "Security requirement",
+   "full": "Security requirement",
+   "what": "Describes restrictions and protection conditions on what the system does.",
+   "plain": "The protection rules: “Under what rules may I do it?”",
+   "background": "Lecture 2. Example: a user may access only accounts for which the user is authorized.",
+   "related": [
+    "funcreq",
+    "policy"
+   ]
+  },
+  "authn": {
+   "name": "Authentication",
+   "full": "Authentication",
+   "what": "Answers “Who are you?”: verifying a user's identity.",
+   "plain": "Proving who you are.",
+   "background": "Lecture 2 grades demo: authentication worked, but authorization was not enforced.",
+   "related": [
+    "authz"
+   ]
+  },
+  "authz": {
+   "name": "Authorization",
+   "full": "Authorization",
+   "what": "Answers “Which record may you access?”: checking that this user is allowed this action or data.",
+   "plain": "Checking what you are allowed to do.",
+   "background": "Lecture 2. Fix for the grades demo: authenticate the user AND authorize access on the server before returning the record.",
+   "related": [
+    "authn",
+    "policy"
+   ]
+  },
+  "policy": {
+   "name": "Security policy",
+   "full": "Security policy",
+   "what": "Defines WHAT must be protected or enforced.",
+   "plain": "The rule.",
+   "background": "Lecture 2. Example: only instructors may modify student grades. First define the rule, then choose mechanisms.",
+   "related": [
+    "mechanism",
+    "secreq"
+   ]
+  },
+  "mechanism": {
+   "name": "Security mechanism",
+   "full": "Security mechanism",
+   "what": "Defines HOW a policy is enforced: authentication, authorization checks, access-control rules, isolation, memory protection.",
+   "plain": "The tool that enforces the rule.",
+   "background": "Lecture 2. Policy = WHAT, mechanism = HOW.",
+   "related": [
+    "policy"
+   ]
+  },
+  "bug2": {
+   "name": "Bug",
+   "full": "Bug",
+   "what": "A defect or mistake in software.",
+   "plain": "A mistake in the code.",
+   "background": "Lecture 2. Not every bug is a vulnerability: an average() that crashes on an empty list is a bug that gives no unauthorized access.",
+   "related": [
+    "vuln2"
+   ]
+  },
+  "vuln2": {
+   "name": "Vulnerability",
+   "full": "Vulnerability",
+   "what": "A weakness that can be used to violate a security property.",
+   "plain": "A mistake an attacker can use.",
+   "background": "Lecture 2. A bug may create a vulnerability, and a vulnerability may be exploited in an attack. Example: SQL built from raw input.",
+   "related": [
+    "bug2"
+   ]
+  },
+  "untrusted": {
+   "name": "Untrusted input",
+   "full": "Untrusted input",
+   "what": "Any external input (keyboard, web forms, network packets, files, databases, APIs, other programs) that has not been appropriately validated.",
+   "plain": "Input you must not believe until you check it.",
+   "background": "Lecture 2: “Never assume input is safe. Validate untrusted input.”",
+   "related": [
+    "happypath"
+   ]
+  },
+  "happypath": {
+   "name": "Happy path",
+   "full": "Happy path",
+   "what": "Correct input → normal processing → correct result.",
+   "plain": "Everything goes as expected.",
+   "background": "Lecture 2. Not enough: attackers are interested in the paths developers forgot to test.",
+   "related": [
+    "untrusted",
+    "fuzzing2"
+   ]
+  },
+  "sanitizer": {
+   "name": "Sanitizer",
+   "full": "Sanitizer",
+   "what": "A tool that instruments the program at runtime to detect certain unsafe operations.",
+   "plain": "A runtime watchdog for memory errors.",
+   "background": "Lecture 2. Example: AddressSanitizer reports an out-of-bounds access. Good at memory errors on executed paths.",
+   "related": [
+    "fuzzing2",
+    "symexec"
+   ]
+  },
+  "fuzzing2": {
+   "name": "Fuzzing",
+   "full": "Fuzzing",
+   "what": "Automatically generating many unusual or malformed inputs.",
+   "plain": "Throwing lots of weird input at a program.",
+   "background": "Lecture 2. Examples: huge strings, empty values, unusual bytes. Good at unexpected input cases at scale.",
+   "related": [
+    "sanitizer"
+   ]
+  },
+  "symexec": {
+   "name": "Symbolic execution",
+   "full": "Symbolic execution",
+   "what": "Reasoning systematically about program paths using symbolic inputs and their constraints.",
+   "plain": "Working out which inputs reach which path.",
+   "background": "Lecture 2. Example: find x values satisfying x > 10 and x < 20.",
+   "related": [
+    "fuzzing2"
+   ]
+  },
+  "patch": {
+   "name": "Patch",
+   "full": "Security patch",
+   "what": "A software change intended to fix a problem.",
+   "plain": "A fix shipped after release.",
+   "background": "Lecture 2. Flow: vulnerability found → develop fix → test fix → release patch → install update. A patch is new software, so it must be correct, tested, securely delivered and securely installed.",
+   "related": [
+    "secupdate"
+   ]
+  },
+  "secupdate": {
+   "name": "Secure update mechanism",
+   "full": "Secure update mechanism",
+   "what": "An update system that helps verify the source and integrity of updates.",
+   "plain": "Making sure the update really comes from the publisher, unchanged.",
+   "background": "Lecture 2. If an attacker replaces a legitimate update, the update mechanism itself becomes an attack vector.",
+   "related": [
+    "patch"
+   ]
+  },
+  "ci": {
+   "name": "CI",
+   "full": "Continuous Integration",
+   "what": "Developers frequently integrate code changes into a shared project: write code → commit → build automatically → run tests → integrate.",
+   "plain": "Merging and testing small changes all the time.",
+   "background": "Lecture 2. Finding problems early is usually easier than after release. Security checks can run in the same pipeline.",
+   "related": [
+    "ssdlc"
+   ]
+  }
+ },
+ "sheet": "Chapter 2 summary sheet",
+ "rules": [
+  {
+   "t": "Life cycle",
+   "h": "<p>Design → Implementation → Testing → Deployment → Updates. Security in every stage; security never stops.</p><table><thead><tr><th>Stage</th><th>Normal question</th><th>Security question</th></tr></thead><tbody><tr><td>Design</td><td>What should it do?</td><td>What must it prevent?</td></tr><tr><td>Implementation</td><td>Does the code work?</td><td>Can it be exploited?</td></tr><tr><td>Testing</td><td>Did we find bugs?</td><td>Did we find security weaknesses?</td></tr><tr><td>Deployment</td><td>Can users access it?</td><td>Is it securely configured?</td></tr><tr><td>Updates</td><td>What to improve?</td><td>What vulnerabilities to fix?</td></tr></tbody></table>"
+  },
+  {
+   "t": "Activities vs models",
+   "h": "<p><b>Activities:</b> specification, design &amp; implementation, validation, evolution. <b>Models:</b> Waterfall (stable reqs; late change costly), Incremental (early feedback; structure may degrade), Agile (handles change; security in Definition of Done), Integration &amp; configuration (reuse; inherits third-party risks).</p>"
+  },
+  {
+   "t": "Requirements",
+   "h": "<p>Functional = what it does. Security = protection conditions. Policy = WHAT, mechanism = HOW. Authentication = who are you; authorization = what may you access (check on the server).</p>"
+  },
+  {
+   "t": "Implementation",
+   "h": "<p>Not every bug is a vulnerability. Never trust input. Memory safety · type safety · input handling · least privilege · safe error handling.</p>"
+  },
+  {
+   "t": "Testing",
+   "h": "<p>Normal, abnormal, boundary, malformed inputs. Happy path is not enough. Testing gives evidence, not proof. Manual testing · sanitizers · fuzzing · symbolic execution.</p>"
+  },
+  {
+   "t": "Release and updates",
+   "h": "<p>Found → fix → test → release patch → install. Patches must be correct, tested, securely delivered and installed. Secure the update mechanism. CI: code → commit → build → functional tests → security checks → deploy.</p>"
+  }
+ ]
+}
