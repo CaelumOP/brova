@@ -1,0 +1,910 @@
+{
+ "course": "SEC3204",
+ "chapter": 7,
+ "title": "Attack vectors",
+ "short": "Attack vectors",
+ "minutes": 25,
+ "source": "SEC3204 Software Security, Chapter 7: Attack Vectors (instructor's online chapter page)",
+ "big": "An {vector|attack vector} is the route through which a weakness is reached and misused: data enters at a {source|source}, flows through the app, and lands at a {sink|sink}. Follow the data in five steps (source, input, process, sink, impact) and, at every {boundary7|trust boundary}, check the data is valid and the user is allowed. Three examples: {sqli7|SQL injection} (fix: {paramq7|parameterized query}), {xss7|XSS} (fix: {textcontent|textContent}) and {idor7|IDOR} (fix: {objauth|object-level authorization}). Break the path with validation, encoding, authorization and safe APIs.",
+ "map": [
+  [
+   "source",
+   "flows through the app to a",
+   "sink"
+  ],
+  [
+   "paramq7",
+   "stops",
+   "sqli7"
+  ],
+  [
+   "textcontent",
+   "stops",
+   "xss7"
+  ],
+  [
+   "objauth",
+   "stops",
+   "idor7"
+  ],
+  [
+   "vector",
+   "can harm",
+   "cia7"
+  ],
+  [
+   "boundary7",
+   "is where you check data on the way to a",
+   "sink"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "What an attack vector is",
+   "html": "<p>An {vector|attack vector} is <b>the route through which a weakness can be reached and misused</b>. It is a path, not just a bug:</p><div class=\"flow\"><em>{source|Source}: user input →</em> <em>Flow: application logic →</em> <span>{sink|Sink}: database or page</span></div><p>A weakness on its own is harmless if no data can reach it. An attack needs a route from somewhere the attacker controls to somewhere that matters.</p><div class=\"note\"><b>The key question:</b> at each {boundary7|trust boundary}, does the software check that the data is valid and that the user is allowed?</div>",
+   "cue": {
+    "q": "What three parts make an attack path?",
+    "a": "A source (where input enters), a flow (the app logic), and a sink (the sensitive operation it reaches)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which best defines an attack vector?",
+    "explanation": "It's the path from attacker-controlled input to a weak spot.",
+    "answer": "The route through which a weakness can be reached and misused",
+    "wrong": [
+     {
+      "text": "A list of every bug in the program",
+      "why": "Bugs are weaknesses; the vector is how one is reached."
+     },
+     {
+      "text": "The encryption algorithm used by the app",
+      "why": "Encryption is a control, not a route."
+     },
+     {
+      "text": "The person who attacks the system",
+      "why": "That is the attacker or threat actor, not the route."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Follow the data in five steps",
+   "html": "<p>To find a vector, <b>follow the data</b> from where it enters to what it can damage:</p><table><thead><tr><th>Step</th><th>Ask</th><th>Examples</th></tr></thead><tbody><tr><td>1. Source</td><td>Where does it come from?</td><td>Form, URL, file, API, device</td></tr><tr><td>2. Input</td><td>What value is it?</td><td>Name, account ID, search term</td></tr><tr><td>3. Process</td><td>What does the app do with it?</td><td>Validate, authorize, transform, store</td></tr><tr><td>4. Sink</td><td>Where does it end up?</td><td>DB query, web page, file, system command</td></tr><tr><td>5. Impact</td><td>What could go wrong?</td><td>Data exposure, unauthorized changes, service disruption</td></tr></tbody></table><p>The impact step maps to {cia7|CIA}: exposure hurts confidentiality, changes hurt integrity, disruption hurts availability.</p>",
+   "cue": {
+    "q": "Name the five steps of following the data.",
+    "a": "Source, Input, Process, Sink, Impact."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A search term typed in a box ends up inside a database query. In the five steps, the database query is the…",
+    "explanation": "The sink is where data finally lands and does something.",
+    "answer": "Sink",
+    "wrong": [
+     {
+      "text": "Source",
+      "why": "The source is the search box where the data enters."
+     },
+     {
+      "text": "Input",
+      "why": "The input is the search term itself."
+     },
+     {
+      "text": "Impact",
+      "why": "Impact is the harm that could result, such as data exposure."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Follow the data",
+     "steps": [
+      "Source: where the data enters",
+      "Input: the value supplied",
+      "Process: validate, authorize, transform, store",
+      "Sink: DB query, page, file or command",
+      "Impact: exposure, change or disruption"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which step is it?",
+     "bins": [
+      "Source",
+      "Input",
+      "Process",
+      "Sink",
+      "Impact"
+     ],
+     "items": [
+      {
+       "t": "A URL parameter",
+       "bin": 0,
+       "why": "Data enters through the URL."
+      },
+      {
+       "t": "An uploaded file",
+       "bin": 0,
+       "why": "Files are an entry point."
+      },
+      {
+       "t": "The account ID 1043",
+       "bin": 1,
+       "why": "A specific value supplied by the user."
+      },
+      {
+       "t": "Checking the user may see this record",
+       "bin": 2,
+       "why": "Authorization happens while processing."
+      },
+      {
+       "t": "Converting a date string to a date",
+       "bin": 2,
+       "why": "Transforming is processing."
+      },
+      {
+       "t": "A system command run by the server",
+       "bin": 3,
+       "why": "A sensitive operation the data reaches."
+      },
+      {
+       "t": "The HTML of the welcome page",
+       "bin": 3,
+       "why": "Writing into a page is a sink."
+      },
+      {
+       "t": "Another customer's data is exposed",
+       "bin": 4,
+       "why": "That's the harm: a confidentiality impact."
+      },
+      {
+       "t": "The service stops responding",
+       "bin": 4,
+       "why": "An availability impact."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Example A: SQL injection",
+   "html": "<p>The input is glued directly into SQL text, so it can change what the query means ({sqli7|SQL injection}).</p><table><tbody><tr><td>Source</td><td>Login or search form</td></tr><tr><td>Weakness</td><td>Input concatenated into the query</td></tr><tr><td>Sink</td><td>Database</td></tr><tr><td>Safer</td><td>A {paramq7|parameterized query}: the SQL is fixed and the input is always data</td></tr></tbody></table>",
+   "cue": {
+    "q": "Why is string concatenation into SQL dangerous?",
+    "a": "The input becomes part of the command, so it can change the query's meaning."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which control best prevents SQL injection in Example A?",
+    "explanation": "The input is passed separately and can't change the query structure.",
+    "answer": "Parameterized queries",
+    "wrong": [
+     {
+      "text": "Hiding the search box",
+      "why": "The request can still be sent without the box."
+     },
+     {
+      "text": "Using a longer variable name",
+      "why": "Names have no effect on how input is treated."
+     },
+     {
+      "text": "Showing a friendlier error message",
+      "why": "Error text doesn't stop the injected SQL from running."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Find the vector",
+     "lines": [
+      "String input = request.getParameter(\"name\");",
+      "String query = \"SELECT * FROM users WHERE name='\" + input + \"'\";",
+      "ResultSet rs = db.executeQuery(query);"
+     ],
+     "bug": 1,
+     "why": "The user's input is joined into the SQL text, so a quote in it can change the query.",
+     "fix": [
+      "String input = request.getParameter(\"name\");",
+      "PreparedStatement ps = db.prepareStatement(\"SELECT * FROM users WHERE name = ?\");",
+      "ps.setString(1, input);",
+      "ResultSet rs = ps.executeQuery();"
+     ],
+     "fixWhy": "The SQL is fixed with a ? placeholder; the input is bound as data and can never become part of the command.",
+     "lang": "Java",
+     "hint": "Look for where the input meets the SQL text."
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Example B: cross-site scripting",
+   "html": "<p>A name taken from the URL is written into the page with <code>innerHTML</code>, so the browser parses it as HTML and may run a script ({xss7|XSS}).</p><table><tbody><tr><td>Source</td><td>URL parameter</td></tr><tr><td>Weakness</td><td>Untrusted input interpreted as HTML or script</td></tr><tr><td>Sink</td><td>Web page</td></tr><tr><td>Safer</td><td>{textcontent|textContent}, which shows the text and never runs it</td></tr></tbody></table>",
+   "cue": {
+    "q": "What's the difference between innerHTML and textContent?",
+    "a": "innerHTML parses markup (so it can run script); textContent shows plain text only."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why is welcome.innerHTML = nameFromUrl risky?",
+    "explanation": "innerHTML parses whatever it is given as markup.",
+    "answer": "Untrusted input may be interpreted as HTML or script",
+    "wrong": [
+     {
+      "text": "The name is automatically encrypted",
+      "why": "Nothing is encrypted here; that isn't the risk."
+     },
+     {
+      "text": "The database loses its indexes",
+      "why": "No database is involved in this line."
+     },
+     {
+      "text": "URLs cannot contain letters",
+      "why": "URLs can contain text; the issue is how it's inserted."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Find the vector",
+     "lines": [
+      "const params = new URLSearchParams(location.search);",
+      "const nameFromUrl = params.get(\"name\");",
+      "const welcome = document.getElementById(\"welcome\");",
+      "welcome.innerHTML = nameFromUrl;"
+     ],
+     "bug": 3,
+     "why": "The URL value is written as HTML, so markup or script in it is interpreted by the browser.",
+     "fix": [
+      "const params = new URLSearchParams(location.search);",
+      "const nameFromUrl = params.get(\"name\");",
+      "const welcome = document.getElementById(\"welcome\");",
+      "welcome.textContent = nameFromUrl;"
+     ],
+     "fixWhy": "textContent inserts the value as plain text, so it is displayed and never executed.",
+     "lang": "JavaScript"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Example C: insecure direct object reference",
+   "html": "<p>The app fetches an invoice by the ID in the request and returns it. It never asks whether this invoice belongs to the signed-in user ({idor7|IDOR}).</p><table><tbody><tr><td>Source</td><td>Request parameter (the invoice ID)</td></tr><tr><td>Weakness</td><td>Missing {objauth|object-level authorization}</td></tr><tr><td>Sink</td><td>Another user's record returned</td></tr><tr><td>Safer</td><td>Return it only if <code>invoice.ownerId == currentUser.id</code></td></tr></tbody></table><p>Being logged in proves who you are. It does not prove this particular record is yours.</p>",
+   "cue": {
+    "q": "What check is missing in Example C?",
+    "a": "Object-level authorization: does this invoice belong to the current user?"
+   },
+   "check": {
+    "type": "mc",
+    "question": "A user changes /invoice?id=1043 to id=1044 and sees another customer's invoice. Which control is missing?",
+    "explanation": "The server must check the record belongs to the current user.",
+    "answer": "Object-level authorization",
+    "wrong": [
+     {
+      "text": "Array bounds checking",
+      "why": "That's a memory-safety control, not about record ownership."
+     },
+     {
+      "text": "Password hashing",
+      "why": "Hashing protects stored passwords, not access to invoices."
+     },
+     {
+      "text": "A bigger font on the invoice page",
+      "why": "Presentation doesn't control access."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Find the vector",
+     "lines": [
+      "invoice = findInvoice(request.id)",
+      "return invoice"
+     ],
+     "bug": 1,
+     "why": "The invoice is returned without checking it belongs to the signed-in user, so any ID works.",
+     "fix": [
+      "invoice = findInvoice(request.id)",
+      "if invoice.ownerId != currentUser.id:",
+      "    deny()",
+      "return invoice"
+     ],
+     "fixWhy": "The server confirms ownership of this specific object before returning it.",
+     "lang": "Pseudocode",
+     "hint": "The lookup is fine. What happens next, with no question asked?"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "The attack chain and how to break it",
+   "html": "<p>Every example follows the same chain:</p><div class=\"flow\"><em>INPUT: unexpected data →</em> <em>WEAKNESS: missing protection →</em> <em>FLOW: data reaches a sensitive operation →</em> <em>COMPROMISE: CIA affected →</em> <span>DEFENSE: break the path</span></div><p><b>Break the path</b> at any link with the right control:</p><table><thead><tr><th>Control</th><th>Breaks</th></tr></thead><tbody><tr><td>Validate input</td><td>Unexpected data entering</td></tr><tr><td>Encode output (e.g. textContent)</td><td>Data being read as code in a page</td></tr><tr><td>Authorize each object</td><td>Access to records that aren't yours</td></tr><tr><td>Use safe APIs (e.g. parameterized queries)</td><td>Data changing a command</td></tr></tbody></table><div class=\"note\"><b>Remember:</b> trace the data, find the trust boundary, identify the missing check, choose a control.</div>",
+   "cue": {
+    "q": "What four things should you do when analyzing any attack vector?",
+    "a": "Trace the data, find the trust boundary, identify the missing check, choose a control."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is the correct order of an attack path?",
+    "explanation": "Data enters, travels through the app, reaches a sink, then causes harm.",
+    "answer": "Source → data flow → sensitive operation → possible impact",
+    "wrong": [
+     {
+      "text": "Impact → source → data flow → sensitive operation",
+      "why": "Impact comes last, after the data reaches the sink."
+     },
+     {
+      "text": "Sensitive operation → source → impact → data flow",
+      "why": "Data must enter before it can reach anything."
+     },
+     {
+      "text": "Data flow → impact → source → sensitive operation",
+      "why": "The source is always the start."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "The attack chain",
+     "steps": [
+      "Input: unexpected data",
+      "Weakness: missing protection",
+      "Flow: data reaches a sensitive operation",
+      "Compromise: CIA affected",
+      "Defense: break the path"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which control breaks this path?",
+     "bins": [
+      "Parameterized query",
+      "textContent / encoding",
+      "Object-level authorization"
+     ],
+     "items": [
+      {
+       "t": "Search input concatenated into SQL",
+       "bin": 0,
+       "why": "Keep the input as data in a fixed query."
+      },
+      {
+       "t": "URL name written with innerHTML",
+       "bin": 1,
+       "why": "Show it as text so it can't run."
+      },
+      {
+       "t": "Order returned by ID without an owner check",
+       "bin": 2,
+       "why": "Check the order belongs to this user."
+      },
+      {
+       "t": "Comment shown on a page as HTML",
+       "bin": 1,
+       "why": "Encode output so markup is shown, not run."
+      },
+      {
+       "t": "Login form value joined into a WHERE clause",
+       "bin": 0,
+       "why": "Bind the value with a placeholder."
+      },
+      {
+       "t": "Profile edit for any user ID in the request",
+       "bin": 2,
+       "why": "Confirm the profile is the current user's."
+      }
+     ]
+    },
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Analyze a new feature",
+     "problem": "A clinic app lets a patient download a lab report with GET /reports?id=77. The server loads the report by ID and sends the PDF.",
+     "steps": [
+      {
+       "ask": "Source?",
+       "do": "The id parameter in the URL."
+      },
+      {
+       "ask": "Sink?",
+       "do": "The report file returned to the browser."
+      },
+      {
+       "ask": "Missing check at the trust boundary?",
+       "do": "Whether report 77 belongs to the signed-in patient."
+      },
+      {
+       "ask": "Impact if exploited?",
+       "do": "Other patients' reports exposed: a confidentiality impact."
+      },
+      {
+       "ask": "Control?",
+       "do": "Object-level authorization: return the report only if its patient is the current user."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "An invoice endpoint returns any invoice whose ID is in the request. Which control is missing?",
+   "explanation": "Check that this invoice belongs to the current user.",
+   "answer": "Object-level authorization",
+   "wrong": [
+    {
+     "text": "Array bounds checking",
+     "why": "That's for memory safety, not ownership."
+    },
+    {
+     "text": "Password hashing",
+     "why": "That protects stored passwords."
+    },
+    {
+     "text": "Rate limiting",
+     "why": "Rate limiting slows guessing but doesn't stop one request reading another user's invoice."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Why is welcome.innerHTML = nameFromUrl risky?",
+   "explanation": "innerHTML parses markup.",
+   "answer": "Untrusted input may be interpreted as HTML or script",
+   "wrong": [
+    {
+     "text": "It encrypts the name automatically",
+     "why": "No encryption happens."
+    },
+    {
+     "text": "The database loses its indexes",
+     "why": "No database is involved."
+    },
+    {
+     "text": "innerHTML is slower than textContent",
+     "why": "Speed isn't the security issue."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Which control best prevents SQL injection?",
+   "explanation": "They keep input as data, never part of the command.",
+   "answer": "Parameterized queries",
+   "wrong": [
+    {
+     "text": "Hiding the search box",
+     "why": "Requests can be sent directly."
+    },
+    {
+     "text": "A longer variable name",
+     "why": "Names don't change how input is handled."
+    },
+    {
+     "text": "Client-side JavaScript validation only",
+     "why": "An attacker can skip the browser and send the request directly."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which is the correct order of an attack path?",
+   "explanation": "Data enters, travels, lands, then harms.",
+   "answer": "Source → data flow → sensitive operation → possible impact",
+   "wrong": [
+    {
+     "text": "Impact → source → data flow → sensitive operation",
+     "why": "Impact is last."
+    },
+    {
+     "text": "Data flow → source → impact → sensitive operation",
+     "why": "The source comes first."
+    },
+    {
+     "text": "Sensitive operation → impact → source → data flow",
+     "why": "Data can't reach a sink before entering."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "What is an attack vector?",
+   "explanation": "It's a path, not a single bug.",
+   "answer": "The route through which a weakness can be reached and misused",
+   "wrong": [
+    {
+     "text": "A single line of buggy code",
+     "why": "That's a weakness; the vector is the route to it."
+    },
+    {
+     "text": "The attacker's identity",
+     "why": "That's the threat actor."
+    },
+    {
+     "text": "A security control",
+     "why": "Controls break vectors."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Which of these is a source?",
+   "explanation": "Sources are where data enters.",
+   "answer": "A form field the user fills in",
+   "wrong": [
+    {
+     "text": "A database query",
+     "why": "That's a sink."
+    },
+    {
+     "text": "Service disruption",
+     "why": "That's an impact."
+    },
+    {
+     "text": "Authorization",
+     "why": "That's part of processing."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Which of these is a sink?",
+   "explanation": "A sensitive operation that data reaches.",
+   "answer": "A system command run by the server",
+   "wrong": [
+    {
+     "text": "A URL parameter",
+     "why": "That's a source."
+    },
+    {
+     "text": "An account ID",
+     "why": "That's the input value."
+    },
+    {
+     "text": "Validation",
+     "why": "That's processing."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "At each trust boundary, the key question is…",
+   "explanation": "Both validity and permission must be checked.",
+   "answer": "Is the data valid, and is the user allowed?",
+   "wrong": [
+    {
+     "text": "Is the page fast enough?",
+     "why": "Performance isn't the security question."
+    },
+    {
+     "text": "Is the code commented?",
+     "why": "Comments don't protect anything."
+    },
+    {
+     "text": "Is the data encrypted at rest?",
+     "why": "Useful elsewhere, but not the boundary question."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Data exposure, unauthorized changes and service disruption match which properties?",
+   "explanation": "Exposure→C, changes→I, disruption→A.",
+   "answer": "Confidentiality, integrity, availability",
+   "wrong": [
+    {
+     "text": "Availability, confidentiality, integrity",
+     "why": "That order is mismatched."
+    },
+    {
+     "text": "Integrity, availability, confidentiality",
+     "why": "Exposure is a confidentiality loss."
+    },
+    {
+     "text": "Authentication, authorization, accounting",
+     "why": "Those are access-control functions, not CIA."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Which is the safer replacement for innerHTML when showing user text?",
+   "explanation": "It inserts plain text only.",
+   "answer": "textContent",
+   "wrong": [
+    {
+     "text": "outerHTML",
+     "why": "That also parses HTML."
+    },
+    {
+     "text": "document.write",
+     "why": "That writes markup into the page too."
+    },
+    {
+     "text": "eval",
+     "why": "eval runs text as code: worse."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "In “Remember: trace the data, find the trust boundary, identify the missing check, ___”, what's the last step?",
+   "explanation": "Pick the control that breaks the path.",
+   "answer": "Choose a control",
+   "wrong": [
+    {
+     "text": "Delete the feature",
+     "why": "Usually a control fixes it without removing the feature."
+    },
+    {
+     "text": "Blame the user",
+     "why": "Not a step."
+    },
+    {
+     "text": "Encrypt the source code",
+     "why": "Doesn't fix the missing check."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "A logged-in user can view /orders/501 even though it's another customer's order. Why doesn't login stop this?",
+   "explanation": "Each object needs its own check.",
+   "answer": "Login proves who you are, not that this record is yours",
+   "wrong": [
+    {
+     "text": "Login only works on mobile",
+     "why": "Irrelevant."
+    },
+    {
+     "text": "The session cookie is too long",
+     "why": "Length doesn't decide record access."
+    },
+    {
+     "text": "Orders are public data",
+     "why": "Customer orders are private; that's why it's a problem."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "In the attack chain, which comes right after WEAKNESS?",
+   "explanation": "Input → weakness → flow → compromise → defense.",
+   "answer": "FLOW: data reaches a sensitive operation",
+   "wrong": [
+    {
+     "text": "INPUT",
+     "why": "Input comes before the weakness."
+    },
+    {
+     "text": "COMPROMISE",
+     "why": "Compromise follows the flow."
+    },
+    {
+     "text": "DEFENSE",
+     "why": "Defense is the last link."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "“Break the path” means…",
+   "explanation": "Validate, encode, authorize or use safe APIs.",
+   "answer": "Apply a control at some link so untrusted data can't reach the sink and cause harm",
+   "wrong": [
+    {
+     "text": "Disconnect the server from the internet",
+     "why": "Too extreme and not what the chapter means."
+    },
+    {
+     "text": "Remove all user input from the app",
+     "why": "Apps need input; control it instead."
+    },
+    {
+     "text": "Rename the vulnerable function",
+     "why": "Renaming changes nothing."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Which control mainly stops data being read as code in a web page?",
+   "explanation": "It shows markup as text.",
+   "answer": "Output encoding, such as textContent",
+   "wrong": [
+    {
+     "text": "Parameterized queries",
+     "why": "Those protect SQL, not the page."
+    },
+    {
+     "text": "Object-level authorization",
+     "why": "That stops access to others' records."
+    },
+    {
+     "text": "Password hashing",
+     "why": "That protects stored passwords."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which step of “follow the data” includes validate, authorize, transform and store?",
+   "explanation": "That's what the app does with the input.",
+   "answer": "Process",
+   "wrong": [
+    {
+     "text": "Source",
+     "why": "Source is where data enters."
+    },
+    {
+     "text": "Sink",
+     "why": "Sink is where it ends up."
+    },
+    {
+     "text": "Impact",
+     "why": "Impact is the harm."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "vector": {
+   "name": "Attack vector",
+   "full": "Attack vector",
+   "what": "The route through which a weakness can be reached and misused.",
+   "plain": "The path an attacker's data travels to reach a weak spot.",
+   "background": "Chapter 7. Think of it as a path, not a single bug: source, flow, sink.",
+   "related": [
+    "source",
+    "sink"
+   ]
+  },
+  "source": {
+   "name": "Source",
+   "full": "Source (entry point)",
+   "what": "Where data enters the software: a form, URL, file, API call or device.",
+   "plain": "Where the data comes in.",
+   "background": "Chapter 7. Every source of user-controlled data is untrusted until checked.",
+   "related": [
+    "sink",
+    "vector"
+   ]
+  },
+  "sink": {
+   "name": "Sink",
+   "full": "Sink (sensitive operation)",
+   "what": "The sensitive place data finally reaches: a database query, a web page, a file or a system command.",
+   "plain": "Where the data finally lands and does something.",
+   "background": "Chapter 7. Danger comes when untrusted data reaches a sink without the right check.",
+   "related": [
+    "source"
+   ]
+  },
+  "boundary7": {
+   "name": "Trust boundary",
+   "full": "Trust boundary",
+   "what": "A point where data moves from a less trusted place into a more trusted one.",
+   "plain": "The door where you must check who and what is coming in.",
+   "background": "Chapter 7. At each boundary ask: is the data valid, and is this user allowed?",
+   "related": [
+    "source"
+   ]
+  },
+  "sqli7": {
+   "name": "SQL injection",
+   "full": "SQL injection",
+   "what": "User input is glued into SQL text, so it can change the query's meaning.",
+   "plain": "Typed data becomes part of the database command.",
+   "background": "Chapter 7, Example A. Safer: a parameterized query, which keeps the input as data.",
+   "related": [
+    "paramq7"
+   ]
+  },
+  "paramq7": {
+   "name": "Parameterized query",
+   "full": "Parameterized query",
+   "what": "A query with placeholders where input is passed separately and always treated as data.",
+   "plain": "The command is fixed; input fills a slot.",
+   "background": "Chapter 7. The fix for Example A.",
+   "related": [
+    "sqli7"
+   ]
+  },
+  "xss7": {
+   "name": "XSS",
+   "full": "Cross-site scripting",
+   "what": "Untrusted input is placed into a page as HTML, so the browser may run it as script.",
+   "plain": "Someone's text turns into code in your page.",
+   "background": "Chapter 7, Example B. welcome.innerHTML = nameFromUrl is the risky line; textContent is safer.",
+   "related": [
+    "textcontent"
+   ]
+  },
+  "textcontent": {
+   "name": "textContent",
+   "full": "textContent",
+   "what": "A browser property that inserts text as plain text, never parsing it as HTML.",
+   "plain": "Shows the text exactly, never runs it.",
+   "background": "Chapter 7. Compare innerHTML, which parses markup.",
+   "related": [
+    "xss7"
+   ]
+  },
+  "idor7": {
+   "name": "IDOR",
+   "full": "Insecure direct object reference",
+   "what": "The app returns an object (like an invoice) by its ID without checking it belongs to the current user.",
+   "plain": "Change the number, see someone else's record.",
+   "background": "Chapter 7, Example C. Safer: check invoice.ownerId == currentUser.id. This is object-level authorization.",
+   "related": [
+    "objauth"
+   ]
+  },
+  "objauth": {
+   "name": "Object-level authorization",
+   "full": "Object-level authorization",
+   "what": "Checking, for each requested object, that the current user is allowed to access that specific object.",
+   "plain": "Is this record yours?",
+   "background": "Chapter 7. Logging in is not enough; each object needs its own check.",
+   "related": [
+    "idor7"
+   ]
+  },
+  "cia7": {
+   "name": "CIA",
+   "full": "Confidentiality, Integrity, Availability",
+   "what": "The three security properties an attack can harm.",
+   "plain": "Secret, correct, and working.",
+   "background": "Chapter 7. Impact step: data exposure (C), unauthorized changes (I), service disruption (A).",
+   "related": [
+    "vector"
+   ]
+  }
+ },
+ "sheet": "Chapter 7 summary sheet",
+ "rules": [
+  {
+   "t": "Attack path",
+   "h": "<p>Source (user input) → Flow (app logic) → Sink (DB, page, file, command). An attack vector is the route through which a weakness can be reached and misused.</p>"
+  },
+  {
+   "t": "Follow the data",
+   "h": "<p>1 Source · 2 Input · 3 Process (validate, authorize, transform, store) · 4 Sink · 5 Impact (exposure, change, disruption = C, I, A).</p>"
+  },
+  {
+   "t": "Three examples",
+   "h": "<table><tbody><tr><td>SQLi</td><td>input joined into SQL</td><td>parameterized query</td></tr><tr><td>XSS</td><td>innerHTML with URL data</td><td>textContent</td></tr><tr><td>IDOR</td><td>object returned by ID</td><td>check ownerId == currentUser.id</td></tr></tbody></table>"
+  },
+  {
+   "t": "Attack chain",
+   "h": "<p>Input → Weakness → Flow → Compromise → Defense. Break the path: validate, encode, authorize, safe APIs.</p>"
+  },
+  {
+   "t": "Remember",
+   "h": "<p>Trace the data, find the trust boundary, identify the missing check, choose a control.</p>"
+  }
+ ]
+}

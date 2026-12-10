@@ -57,6 +57,22 @@ test("checks sort and order drills", async (t) => {
   assert.deepEqual(rules, ["study-order", "study-sort", "study-sort", "unknown-term"]);
 });
 
+test("checks find-the-bug drills", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "brova-study-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, "data", "study", "sec3204");
+  await mkdir(dir, { recursive: true });
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch07.json"), "utf8"));
+  const bugs = bad.sections.flatMap((s) => s.extras ?? []).filter((x) => x.kind === "bug");
+  bugs[0].bug = bugs[0].lines.length;
+  bugs[1].lines[bugs[1].bug] = "   ";
+  bugs[2].why = "<p>{nosuchterm}</p>";
+  await writeFile(path.join(dir, "ch07.json"), JSON.stringify(bad));
+  const { problems } = await validateStudy({ root, config });
+  const rules = problems.map((p) => p.rule).sort();
+  assert.deepEqual(rules, ["study-bug", "study-bug", "unknown-term"]);
+});
+
 test("htmlProblems rejects tags, attributes, stray brackets and bare ampersands", () => {
   assert.deepEqual(htmlProblems("<script>x</script>"), ["tag <script> is not allowed", "tag <script> is not allowed"]);
   assert.match(htmlProblems('<p onclick="x">a</p>')[0], /has attributes/);
@@ -100,7 +116,7 @@ test("builds the study pages and their index", async (t) => {
   assert.deepEqual(result.problems, []);
   assert.ok(result.chapters > 0);
   const index = JSON.parse(await readFile(path.join(outDir, "data", "study", "index.json"), "utf8"));
-  assert.deepEqual(index.courses.map((c) => c.code), ["CS3019", "SEC3104", "SEC3302"]);
+  assert.deepEqual(index.courses.map((c) => c.code), ["CS3019", "SEC3104", "SEC3204", "SEC3302"]);
   assert.deepEqual(index.courses[0].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8]);
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));

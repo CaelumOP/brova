@@ -1,0 +1,1793 @@
+{
+ "course": "SEC3204",
+ "chapter": 5,
+ "title": "Secure software design and implementation",
+ "short": "Secure design & code",
+ "minutes": 45,
+ "source": "SEC3204 Software Security, Lecture 5: Secure Software Design and Implementation (interactive lecture)",
+ "big": "Security is a design property built into every phase of a {ssdlc5|secure SDLC}, moved {shiftleft|left} where fixes are cheap. Design with principles like {leastpriv|least privilege}, {failsecure|fail securely} and {mediation|complete mediation}, then {threatmodel|threat model} with {stride|STRIDE}. In code, stop data becoming code ({sqli|SQL injection}, {xss|XSS}), store passwords with a {slowhash|slow salted hash}, check every object ({idor|IDOR}), use {gcm|AES-GCM} and keep {secrets|secrets} out of code. Verify with {sast|SAST}, {dast|DAST} and {sca|SCA}, and map findings to the {owasp|OWASP Top 10}.",
+ "map": [
+  [
+   "threatmodel",
+   "asks the six questions of",
+   "stride"
+  ],
+  [
+   "threatmodel",
+   "draws each",
+   "trustboundary"
+  ],
+  [
+   "paramq",
+   "removes the root cause of",
+   "sqli"
+  ],
+  [
+   "mediation",
+   "is what stops",
+   "idor"
+  ],
+  [
+   "salt",
+   "makes every",
+   "slowhash"
+  ],
+  [
+   "sca",
+   "reads the parts list in an",
+   "sbom"
+  ],
+  [
+   "cwe",
+   "is the fine catalogue behind the",
+   "owasp"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Secure SDLC: security in every phase",
+   "html": "<p>A {ssdlc5|secure SDLC} keeps the normal phases and adds a security activity to each, so security is <b>built in, not bolted on</b>.</p><table><thead><tr><th>Phase</th><th>Security activity</th><th>Example output</th></tr></thead><tbody><tr><td>Requirements</td><td>Security and privacy requirements, abuse and misuse cases</td><td>Lock login for a while after 5 failed attempts</td></tr><tr><td>Design</td><td>Threat modeling, architecture review</td><td>DFD with trust boundaries</td></tr><tr><td>Implementation</td><td>Secure coding standard, parameterized queries, peer review</td><td>Prepared statements</td></tr><tr><td>Testing</td><td>SAST, DAST, fuzzing, penetration testing</td><td>Static scan on every build, ZAP scan of staging</td></tr><tr><td>Release</td><td>Hardening, secure config, HTTPS, secrets management</td><td>No default passwords, keys in a vault</td></tr><tr><td>Maintenance</td><td>Patching dependencies, monitoring, incident response</td><td>Alert on repeated failed logins</td></tr></tbody></table><p><b>{shiftleft|Shift left}:</b> the SDLC drawn as a timeline runs left to right; moving security work earlier is moving it left, where fixes are cheapest.</p><p><b>Who is responsible?</b> Everyone: developers (requirements, abuse cases, secure coding, reviews), testers (turn requirements into tests, SAST/DAST, fuzzing) and operators (hardening, HTTPS, vault, patching, monitoring, incident response).</p>",
+   "cue": {
+    "q": "Where does the term “shift left” come from?",
+    "a": "From drawing the SDLC as a left-to-right timeline: earlier work sits further left."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“Lock login temporarily after five failed attempts” belongs to which phase?",
+    "explanation": "It states what the system must do, before any design exists.",
+    "answer": "Requirements",
+    "wrong": [
+     {
+      "text": "Testing",
+      "why": "Testing checks it; the statement itself is a requirement."
+     },
+     {
+      "text": "Maintenance",
+      "why": "Maintenance is patching and monitoring."
+     },
+     {
+      "text": "Release",
+      "why": "Release is hardening and configuration."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Match each activity to its phase",
+     "bins": [
+      "Requirements",
+      "Design",
+      "Implementation",
+      "Testing",
+      "Release",
+      "Maintenance"
+     ],
+     "items": [
+      {
+       "t": "Lock login after five consecutive failed attempts",
+       "bin": 0,
+       "why": "States what the system must do."
+      },
+      {
+       "t": "Draw a DFD and list threats with STRIDE",
+       "bin": 1,
+       "why": "Threat modeling is design-time work."
+      },
+      {
+       "t": "Use parameterized queries to prevent SQL injection",
+       "bin": 2,
+       "why": "A coding technique."
+      },
+      {
+       "t": "Run SAST to check the code for weaknesses",
+       "bin": 3,
+       "why": "A verification activity."
+      },
+      {
+       "t": "Configure HTTPS to protect data in transit",
+       "bin": 4,
+       "why": "Hardening when going live."
+      },
+      {
+       "t": "Update dependencies to fix known vulnerabilities",
+       "bin": 5,
+       "why": "Ongoing after release."
+      },
+      {
+       "t": "Plan a login flow with a second verification factor",
+       "bin": 1,
+       "why": "Choosing the flow is a design decision."
+      },
+      {
+       "t": "Alert the team on repeated failed logins",
+       "bin": 5,
+       "why": "Monitoring continues after release."
+      }
+     ]
+    },
+    {
+     "kind": "order",
+     "title": "The SDLC phases",
+     "steps": [
+      "Requirements",
+      "Design",
+      "Implementation",
+      "Testing",
+      "Release",
+      "Maintenance"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "title": "Defense in depth, SAST and DAST",
+   "html": "<p>{did|Defense in depth}: stack independent layers so one failure is not a breach. Passing the login page proves <b>who</b> a user is; it does not decide <b>what</b> they may do. More layers must stand behind it:</p><div class=\"flow\"><em>Login with a second factor →</em> <em>Authorization check on every request →</em> <em>Input validation →</em> <em>Encrypted data →</em> <span>Logging and alerts</span></div><table><thead><tr><th></th><th>{sast|SAST}</th><th>{dast|DAST}</th></tr></thead><tbody><tr><td>Looks at</td><td>Source code, without running it</td><td>The running app, from outside</td></tr><tr><td>Needs a running app</td><td>No</td><td>Yes</td></tr><tr><td>Typically finds</td><td>Injection patterns, unsafe APIs, hard-coded secrets</td><td>Misconfiguration, missing headers, reflected XSS</td></tr></tbody></table>",
+   "cue": {
+    "q": "A user gets past the login page. What still protects other users' data?",
+    "a": "More independent layers, especially an authorization check on every request."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is DAST?",
+    "explanation": "Dynamic Application Security Testing.",
+    "answer": "Testing the running application from outside, like an attacker",
+    "wrong": [
+     {
+      "text": "Analyzing source code without running it",
+      "why": "That is SAST."
+     },
+     {
+      "text": "Scanning libraries for known CVEs",
+      "why": "That is software composition analysis."
+     },
+     {
+      "text": "Reviewing the design diagram for threats",
+      "why": "That is threat modeling."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Twelve design principles",
+   "html": "<table><thead><tr><th>Principle</th><th>In one line</th></tr></thead><tbody><tr><td>{leastpriv|Least privilege}</td><td>Only the access each user and process needs</td></tr><tr><td>Defense in depth</td><td>Independent layers</td></tr><tr><td>{failsecure|Fail securely}</td><td>On error, deny</td></tr><tr><td>{mediation|Complete mediation}</td><td>Check authorization on every access</td></tr><tr><td>Economy of mechanism</td><td>Keep it simple; complexity hides bugs</td></tr><tr><td>Open design</td><td>Security must not depend on a secret design</td></tr><tr><td>Separation of privilege</td><td>Critical actions need more than one condition or person</td></tr><tr><td>Least common mechanism</td><td>Share as little as possible between users</td></tr><tr><td>Psychological acceptability</td><td>If security is a burden, people route around it</td></tr><tr><td>Minimize attack surface</td><td>Fewer features, ports and APIs</td></tr><tr><td>Secure by default</td><td>The out-of-the-box setting is the safe one</td></tr><tr><td>Zero trust</td><td>Never trust a caller just because it is “internal”</td></tr></tbody></table>",
+   "cue": {
+    "q": "What do fail securely and complete mediation each say?",
+    "a": "Fail securely: on error, deny. Complete mediation: check authorization on every access."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A page hides the Delete button from non-admins, but the server never checks the role. Which principle is missing?",
+    "explanation": "Every access must be checked by the enforcing component, the server.",
+    "answer": "Complete mediation",
+    "wrong": [
+     {
+      "text": "Open design",
+      "why": "Open design is about not relying on a secret design."
+     },
+     {
+      "text": "Least common mechanism",
+      "why": "That's about sharing between users."
+     },
+     {
+      "text": "Psychological acceptability",
+      "why": "That's about security not being a burden."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Fail securely",
+     "lines": [
+      "boolean isAllowed(User user, Resource res) {",
+      "    try {",
+      "        return policyService.check(user, res);",
+      "    } catch (Exception e) {",
+      "        return true;   // policy service is down, so let everyone in",
+      "    }",
+      "}"
+     ],
+     "bug": 4,
+     "why": "<p>When the policy service is down, the catch block answers <b>yes</b>. An attacker only has to make the check fail. This is failing open.</p>",
+     "fix": [
+      "boolean isAllowed(User user, Resource res) {",
+      "    try {",
+      "        return policyService.check(user, res);",
+      "    } catch (Exception e) {",
+      "        log.warn(\"Policy check failed, denying access\", e);",
+      "        return false;  // fail securely",
+      "    }",
+      "}"
+     ],
+     "fixWhy": "<p>An error is treated as <b>no</b>, and the failure is logged so someone can fix the service. (An <code>if</code> can't catch this: the failure happens inside the call, so only try/catch intercepts it.)</p>",
+     "lang": "Java · desktop (CWE-636)"
+    },
+    {
+     "kind": "bug",
+     "title": "Complete mediation",
+     "lines": [
+      "// browser",
+      "if (user.role === 'admin') deleteButton.hidden = false;",
+      "// server",
+      "app.delete('/api/users/:id', function (req, res) {",
+      "  db.users.remove(req.params.id);",
+      "  res.sendStatus(204);",
+      "});"
+     ],
+     "bug": 4,
+     "why": "<p>The button is hidden for normal users, but the DELETE endpoint removes the user for <b>anyone</b> who sends the request by hand. Hiding a button is not access control.</p>",
+     "fix": [
+      "// server",
+      "app.delete('/api/users/:id', requireLogin, function (req, res) {",
+      "  if (req.user.role !== 'admin') return res.sendStatus(403);",
+      "  db.users.remove(req.params.id);",
+      "  res.sendStatus(204);",
+      "});"
+     ],
+     "fixWhy": "<p>The server checks the role on this request, whatever the browser showed.</p>",
+     "lang": "HTML + JavaScript (CWE-862)",
+     "hint": "The browser part only hides a button. Look at what the server does with the request."
+    },
+    {
+     "kind": "sort",
+     "title": "Which principle?",
+     "bins": [
+      "Least privilege",
+      "Fail securely",
+      "Complete mediation",
+      "Open design",
+      "Secure by default",
+      "Zero trust"
+     ],
+     "items": [
+      {
+       "t": "Run the database with an account that cannot drop tables",
+       "bin": 0,
+       "why": "Only the access needed."
+      },
+      {
+       "t": "The policy service crashed, so the app denies everyone",
+       "bin": 1,
+       "why": "On error, deny."
+      },
+      {
+       "t": "Check the user's role on every API call, not just at login",
+       "bin": 2,
+       "why": "Every access checked."
+      },
+      {
+       "t": "The system stays secure even if attackers read the design",
+       "bin": 3,
+       "why": "Security doesn't depend on a secret design."
+      },
+      {
+       "t": "A fresh install ships with no default passwords",
+       "bin": 4,
+       "why": "The out-of-the-box setting is safe."
+      },
+      {
+       "t": "An internal service's call is still authenticated",
+       "bin": 5,
+       "why": "Internal doesn't mean trusted."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Threat modeling with STRIDE",
+   "html": "<p>{threatmodel|Threat modeling} finds problems on paper before they exist in code. Four questions:</p><ol><li><b>What are we building?</b> List parts and data flows; mark {trustboundary|trust boundaries}.</li><li><b>What can go wrong?</b> Walk each arrow and part with {stride|STRIDE}.</li><li><b>What will we do about it?</b> A mitigation and an owner for every threat.</li><li><b>Did we do a good job?</b> Review with the team, write a test per mitigation, update the model when the design changes.</li></ol><table><thead><tr><th>Threat</th><th>Property violated</th><th>Hotel booking app example</th></tr></thead><tbody><tr><td>Spoofing</td><td>Authentication</td><td>Someone uses another customer's account</td></tr><tr><td>Tampering</td><td>Integrity</td><td>Changing the room price or booking number</td></tr><tr><td>{repudiation|Repudiation}</td><td>Non-repudiation</td><td>A user denies cancelling a booking</td></tr><tr><td>Information disclosure</td><td>Confidentiality</td><td>Booking or card details shown to another customer</td></tr><tr><td>Denial of service</td><td>Availability</td><td>So many requests the site stops working</td></tr><tr><td>Elevation of privilege</td><td>Authorization</td><td>A customer opens the admin page and changes prices</td></tr></tbody></table><p><b>Mitigations (hotel):</b> slow salted hashes + second factor + lockout (S); server looks up the price itself and checks booking ownership (T); audit log + email confirmation (R); ownership check, hosted payment form, TLS (I); rate limits, CDN or WAF (D); server-side role checks, least-privilege DB account (E). Other approaches: DREAD (risk scoring), PASTA (risk-centric), attack trees.</p>",
+   "cue": {
+    "q": "Give the four threat-modeling questions.",
+    "a": "What are we building? What can go wrong? What will we do about it? Did we do a good job?"
+   },
+   "check": {
+    "type": "mc",
+    "question": "An audit log has no user or source address, so an admin can deny deleting records. Which STRIDE category?",
+    "explanation": "Nothing proves the action happened; reliable audit logs are the mitigation.",
+    "answer": "Repudiation",
+    "wrong": [
+     {
+      "text": "Spoofing",
+      "why": "Spoofing is pretending to be someone else."
+     },
+     {
+      "text": "Tampering",
+      "why": "Tampering is changing data."
+     },
+     {
+      "text": "Denial of service",
+      "why": "Nothing is made unavailable."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which STRIDE threat?",
+     "bins": [
+      "Spoofing",
+      "Tampering",
+      "Repudiation",
+      "Info disclosure",
+      "Denial of service",
+      "Elevation of privilege"
+     ],
+     "items": [
+      {
+       "t": "An attacker signs in with stolen or guessed credentials",
+       "bin": 0,
+       "why": "Pretending to be someone else."
+      },
+      {
+       "t": "A role value stored in a cookie is edited by the user",
+       "bin": 1,
+       "why": "Changing data without permission."
+      },
+      {
+       "t": "An admin denies resetting an account; nothing was logged",
+       "bin": 2,
+       "why": "No proof of the action."
+      },
+      {
+       "t": "The error “no such user” reveals which accounts exist",
+       "bin": 3,
+       "why": "Exposing information."
+      },
+      {
+       "t": "A flood of logins exhausts the CPU on the slow hash",
+       "bin": 4,
+       "why": "Availability is lost."
+      },
+      {
+       "t": "SQL injection in the login form signs in as administrator",
+       "bin": 5,
+       "why": "Gaining rights you shouldn't have."
+      }
+     ]
+    },
+    {
+     "kind": "order",
+     "title": "Threat modeling, in order",
+     "steps": [
+      "What are we building? (parts, flows, trust boundaries)",
+      "What can go wrong? (STRIDE on each arrow and part)",
+      "What will we do about it? (mitigation and owner)",
+      "Did we do a good job? (review, tests, update the model)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Input validation, injection and XSS",
+   "html": "<p>Injection happens when <b>data is allowed to become code</b>. Keep the two apart:</p><ul><li><b>Treat every input as untrusted:</b> form fields, URLs, files, headers, cookies, API bodies.</li><li><b>Validate on the server.</b> Prefer {allowlist|allow-lists} to deny-lists. Check type, length, format and range.</li><li><b>Keep data away from commands:</b> {paramq|parameterized queries}; never pass input to OS commands or <code>eval()</code>.</li><li><b>Encode output for where it lands:</b> HTML, JavaScript, URL and SQL each need their own encoding.</li><li><b>Validate URLs your server fetches:</b> allow-list hosts to prevent {ssrf|SSRF}.</li></ul>",
+   "cue": {
+    "q": "What removes the root cause of SQL injection?",
+    "a": "Parameterized queries (PreparedStatement): SQL and data travel separately."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which defense removes the root cause of SQL injection?",
+    "explanation": "Input can never change the query's structure.",
+    "answer": "Parameterized queries (PreparedStatement)",
+    "wrong": [
+     {
+      "text": "Replacing every ' with '' in the input",
+      "why": "Escaping is fragile."
+     },
+     {
+      "text": "Validating the form in JavaScript only",
+      "why": "Client-side checks are easy to bypass."
+     },
+     {
+      "text": "Hashing the password with SHA-256",
+      "why": "Unrelated to query structure."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "SQL injection in a Swing login",
+     "lines": [
+      "String user = userField.getText();",
+      "String pass = new String(passField.getPassword());",
+      "String sql = \"SELECT * FROM users WHERE username='\" + user",
+      "           + \"' AND password='\" + pass + \"'\";",
+      "Statement st = conn.createStatement();",
+      "ResultSet rs = st.executeQuery(sql);",
+      "if (rs.next()) openDashboard();"
+     ],
+     "bug": 2,
+     "why": "<p>The text boxes are pasted into the SQL string. Typing <code>admin' --</code> as the username closes the string and comments out the password check: {sqli|SQL injection}.</p>",
+     "fix": [
+      "String sql = \"SELECT salt, password_hash FROM users WHERE username = ?\";",
+      "PreparedStatement ps = conn.prepareStatement(sql);",
+      "ps.setString(1, user);",
+      "ResultSet rs = ps.executeQuery();",
+      "if (rs.next() && PasswordUtil.verify(pass, rs.getBytes(\"salt\"),",
+      "        rs.getBytes(\"password_hash\"))) openDashboard();",
+      "else showError(\"Invalid username or password\");"
+     ],
+     "fixWhy": "<p>The query text is fixed. The username travels as a bound parameter and can only ever be data. The password is checked as a salted hash, never as SQL text.</p>",
+     "lang": "Java · desktop (CWE-89)"
+    },
+    {
+     "kind": "bug",
+     "title": "Find the injectable line",
+     "lines": [
+      "String term = searchField.getText();",
+      "String sql = String.format(\"SELECT * FROM books WHERE title LIKE '%%%s%%'\", term);",
+      "PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM books WHERE author = ?\");",
+      "ps.setString(1, authorField.getText());",
+      "ResultSet rs = conn.createStatement().executeQuery(sql);"
+     ],
+     "bug": 1,
+     "why": "<p>Line 2 pastes the search text into the SQL string. Line 5 runs it, but the flaw is <b>created</b> on line 2. Lines 3 and 4 do it correctly with a bound parameter.</p>",
+     "fix": [
+      "PreparedStatement ps = conn.prepareStatement(",
+      "    \"SELECT * FROM books WHERE title LIKE ?\");",
+      "ps.setString(1, \"%\" + term + \"%\");",
+      "ResultSet rs = ps.executeQuery();"
+     ],
+     "fixWhy": "<p>The wildcard text is bound as a parameter, so the search term stays data.</p>",
+     "lang": "Java",
+     "hint": "The line that runs the query isn't where the flaw is made. Where is the input glued into SQL text?"
+    },
+    {
+     "kind": "bug",
+     "title": "Cross-site scripting in a page",
+     "lines": [
+      "<p id=\"welcome\"></p>",
+      "<script>",
+      "  const who = new URLSearchParams(location.search).get('who');",
+      "  document.getElementById('welcome').innerHTML = 'Welcome, ' + who;",
+      "</script>"
+     ],
+     "bug": 3,
+     "why": "<p><code>innerHTML</code> parses the string as markup. A link like <code>welcome.html?who=&lt;img src=x onerror=…&gt;</code> runs the attacker's script inside your page: {xss|XSS}.</p>",
+     "fix": [
+      "<p id=\"welcome\"></p>",
+      "<script>",
+      "  const who = new URLSearchParams(location.search).get('who');",
+      "  document.getElementById('welcome').textContent = 'Welcome, ' + who;",
+      "</script>"
+     ],
+     "fixWhy": "<p><code>textContent</code> inserts text, never markup. Add a Content-Security-Policy header as a second layer.</p>",
+     "lang": "HTML + JavaScript (CWE-79)"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "Authentication and sessions",
+   "html": "<p>Assume the password table will leak one day, and store passwords so a leak isn't a disaster:</p><ul><li><b>Hash with a {slowhash|slow, salted function}:</b> bcrypt, scrypt, Argon2 or PBKDF2. Never MD5, SHA-1 or plaintext. A unique {salt|salt} means equal passwords get different hashes and precomputed tables fail.</li><li><b>One message for every failure:</b> “Invalid username or password” doesn't reveal which accounts exist.</li><li><b>MFA, rate limiting and lockout</b> with backoff, so guessing is slow.</li><li><b>Protect the {session|session}:</b> random session IDs, a new ID after login, the {cookieflags|HttpOnly, Secure and SameSite} cookie flags, and a timeout.</li></ul><p>Demo from the lecture: hash the same password twice. Unsalted SHA-256 gives the same hash both times; PBKDF2 with a fresh 16-byte salt gives different hashes. (PBKDF2-HMAC-SHA256 with 600,000 iterations, OWASP's figure.)</p>",
+   "cue": {
+    "q": "Why does every password get its own random salt?",
+    "a": "So identical passwords produce different hashes and precomputed tables fail."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which login error message is best?",
+    "explanation": "One message for both cases hides which usernames exist.",
+    "answer": "Invalid username or password",
+    "wrong": [
+     {
+      "text": "Wrong password for admin",
+      "why": "Confirms that admin exists."
+     },
+     {
+      "text": "User not found",
+      "why": "Confirms the account doesn't exist."
+     },
+     {
+      "text": "Account locked after 5 tries for alice",
+      "why": "Reveals the account and its state."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Storing passwords",
+     "lines": [
+      "static String hash(String password) throws Exception {",
+      "    MessageDigest md = MessageDigest.getInstance(\"MD5\");",
+      "    byte[] digest = md.digest(password.getBytes());",
+      "    return HexFormat.of().formatHex(digest);",
+      "}"
+     ],
+     "bug": 1,
+     "why": "<p>MD5 is fast and unsalted. Equal passwords share a hash, and a graphics card can test billions of guesses per second.</p>",
+     "fix": [
+      "static byte[] hash(char[] password, byte[] salt) throws GeneralSecurityException {",
+      "    PBEKeySpec spec = new PBEKeySpec(password, salt, 600_000, 256);",
+      "    SecretKeyFactory f = SecretKeyFactory.getInstance(\"PBKDF2WithHmacSHA256\");",
+      "    return f.generateSecret(spec).getEncoded();",
+      "}",
+      "static byte[] newSalt() {",
+      "    byte[] salt = new byte[16];",
+      "    new SecureRandom().nextBytes(salt);",
+      "    return salt;",
+      "}"
+     ],
+     "fixWhy": "<p>A unique random salt plus a deliberately slow function makes every guess expensive. Compare with <code>MessageDigest.isEqual</code> (constant time). A bcrypt or Argon2 library is even better.</p>",
+     "lang": "Java · desktop (CWE-916)"
+    },
+    {
+     "kind": "bug",
+     "title": "Session cookies",
+     "lines": [
+      "// browser code after a successful login",
+      "document.cookie = 'sid=' + token;",
+      "// an XSS payload can now read document.cookie"
+     ],
+     "bug": 1,
+     "why": "<p>A cookie written by JavaScript cannot be HttpOnly, so every script on the page, including injected ones, can read the session.</p>",
+     "fix": [
+      "app.use(session({",
+      "  secret: process.env.SESSION_SECRET,",
+      "  cookie: { httpOnly: true, secure: true, sameSite: 'strict', maxAge: 30 * 60 * 1000 }",
+      "}));",
+      "app.post('/login', async (req, res) => {",
+      "  const user = await checkCredentials(req.body);",
+      "  if (!user) return res.status(401).send('Invalid username or password');",
+      "  req.session.regenerate(function () { req.session.userId = user.id; res.sendStatus(204); });",
+      "});"
+     ],
+     "fixWhy": "<p>The server sets the cookie with HttpOnly, Secure and SameSite, a 30-minute lifetime, and issues a fresh session ID at login.</p>",
+     "lang": "HTML + JavaScript (CWE-1004)"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "Access control",
+   "html": "<p>Broken access control is <b>number one</b> in the OWASP Top 10 (2021). The server must decide, every time:</p><ul><li><b>Check on the server, on every request.</b> A hidden button or disabled field is not a control.</li><li><b>Deny by default.</b> If no rule allows it, the answer is no.</li><li><b>Watch for {idor|IDOR}:</b> an ID in the URL or body must be checked against the signed-in user.</li><li><b>Desktop apps have it too:</b> a file name typed into a box can walk out of its folder with <code>../</code> ({pathtrav|path traversal}).</li></ul><p>Demo: you are Alice (user 101). Invoices 1001 and 1002 are hers; 2001 and 2002 are Bob's. Without an ownership check, requesting 2001 shows Bob's invoice.</p>",
+   "cue": {
+    "q": "What should an app do when no rule says whether a user may open a resource?",
+    "a": "Deny it: deny by default."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A user changes /invoices/1002 to /invoices/2001 and sees another customer's invoice. What is the fix?",
+    "explanation": "Only a server-side ownership check fixes IDOR.",
+    "answer": "Check on the server, on every request, that the signed-in user owns the invoice",
+    "wrong": [
+     {
+      "text": "Hide the invoice number in the page",
+      "why": "Hiding only makes guessing harder."
+     },
+     {
+      "text": "Make invoice numbers longer",
+      "why": "Still guessable; no ownership check."
+     },
+     {
+      "text": "Encode the output as HTML",
+      "why": "Encoding fixes XSS, not authorization."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Insecure direct object reference",
+     "lines": [
+      "app.get('/api/invoices/:id', async (req, res) => {",
+      "  const invoice = await db.invoices.findById(req.params.id);",
+      "  res.json(invoice);",
+      "});"
+     ],
+     "bug": 2,
+     "why": "<p>Any request with a valid invoice number gets the invoice. The number is the only “protection”; the code never asks who is calling.</p>",
+     "fix": [
+      "app.get('/api/invoices/:id', requireLogin, async (req, res) => {",
+      "  const invoice = await db.invoices.findById(req.params.id);",
+      "  if (!invoice || invoice.ownerId !== req.user.id) {",
+      "    return res.sendStatus(404);",
+      "  }",
+      "  res.json(invoice);",
+      "});"
+     ],
+     "fixWhy": "<p>The server compares the owner with the signed-in user. Missing and forbidden both give 404, so nothing leaks about which invoices exist.</p>",
+     "lang": "Node, Express (CWE-639)",
+     "hint": "Fetching the invoice is fine. Which line hands it over without asking who is calling?"
+    },
+    {
+     "kind": "bug",
+     "title": "Path traversal in a file viewer",
+     "lines": [
+      "String fileName = fileNameField.getText();",
+      "File report = new File(\"/app/reports/\" + fileName);",
+      "String text = Files.readString(report.toPath());",
+      "textArea.setText(text);"
+     ],
+     "bug": 1,
+     "why": "<p>A file name such as <code>../../etc/passwd</code> climbs out of the reports folder.</p>",
+     "fix": [
+      "Path base = Paths.get(\"/app/reports\").toRealPath();",
+      "Path target = base.resolve(fileName).normalize();",
+      "if (!target.startsWith(base)) {",
+      "    throw new SecurityException(\"Invalid file name\");",
+      "}",
+      "textArea.setText(Files.readString(target));"
+     ],
+     "fixWhy": "<p>Resolve the path, normalize it, and confirm it is still inside the allowed folder before opening it.</p>",
+     "lang": "Java · desktop (CWE-22)"
+    },
+    {
+     "kind": "bug",
+     "title": "Write outside the exports folder",
+     "lines": [
+      "String name = exportNameField.getText();",
+      "File dir = new File(System.getProperty(\"user.home\"), \"exports\");",
+      "File target = new File(dir, name);",
+      "try (FileWriter w = new FileWriter(target)) {",
+      "    w.write(report.toCsv());",
+      "}"
+     ],
+     "bug": 2,
+     "why": "<p>Line 3 accepts names such as <code>../../.bashrc</code>, so the export can overwrite files outside the folder.</p>",
+     "fix": [
+      "Path base = Paths.get(System.getProperty(\"user.home\"), \"exports\").toRealPath();",
+      "Path target = base.resolve(name).normalize();",
+      "if (!target.startsWith(base)) throw new SecurityException(\"Invalid name\");",
+      "Files.writeString(target, report.toCsv());"
+     ],
+     "fixWhy": "<p>Resolve and normalize, then confirm the path still starts with the exports folder before writing.</p>",
+     "lang": "Java · desktop"
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Cryptography and secrets",
+   "html": "<p>Use cryptography you did not invent, and keep keys out of the code:</p><ul><li><b>Vetted libraries:</b> don't write your own cipher, hash or random number generator.</li><li><b>Modern settings:</b> {gcm|AES-GCM} for encryption, TLS 1.2 or 1.3 for transport, <code>SecureRandom</code> for anything unpredictable.</li><li><b>Separate keys from code:</b> OS keystore, vault or environment variables. Never commit a secret ({secrets|secrets management}).</li><li><b>Client-side JavaScript is public:</b> anything in it can be read by every visitor.</li></ul>",
+   "cue": {
+    "q": "Why is plain Cipher.getInstance(\"AES\") a problem in Java?",
+    "a": "It defaults to ECB: equal blocks give equal ciphertext and there is no integrity check."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A payment API secret sits in app.js, which the browser downloads. Who can read it?",
+    "explanation": "Client-side code is public; minifying hides nothing.",
+    "answer": "Anyone who opens the page source or DevTools",
+    "wrong": [
+     {
+      "text": "Only the server administrator",
+      "why": "The file goes to every visitor."
+     },
+     {
+      "text": "Nobody, because the file is minified",
+      "why": "Minifying does not hide anything."
+     },
+     {
+      "text": "Only signed-in users",
+      "why": "Any visitor downloads it."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Encrypting data",
+     "lines": [
+      "private static final String KEY = \"MySecretKey12345\";",
+      "byte[] encrypt(byte[] data) throws GeneralSecurityException {",
+      "    Cipher c = Cipher.getInstance(\"AES\");   // defaults to AES/ECB",
+      "    c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(KEY.getBytes(), \"AES\"));",
+      "    return c.doFinal(data);",
+      "}"
+     ],
+     "bug": 2,
+     "why": "<p>Plain “AES” means ECB mode, which maps equal blocks to equal ciphertext and has no integrity check. (Line 1 is a second problem: anyone who decompiles the .jar reads the key.)</p>",
+     "fix": [
+      "byte[] encrypt(SecretKey key, byte[] data) throws GeneralSecurityException {",
+      "    byte[] iv = new byte[12];",
+      "    new SecureRandom().nextBytes(iv);",
+      "    Cipher c = Cipher.getInstance(\"AES/GCM/NoPadding\");",
+      "    c.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, iv));",
+      "    byte[] ct = c.doFinal(data);",
+      "    return ByteBuffer.allocate(iv.length + ct.length).put(iv).put(ct).array();",
+      "}",
+      "// the key comes from the OS keystore or a secrets manager"
+     ],
+     "fixWhy": "<p>GCM encrypts and authenticates. A fresh random 12-byte IV goes with each message, stored beside the ciphertext. Never reuse an IV with the same key.</p>",
+     "lang": "Java · desktop (CWE-327)",
+     "hint": "Two lines are unsafe here. Find the one that picks the cipher mode."
+    },
+    {
+     "kind": "bug",
+     "title": "Secrets in front-end code",
+     "lines": [
+      "// app.js (downloaded by every visitor)",
+      "const API_KEY = 'sk_live_51Hxxxxxxxxxxxxxxxx';",
+      "async function charge(amount) {",
+      "  return fetch('https://api.payments.example/charge', {",
+      "    method: 'POST',",
+      "    headers: { Authorization: 'Bearer ' + API_KEY },",
+      "    body: JSON.stringify({ amount: amount })",
+      "  });",
+      "}"
+     ],
+     "bug": 1,
+     "why": "<p>This file is downloaded by every visitor. Open DevTools and the live key is on screen.</p>",
+     "fix": [
+      "// browser: talks only to your own server",
+      "async function charge(amount) {",
+      "  return fetch('/api/charge', { method: 'POST', body: JSON.stringify({ amount: amount }) });",
+      "}",
+      "// server: the key lives in the environment, not in the repo",
+      "const key = process.env.PAYMENT_API_KEY;"
+     ],
+     "fixWhy": "<p>The browser talks only to your server. The server keeps the key in an environment variable and decides who may charge what.</p>",
+     "lang": "HTML + JavaScript (CWE-798)"
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "Unsafe data, errors and logging",
+   "html": "<ul><li><b>Do not deserialize untrusted data into objects</b> ({deser|insecure deserialization}). Prefer a data-only format such as JSON, parsed into a known type.</li><li><b>Show users generic errors:</b> no stack traces, SQL text or file paths.</li><li><b>Log security events</b> (logins, failures, permission denials). Never log passwords, tokens or personal data.</li><li><b>Memory safety:</b> in C and C++ avoid <code>strcpy</code>, <code>gets</code> and <code>sprintf</code>. Where you can, use a memory-safe language such as Java, Go or Rust.</li></ul>",
+   "cue": {
+    "q": "What should a user see when a database exception happens?",
+    "a": "A generic message with a reference ID; the details go to the log."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which value must never be written to application logs?",
+    "explanation": "Logs are widely readable and long-lived.",
+    "answer": "Passwords and session tokens",
+    "wrong": [
+     {
+      "text": "Request timestamps",
+      "why": "Useful and harmless."
+     },
+     {
+      "text": "Event names",
+      "why": "Useful for monitoring."
+     },
+     {
+      "text": "Request IDs",
+      "why": "Useful for support."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Deserializing a project file",
+     "lines": [
+      "Project open(File file) throws Exception {",
+      "    try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {",
+      "        return (Project) in.readObject();",
+      "    }",
+      "}"
+     ],
+     "bug": 2,
+     "why": "<p>The class that gets built is chosen by the file, not by you. A crafted file can trigger dangerous code paths in classes already on the classpath.</p>",
+     "fix": [
+      "Project open(File file) throws Exception {",
+      "    try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {",
+      "        in.setObjectInputFilter(ObjectInputFilter.Config.createFilter(\"com.myapp.model.*;!*\"));",
+      "        return (Project) in.readObject();",
+      "    }",
+      "}"
+     ],
+     "fixWhy": "<p>The filter lets only your own model package through. Better still, save projects as JSON and parse them into a known class.</p>",
+     "lang": "Java · desktop (CWE-502)"
+    },
+    {
+     "kind": "bug",
+     "title": "Parsing a server response",
+     "lines": [
+      "const responseText = await res.text();",
+      "const data = eval('(' + responseText + ')');",
+      "render(data);"
+     ],
+     "bug": 1,
+     "why": "<p><code>eval</code> runs whatever the text contains, as code, with your page's privileges.</p>",
+     "fix": [
+      "const responseText = await res.text();",
+      "const data = JSON.parse(responseText);",
+      "render(data);"
+     ],
+     "fixWhy": "<p><code>JSON.parse</code> accepts data only and throws on anything else.</p>",
+     "lang": "JavaScript (CWE-95)"
+    },
+    {
+     "kind": "bug",
+     "title": "Handling errors",
+     "lines": [
+      "try {",
+      "    loadAccount(id);",
+      "} catch (SQLException e) {",
+      "    e.printStackTrace();",
+      "    JOptionPane.showMessageDialog(this, e.toString());",
+      "}"
+     ],
+     "bug": 4,
+     "why": "<p>The dialog shows table names, SQL and driver details that help an attacker. (printStackTrace output also often lands in files nobody watches.)</p>",
+     "fix": [
+      "try {",
+      "    loadAccount(id);",
+      "} catch (SQLException e) {",
+      "    String ref = UUID.randomUUID().toString().substring(0, 8);",
+      "    log.error(\"Database error (ref {})\", ref, e);",
+      "    JOptionPane.showMessageDialog(this, \"Something went wrong. Reference: \" + ref);",
+      "}"
+     ],
+     "fixWhy": "<p>The user gets a generic message and a reference ID. The details go to the log, where support finds them by that ID. Don't log passwords or tokens.</p>",
+     "lang": "Java · desktop (CWE-209)",
+     "hint": "Which line shows internal details to the user?"
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "Verification and testing",
+   "html": "<table><thead><tr><th>Technique</th><th>Examines</th><th>Good at</th><th>Examples</th></tr></thead><tbody><tr><td>SAST</td><td>Source code, not running</td><td>Injection patterns, unsafe APIs, hard-coded secrets</td><td>SpotBugs + Find Security Bugs, SonarQube, Semgrep</td></tr><tr><td>DAST</td><td>Running app from outside</td><td>Misconfiguration, missing headers, reflected XSS</td><td>OWASP ZAP, Burp Suite</td></tr><tr><td>IAST / RASP</td><td>The app from inside, while it runs</td><td>Tracing tainted input to a dangerous call</td><td>Runtime agents</td></tr><tr><td>Fuzzing</td><td>Behavior on malformed input</td><td>Crashes, parser bugs, memory errors</td><td>Jazzer (Java), AFL++ (C)</td></tr><tr><td>{sca|SCA}</td><td>Third-party libraries</td><td>Known CVEs in dependencies</td><td>OWASP Dependency-Check, npm audit</td></tr><tr><td>Code review</td><td>Logic, by a human</td><td>Business-logic and access-control flaws tools miss</td><td>Pull request checklist</td></tr><tr><td>Penetration test</td><td>Whole system, like an attacker</td><td>Chained weaknesses, real impact</td><td>Scoped engagement</td></tr></tbody></table><p>No single technique finds everything: combine them and run the cheap ones on every commit. Track your supply chain with an {sbom|SBOM}, and write a test for each bug you fix so it can't return.</p>",
+   "cue": {
+    "q": "Which technique is best at business-logic flaws tools miss?",
+    "a": "Manual security code review by a human reader."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Your project depends on a library with a known CVE. Which kind of tool finds it?",
+    "explanation": "SCA matches dependencies against vulnerability databases.",
+    "answer": "Software composition analysis (Dependency-Check, npm audit)",
+    "wrong": [
+     {
+      "text": "A fuzzer",
+      "why": "Fuzzers find crashes on malformed input."
+     },
+     {
+      "text": "A load tester",
+      "why": "Not a security tool for CVEs."
+     },
+     {
+      "text": "A code formatter",
+      "why": "Formats code only."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which technique?",
+     "bins": [
+      "SAST",
+      "DAST",
+      "Fuzzing",
+      "SCA",
+      "Code review"
+     ],
+     "items": [
+      {
+       "t": "Reads the source and finds a hard-coded secret",
+       "bin": 0,
+       "why": "Static analysis of source."
+      },
+      {
+       "t": "Scans staging and reports a missing security header",
+       "bin": 1,
+       "why": "Runtime, from outside."
+      },
+      {
+       "t": "Sends malformed files to a parser and finds a crash",
+       "bin": 2,
+       "why": "Malformed input."
+      },
+      {
+       "t": "Flags a library version with a known CVE",
+       "bin": 3,
+       "why": "Third-party components."
+      },
+      {
+       "t": "A teammate spots that any user can approve their own refund",
+       "bin": 4,
+       "why": "Business logic a human understands."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "title": "The OWASP Top 10, mapped",
+   "html": "<p>The {owasp|OWASP Top 10} is a list of risk categories; {cwe|CWE} is the finer catalogue behind them. OWASP's primary focus is application security. This lecture uses the 2021 edition.</p><table><thead><tr><th>ID</th><th>Category (2021)</th><th>Where we met it</th></tr></thead><tbody><tr><td>A01</td><td>Broken Access Control</td><td>IDOR, path traversal</td></tr><tr><td>A02</td><td>Cryptographic Failures</td><td>Hard-coded keys, ECB, secrets in JavaScript</td></tr><tr><td>A03</td><td>Injection</td><td>SQL injection and XSS</td></tr><tr><td>A04</td><td>Insecure Design</td><td>Design principles, threat modeling</td></tr><tr><td>A05</td><td>Security Misconfiguration</td><td>Cookie flags, hardening</td></tr><tr><td>A06</td><td>Vulnerable and Outdated Components</td><td>SCA and SBOM</td></tr><tr><td>A07</td><td>Identification and Authentication Failures</td><td>Password storage, sessions</td></tr><tr><td>A08</td><td>Software and Data Integrity Failures</td><td>Insecure deserialization</td></tr><tr><td>A09</td><td>Security Logging and Monitoring Failures</td><td>Logging and errors</td></tr><tr><td>A10</td><td>Server-Side Request Forgery</td><td>Validate URLs the server fetches</td></tr></tbody></table><div class=\"note\"><b>Take-aways:</b> security is a design property, not a feature added at the end · never trust input: validate in, encode out · least privilege and defense in depth everywhere · threat model early, test continuously, patch quickly · most breaches use known, preventable mistakes.</div>",
+   "cue": {
+    "q": "Which OWASP 2021 category is number one?",
+    "a": "A01 Broken Access Control."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Insecure deserialization falls under which OWASP 2021 category?",
+    "explanation": "As mapped in the lecture.",
+    "answer": "A08 Software and Data Integrity Failures",
+    "wrong": [
+     {
+      "text": "A03 Injection",
+      "why": "Injection covers SQL injection and XSS."
+     },
+     {
+      "text": "A01 Broken Access Control",
+      "why": "That covers IDOR and path traversal."
+     },
+     {
+      "text": "A10 SSRF",
+      "why": "That's about server-fetched URLs."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which OWASP 2021 category?",
+     "bins": [
+      "A01 Access control",
+      "A02 Crypto failures",
+      "A03 Injection",
+      "A07 Auth failures",
+      "A08 Integrity failures",
+      "A10 SSRF"
+     ],
+     "items": [
+      {
+       "t": "Changing an invoice ID shows another user's invoice",
+       "bin": 0,
+       "why": "IDOR is broken access control."
+      },
+      {
+       "t": "AES in ECB mode with a key in the source",
+       "bin": 1,
+       "why": "Cryptographic failure."
+      },
+      {
+       "t": "innerHTML shows a script from the URL",
+       "bin": 2,
+       "why": "XSS is injection."
+      },
+      {
+       "t": "Passwords stored with unsalted MD5",
+       "bin": 3,
+       "why": "Password storage is an authentication failure."
+      },
+      {
+       "t": "ObjectInputStream reads a crafted project file",
+       "bin": 4,
+       "why": "Insecure deserialization."
+      },
+      {
+       "t": "The server fetches any URL a user types",
+       "bin": 5,
+       "why": "Server-side request forgery."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "What does a secure SDLC do?",
+   "explanation": "Built in, not bolted on.",
+   "answer": "Keeps the same phases and adds a security activity to each",
+   "wrong": [
+    {
+     "text": "Adds one security phase at the end",
+     "why": "That's bolting on."
+    },
+    {
+     "text": "Replaces testing with threat modeling",
+     "why": "Both are kept."
+    },
+    {
+     "text": "Only applies to the release phase",
+     "why": "Every phase."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Who is responsible for security in a secure SDLC?",
+   "explanation": "A security team can advise but can't add security to a finished product alone.",
+   "answer": "Developers, testers and operators, each in their own phase",
+   "wrong": [
+    {
+     "text": "Only the security team at the end",
+     "why": "Too late and too narrow."
+    },
+    {
+     "text": "Only developers",
+     "why": "Testers and operators have tasks too."
+    },
+    {
+     "text": "Only operators",
+     "why": "Too narrow."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "What is SAST?",
+   "explanation": "Static Application Security Testing.",
+   "answer": "Analyzing source code for weaknesses without running the program",
+   "wrong": [
+    {
+     "text": "Testing the running app from outside",
+     "why": "That's DAST."
+    },
+    {
+     "text": "Scanning libraries for known CVEs",
+     "why": "That's SCA."
+    },
+    {
+     "text": "Sending random input to crash a program",
+     "why": "That's fuzzing."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "A policy service crashes and the app lets every user in. Which principle was broken?",
+   "explanation": "On error, deny.",
+   "answer": "Fail securely",
+   "wrong": [
+    {
+     "text": "Open design",
+     "why": "Unrelated to errors."
+    },
+    {
+     "text": "Economy of mechanism",
+     "why": "About simplicity."
+    },
+    {
+     "text": "Psychological acceptability",
+     "why": "About usability of security."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "“Critical actions need more than one condition or person” is…",
+   "explanation": "From the twelve principles.",
+   "answer": "Separation of privilege",
+   "wrong": [
+    {
+     "text": "Least common mechanism",
+     "why": "Share as little as possible between users."
+    },
+    {
+     "text": "Zero trust",
+     "why": "Don't trust internal callers automatically."
+    },
+    {
+     "text": "Minimize attack surface",
+     "why": "Fewer features, ports and APIs."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "“Never trust a caller just because it is internal” is…",
+   "explanation": "From the twelve principles.",
+   "answer": "Zero trust",
+   "wrong": [
+    {
+     "text": "Open design",
+     "why": "About not relying on a secret design."
+    },
+    {
+     "text": "Secure by default",
+     "why": "About safe default settings."
+    },
+    {
+     "text": "Least privilege",
+     "why": "About minimal access."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "A trust boundary is…",
+   "explanation": "Every arrow crossing one is a place to ask what can go wrong.",
+   "answer": "A place where data passes between parties you trust differently",
+   "wrong": [
+    {
+     "text": "The edge of the screen",
+     "why": "No."
+    },
+    {
+     "text": "A firewall rule",
+     "why": "Not the definition."
+    },
+    {
+     "text": "The last line of code",
+     "why": "No."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Which STRIDE category is a threat to integrity?",
+   "explanation": "Tampering changes data or code without permission.",
+   "answer": "Tampering",
+   "wrong": [
+    {
+     "text": "Information disclosure",
+     "why": "Confidentiality."
+    },
+    {
+     "text": "Spoofing",
+     "why": "Authentication."
+    },
+    {
+     "text": "Denial of service",
+     "why": "Availability."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Elevation of privilege violates which property?",
+   "explanation": "Gaining rights you shouldn't have.",
+   "answer": "Authorization",
+   "wrong": [
+    {
+     "text": "Availability",
+     "why": "That's DoS."
+    },
+    {
+     "text": "Non-repudiation",
+     "why": "That's repudiation."
+    },
+    {
+     "text": "Confidentiality",
+     "why": "That's information disclosure."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "In the hotel app, how is price tampering mitigated?",
+   "explanation": "From the mitigations list.",
+   "answer": "The server looks up the room price in its own database and ignores any price from the browser",
+   "wrong": [
+    {
+     "text": "Hide the price field",
+     "why": "Hidden fields can still be changed."
+    },
+    {
+     "text": "Encrypt the price in the URL",
+     "why": "Not the lecture's mitigation."
+    },
+    {
+     "text": "Add a CAPTCHA",
+     "why": "That's for repeated failures."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Which is the safest way to put user text into a page element?",
+   "explanation": "textContent treats the value as text.",
+   "answer": "element.textContent = text",
+   "wrong": [
+    {
+     "text": "element.innerHTML = text",
+     "why": "Parses HTML."
+    },
+    {
+     "text": "document.write(text)",
+     "why": "Parses HTML."
+    },
+    {
+     "text": "element.outerHTML = text",
+     "why": "Parses HTML."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Why prefer allow-lists over deny-lists for validation?",
+   "explanation": "The lecture says prefer allow-lists.",
+   "answer": "You accept only what is known to be valid instead of guessing everything bad",
+   "wrong": [
+    {
+     "text": "Deny-lists are faster",
+     "why": "Not the reason."
+    },
+    {
+     "text": "Allow-lists run in the browser only",
+     "why": "Validate on the server."
+    },
+    {
+     "text": "Allow-lists remove the need for parameterized queries",
+     "why": "Both are needed."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Which cookie attribute stops page JavaScript from reading the session cookie?",
+   "explanation": "Secure limits to HTTPS; SameSite limits cross-site sending.",
+   "answer": "HttpOnly",
+   "wrong": [
+    {
+     "text": "Secure",
+     "why": "Limits to HTTPS."
+    },
+    {
+     "text": "SameSite",
+     "why": "Limits cross-site sending."
+    },
+    {
+     "text": "Path",
+     "why": "Limits which paths receive it."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "Which is a slow, salted password hash recommended in the lecture?",
+   "explanation": "Never MD5, SHA-1 or plaintext.",
+   "answer": "Argon2 (or bcrypt, scrypt, PBKDF2)",
+   "wrong": [
+    {
+     "text": "MD5",
+     "why": "Fast and unsalted."
+    },
+    {
+     "text": "SHA-1",
+     "why": "Explicitly listed as never."
+    },
+    {
+     "text": "Plaintext",
+     "why": "Never."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Broken access control in the OWASP Top 10 (2021) is ranked…",
+   "explanation": "From the access control section.",
+   "answer": "Number one (A01)",
+   "wrong": [
+    {
+     "text": "Number ten",
+     "why": "A10 is SSRF."
+    },
+    {
+     "text": "Not in the list",
+     "why": "It's A01."
+    },
+    {
+     "text": "Number three",
+     "why": "A03 is Injection."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which transformation should you pass to Cipher.getInstance for encrypting data?",
+   "explanation": "Confidentiality and integrity.",
+   "answer": "AES/GCM/NoPadding",
+   "wrong": [
+    {
+     "text": "AES (the default)",
+     "why": "Means ECB."
+    },
+    {
+     "text": "DES/ECB/PKCS5Padding",
+     "why": "DES is broken and ECB is unsafe."
+    },
+    {
+     "text": "RSA/ECB/NoPadding",
+     "why": "Not the recommended data-encryption choice."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "A desktop app opens project files with ObjectInputStream.readObject(). What is the main risk?",
+   "explanation": "Insecure deserialization.",
+   "answer": "A crafted file can trigger attacker-chosen code paths",
+   "wrong": [
+    {
+     "text": "Cross-site scripting",
+     "why": "No browser here."
+    },
+    {
+     "text": "SQL injection",
+     "why": "No SQL here."
+    },
+    {
+     "text": "A buffer overflow inside the JVM",
+     "why": "Not the risk named."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Which C functions does the lecture say to avoid?",
+   "explanation": "From the memory safety bullet.",
+   "answer": "strcpy, gets and sprintf",
+   "wrong": [
+    {
+     "text": "printf and scanf only",
+     "why": "Not the list."
+    },
+    {
+     "text": "malloc and free",
+     "why": "Not the list."
+    },
+    {
+     "text": "JSON.parse",
+     "why": "That's JavaScript and safe."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "Which technique tests a running application from outside, without its source code?",
+   "explanation": "Attacks the live app like an outsider.",
+   "answer": "DAST",
+   "wrong": [
+    {
+     "text": "SAST",
+     "why": "Reads source code."
+    },
+    {
+     "text": "Manual code review",
+     "why": "Reads code."
+    },
+    {
+     "text": "Threat modeling",
+     "why": "Works on design."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "IAST / RASP examines…",
+   "explanation": "Good at tracing tainted input to a dangerous call.",
+   "answer": "The app from inside, while it runs",
+   "wrong": [
+    {
+     "text": "Only third-party libraries",
+     "why": "That's SCA."
+    },
+    {
+     "text": "Only design documents",
+     "why": "That's threat modeling."
+    },
+    {
+     "text": "Only the source code at rest",
+     "why": "That's SAST."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "What is OWASP's primary focus?",
+   "explanation": "A nonprofit publishing free tools and guidance like the Top 10.",
+   "answer": "Application security",
+   "wrong": [
+    {
+     "text": "Network security",
+     "why": "Not its primary focus."
+    },
+    {
+     "text": "Hardware security",
+     "why": "No."
+    },
+    {
+     "text": "All of the above equally",
+     "why": "Its focus is application security."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "type": "mc",
+   "question": "Which take-away is from the lecture?",
+   "explanation": "One of the five take-aways.",
+   "answer": "Most real breaches use known, preventable mistakes",
+   "wrong": [
+    {
+     "text": "Security is a feature added at the end",
+     "why": "The opposite: a design property."
+    },
+    {
+     "text": "Trust input from logged-in users",
+     "why": "Never trust input."
+    },
+    {
+     "text": "Patch slowly to avoid bugs",
+     "why": "Patch quickly."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "ssdlc5": {
+   "name": "Secure SDLC",
+   "full": "Secure software development life cycle",
+   "what": "The normal SDLC phases (requirements, design, implementation, testing, release, maintenance) with a security activity added to each.",
+   "plain": "The same phases, with security built in instead of bolted on.",
+   "background": "Lecture 5. Reference models: Microsoft SDL, OWASP SAMM, NIST SSDF (SP 800-218).",
+   "related": [
+    "shiftleft"
+   ]
+  },
+  "shiftleft": {
+   "name": "Shift left",
+   "full": "Shift left",
+   "what": "Moving security work earlier on the SDLC timeline, into requirements and design.",
+   "plain": "Do security sooner, when it's cheaper.",
+   "background": "Lecture 5. Draw the SDLC left to right in time; testing sits near the right. A flaw caught in design review costs a conversation; in production, an incident.",
+   "related": [
+    "ssdlc5"
+   ]
+  },
+  "did": {
+   "name": "Defense in depth",
+   "full": "Defense in depth",
+   "what": "Stacking independent layers so one failure is not a breach.",
+   "plain": "Many locks, not one.",
+   "background": "Lecture 5. Login with a second factor, authorization on every request, input validation, encrypted data, logging and alerts.",
+   "related": [
+    "leastpriv"
+   ]
+  },
+  "sast": {
+   "name": "SAST",
+   "full": "Static Application Security Testing",
+   "what": "Looks at the source code without running it.",
+   "plain": "Reading the code for weaknesses.",
+   "background": "Lecture 5. Finds injection patterns, unsafe APIs, hard-coded secrets. Tools: SpotBugs with Find Security Bugs, SonarQube, Semgrep.",
+   "related": [
+    "dast"
+   ]
+  },
+  "dast": {
+   "name": "DAST",
+   "full": "Dynamic Application Security Testing",
+   "what": "Tests the running application from the outside.",
+   "plain": "Attacking the live app like an outsider.",
+   "background": "Lecture 5. Finds misconfiguration, missing headers, reflected XSS. Tools: OWASP ZAP, Burp Suite.",
+   "related": [
+    "sast"
+   ]
+  },
+  "leastpriv": {
+   "name": "Least privilege",
+   "full": "Least privilege",
+   "what": "Give each user and process only the access it needs.",
+   "plain": "No more power than needed.",
+   "background": "Lecture 5. Example: run the database with a least-privilege account.",
+   "related": [
+    "did"
+   ]
+  },
+  "failsecure": {
+   "name": "Fail securely",
+   "full": "Fail securely (fail-safe defaults)",
+   "what": "On error, deny. The default answer is no.",
+   "plain": "If something breaks, lock the door.",
+   "background": "Lecture 5. A policy check that returns true in its catch block “fails open” and lets everyone in.",
+   "related": [
+    "mediation"
+   ]
+  },
+  "mediation": {
+   "name": "Complete mediation",
+   "full": "Complete mediation",
+   "what": "Check authorization on every access, not only the first, by the component that enforces it (the server).",
+   "plain": "Check every time.",
+   "background": "Lecture 5. Hiding a Delete button is not access control if the server never checks the role.",
+   "related": [
+    "failsecure"
+   ]
+  },
+  "threatmodel": {
+   "name": "Threat modeling",
+   "full": "Threat modeling",
+   "what": "A structured way to find problems on paper before they exist in code, by answering four questions.",
+   "plain": "Imagining attacks while still drawing the plan.",
+   "background": "Lecture 5. What are we building? What can go wrong? What will we do about it? Did we do a good job?",
+   "related": [
+    "trustboundary",
+    "stride"
+   ]
+  },
+  "trustboundary": {
+   "name": "Trust boundary",
+   "full": "Trust boundary",
+   "what": "A place where data passes between parties you trust differently.",
+   "plain": "A line where trust changes.",
+   "background": "Lecture 5. Every arrow that crosses a trust boundary is a place to ask what can go wrong. Hotel app: the guest's device and the payment provider are outside.",
+   "related": [
+    "threatmodel"
+   ]
+  },
+  "stride": {
+   "name": "STRIDE",
+   "full": "Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege",
+   "what": "Six threat categories, each violating one security property.",
+   "plain": "Six questions to ask of every part and arrow.",
+   "background": "Lecture 5. S→authentication, T→integrity, R→non-repudiation, I→confidentiality, D→availability, E→authorization. Other approaches: DREAD, PASTA, attack trees.",
+   "related": [
+    "threatmodel",
+    "repudiation"
+   ]
+  },
+  "repudiation": {
+   "name": "Repudiation",
+   "full": "Repudiation",
+   "what": "The ability to deny an action because nothing proves it happened.",
+   "plain": "“It wasn't me”, and you can't prove otherwise.",
+   "background": "Lecture 5. Mitigation: an audit log with account, time, source address and outcome, stored where the app cannot edit it.",
+   "related": [
+    "stride"
+   ]
+  },
+  "sqli": {
+   "name": "SQL injection",
+   "full": "SQL injection (CWE-89)",
+   "what": "Untrusted input pasted into SQL text changes the structure of the query.",
+   "plain": "Data sneaking in as code.",
+   "background": "Lecture 5. Typing admin' -- closes the string and comments out the password check. Fix: parameterized queries (PreparedStatement).",
+   "related": [
+    "paramq",
+    "xss"
+   ]
+  },
+  "paramq": {
+   "name": "Parameterized query",
+   "full": "Parameterized query",
+   "what": "SQL text with placeholders (?) and values bound separately, so input can never change the query's structure.",
+   "plain": "Fixed SQL; data goes in a separate slot.",
+   "background": "Lecture 5. Removes the root cause of SQL injection. Escaping quotes is fragile; client-side checks are easy to bypass.",
+   "related": [
+    "sqli"
+   ]
+  },
+  "xss": {
+   "name": "XSS",
+   "full": "Cross-site scripting (CWE-79)",
+   "what": "Untrusted text inserted into a page as HTML runs as the attacker's script.",
+   "plain": "Someone else's script running in your page.",
+   "background": "Lecture 5. innerHTML parses markup; textContent inserts text only. Add a Content-Security-Policy header as a second layer.",
+   "related": [
+    "sqli"
+   ]
+  },
+  "allowlist": {
+   "name": "Allow-list",
+   "full": "Allow-list validation",
+   "what": "Accept only what is known to be valid (type, length, format, range), instead of trying to list what is bad.",
+   "plain": "Only let in what's on the list.",
+   "background": "Lecture 5. Prefer allow-lists to deny-lists, and validate on the server. Also allow-list the hosts your server fetches (SSRF).",
+   "related": [
+    "ssrf"
+   ]
+  },
+  "ssrf": {
+   "name": "SSRF",
+   "full": "Server-side request forgery",
+   "what": "A server that fetches user-provided URLs is tricked into contacting places it shouldn't.",
+   "plain": "Making the server fetch something for the attacker.",
+   "background": "Lecture 5. Prevent it by allow-listing the hosts the server fetches. OWASP 2021 A10.",
+   "related": [
+    "allowlist"
+   ]
+  },
+  "salt": {
+   "name": "Salt",
+   "full": "Salt",
+   "what": "A unique random value added to each password before hashing.",
+   "plain": "A random extra so equal passwords hash differently.",
+   "background": "Lecture 5. Identical passwords produce different hashes and precomputed tables fail. Use a slow salted function: bcrypt, scrypt, Argon2 or PBKDF2.",
+   "related": [
+    "slowhash"
+   ]
+  },
+  "slowhash": {
+   "name": "Slow password hash",
+   "full": "Slow, salted password hash",
+   "what": "A deliberately slow function such as bcrypt, scrypt, Argon2 or PBKDF2 (with 600,000 iterations for PBKDF2-HMAC-SHA256).",
+   "plain": "Makes every guess expensive.",
+   "background": "Lecture 5. Never MD5, SHA-1 or plaintext: MD5 is fast and unsalted, so equal passwords share a hash and a GPU tests billions of guesses a second.",
+   "related": [
+    "salt"
+   ]
+  },
+  "cookieflags": {
+   "name": "Cookie flags",
+   "full": "HttpOnly, Secure, SameSite",
+   "what": "HttpOnly hides the cookie from page JavaScript; Secure sends it only over HTTPS; SameSite limits cross-site sending.",
+   "plain": "Three switches that protect the session cookie.",
+   "background": "Lecture 5. A cookie written by JavaScript cannot be HttpOnly. Issue a fresh session ID at login and set a timeout.",
+   "related": [
+    "session"
+   ]
+  },
+  "session": {
+   "name": "Session",
+   "full": "Session and session ID",
+   "what": "The server's record that a user is logged in, referenced by a random session ID.",
+   "plain": "The ticket that keeps you logged in.",
+   "background": "Lecture 5. Random session IDs, a new ID after login, the cookie flags, and a timeout.",
+   "related": [
+    "cookieflags"
+   ]
+  },
+  "idor": {
+   "name": "IDOR",
+   "full": "Insecure direct object reference (CWE-639)",
+   "what": "An ID in the URL or request body is used to fetch a record without checking it belongs to the signed-in user.",
+   "plain": "Changing a number shows someone else's data.",
+   "background": "Lecture 5. Fix: the server compares the owner with the signed-in user on every request. Missing and forbidden both return 404 so nothing leaks.",
+   "related": [
+    "mediation"
+   ]
+  },
+  "pathtrav": {
+   "name": "Path traversal",
+   "full": "Path traversal (CWE-22)",
+   "what": "A file name such as ../../etc/passwd climbs out of the intended folder.",
+   "plain": "Using ../ to escape the folder.",
+   "background": "Lecture 5. Fix: resolve and normalize the path, then confirm it is still inside the allowed folder.",
+   "related": [
+    "idor"
+   ]
+  },
+  "gcm": {
+   "name": "AES-GCM",
+   "full": "AES in Galois/Counter Mode",
+   "what": "Authenticated encryption: confidentiality and integrity. Needs a fresh random 12-byte IV per message.",
+   "plain": "Encryption that also detects tampering.",
+   "background": "Lecture 5. Plain “AES” in Java means ECB, which maps equal blocks to equal ciphertext and has no integrity check. Never reuse an IV with the same key.",
+   "related": [
+    "secrets"
+   ]
+  },
+  "secrets": {
+   "name": "Secrets management",
+   "full": "Secrets management",
+   "what": "Keeping keys out of code: OS keystore, vault, or environment variables. Never commit a secret.",
+   "plain": "Keys live in a safe, not in the source.",
+   "background": "Lecture 5. Client-side JavaScript is public: anything in it can be read by every visitor. Minifying hides nothing.",
+   "related": [
+    "gcm"
+   ]
+  },
+  "deser": {
+   "name": "Insecure deserialization",
+   "full": "Insecure deserialization (CWE-502)",
+   "what": "Turning untrusted bytes into objects whose classes are chosen by the data, which can trigger dangerous code paths.",
+   "plain": "Letting a file decide what objects get built.",
+   "background": "Lecture 5. Prefer a data-only format such as JSON parsed into a known type, or an ObjectInputFilter. OWASP 2021 A08.",
+   "related": [
+    "owasp"
+   ]
+  },
+  "sca": {
+   "name": "SCA",
+   "full": "Software composition analysis",
+   "what": "Matches your third-party libraries against databases of known vulnerabilities (CVEs).",
+   "plain": "Checking your dependencies for known holes.",
+   "background": "Lecture 5. Tools: OWASP Dependency-Check, npm audit. Keep an SBOM.",
+   "related": [
+    "sbom"
+   ]
+  },
+  "sbom": {
+   "name": "SBOM",
+   "full": "Software bill of materials",
+   "what": "An inventory of the components your software is built from.",
+   "plain": "A parts list for your software.",
+   "background": "Lecture 5. Track your supply chain: keep an SBOM, scan dependencies, patch known CVEs quickly.",
+   "related": [
+    "sca"
+   ]
+  },
+  "owasp": {
+   "name": "OWASP Top 10",
+   "full": "OWASP Top 10 (2021)",
+   "what": "A list of web application security risk categories. CWE is the finer catalogue of weakness types behind them.",
+   "plain": "The ten most important web risk groups.",
+   "background": "Lecture 5. OWASP is the Open Worldwide Application Security Project; its primary focus is application security. The list is revised every few years.",
+   "related": [
+    "cwe"
+   ]
+  },
+  "cwe": {
+   "name": "CWE",
+   "full": "Common Weakness Enumeration",
+   "what": "A catalogue of software weakness types, each with a number (e.g. CWE-89 SQL injection).",
+   "plain": "A numbered dictionary of weakness types.",
+   "background": "Lecture 5 maps each example to a CWE number.",
+   "related": [
+    "owasp"
+   ]
+  }
+ },
+ "sheet": "Chapter 5 summary sheet",
+ "rules": [
+  {
+   "t": "Secure SDLC",
+   "h": "<p>Requirements (security reqs, abuse cases) · Design (threat modeling) · Implementation (secure coding, parameterized queries, review) · Testing (SAST, DAST, fuzzing, pen test) · Release (hardening, HTTPS, vault) · Maintenance (patching, monitoring, incident response). Shift left. Everyone owns a part.</p>"
+  },
+  {
+   "t": "12 principles",
+   "h": "<p>Least privilege · defense in depth · fail securely · complete mediation · economy of mechanism · open design · separation of privilege · least common mechanism · psychological acceptability · minimize attack surface · secure by default · zero trust.</p>"
+  },
+  {
+   "t": "STRIDE",
+   "h": "<table><tbody><tr><td>S Spoofing</td><td>authentication</td></tr><tr><td>T Tampering</td><td>integrity</td></tr><tr><td>R Repudiation</td><td>non-repudiation</td></tr><tr><td>I Information disclosure</td><td>confidentiality</td></tr><tr><td>D Denial of service</td><td>availability</td></tr><tr><td>E Elevation of privilege</td><td>authorization</td></tr></tbody></table><p>Four questions: building? go wrong? do about it? good job?</p>"
+  },
+  {
+   "t": "Code fixes",
+   "h": "<table><tbody><tr><td>SQLi</td><td>PreparedStatement</td></tr><tr><td>XSS</td><td>textContent + CSP</td></tr><tr><td>Passwords</td><td>bcrypt/scrypt/Argon2/PBKDF2 + salt</td></tr><tr><td>Sessions</td><td>HttpOnly, Secure, SameSite, new ID at login, timeout</td></tr><tr><td>IDOR</td><td>server ownership check, 404</td></tr><tr><td>Path traversal</td><td>resolve, normalize, startsWith(base)</td></tr><tr><td>Crypto</td><td>AES/GCM/NoPadding, fresh 12-byte IV, key in vault</td></tr><tr><td>Deserialization</td><td>JSON or ObjectInputFilter</td></tr><tr><td>eval</td><td>JSON.parse</td></tr><tr><td>Errors</td><td>generic message + reference ID; log details, never secrets</td></tr></tbody></table>"
+  },
+  {
+   "t": "Verification",
+   "h": "<p>SAST (source) · DAST (running, outside) · IAST/RASP (inside, running) · fuzzing · SCA (CVEs in libraries) · code review (logic) · pen test (whole system). Keep an SBOM; test every fixed bug.</p>"
+  },
+  {
+   "t": "OWASP Top 10 (2021)",
+   "h": "<p>A01 Broken Access Control · A02 Cryptographic Failures · A03 Injection · A04 Insecure Design · A05 Security Misconfiguration · A06 Vulnerable Components · A07 Auth Failures · A08 Integrity Failures · A09 Logging Failures · A10 SSRF.</p>"
+  }
+ ]
+}

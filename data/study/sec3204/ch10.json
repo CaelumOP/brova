@@ -1,0 +1,1303 @@
+{
+ "course": "SEC3204",
+ "chapter": 10,
+ "title": "Vulnerability review",
+ "short": "Vulnerability review",
+ "minutes": 40,
+ "source": "SEC3204 Software Security, Chapter 10: Vulnerability Review Lab (25 topics)",
+ "big": "Review each weakness with three moves: the problem, the unsafe pattern, and why the fix works. Authentication: {pwhash|slow salted hashes}, no {enum|enumeration}, throttle {bruteforce|guessing}, random {sessid|session IDs}, no {sessfix|fixation}. Input: parameterized SQL, textContent, {pathtrav10|path} and {ssrf10|SSRF} allow-lists, no {deser10|arbitrary deserialization}. Access: {idor10|ownership} and server-side roles against {privesc|escalation}. Data: {secretmgr|secret stores}, {gcm10|AES-GCM}. Operations: no {misconfig|misconfiguration}, {errmsg|generic errors}, safe {logfail|logging}, {sca10|SCA}. Runtime: bounds checks, lifetimes, type checks, atomic writes against {race10|races}.",
+ "map": [
+  [
+   "pwhash",
+   "makes guessing slow after",
+   "bruteforce"
+  ],
+  [
+   "sessid",
+   "regenerated at login stops",
+   "sessfix"
+  ],
+  [
+   "idor10",
+   "and",
+   "privesc"
+  ],
+  [
+   "gcm10",
+   "with keys from a",
+   "secretmgr"
+  ],
+  [
+   "errmsg",
+   "belong in protected logs, see",
+   "logfail"
+  ],
+  [
+   "race10",
+   "like",
+   "oob10"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "How to review a vulnerability",
+   "html": "<p>This chapter reviews <b>25 common weaknesses</b> in six groups. For each one, practise three moves:</p><div class=\"flow\"><em>Problem: what can go wrong? →</em> <em>Example: spot the unsafe pattern →</em> <span>Fix: why does it reduce risk?</span></div><table><thead><tr><th>Group</th><th>Items</th></tr></thead><tbody><tr><td>Authentication and sessions</td><td>Password storage, enumeration, brute force, session IDs, fixation, cookies, timeout</td></tr><tr><td>Input and output</td><td>SQL injection, XSS, path traversal, SSRF, deserialization</td></tr><tr><td>Access control</td><td>IDOR, privilege escalation, unauthenticated API</td></tr><tr><td>Data and cryptography</td><td>Hard-coded secrets, weak crypto</td></tr><tr><td>Operations</td><td>Misconfiguration, error messages, logging, outdated components</td></tr><tr><td>Memory and runtime</td><td>Buffer overflow, use after free, type confusion, race condition</td></tr></tbody></table><p>Every drill below shows the unsafe code: tap the line you think is the problem, then compare with the safer version.</p>",
+   "cue": {
+    "q": "What three questions do you ask of each vulnerability?",
+    "a": "What can go wrong (problem)? Where is the unsafe pattern (example)? Why does the fix reduce risk?"
+   },
+   "check": {
+    "type": "mc",
+    "question": "Path traversal belongs to which group?",
+    "explanation": "A file path is built from user input.",
+    "answer": "Input and output",
+    "wrong": [
+     {
+      "text": "Access control",
+      "why": "Access control covers IDOR, role checks and unauthenticated APIs."
+     },
+     {
+      "text": "Operations",
+      "why": "Operations covers config, errors, logging and components."
+     },
+     {
+      "text": "Memory and runtime",
+      "why": "That's buffers, pointers, types and races."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which group?",
+     "bins": [
+      "Auth & sessions",
+      "Input & output",
+      "Access control",
+      "Data & crypto",
+      "Operations",
+      "Memory & runtime"
+     ],
+     "items": [
+      {
+       "t": "Session fixation",
+       "bin": 0,
+       "why": "Session handling."
+      },
+      {
+       "t": "Server-side request forgery",
+       "bin": 1,
+       "why": "A user-supplied URL reaches a fetch."
+      },
+      {
+       "t": "Unauthenticated API data exposure",
+       "bin": 2,
+       "why": "Who may see the data."
+      },
+      {
+       "t": "AES/ECB mode",
+       "bin": 3,
+       "why": "Weak cryptography."
+      },
+      {
+       "t": "Stack traces shown to users",
+       "bin": 4,
+       "why": "Error handling in operations."
+      },
+      {
+       "t": "Use after free",
+       "bin": 5,
+       "why": "Memory lifetime."
+      },
+      {
+       "t": "Account enumeration",
+       "bin": 0,
+       "why": "Login feedback."
+      },
+      {
+       "t": "Old library with a known advisory",
+       "bin": 4,
+       "why": "Outdated components."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "title": "Authentication and sessions (items 1–7)",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>Insecure password storage</td><td><code>sha256(password)</code>: fast, no salt</td><td>{pwhash|Argon2id, scrypt, bcrypt or PBKDF2} with a unique salt</td></tr><tr><td>2</td><td>{enum|Account enumeration}</td><td>“No account found” vs “Wrong password”</td><td>“Invalid username or password”, same flow and timing</td></tr><tr><td>3</td><td>{bruteforce|Brute force}</td><td>Unlimited login attempts</td><td>Throttle per account and source, progressive delays, MFA, alerts</td></tr><tr><td>4</td><td>Predictable {sessid|session IDs}</td><td><code>username + currentTimeMillis()</code></td><td>Framework sessions with secure random tokens</td></tr><tr><td>5</td><td>{sessfix|Session fixation}</td><td>Pre-login session ID kept after login</td><td><code>request.changeSessionId()</code></td></tr><tr><td>6</td><td>Insecure cookie settings</td><td><code>Set-Cookie: SESSION=abc123</code></td><td><code>Secure; HttpOnly; SameSite=Lax</code></td></tr><tr><td>7</td><td>Missing session timeout</td><td>Session valid forever</td><td>Idle timeout, e.g. <code>setMaxInactiveInterval(15 * 60)</code>; invalidate on logout</td></tr></tbody></table><div class=\"note\">Avoid <b>permanent</b> lockouts: an attacker could lock every real user out. Combine rate limits with safe recovery and monitoring.</div>",
+   "cue": {
+    "q": "Why are “No account found” and “Wrong password” a problem?",
+    "a": "They tell an attacker which usernames exist."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which is suitable for storing passwords?",
+    "explanation": "A slow password-hashing algorithm with a salt.",
+    "answer": "Argon2id",
+    "wrong": [
+     {
+      "text": "MD5",
+      "why": "Fast and broken; guessed quickly."
+     },
+     {
+      "text": "A single SHA-256",
+      "why": "Too fast for passwords, even if it's a strong hash."
+     },
+     {
+      "text": "AES-GCM encryption",
+      "why": "Passwords should be hashed, not reversibly encrypted."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Predictable session ID",
+     "lines": [
+      "void startSession(User user) {",
+      "    String sessionId = user.name() + System.currentTimeMillis();",
+      "    sessions.put(sessionId, user);",
+      "    response.addCookie(new Cookie(\"SESSION\", sessionId));",
+      "}"
+     ],
+     "bug": 1,
+     "why": "A name plus a timestamp can be guessed, so someone else could act as this user.",
+     "fix": [
+      "void startSession(User user) {",
+      "    byte[] bytes = new byte[32];",
+      "    secureRandom.nextBytes(bytes);",
+      "    String sessionId = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);",
+      "    sessions.put(sessionId, user);",
+      "}"
+     ],
+     "fixWhy": "SecureRandom gives unpredictable bytes. In practice use the framework's own session mechanism.",
+     "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "Account enumeration",
+     "lines": [
+      "User u = users.find(username);",
+      "if (u == null) return \"No account found\";",
+      "if (!hasher.verify(password, u.hash())) return \"Wrong password\";",
+      "return startSession(u);"
+     ],
+     "bug": 1,
+     "why": "Two different messages reveal whether the username exists. (Line 3 is the other half of the leak.)",
+     "fix": [
+      "User u = users.find(username);",
+      "if (u == null || !hasher.verify(password, u.hash()))",
+      "    return \"Invalid username or password\";",
+      "return startSession(u);"
+     ],
+     "fixWhy": "One message for every failure. Also keep the timing similar, for example by verifying against a dummy hash when the user is missing.",
+     "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "Session fixation",
+     "lines": [
+      "User u = authenticate(username, password);",
+      "if (u != null) {",
+      "    session.setAttribute(\"user\", u);",
+      "    redirect(\"/home\");",
+      "}"
+     ],
+     "bug": 2,
+     "why": "The user is attached to the same session ID that existed before login, which an attacker may already know.",
+     "fix": [
+      "User u = authenticate(username, password);",
+      "if (u != null) {",
+      "    request.changeSessionId();",
+      "    session.setAttribute(\"user\", u);",
+      "    redirect(\"/home\");",
+      "}"
+     ],
+     "fixWhy": "A fresh ID after login makes any planted pre-login ID useless.",
+     "lang": "Java",
+     "hint": "Login succeeds. What should change about the session at that moment?"
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Input and output (items 8, 9, 12–14)",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>8</td><td>SQL injection</td><td>Input concatenated into SQL</td><td><code>PreparedStatement</code> with <code>?</code>; least-privilege DB account</td></tr><tr><td>9</td><td>XSS</td><td><code>output.innerHTML = userProvidedName</code></td><td><code>textContent</code> and context-aware encoding</td></tr><tr><td>12</td><td>{pathtrav10|Path traversal}</td><td><code>baseDir.resolve(userFileName)</code> then read</td><td>Normalize, check <code>startsWith(base)</code>, then check the real path too</td></tr><tr><td>13</td><td>{ssrf10|SSRF}</td><td><code>fetch(new URL(param))</code></td><td>Allow-list scheme and host, require a public resolved address, limit egress</td></tr><tr><td>14</td><td>{deser10|Insecure deserialization}</td><td><code>ObjectInputStream.readObject()</code> on the request</td><td>JSON into a fixed type, then validate</td></tr></tbody></table><div class=\"note\">Input validation alone does not prevent XSS. Encode output for the context where it lands.</div>",
+   "cue": {
+    "q": "Why check the real (canonical) path as well as the normalized one?",
+    "a": "A symbolic link inside the folder could still point outside it."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which fix best prevents SSRF?",
+    "explanation": "Plus checking the resolved address and limiting outbound access.",
+    "answer": "Allow-list the hosts and schemes the server may fetch",
+    "wrong": [
+     {
+      "text": "Hide the URL field in the page",
+      "why": "The parameter can still be sent directly."
+     },
+     {
+      "text": "Use innerHTML to show the result",
+      "why": "That adds an XSS risk and doesn't stop the fetch."
+     },
+     {
+      "text": "Log every fetched URL",
+      "why": "Logging helps detection but doesn't block the request."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Path traversal",
+     "lines": [
+      "Path file = baseDir.resolve(userFileName);",
+      "return Files.readAllBytes(file);"
+     ],
+     "bug": 0,
+     "why": "The user's name is resolved directly, so ../ can climb out of the downloads folder.",
+     "fix": [
+      "Path base = baseDir.toRealPath();",
+      "Path file = base.resolve(userFileName).normalize();",
+      "if (!file.startsWith(base)) deny();",
+      "Path realFile = file.toRealPath();",
+      "if (!realFile.startsWith(base)) deny();",
+      "return Files.readAllBytes(realFile);"
+     ],
+     "fixWhy": "Normalize, confirm it's still inside the base, then confirm the canonical path is too, so a symbolic link can't escape.",
+     "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "Insecure deserialization",
+     "lines": [
+      "ObjectInputStream in = new ObjectInputStream(request.getInputStream());",
+      "Object value = in.readObject();",
+      "BookingRequest b = (BookingRequest) value;",
+      "save(b);"
+     ],
+     "bug": 1,
+     "why": "readObject builds whatever classes the attacker's bytes describe, before your cast even runs.",
+     "fix": [
+      "BookingRequest b = json.readValue(body, BookingRequest.class);",
+      "validate(b);",
+      "save(b);"
+     ],
+     "fixWhy": "A data-only format with a fixed schema: the input can't choose which classes are created.",
+     "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "SSRF",
+     "lines": [
+      "String target = request.getParameter(\"url\");",
+      "URL url = new URL(target);",
+      "return fetch(url);"
+     ],
+     "bug": 2,
+     "why": "The server fetches any URL the user gives, including internal services. (Line 2 accepts it, line 3 is where it's used.)",
+     "fix": [
+      "URI target = parse(request.getParameter(\"url\"));",
+      "requireAllowedSchemeAndHost(target);",
+      "requirePublicResolvedAddress(target);",
+      "return fetchWithEgressLimits(target);"
+     ],
+     "fixWhy": "Only allow-listed hosts, a public resolved address, and limited outbound access.",
+     "lang": "Java"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Access control (items 10, 11, 19)",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>10</td><td>{idor10|IDOR}</td><td><code>findById(requestedId)</code> returned as is</td><td>Check <code>invoice.ownerId()</code> equals the current user</td></tr><tr><td>11</td><td>{privesc|Privilege escalation}</td><td><code>if (request.role.equals(\"admin\"))</code></td><td><code>authz.currentUserHasRole(\"ADMIN\")</code>, else deny</td></tr><tr><td>19</td><td>Unauthenticated API exposure</td><td><code>GET /api/bookings</code> returns <code>findAll()</code></td><td>Require login, return <code>findVisibleTo(currentUser)</code>, only needed fields</td></tr></tbody></table><div class=\"note\">An ID is a reference, not proof of permission. Roles come from the server's login state, never from the request.</div>",
+   "cue": {
+    "q": "Where must a user's role come from?",
+    "a": "From trusted server-side authentication state, never from what the client sends."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The client sends role=admin and the server checks request.role. What's the flaw?",
+    "explanation": "Anyone can send role=admin.",
+    "answer": "The server trusts a client-supplied role",
+    "wrong": [
+     {
+      "text": "The role name should be uppercase",
+      "why": "Case isn't the issue."
+     },
+     {
+      "text": "Admins should not delete users",
+      "why": "The action is fine; the check is wrong."
+     },
+     {
+      "text": "The request should be a GET",
+      "why": "The method isn't the issue."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Privilege escalation",
+     "lines": [
+      "// Client sends role=admin in the request body",
+      "if (request.role.equals(\"admin\")) {",
+      "    deleteUser(id);",
+      "}"
+     ],
+     "bug": 1,
+     "why": "The role comes from the request, so any user can claim to be admin.",
+     "fix": [
+      "if (authz.currentUserHasRole(\"ADMIN\")) {",
+      "    deleteUser(id);",
+      "} else {",
+      "    deny();",
+      "}"
+     ],
+     "fixWhy": "The role comes from the server's authentication state, and the default is deny.",
+     "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "Unauthenticated API",
+     "lines": [
+      "@GetMapping(\"/api/bookings\")",
+      "List<Booking> all() {",
+      "    return bookingRepository.findAll();",
+      "}"
+     ],
+     "bug": 2,
+     "why": "Every visitor gets every booking, with no login and no filter.",
+     "fix": [
+      "@GetMapping(\"/api/bookings\")",
+      "List<BookingView> mine() {",
+      "    requireAuthenticatedUser();",
+      "    return bookingRepository.findVisibleTo(currentUser());",
+      "}"
+     ],
+     "fixWhy": "Require login, return only the caller's records, and only the fields they need.",
+     "lang": "Java",
+     "intro": "<p>Green Stay from Chapter 9 had exactly this endpoint.</p>"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Data and cryptography (items 15–16)",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>15</td><td>Hard-coded or exposed secrets</td><td><code>const API_SECRET = \"live-secret-value\"</code> in bundled JavaScript</td><td>Read from a {secretmgr|secret manager}; keep privileged calls on the server; rotate exposed keys</td></tr><tr><td>16</td><td>Weak cryptography</td><td><code>AES/ECB/PKCS5Padding</code></td><td>{gcm10|AES/GCM/NoPadding} with a unique nonce; modern TLS</td></tr></tbody></table><div class=\"note\">Anything shipped in browser JavaScript is readable by every visitor.</div>",
+   "cue": {
+    "q": "A secret was committed to the repository. Is deleting it enough?",
+    "a": "No: rotate it, because anyone who read it still has it."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why replace AES/ECB with AES/GCM?",
+    "explanation": "GCM protects confidentiality and integrity with a unique nonce.",
+    "answer": "ECB leaks patterns and has no integrity check; GCM is authenticated encryption",
+    "wrong": [
+     {
+      "text": "ECB is too slow",
+      "why": "Speed isn't the issue."
+     },
+     {
+      "text": "GCM needs no key",
+      "why": "Every AES mode needs a key."
+     },
+     {
+      "text": "ECB only works on text",
+      "why": "It works on any bytes; the issue is security."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Weak cipher mode",
+     "lines": [
+      "SecretKey key = keyStore.load(\"orders\");",
+      "Cipher cipher = Cipher.getInstance(\"AES/ECB/PKCS5Padding\");",
+      "cipher.init(Cipher.ENCRYPT_MODE, key);",
+      "byte[] out = cipher.doFinal(data);"
+     ],
+     "bug": 1,
+     "why": "ECB encrypts equal blocks to equal ciphertext and gives no integrity protection.",
+     "fix": [
+      "SecretKey key = keyStore.load(\"orders\");",
+      "byte[] nonce = new byte[12];",
+      "secureRandom.nextBytes(nonce);",
+      "Cipher cipher = Cipher.getInstance(\"AES/GCM/NoPadding\");",
+      "cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, nonce));",
+      "byte[] out = cipher.doFinal(data);"
+     ],
+     "fixWhy": "GCM authenticates the ciphertext; a fresh 12-byte nonce for every message.",
+     "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "Secret in front-end code",
+     "lines": [
+      "// app.js, bundled and sent to every visitor",
+      "const API_SECRET = \"live-secret-value\";",
+      "fetch(\"/partner/api\", { headers: { \"X-Key\": API_SECRET } });"
+     ],
+     "bug": 1,
+     "why": "Every visitor can read the bundled JavaScript, so the secret is public.",
+     "fix": [
+      "// app.js calls our own server; the server holds the key",
+      "fetch(\"/api/partner-proxy\", { method: \"POST\" });",
+      "// server: const secret = secretManager.read(\"service/api-key\");"
+     ],
+     "fixWhy": "Privileged calls stay on the server, which reads the key from a secret manager.",
+     "lang": "JavaScript"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "Operations (items 17, 18, 20, 21)",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>17</td><td>{misconfig|Security misconfiguration}</td><td>Public /db-console, user sa, empty password</td><td>Disable consoles in production, remove defaults, strong auth, secure headers, HTTPS</td></tr><tr><td>18</td><td>{errmsg|Sensitive error messages}</td><td><code>println(exception.getMessage())</code></td><td>Log details with a reference ID; show a generic error</td></tr><tr><td>20</td><td>{logfail|Logging failures}</td><td>Logging the password and token</td><td>Log userId and source; alert on repeated failures; redact secrets</td></tr><tr><td>21</td><td>Outdated components</td><td>Old library with a known advisory</td><td>{sca10|SCA}, review advisories, upgrade, rebuild, retest; keep an SBOM</td></tr></tbody></table>",
+   "cue": {
+    "q": "What should a user see when a request fails?",
+    "a": "A generic message with a reference ID; the details go to protected logs."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which log line is safe?",
+    "explanation": "Useful security data, no secrets.",
+    "answer": "logger.info(\"Login failed userId={} source={}\", userId, source);",
+    "wrong": [
+     {
+      "text": "logger.info(\"Login password={} token={}\", password, token);",
+      "why": "Logs secrets, creating a new exposure."
+     },
+     {
+      "text": "No logging at all for failed logins",
+      "why": "Then suspicious activity goes unnoticed."
+     },
+     {
+      "text": "response.getWriter().println(exception.getMessage());",
+      "why": "That's an error leak to the user, not a log."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Error message leak",
+     "lines": [
+      "try {",
+      "    processPayment(order);",
+      "} catch (Exception exception) {",
+      "    response.getWriter().println(exception.getMessage());",
+      "}"
+     ],
+     "bug": 3,
+     "why": "The raw exception message can reveal SQL, file paths or internal names to the user.",
+     "fix": [
+      "try {",
+      "    processPayment(order);",
+      "} catch (Exception exception) {",
+      "    log.error(\"Request failed; ref={}\", referenceId, exception);",
+      "    showGenericError(referenceId);",
+      "}"
+     ],
+     "fixWhy": "Details go to protected logs; the user gets a generic message and a reference ID for support.",
+     "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "Logging secrets",
+     "lines": [
+      "void onLoginFailed(String userId, String password, String token, String source) {",
+      "    logger.info(\"Login password={} token={}\", password, token);",
+      "}"
+     ],
+     "bug": 1,
+     "why": "Passwords and tokens in logs become a second place to steal them from.",
+     "fix": [
+      "void onLoginFailed(String userId, String password, String token, String source) {",
+      "    logger.info(\"Login failed userId={} source={}\", userId, source);",
+      "    alertOnRepeatedFailures(userId, source);",
+      "}"
+     ],
+     "fixWhy": "Record who and where, never the secret; alert on repeated failures.",
+     "lang": "Java"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "Memory and runtime (items 22–25)",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>22</td><td>{oob10|Buffer overflow}</td><td><code>buffer[userIndex] = value</code> with no check</td><td>Check <code>0 ≤ index &lt; size</code>; safe APIs; memory-safe languages</td></tr><tr><td>23</td><td>Use after free</td><td><code>free(item); print(item-&gt;name);</code></td><td>Use before freeing, then <code>item = NULL</code>; clear ownership rules</td></tr><tr><td>24</td><td>Type confusion</td><td><code>(Student) account</code> unchecked</td><td><code>instanceof</code> check first, else reject</td></tr><tr><td>25</td><td>{race10|Race condition}</td><td>Check free dates, then insert; <code>selectMaxId()</code></td><td>Transaction plus constraint or lock; use the generated key</td></tr></tbody></table><div class=\"note\">Setting one pointer to NULL isn't enough if other aliases still point to freed memory.</div>",
+   "cue": {
+    "q": "Why is SELECT MAX(id) unsafe after an insert?",
+    "a": "Under concurrent use it can return another request's row; use the generated key."
+   },
+   "check": {
+    "type": "mc",
+    "question": "How do you fix the booking race condition?",
+    "explanation": "And return the generated key.",
+    "answer": "Make the check and the write atomic with a transaction, constraint or lock",
+    "wrong": [
+     {
+      "text": "Check availability twice",
+      "why": "Both checks can still pass for two requests."
+     },
+     {
+      "text": "Use SELECT MAX(id) faster",
+      "why": "Speed doesn't remove the race."
+     },
+     {
+      "text": "Validate dates in the browser",
+      "why": "Browser checks don't stop concurrent server writes."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "bug",
+     "title": "Race condition in booking",
+     "lines": [
+      "if (datesAreFree(start, end)) {",
+      "    insertBooking(start, end);",
+      "}",
+      "return findById(selectMaxId());"
+     ],
+     "bug": 0,
+     "why": "Check then insert are separate, so two requests can both see the dates as free. Line 4's MAX(id) can also return someone else's row.",
+     "fix": [
+      "begin transaction;",
+      "enforce a database constraint for the date range;",
+      "long id = insertAndReturnGeneratedKey();",
+      "commit;",
+      "return findById(id);"
+     ],
+     "fixWhy": "The check and the write become one atomic step, and the exact inserted row is returned.",
+     "lang": "Pseudocode"
+    },
+    {
+     "kind": "bug",
+     "title": "Out-of-bounds write",
+     "lines": [
+      "char buffer[8];",
+      "int userIndex = readIndex();",
+      "buffer[userIndex] = value;"
+     ],
+     "bug": 2,
+     "why": "No bounds check: an index of 8 or more, or a negative one, writes outside the buffer.",
+     "fix": [
+      "char buffer[8];",
+      "int userIndex = readIndex();",
+      "if (userIndex >= 0 && userIndex < (int) sizeof buffer) {",
+      "    buffer[userIndex] = value;",
+      "} else {",
+      "    reject();",
+      "}"
+     ],
+     "fixWhy": "Only indexes 0 to 7 are written.",
+     "lang": "C"
+    },
+    {
+     "kind": "bug",
+     "title": "Type confusion",
+     "lines": [
+      "void show(Account account) {",
+      "    Student student = (Student) account;",
+      "    showGrade(student);",
+      "}"
+     ],
+     "bug": 1,
+     "why": "The account might not be a Student; the cast assumes it.",
+     "fix": [
+      "void show(Account account) {",
+      "    if (account instanceof Student) {",
+      "        showGrade((Student) account);",
+      "    } else {",
+      "        reject();",
+      "    }",
+      "}"
+     ],
+     "fixWhy": "Check the real type before using type-specific behavior.",
+     "lang": "Java"
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "A password database was exposed. Which storage would have been safest?",
+   "explanation": "Slow and salted.",
+   "answer": "bcrypt with a unique salt",
+   "wrong": [
+    {
+     "text": "SHA-1",
+     "why": "Fast and outdated."
+    },
+    {
+     "text": "MD5",
+     "why": "Fast and broken."
+    },
+    {
+     "text": "AES-GCM encryption",
+     "why": "Reversible; passwords should be hashed."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "“Account not found” vs “Wrong password” reveals…",
+   "explanation": "That's account enumeration.",
+   "answer": "Whether a username exists",
+   "wrong": [
+    {
+     "text": "The user's password",
+     "why": "It doesn't show the password."
+    },
+    {
+     "text": "The server's IP address",
+     "why": "Nothing about the server."
+    },
+    {
+     "text": "Nothing at all",
+     "why": "The difference itself leaks information."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Which one-line check limits repeated login guesses?",
+   "explanation": "Rate-limits per account and source.",
+   "answer": "if (!loginRateLimiter.allow(userId, sourceIp)) rejectTemporarily();",
+   "wrong": [
+    {
+     "text": "if (password.length() >= 8) allowUnlimitedAttempts();",
+     "why": "Still unlimited."
+    },
+    {
+     "text": "logger.info(\"Login attempt\");",
+     "why": "Logging alone doesn't stop guesses."
+    },
+    {
+     "text": "Thread.sleep(100);",
+     "why": "A tiny fixed delay barely slows a guesser."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which line generates an unpredictable session ID?",
+   "explanation": "SecureRandom is cryptographically strong.",
+   "answer": "secureRandom.nextBytes(sessionIdBytes);",
+   "wrong": [
+    {
+     "text": "String id = username + System.currentTimeMillis();",
+     "why": "Guessable."
+    },
+    {
+     "text": "int id = counter++;",
+     "why": "Sequential: trivially guessable."
+    },
+    {
+     "text": "String id = String.valueOf(new Random().nextInt());",
+     "why": "java.util.Random is predictable."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "What prevents session fixation?",
+   "explanation": "A fresh ID makes a planted one useless.",
+   "answer": "request.changeSessionId() after login",
+   "wrong": [
+    {
+     "text": "A longer password",
+     "why": "Doesn't change the session."
+    },
+    {
+     "text": "Showing the session ID on the page",
+     "why": "Makes it worse."
+    },
+    {
+     "text": "SameSite=None",
+     "why": "Doesn't regenerate the ID."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Which cookie attribute stops JavaScript from reading the session cookie?",
+   "explanation": "Hides the cookie from page scripts.",
+   "answer": "HttpOnly",
+   "wrong": [
+    {
+     "text": "Secure",
+     "why": "Secure sends it only over HTTPS."
+    },
+    {
+     "text": "SameSite",
+     "why": "SameSite limits cross-site sending."
+    },
+    {
+     "text": "Path",
+     "why": "Path limits which URLs get it."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Which line sets a 15-minute idle timeout?",
+   "explanation": "The value is in seconds.",
+   "answer": "session.setMaxInactiveInterval(15 * 60);",
+   "wrong": [
+    {
+     "text": "session.setMaxInactiveInterval(15);",
+     "why": "That's 15 seconds."
+    },
+    {
+     "text": "session.invalidate();",
+     "why": "That ends it now."
+    },
+    {
+     "text": "session.setAttribute(\"timeout\", 15);",
+     "why": "Just stores a value; no effect."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Which replaces string-concatenated SQL safely?",
+   "explanation": "Parameterized.",
+   "answer": "PreparedStatement with ? and setString",
+   "wrong": [
+    {
+     "text": "Escaping quotes by hand",
+     "why": "Fragile and easy to get wrong."
+    },
+    {
+     "text": "Checking input in JavaScript",
+     "why": "Can be bypassed."
+    },
+    {
+     "text": "Using a longer query",
+     "why": "Length changes nothing."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "output.innerHTML = userProvidedName; should become…",
+   "explanation": "Shown as text, never run.",
+   "answer": "output.textContent = userProvidedName;",
+   "wrong": [
+    {
+     "text": "output.outerHTML = userProvidedName;",
+     "why": "Still parses HTML."
+    },
+    {
+     "text": "eval(userProvidedName);",
+     "why": "Runs it as code."
+    },
+    {
+     "text": "document.write(userProvidedName);",
+     "why": "Writes markup."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "An invoice is returned by ID with no further check. What's missing?",
+   "explanation": "IDOR fix.",
+   "answer": "An ownership check against the current user",
+   "wrong": [
+    {
+     "text": "A longer invoice ID",
+     "why": "Longer IDs aren't permission."
+    },
+    {
+     "text": "HTTPS",
+     "why": "Encrypts transit; doesn't check ownership."
+    },
+    {
+     "text": "Rate limiting",
+     "why": "Doesn't stop one bad request."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Why check toRealPath() after normalize() in the path traversal fix?",
+   "explanation": "The canonical path reveals where it really goes.",
+   "answer": "A symbolic link inside the folder could point outside it",
+   "wrong": [
+    {
+     "text": "normalize() is slow",
+     "why": "Speed isn't the reason."
+    },
+    {
+     "text": "toRealPath() encrypts the file",
+     "why": "It doesn't."
+    },
+    {
+     "text": "To support Windows only",
+     "why": "It applies everywhere."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "What does SSRF trick the server into doing?",
+   "explanation": "The server fetches for the attacker.",
+   "answer": "Contacting internal services using a user-provided URL",
+   "wrong": [
+    {
+     "text": "Running JavaScript in the user's browser",
+     "why": "That's XSS."
+    },
+    {
+     "text": "Revealing a stack trace",
+     "why": "That's an error-message leak."
+    },
+    {
+     "text": "Accepting a forged session cookie",
+     "why": "That's a session issue."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Safer replacement for ObjectInputStream.readObject() on request data?",
+   "explanation": "Data-only format, fixed schema.",
+   "answer": "Parse JSON into a fixed type like BookingRequest, then validate",
+   "wrong": [
+    {
+     "text": "Cast the result to the expected class",
+     "why": "The danger happens during readObject, before the cast."
+    },
+    {
+     "text": "Compress the stream first",
+     "why": "Doesn't change what's built."
+    },
+    {
+     "text": "Log the object",
+     "why": "Doesn't make it safe."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "Where should a server API key live?",
+   "explanation": "Never in client code.",
+   "answer": "In a managed secret store, used only by the server",
+   "wrong": [
+    {
+     "text": "In the bundled JavaScript, minified",
+     "why": "Minifying hides nothing."
+    },
+    {
+     "text": "In a code comment",
+     "why": "Committed code is readable."
+    },
+    {
+     "text": "In the page's HTML",
+     "why": "Every visitor can read it."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Which cipher setting is the safer choice?",
+   "explanation": "Authenticated encryption.",
+   "answer": "AES/GCM/NoPadding with a unique nonce",
+   "wrong": [
+    {
+     "text": "AES/ECB/PKCS5Padding",
+     "why": "Leaks patterns, no integrity."
+    },
+    {
+     "text": "MD5",
+     "why": "A hash, not encryption, and broken."
+    },
+    {
+     "text": "Base64",
+     "why": "Encoding, not encryption."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "A public /db-console with user sa and an empty password is an example of…",
+   "explanation": "Defaults and exposed consoles.",
+   "answer": "Security misconfiguration",
+   "wrong": [
+    {
+     "text": "SQL injection",
+     "why": "No input is injected."
+    },
+    {
+     "text": "Type confusion",
+     "why": "A memory/runtime issue."
+    },
+    {
+     "text": "Session fixation",
+     "why": "A session issue."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "What should the user see when an error occurs?",
+   "explanation": "Details stay in protected logs.",
+   "answer": "A generic message with a reference ID",
+   "wrong": [
+    {
+     "text": "The full stack trace",
+     "why": "Leaks internal details."
+    },
+    {
+     "text": "The failing SQL statement",
+     "why": "Helps attackers."
+    },
+    {
+     "text": "The server's file paths",
+     "why": "Helps attackers."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "GET /api/bookings returns findAll() to anyone. The best fix is…",
+   "explanation": "Authentication, then object-level authorization.",
+   "answer": "Require login and return findVisibleTo(currentUser)",
+   "wrong": [
+    {
+     "text": "Rename the endpoint",
+     "why": "Obscurity isn't protection."
+    },
+    {
+     "text": "Return the list as XML",
+     "why": "Format doesn't matter."
+    },
+    {
+     "text": "Add a CAPTCHA",
+     "why": "Doesn't restrict whose data is returned."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "How do you handle an old library with a known advisory?",
+   "explanation": "And keep an SBOM.",
+   "answer": "Run SCA, upgrade to a fixed version, rebuild and retest",
+   "wrong": [
+    {
+     "text": "Ignore it if the app works",
+     "why": "Known weaknesses are inherited."
+    },
+    {
+     "text": "Delete the advisory",
+     "why": "The flaw remains."
+    },
+    {
+     "text": "Rename the library",
+     "why": "Changes nothing."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "free(item); print(item->name); is…",
+   "explanation": "Memory is used after release.",
+   "answer": "Use after free",
+   "wrong": [
+    {
+     "text": "Buffer overflow",
+     "why": "No boundary is crossed."
+    },
+    {
+     "text": "Type confusion",
+     "why": "The type isn't the issue."
+    },
+    {
+     "text": "SQL injection",
+     "why": "No SQL."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "Student s = (Student) account; with no check is…",
+   "explanation": "The account may not be a Student.",
+   "answer": "Type confusion",
+   "wrong": [
+    {
+     "text": "Use after free",
+     "why": "No memory is freed."
+    },
+    {
+     "text": "IDOR",
+     "why": "No object ID from a request."
+    },
+    {
+     "text": "SSRF",
+     "why": "No URL fetch."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "type": "mc",
+   "question": "Why avoid permanent account lockouts against brute force?",
+   "explanation": "Combine rate limits with safe recovery.",
+   "answer": "Attackers could lock real users out (denial of service)",
+   "wrong": [
+    {
+     "text": "They use too much memory",
+     "why": "Not the reason."
+    },
+    {
+     "text": "They make passwords weaker",
+     "why": "They don't."
+    },
+    {
+     "text": "They are illegal",
+     "why": "Not the reason."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "pwhash": {
+   "name": "Password hashing",
+   "full": "Slow, salted password hashing",
+   "what": "Storing passwords with Argon2id, scrypt, bcrypt or PBKDF2 and a unique salt.",
+   "plain": "Make every stolen password slow to guess.",
+   "background": "Chapter 10, item 1. Not MD5, SHA-1, a single fast SHA-256, or reversible encryption.",
+   "related": [
+    "enum"
+   ]
+  },
+  "enum": {
+   "name": "Account enumeration",
+   "full": "User / account enumeration",
+   "what": "Different responses reveal whether an account exists.",
+   "plain": "The login page tells attackers which usernames are real.",
+   "background": "Chapter 10, item 2. Use one message: “Invalid username or password”, with similar flow and timing.",
+   "related": [
+    "bruteforce"
+   ]
+  },
+  "bruteforce": {
+   "name": "Brute force",
+   "full": "Brute-force and credential guessing",
+   "what": "Sending many guesses until a password works or reused credentials succeed.",
+   "plain": "Trying password after password.",
+   "background": "Chapter 10, item 3. Per-account and per-source throttling, progressive delays, MFA, alerts. Avoid permanent lockouts that deny service.",
+   "related": [
+    "enum"
+   ]
+  },
+  "sessfix": {
+   "name": "Session fixation",
+   "full": "Session fixation",
+   "what": "The session ID stays the same after login, so an attacker who planted it can use the logged-in session.",
+   "plain": "The attacker picks your session ticket before you log in.",
+   "background": "Chapter 10, item 5. Fix: request.changeSessionId() after login and privilege changes.",
+   "related": [
+    "sessid"
+   ]
+  },
+  "sessid": {
+   "name": "Session ID",
+   "full": "Session identifier",
+   "what": "A random token that ties requests to a logged-in user.",
+   "plain": "Your login ticket.",
+   "background": "Chapter 10, items 4–7. Must be cryptographically random (SecureRandom), never built from names, times or counters; cookie set Secure, HttpOnly, SameSite; idle timeout.",
+   "related": [
+    "sessfix"
+   ]
+  },
+  "idor10": {
+   "name": "IDOR",
+   "full": "Broken access control / IDOR",
+   "what": "Changing an object ID exposes or modifies another user's record because ownership isn't checked.",
+   "plain": "An ID is a reference, not proof of permission.",
+   "background": "Chapter 10, item 10. Check ownership on the server for every object and request.",
+   "related": [
+    "privesc"
+   ]
+  },
+  "privesc": {
+   "name": "Privilege escalation",
+   "full": "Privilege escalation",
+   "what": "A regular user reaches admin actions because the server trusts a hidden button or a client-supplied role.",
+   "plain": "Promoting yourself to admin.",
+   "background": "Chapter 10, item 11. Derive roles from server-side authentication state; deny by default.",
+   "related": [
+    "idor10"
+   ]
+  },
+  "pathtrav10": {
+   "name": "Path traversal",
+   "full": "Path traversal",
+   "what": "A file path built from user input escapes the intended folder.",
+   "plain": "Using ../ to leave the folder.",
+   "background": "Chapter 10, item 12. Normalize, check startsWith(base), and check the real (canonical) path so a symbolic link can't escape.",
+   "related": [
+    "ssrf10"
+   ]
+  },
+  "ssrf10": {
+   "name": "SSRF",
+   "full": "Server-side request forgery",
+   "what": "A server fetching user-provided URLs is tricked into contacting internal services.",
+   "plain": "Making the server fetch for the attacker.",
+   "background": "Chapter 10, item 13. Allow-list hosts, restrict schemes and ports, validate resolved addresses, limit outbound access.",
+   "related": [
+    "pathtrav10"
+   ]
+  },
+  "deser10": {
+   "name": "Insecure deserialization",
+   "full": "Insecure deserialization",
+   "what": "Turning attacker-controlled bytes into arbitrary objects.",
+   "plain": "Letting the input decide what objects get built.",
+   "background": "Chapter 10, item 14. Use data-only formats with fixed schemas (JSON into BookingRequest) and validate.",
+   "related": [
+    "ssrf10"
+   ]
+  },
+  "secretmgr": {
+   "name": "Secret manager",
+   "full": "Managed secret store",
+   "what": "A protected service that holds keys and tokens outside the code.",
+   "plain": "A safe for keys.",
+   "background": "Chapter 10, item 15. Never put server secrets in client code; rotate anything exposed.",
+   "related": [
+    "gcm10"
+   ]
+  },
+  "gcm10": {
+   "name": "AES-GCM",
+   "full": "AES/GCM/NoPadding",
+   "what": "Authenticated encryption that protects confidentiality and integrity, with a unique nonce per message.",
+   "plain": "Encryption that also catches tampering.",
+   "background": "Chapter 10, item 16. Replace AES/ECB, which leaks patterns and has no integrity.",
+   "related": [
+    "secretmgr"
+   ]
+  },
+  "misconfig": {
+   "name": "Security misconfiguration",
+   "full": "Security misconfiguration",
+   "what": "Default credentials, exposed debug or database consoles, missing security headers.",
+   "plain": "Leaving the doors unlocked by setting.",
+   "background": "Chapter 10, item 17. Example: public /db-console with user sa and an empty password.",
+   "related": [
+    "errmsg"
+   ]
+  },
+  "errmsg": {
+   "name": "Sensitive error message",
+   "full": "Sensitive information in error messages",
+   "what": "Stack traces, SQL or file paths shown to users.",
+   "plain": "Error pages that give away the map.",
+   "background": "Chapter 10, item 18. Show a generic message with a reference ID; keep details in protected logs.",
+   "related": [
+    "misconfig"
+   ]
+  },
+  "logfail": {
+   "name": "Logging failures",
+   "full": "Security logging and monitoring failures",
+   "what": "Not recording security events, or recording passwords and tokens in logs.",
+   "plain": "Either no camera, or a camera filming the PIN pad.",
+   "background": "Chapter 10, item 20. Log userId and source, alert on repeated failures, redact secrets.",
+   "related": [
+    "errmsg"
+   ]
+  },
+  "sca10": {
+   "name": "SCA",
+   "full": "Software composition analysis",
+   "what": "Scanning dependencies for known advisories.",
+   "plain": "Checking your parts for recalls.",
+   "background": "Chapter 10, item 21. Keep an SBOM, scan continuously, upgrade, rebuild and retest.",
+   "related": [
+    "misconfig"
+   ]
+  },
+  "race10": {
+   "name": "Race condition",
+   "full": "Race condition",
+   "what": "Two requests both pass a check before either writes.",
+   "plain": "Two people grab the last seat at once.",
+   "background": "Chapter 10, item 25. Make check and write atomic (transaction, constraint, lock) and use the generated key, not MAX(id).",
+   "related": [
+    "oob10"
+   ]
+  },
+  "oob10": {
+   "name": "Out-of-bounds access",
+   "full": "Buffer overflow / out-of-bounds access",
+   "what": "Reading or writing outside an array's valid range.",
+   "plain": "Writing past the end of the box.",
+   "background": "Chapter 10, item 22. Check 0 ≤ index &lt; size, use safe APIs, consider memory-safe languages.",
+   "related": [
+    "race10"
+   ]
+  }
+ },
+ "sheet": "Chapter 10 summary sheet",
+ "rules": [
+  {
+   "t": "Auth & sessions",
+   "h": "<p>1 Argon2id/scrypt/bcrypt/PBKDF2 + salt · 2 one generic login message · 3 throttle + MFA + alerts, no permanent lockout · 4 SecureRandom IDs · 5 changeSessionId() at login · 6 Secure; HttpOnly; SameSite · 7 idle timeout, invalidate on logout.</p>"
+  },
+  {
+   "t": "Input & output",
+   "h": "<p>8 PreparedStatement · 9 textContent + encoding · 12 normalize, startsWith(base), toRealPath · 13 allow-list host, public address, egress limits · 14 JSON into a fixed type.</p>"
+  },
+  {
+   "t": "Access control",
+   "h": "<p>10 ownership check per object · 11 role from server state, deny by default · 19 require login, findVisibleTo(user).</p>"
+  },
+  {
+   "t": "Data & crypto",
+   "h": "<p>15 secret manager, server-only, rotate · 16 AES/GCM/NoPadding, unique nonce, modern TLS.</p>"
+  },
+  {
+   "t": "Operations",
+   "h": "<p>17 no public consoles or defaults · 18 generic error + ref ID · 20 log userId/source, never secrets · 21 SCA, SBOM, upgrade.</p>"
+  },
+  {
+   "t": "Memory & runtime",
+   "h": "<p>22 bounds check · 23 use before free, NULL, ownership · 24 instanceof before cast · 25 transaction/constraint, generated key not MAX(id).</p>"
+  }
+ ]
+}

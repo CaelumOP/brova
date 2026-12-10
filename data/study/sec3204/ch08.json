@@ -1,0 +1,1167 @@
+{
+ "course": "SEC3204",
+ "chapter": 8,
+ "title": "Security testing methodologies",
+ "short": "Testing methods",
+ "minutes": 35,
+ "source": "SEC3204 Software Security, Chapter 8: Security Testing Methodologies (interactive lecture)",
+ "big": "{sectest|Security testing} is planned, systematic and authorized. {shiftleft8|Shift left} so each SDLC phase has a test activity. Testers work {blackbox|black}, {graybox|gray} or {whitebox|white} box. {sast8|SAST} reads code, {dast8|DAST} probes the running app, {iast|IAST} watches from inside, {sca8|SCA} checks libraries, {fuzzing|fuzzing} throws junk inputs, and a {pentest|pen test} simulates an authorized attack. Watch for {fp|false positives} and especially {fn|false negatives}. Assessments run in seven phases, starting with signed authorization. {stride8|STRIDE} and requirements turn into concrete tests.",
+ "map": [
+  [
+   "sast8",
+   "is",
+   "whitebox"
+  ],
+  [
+   "dast8",
+   "is",
+   "blackbox"
+  ],
+  [
+   "iast",
+   "is",
+   "graybox"
+  ],
+  [
+   "fp",
+   "too many cause",
+   "alertfatigue"
+  ],
+  [
+   "pentest",
+   "follows",
+   "ptes"
+  ],
+  [
+   "stride8",
+   "turns design flaws into",
+   "sectest"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "What security testing is",
+   "html": "<p>{sectest|Security testing} is the <b>planned, systematic and authorized</b> process of finding weaknesses before attackers do. Every word matters: planned (not random), systematic (repeatable), authorized (with written permission).</p><p><b>A house picture</b> for the methods in this chapter:</p><table><thead><tr><th>House inspection</th><th>Software method</th></tr></thead><tbody><tr><td>Review the plans</td><td>Threat modeling</td></tr><tr><td>Check the blueprints</td><td>{sast8|SAST}</td></tr><tr><td>Check for recalled materials</td><td>{sca8|SCA}</td></tr><tr><td>Inspect from outside</td><td>{dast8|DAST}</td></tr><tr><td>Stress-test the locks</td><td>{fuzzing|Fuzzing}</td></tr><tr><td>Licensed inspector with written permission</td><td>{pentest|Penetration test}</td></tr></tbody></table>",
+   "cue": {
+    "q": "Which three words define security testing?",
+    "a": "Planned, systematic and authorized."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the house picture, “check for recalled materials” is which method?",
+    "explanation": "SCA checks third-party components for known vulnerabilities.",
+    "answer": "SCA",
+    "wrong": [
+     {
+      "text": "SAST",
+      "why": "SAST is checking the blueprints (your own code)."
+     },
+     {
+      "text": "DAST",
+      "why": "DAST is inspecting from outside."
+     },
+     {
+      "text": "Fuzzing",
+      "why": "Fuzzing is stress-testing the locks."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Match the house to the method",
+     "bins": [
+      "Threat modeling",
+      "SAST",
+      "SCA",
+      "DAST",
+      "Fuzzing",
+      "Pen test"
+     ],
+     "items": [
+      {
+       "t": "Review the plans",
+       "bin": 0,
+       "why": "Thinking about threats before building."
+      },
+      {
+       "t": "Read the blueprints",
+       "bin": 1,
+       "why": "Analyzing the code itself."
+      },
+      {
+       "t": "Check for recalled materials",
+       "bin": 2,
+       "why": "Known-bad components."
+      },
+      {
+       "t": "Inspect from outside",
+       "bin": 3,
+       "why": "Testing the running app externally."
+      },
+      {
+       "t": "Stress-test the locks",
+       "bin": 4,
+       "why": "Throwing junk at inputs."
+      },
+      {
+       "t": "Licensed inspector, written permission",
+       "bin": 5,
+       "why": "Authorized simulated attack."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "title": "Shift left: test in every phase",
+   "html": "<p>{shiftleft8|Shift left} means testing earlier. A flaw found in design is a conversation; in production it's an incident.</p><table><thead><tr><th>Phase</th><th>Security testing activity</th></tr></thead><tbody><tr><td>Requirements</td><td>Security requirements, abuse cases</td></tr><tr><td>Design</td><td>Threat modeling with {stride8|STRIDE}, trust boundaries</td></tr><tr><td>Implementation</td><td>SAST, SCA, code review</td></tr><tr><td>Testing</td><td>DAST, IAST, fuzzing</td></tr><tr><td>Deployment</td><td>Penetration test, configuration review</td></tr><tr><td>Maintenance</td><td>Monitoring, re-testing, bug bounty</td></tr></tbody></table>",
+   "cue": {
+    "q": "What is the benefit of shifting left?",
+    "a": "Flaws are found earlier, when they're cheaper and easier to fix."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What does “shift left” mean?",
+    "explanation": "Left is earlier on the timeline.",
+    "answer": "Moving security testing earlier in the SDLC",
+    "wrong": [
+     {
+      "text": "Testing only after deployment",
+      "why": "That's the opposite: shifting right."
+     },
+     {
+      "text": "Letting the left-most team own security",
+      "why": "It's about timing, not a team."
+     },
+     {
+      "text": "Replacing all testing with code review",
+      "why": "Code review is one activity among many."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which phase?",
+     "bins": [
+      "Requirements",
+      "Design",
+      "Implementation",
+      "Testing",
+      "Deployment",
+      "Maintenance"
+     ],
+     "items": [
+      {
+       "t": "Write abuse cases",
+       "bin": 0,
+       "why": "Done while defining requirements."
+      },
+      {
+       "t": "STRIDE on the data-flow diagram",
+       "bin": 1,
+       "why": "Threat modeling is design."
+      },
+      {
+       "t": "SAST on every commit",
+       "bin": 2,
+       "why": "Runs while coding."
+      },
+      {
+       "t": "IAST during QA",
+       "bin": 3,
+       "why": "Needs the app running in tests."
+      },
+      {
+       "t": "Penetration test before launch",
+       "bin": 4,
+       "why": "A pre-release check."
+      },
+      {
+       "t": "Run a bug bounty",
+       "bin": 5,
+       "why": "Ongoing after release."
+      }
+     ]
+    },
+    {
+     "kind": "order",
+     "title": "Testing across the SDLC",
+     "steps": [
+      "Requirements: abuse cases",
+      "Design: threat modeling",
+      "Implementation: SAST, SCA, review",
+      "Testing: DAST, IAST, fuzzing",
+      "Deployment: pen test, config review",
+      "Maintenance: monitoring, bug bounty"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Black, white and gray box",
+   "html": "<p>How much the tester knows decides the box:</p><table><thead><tr><th>Box</th><th>Tester has</th><th>Like</th></tr></thead><tbody><tr><td>{blackbox|Black}</td><td>Only the outside: a URL</td><td>A stranger</td></tr><tr><td>{whitebox|White}</td><td>Code, design, accounts</td><td>The architect</td></tr><tr><td>{graybox|Gray}</td><td>An account plus docs, no code</td><td>An insider with limited access</td></tr></tbody></table>",
+   "cue": {
+    "q": "A tester has a user account and the API docs but no source code. Which box?",
+    "a": "Gray box."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A tester is given only the website URL. Which kind of test is this?",
+    "explanation": "Only the outside view.",
+    "answer": "Black-box",
+    "wrong": [
+     {
+      "text": "White-box",
+      "why": "White-box would include code and design."
+     },
+     {
+      "text": "Gray-box",
+      "why": "Gray-box would include some inside knowledge like an account or docs."
+     },
+     {
+      "text": "Static",
+      "why": "Static means not running the code, which is a different axis."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which box?",
+     "bins": [
+      "Black",
+      "Gray",
+      "White"
+     ],
+     "items": [
+      {
+       "t": "Only a URL",
+       "bin": 0,
+       "why": "Outside view only."
+      },
+      {
+       "t": "Payment module reviewed with its source code",
+       "bin": 2,
+       "why": "Full code access."
+      },
+      {
+       "t": "A normal user account plus API docs",
+       "bin": 1,
+       "why": "Partial knowledge."
+      },
+      {
+       "t": "Architecture diagrams, code and admin accounts",
+       "bin": 2,
+       "why": "Full knowledge."
+      },
+      {
+       "t": "A public mobile app downloaded from the store",
+       "bin": 0,
+       "why": "Nothing beyond what anyone has."
+      },
+      {
+       "t": "A tester login and the user manual",
+       "bin": 1,
+       "why": "Some inside access, no code."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "SAST, DAST, IAST and SCA compared",
+   "html": "<table><thead><tr><th></th><th>{sast8|SAST}</th><th>{dast8|DAST}</th><th>{iast|IAST}</th><th>{sca8|SCA}</th></tr></thead><tbody><tr><td>Box</td><td>White</td><td>Black</td><td>Gray</td><td>White</td></tr><tr><td>Running app?</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><td>When</td><td>Coding, every commit</td><td>Testing, staging</td><td>QA testing</td><td>Build, continuously</td></tr><tr><td>Finds</td><td>Unsafe patterns, secrets</td><td>Runtime and config issues</td><td>Runtime issues with code lines</td><td>Known vulns and licenses</td></tr><tr><td>Limits</td><td>False positives, no runtime context</td><td>Late, no code line</td><td>Language-specific agents</td><td>Only known issues</td></tr><tr><td>Tools</td><td>SonarQube, Semgrep, CodeQL, Bandit</td><td>OWASP ZAP, Burp</td><td>Contrast</td><td>Dependency-Check, Snyk, Dependabot</td></tr></tbody></table><p><b>Fuzzing:</b> mutate inputs, watch for crashes and hangs; needs time and triage (AFL++, libFuzzer, OSS-Fuzz). <b>Pen test:</b> authorized, follows {ptes|PTES}, finds logic flaws, but expensive and point-in-time (Nmap, Metasploit, Burp).</p><div class=\"note\">No single method finds everything, so combine them.</div>",
+   "cue": {
+    "q": "Which method gives runtime findings together with the exact code line?",
+    "a": "IAST."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A team wants checks on every commit, before any app is running. Which method?",
+    "explanation": "It reads source code without running it.",
+    "answer": "SAST",
+    "wrong": [
+     {
+      "text": "DAST",
+      "why": "DAST needs a running app."
+     },
+     {
+      "text": "IAST",
+      "why": "IAST needs the app running with an agent."
+     },
+     {
+      "text": "Penetration test",
+      "why": "Too slow and expensive for every commit."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Pick the method",
+     "bins": [
+      "SAST",
+      "DAST",
+      "IAST",
+      "SCA",
+      "Fuzzing",
+      "Pen test"
+     ],
+     "items": [
+      {
+       "t": "No running app yet; check every commit",
+       "bin": 0,
+       "why": "Static, on source."
+      },
+      {
+       "t": "Third-party app on staging, no source code",
+       "bin": 1,
+       "why": "Outside view of a running app."
+      },
+      {
+       "t": "QA wants findings with exact code lines",
+       "bin": 2,
+       "why": "Agent inside the running app."
+      },
+      {
+       "t": "The project uses 300 open-source packages",
+       "bin": 3,
+       "why": "Known vulns in components."
+      },
+      {
+       "t": "A C image parser that reads untrusted files",
+       "bin": 4,
+       "why": "Malformed inputs expose crashes."
+      },
+      {
+       "t": "A bank app before launch; worried about logic flaws",
+       "bin": 5,
+       "why": "Humans find business-logic flaws."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "False positives and false negatives",
+   "html": "<table><thead><tr><th></th><th>Tool says vulnerable</th><th>Tool says safe</th></tr></thead><tbody><tr><td>Really vulnerable</td><td>True positive</td><td>{fn|False negative} (most dangerous)</td></tr><tr><td>Really safe</td><td>{fp|False positive} (false alarm)</td><td>True negative</td></tr></tbody></table><ul><li>A false negative is the most dangerous: a real hole stays hidden and you feel safe.</li><li>Too many false positives cause {alertfatigue|alert fatigue}: people stop reading alerts.</li><li>SAST tends to produce more false positives; IAST fewer, because it sees real execution.</li></ul>",
+   "cue": {
+    "q": "Why is a false negative the most dangerous result?",
+    "a": "A real vulnerability goes unreported, so you believe you're safe."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A scanner flags SQL injection, but the code uses a parameterized query. This is a…",
+    "explanation": "Reported but not real.",
+    "answer": "False positive",
+    "wrong": [
+     {
+      "text": "False negative",
+      "why": "That would be a real flaw that was missed."
+     },
+     {
+      "text": "True positive",
+      "why": "It isn't actually vulnerable."
+     },
+     {
+      "text": "True negative",
+      "why": "The tool did raise an alert."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Classify the result",
+     "bins": [
+      "True positive",
+      "False positive",
+      "False negative",
+      "True negative"
+     ],
+     "items": [
+      {
+       "t": "Tool flags XSS; manual check confirms it runs",
+       "bin": 0,
+       "why": "Reported and real."
+      },
+      {
+       "t": "Tool flags a hard-coded secret that's only a test placeholder",
+       "bin": 1,
+       "why": "Reported but harmless."
+      },
+      {
+       "t": "Tool reports nothing; a pen tester later finds IDOR",
+       "bin": 2,
+       "why": "Real but missed."
+      },
+      {
+       "t": "Tool reports nothing; the code is in fact safe",
+       "bin": 3,
+       "why": "Correct silence."
+      },
+      {
+       "t": "Tool flags SQLi in a query already using placeholders",
+       "bin": 1,
+       "why": "False alarm."
+      },
+      {
+       "t": "Tool reports nothing on an outdated library with a known CVE",
+       "bin": 2,
+       "why": "A miss."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "The seven assessment phases",
+   "html": "<div class=\"flow\"><em>1 Planning and scoping (signed authorization) →</em> <em>2 Information gathering →</em> <em>3 Discovery and scanning →</em> <em>4 Vulnerability analysis (remove false positives, score with {cvss|CVSS}) →</em> <em>5 Controlled validation →</em> <em>6 Reporting →</em> <span>7 Remediation and re-test</span></div><p>Nothing starts before written permission and a clear scope. The work isn't finished until fixes are re-tested.</p><p><b>Frameworks:</b> {wstg|OWASP WSTG} (web testing), NIST SP 800-115, PTES, OSSTMM.</p>",
+   "cue": {
+    "q": "What must exist before any testing starts?",
+    "a": "Planning and scoping with signed authorization."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is the first phase of a penetration test?",
+    "explanation": "No testing happens without permission and scope.",
+    "answer": "Planning and scoping, with signed authorization",
+    "wrong": [
+     {
+      "text": "Discovery and scanning",
+      "why": "Scanning comes after scoping and information gathering."
+     },
+     {
+      "text": "Reporting",
+      "why": "Reporting is near the end."
+     },
+     {
+      "text": "Controlled validation",
+      "why": "Validation happens after vulnerabilities are analyzed."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Assessment phases",
+     "steps": [
+      "Planning and scoping (signed authorization)",
+      "Information gathering",
+      "Discovery and scanning",
+      "Vulnerability analysis (remove FPs, CVSS)",
+      "Controlled validation",
+      "Reporting",
+      "Remediation and re-test"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "From threats and requirements to tests",
+   "html": "<p><b>STRIDE turns design flaws into tests.</b> Each scenario maps to one letter:</p><table><thead><tr><th>Scenario</th><th>Threat</th></tr></thead><tbody><tr><td>Login with username only</td><td>S Spoofing</td></tr><tr><td>Server trusts the price sent by the browser</td><td>T Tampering</td></tr><tr><td>No audit logs</td><td>R Repudiation</td></tr><tr><td>Error pages show database names</td><td>I Information disclosure</td></tr><tr><td>No rate limit on search</td><td>D Denial of service</td></tr><tr><td>Admin button hidden, no server check</td><td>E Elevation of privilege</td></tr></tbody></table><p><b>Every security requirement needs a test:</b></p><table><thead><tr><th>Requirement</th><th>Test</th></tr></thead><tbody><tr><td>R1 Passwords stored as salted hashes</td><td>Inspect the user table</td></tr><tr><td>R2 Lock after repeated failures</td><td>Try 5 wrong passwords</td></tr><tr><td>R3 Admin pages for admins only</td><td>Normal user gets 403</td></tr><tr><td>R4 Sessions expire</td><td>Stay idle, then must log in again</td></tr><tr><td>R5 Generic error messages</td><td>Invalid request shows no stack trace</td></tr></tbody></table>",
+   "cue": {
+    "q": "How do you test “admin pages for admins only”?",
+    "a": "Sign in as a normal user and request an admin page; expect 403."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The server accepts the price sent by the browser. Which STRIDE threat?",
+    "explanation": "The user can modify data the server trusts.",
+    "answer": "Tampering",
+    "wrong": [
+     {
+      "text": "Spoofing",
+      "why": "Spoofing is pretending to be someone else."
+     },
+     {
+      "text": "Repudiation",
+      "why": "Repudiation is denying an action."
+     },
+     {
+      "text": "Denial of service",
+      "why": "Nothing is made unavailable."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which STRIDE threat?",
+     "bins": [
+      "Spoofing",
+      "Tampering",
+      "Repudiation",
+      "Info disclosure",
+      "Denial of service",
+      "Elevation"
+     ],
+     "items": [
+      {
+       "t": "Login needs only a username",
+       "bin": 0,
+       "why": "Anyone can claim to be anyone."
+      },
+      {
+       "t": "Server trusts the price from the browser",
+       "bin": 1,
+       "why": "Data changed in transit."
+      },
+      {
+       "t": "No audit logs of transfers",
+       "bin": 2,
+       "why": "Nobody can prove who did what."
+      },
+      {
+       "t": "Error pages reveal DB table names",
+       "bin": 3,
+       "why": "Leaks internal details."
+      },
+      {
+       "t": "No rate limit on the search API",
+       "bin": 4,
+       "why": "Floods can take it down."
+      },
+      {
+       "t": "Admin button hidden but no server check",
+       "bin": 5,
+       "why": "A normal user gains admin power."
+      }
+     ]
+    },
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Write a test for each requirement",
+     "problem": "A clinic portal has five security requirements. Turn each into a concrete test.",
+     "steps": [
+      {
+       "ask": "R1: passwords stored as salted hashes.",
+       "do": "Inspect the user table: no plaintext, and two users with the same password have different hashes."
+      },
+      {
+       "ask": "R2: lock after repeated failures.",
+       "do": "Enter 5 wrong passwords and confirm the account is locked."
+      },
+      {
+       "ask": "R3: admin pages for admins only.",
+       "do": "As a normal user, request an admin URL directly: expect 403."
+      },
+      {
+       "ask": "R4: sessions expire.",
+       "do": "Stay idle past the timeout, then act: you must log in again."
+      },
+      {
+       "ask": "R5: generic error messages.",
+       "do": "Send an invalid request: no stack trace or DB details shown."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "What does “shift left” mean in security testing?",
+   "explanation": "Left is earlier on the timeline.",
+   "answer": "Testing earlier in the SDLC",
+   "wrong": [
+    {
+     "text": "Testing only in production",
+     "why": "That's late, not early."
+    },
+    {
+     "text": "Testing only the left side of the UI",
+     "why": "It's about time, not screen position."
+    },
+    {
+     "text": "Moving testers to another team",
+     "why": "It's about when, not who."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "SAST analyzes…",
+   "explanation": "Static means not executing.",
+   "answer": "Source code without running it",
+   "wrong": [
+    {
+     "text": "The running app from outside",
+     "why": "That's DAST."
+    },
+    {
+     "text": "Third-party libraries for known CVEs",
+     "why": "That's SCA."
+    },
+    {
+     "text": "Network traffic in production",
+     "why": "That's monitoring."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "A tester has a normal account and API documentation but no source code. This is…",
+   "explanation": "Partial knowledge.",
+   "answer": "Gray-box testing",
+   "wrong": [
+    {
+     "text": "Black-box testing",
+     "why": "Black-box has no inside knowledge at all."
+    },
+    {
+     "text": "White-box testing",
+     "why": "White-box includes the source code."
+    },
+    {
+     "text": "Static testing",
+     "why": "Static is about not running code; this is about knowledge."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which method finds known vulnerabilities in third-party libraries?",
+   "explanation": "Software composition analysis checks components.",
+   "answer": "SCA",
+   "wrong": [
+    {
+     "text": "IAST",
+     "why": "IAST watches your running code."
+    },
+    {
+     "text": "Fuzzing",
+     "why": "Fuzzing finds crashes with malformed input."
+    },
+    {
+     "text": "Threat modeling",
+     "why": "That's design analysis."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "No audit logs exist, so a user can deny a transfer. Which STRIDE threat?",
+   "explanation": "Without logs, actions can be denied.",
+   "answer": "Repudiation",
+   "wrong": [
+    {
+     "text": "Spoofing",
+     "why": "Spoofing is impersonation."
+    },
+    {
+     "text": "Tampering",
+     "why": "Nothing was modified."
+    },
+    {
+     "text": "Information disclosure",
+     "why": "Nothing leaked."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "What is the first phase of a security assessment?",
+   "explanation": "Permission and scope first.",
+   "answer": "Planning and scoping with signed authorization",
+   "wrong": [
+    {
+     "text": "Discovery and scanning",
+     "why": "Comes later."
+    },
+    {
+     "text": "Vulnerability analysis",
+     "why": "Comes after scanning."
+    },
+    {
+     "text": "Remediation",
+     "why": "The last phase."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "A main weakness of SAST is…",
+   "explanation": "It doesn't see the app run.",
+   "answer": "More false positives and no runtime context",
+   "wrong": [
+    {
+     "text": "It needs a running application",
+     "why": "SAST doesn't."
+    },
+    {
+     "text": "It only finds known CVEs",
+     "why": "That's SCA's limit."
+    },
+    {
+     "text": "It always requires a human tester",
+     "why": "It's automated."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "A false positive is…",
+   "explanation": "A false alarm.",
+   "answer": "A reported vulnerability that isn't real",
+   "wrong": [
+    {
+     "text": "A real vulnerability the tool missed",
+     "why": "That's a false negative."
+    },
+    {
+     "text": "A confirmed vulnerability",
+     "why": "That's a true positive."
+    },
+    {
+     "text": "Correctly reporting no issue",
+     "why": "That's a true negative."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Fuzzing works by…",
+   "explanation": "Random or malformed inputs expose robustness bugs.",
+   "answer": "Sending many mutated inputs and watching for crashes or hangs",
+   "wrong": [
+    {
+     "text": "Reading the source line by line",
+     "why": "That's code review or SAST."
+    },
+    {
+     "text": "Comparing libraries to a CVE database",
+     "why": "That's SCA."
+    },
+    {
+     "text": "Interviewing developers",
+     "why": "Not a testing technique."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Which is OWASP's guide for testing web applications?",
+   "explanation": "Web Security Testing Guide.",
+   "answer": "WSTG",
+   "wrong": [
+    {
+     "text": "CVSS",
+     "why": "CVSS scores severity."
+    },
+    {
+     "text": "STRIDE",
+     "why": "STRIDE classifies threats."
+    },
+    {
+     "text": "SBOM",
+     "why": "An SBOM lists components."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Why combine several testing methods?",
+   "explanation": "No single method finds everything.",
+   "answer": "Each has blind spots, so together they cover more",
+   "wrong": [
+    {
+     "text": "To satisfy a rule that every method must be used",
+     "why": "There's no such rule; it's about coverage."
+    },
+    {
+     "text": "Because one method alone is illegal",
+     "why": "Not true."
+    },
+    {
+     "text": "To create more false positives",
+     "why": "That's a cost, not a goal."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which result is the most dangerous?",
+   "explanation": "A real flaw is hidden.",
+   "answer": "False negative",
+   "wrong": [
+    {
+     "text": "False positive",
+     "why": "Annoying, but nothing real is missed."
+    },
+    {
+     "text": "True positive",
+     "why": "It's found, so it can be fixed."
+    },
+    {
+     "text": "True negative",
+     "why": "Correct and safe."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "QA wants runtime findings with the exact vulnerable code line. Which method?",
+   "explanation": "An agent inside the running app links findings to code.",
+   "answer": "IAST",
+   "wrong": [
+    {
+     "text": "DAST",
+     "why": "DAST has no code line."
+    },
+    {
+     "text": "SCA",
+     "why": "SCA checks libraries."
+    },
+    {
+     "text": "Pen test",
+     "why": "Pen testers usually work without in-app agents."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "A bank wants to find business-logic flaws before launch. Which method?",
+   "explanation": "Skilled humans find logic flaws tools miss.",
+   "answer": "Penetration test",
+   "wrong": [
+    {
+     "text": "SCA",
+     "why": "Library CVEs aren't logic flaws."
+    },
+    {
+     "text": "SAST",
+     "why": "Static rules rarely catch logic."
+    },
+    {
+     "text": "Fuzzing",
+     "why": "Fuzzing finds crashes, not logic."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "How do you test the requirement “admin pages are for admins only”?",
+   "explanation": "Prove the server enforces the role.",
+   "answer": "Request an admin page as a normal user and expect 403",
+   "wrong": [
+    {
+     "text": "Check the admin button is hidden",
+     "why": "Hiding isn't enforcement."
+    },
+    {
+     "text": "Count the admin users",
+     "why": "Doesn't test access control."
+    },
+    {
+     "text": "Run SCA",
+     "why": "SCA checks libraries."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which method needs a running app and has a black-box view?",
+   "explanation": "Tests from outside.",
+   "answer": "DAST",
+   "wrong": [
+    {
+     "text": "SAST",
+     "why": "No running app."
+    },
+    {
+     "text": "SCA",
+     "why": "No running app."
+    },
+    {
+     "text": "Threat modeling",
+     "why": "Design-time."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "Lots of false alarms make people ignore alerts. This is called…",
+   "explanation": "Too many false positives.",
+   "answer": "Alert fatigue",
+   "wrong": [
+    {
+     "text": "Shift left",
+     "why": "That's about timing."
+    },
+    {
+     "text": "Repudiation",
+     "why": "That's denying actions."
+    },
+    {
+     "text": "Scoping",
+     "why": "That's planning the test."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "In which phase do you remove false positives and score with CVSS?",
+   "explanation": "Findings are checked and prioritized.",
+   "answer": "Vulnerability analysis",
+   "wrong": [
+    {
+     "text": "Information gathering",
+     "why": "Too early: nothing is found yet."
+    },
+    {
+     "text": "Reporting",
+     "why": "Reporting writes up already-analyzed findings."
+    },
+    {
+     "text": "Planning",
+     "why": "Before any testing."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "sectest": {
+   "name": "Security testing",
+   "full": "Security testing",
+   "what": "The planned, systematic and authorized process of finding weaknesses before attackers do.",
+   "plain": "Checking the software for holes, on purpose and with permission.",
+   "background": "Chapter 8. Authorization is part of the definition: testing without permission is attacking.",
+   "related": [
+    "pentest"
+   ]
+  },
+  "shiftleft8": {
+   "name": "Shift left",
+   "full": "Shift left",
+   "what": "Doing security testing earlier in the SDLC instead of only at the end.",
+   "plain": "Test sooner, when fixing is cheaper.",
+   "background": "Chapter 8. Requirements: abuse cases. Design: threat modeling. Code: SAST, SCA, review. Test: DAST, IAST, fuzzing. Deploy: pen test. Maintain: monitoring, bug bounty.",
+   "related": [
+    "sast8"
+   ]
+  },
+  "blackbox": {
+   "name": "Black-box testing",
+   "full": "Black-box testing",
+   "what": "Testing with only the outside view: no code, no design, often no account.",
+   "plain": "Testing like a stranger.",
+   "background": "Chapter 8. Given only a URL → black box. DAST is black-box.",
+   "related": [
+    "whitebox",
+    "graybox"
+   ]
+  },
+  "whitebox": {
+   "name": "White-box testing",
+   "full": "White-box testing",
+   "what": "Testing with full knowledge: source code, design and accounts.",
+   "plain": "Testing with the blueprints in hand.",
+   "background": "Chapter 8. Payment module reviewed with its code → white box. SAST and SCA are white-box.",
+   "related": [
+    "blackbox"
+   ]
+  },
+  "graybox": {
+   "name": "Gray-box testing",
+   "full": "Gray-box testing",
+   "what": "Testing with partial knowledge, such as a user account and API docs but no source code.",
+   "plain": "Testing like an insider with limited access.",
+   "background": "Chapter 8. IAST is gray-box.",
+   "related": [
+    "blackbox"
+   ]
+  },
+  "sast8": {
+   "name": "SAST",
+   "full": "Static Application Security Testing",
+   "what": "Analyzes source code without running it.",
+   "plain": "Reading the blueprints for flaws.",
+   "background": "Chapter 8. White-box, runs at coding time or on every commit. Finds unsafe patterns and secrets; more false positives, no runtime context. SonarQube, Semgrep, CodeQL, Bandit.",
+   "related": [
+    "dast8"
+   ]
+  },
+  "dast8": {
+   "name": "DAST",
+   "full": "Dynamic Application Security Testing",
+   "what": "Tests the running application from outside.",
+   "plain": "Inspecting the house from outside.",
+   "background": "Chapter 8. Black-box, staging/testing. Finds runtime and configuration issues, but late and with no code line. OWASP ZAP, Burp Suite.",
+   "related": [
+    "sast8"
+   ]
+  },
+  "iast": {
+   "name": "IAST",
+   "full": "Interactive Application Security Testing",
+   "what": "An agent inside the running app watches code execute during testing.",
+   "plain": "A sensor inside the app during QA.",
+   "background": "Chapter 8. Gray-box, needs a running app. Reports runtime issues with exact code lines; fewer false positives; language-specific agents. Contrast Security.",
+   "related": [
+    "dast8"
+   ]
+  },
+  "sca8": {
+   "name": "SCA",
+   "full": "Software Composition Analysis",
+   "what": "Checks third-party components for known vulnerabilities and license issues.",
+   "plain": "Checking for recalled parts.",
+   "background": "Chapter 8. No running app needed, runs at build time continuously. Only finds already-known issues. OWASP Dependency-Check, Snyk, Dependabot.",
+   "related": [
+    "sast8"
+   ]
+  },
+  "fuzzing": {
+   "name": "Fuzzing",
+   "full": "Fuzzing",
+   "what": "Feeding many mutated or random inputs to a program and watching for crashes and hangs.",
+   "plain": "Stress-testing the locks with junk.",
+   "background": "Chapter 8. Great for parsers (e.g. a C image parser). Needs time and triage. AFL++, libFuzzer, OSS-Fuzz.",
+   "related": [
+    "dast8"
+   ]
+  },
+  "pentest": {
+   "name": "Penetration test",
+   "full": "Penetration test",
+   "what": "An authorized, simulated attack by skilled testers against the whole system.",
+   "plain": "A licensed inspector trying to break in, with written permission.",
+   "background": "Chapter 8. Finds logic flaws tools miss. Expensive and point-in-time. Follows a method such as PTES. Nmap, Metasploit, Burp.",
+   "related": [
+    "sectest"
+   ]
+  },
+  "fp": {
+   "name": "False positive",
+   "full": "False positive",
+   "what": "A tool reports a vulnerability that isn't real.",
+   "plain": "A false alarm.",
+   "background": "Chapter 8. Too many cause alert fatigue. SAST tends to have more; IAST fewer.",
+   "related": [
+    "fn"
+   ]
+  },
+  "fn": {
+   "name": "False negative",
+   "full": "False negative",
+   "what": "A real vulnerability that the tool misses.",
+   "plain": "A silent miss.",
+   "background": "Chapter 8. The most dangerous outcome: you think you're safe.",
+   "related": [
+    "fp"
+   ]
+  },
+  "alertfatigue": {
+   "name": "Alert fatigue",
+   "full": "Alert fatigue",
+   "what": "When so many alerts are false that people start ignoring all of them.",
+   "plain": "Crying wolf too often.",
+   "background": "Chapter 8. A side effect of many false positives.",
+   "related": [
+    "fp"
+   ]
+  },
+  "stride8": {
+   "name": "STRIDE",
+   "full": "STRIDE",
+   "what": "Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege.",
+   "plain": "Six kinds of threat to look for.",
+   "background": "Chapter 8 uses it at design time to plan tests.",
+   "related": [
+    "shiftleft8"
+   ]
+  },
+  "wstg": {
+   "name": "OWASP WSTG",
+   "full": "OWASP Web Security Testing Guide",
+   "what": "A detailed guide to testing web applications.",
+   "plain": "The web app testing handbook.",
+   "background": "Chapter 8. Other frameworks: NIST SP 800-115, PTES, OSSTMM.",
+   "related": [
+    "ptes"
+   ]
+  },
+  "ptes": {
+   "name": "PTES",
+   "full": "Penetration Testing Execution Standard",
+   "what": "A standard describing the phases of a penetration test.",
+   "plain": "The pen tester's playbook.",
+   "background": "Chapter 8.",
+   "related": [
+    "wstg",
+    "pentest"
+   ]
+  },
+  "cvss": {
+   "name": "CVSS",
+   "full": "Common Vulnerability Scoring System",
+   "what": "A standard score for how severe a vulnerability is.",
+   "plain": "A severity number.",
+   "background": "Chapter 8. Used in the vulnerability analysis phase to prioritize.",
+   "related": [
+    "pentest"
+   ]
+  }
+ },
+ "sheet": "Chapter 8 summary sheet",
+ "rules": [
+  {
+   "t": "Definition",
+   "h": "<p>Security testing: planned, systematic, authorized.</p>"
+  },
+  {
+   "t": "Shift left",
+   "h": "<p>Req: abuse cases · Design: STRIDE · Code: SAST, SCA, review · Test: DAST, IAST, fuzzing · Deploy: pen test, config · Maintain: monitoring, bug bounty.</p>"
+  },
+  {
+   "t": "Boxes",
+   "h": "<p>Black = URL only · Gray = account + docs · White = code + design.</p>"
+  },
+  {
+   "t": "Methods",
+   "h": "<table><tbody><tr><td>SAST</td><td>white, no app, every commit, FPs</td></tr><tr><td>DAST</td><td>black, running, late, no line</td></tr><tr><td>IAST</td><td>gray, running, code lines</td></tr><tr><td>SCA</td><td>white, build, known only</td></tr><tr><td>Fuzzing</td><td>crashes, needs triage</td></tr><tr><td>Pen test</td><td>logic flaws, expensive</td></tr></tbody></table>"
+  },
+  {
+   "t": "Results",
+   "h": "<p>TP real+reported · FP false alarm · FN missed (worst) · TN correct silence. Many FPs → alert fatigue.</p>"
+  },
+  {
+   "t": "7 phases",
+   "h": "<p>Plan and scope (signed) → gather info → scan → analyze (FPs, CVSS) → validate → report → fix and re-test.</p>"
+  },
+  {
+   "t": "Frameworks",
+   "h": "<p>OWASP WSTG · NIST SP 800-115 · PTES · OSSTMM.</p>"
+  }
+ ]
+}

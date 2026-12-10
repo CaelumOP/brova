@@ -182,6 +182,33 @@ Sort and order progress is saved with the chapter's answers (`so` and `od`). The
 Content rule: only what the lecture slides and their speaker notes say. Every quiz question is multiple
 choice, and every wrong option says why it is wrong.
 
+## Code-security chapters (SEC3204 Software Security)
+
+SEC3204 sits between the other two courses. Like SEC3104 it has lists to tell apart (STRIDE letters,
+SAST or DAST, black, gray or white box) and processes to order (the secure SDLC, the seven assessment
+phases). Unlike it, half the material is short pieces of code: an unsafe line and its safer version.
+The exam asks students to spot the unsafe pattern and say why the fix works, so the chapters keep the
+sort, order and case study pieces and add one more:
+
+| Piece | What the reader does | Why |
+| --- | --- | --- |
+| **Find the bug** (`extras`, `kind: "bug"`) | Sees a 2 to 30 line snippet and taps the line they think is unsafe. A wrong tap greys the line and shows a hint; the right one shows why it is unsafe, the safer version and why that works. “Show me” reveals it, and the drill can be reset | Find it, then fix it, as in the OWASP Juice Shop coding challenges ([Juice Shop, coding challenges](https://help.owasp-juice.shop/appendix/code-snippets.html)). Code review and analysis of vulnerable code is one of the most common ways security is taught inside programming courses ([systematic mapping study, 2024](https://arxiv.org/html/2407.07511v1)) |
+| **Trace with predictions** (`kind: "trace"` with `ask`) | Predicts a value (a pointer, a date overlap) before the row is shown | Reading and tracing code before writing it builds the mental model ([Raspberry Pi Foundation, code tracing pedagogy summary](https://static.raspberrypi.org/files/curriculum/quickreads/14-Pedagogy_Summary_Code_Tracing_V4_2023.pdf)) |
+| **Sort it, put it in order, case study, summary sheet** | As for SEC3104 | As for SEC3104 |
+
+```json
+{ "kind": "bug", "title": "...", "intro": "<p>optional</p>", "lang": "Java",
+  "lines": ["plain code, one string per line"], "bug": 1, "hint": "optional plain text",
+  "why": "<p>HTML</p>", "fix": ["the safer version, one string per line"], "fixWhy": "<p>HTML</p>" }
+```
+
+Code lines are plain text (the page escapes them), so braces and angle brackets need no escaping
+there. The build checks that `bug` points at a line that exists and is not blank, and the HTML of
+`intro`, `why` and `fixWhy`. Progress is saved with the chapter's answers (`bg`). In HTML fields a
+literal brace is written `&#123;` or `&#125;`, because `&#123;key&#125;` would otherwise be read as a
+glossary term. Content rule as for SEC3104: only the course material, every quiz question multiple
+choice, and every wrong option says why it is wrong.
+
 ## Addresses and links
 
 Links use clean addresses: `./` for home, `./?course=CODE` for a course, `exam?id=ID`,

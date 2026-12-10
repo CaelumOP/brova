@@ -121,6 +121,12 @@ export async function validateStudy({ root, config }) {
               checkHtml(`${w} item ${k + 1} why`, it.why);
               if (it.bin >= x.bins.length) problem(file, `${w} item ${k + 1}: bin ${it.bin} is out of range`, "study-sort");
             });
+          } else if (x.kind === "bug") {
+            if (x.intro) checkHtml(`${w} intro`, x.intro);
+            checkHtml(`${w} why`, x.why);
+            checkHtml(`${w} fixWhy`, x.fixWhy);
+            if (x.bug >= x.lines.length) problem(file, `${w}: bug line ${x.bug} is out of range`, "study-bug");
+            else if (!x.lines[x.bug].trim()) problem(file, `${w}: bug line ${x.bug} is blank`, "study-bug");
           } else if (x.kind === "order") {
             if (x.intro) checkHtml(`${w} intro`, x.intro);
             if (x.result) checkHtml(`${w} result`, x.result);

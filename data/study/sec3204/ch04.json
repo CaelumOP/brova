@@ -1,0 +1,1337 @@
+{
+ "course": "SEC3204",
+ "chapter": 4,
+ "title": "System modeling",
+ "short": "Modeling",
+ "minutes": 30,
+ "source": "SEC3204 Software Security, Lecture 4: System Modeling through a Hospital Patient Registration System (slides and interactive lecture V2)",
+ "big": "{sysmodel|System modeling} draws the plan before the build. Draw the {boundary|boundary}, then a {context|context diagram} (one process and its entities), then a {dfd|DFD} with {process|processes}, {dataflow|data flows} and {datastore|data stores}, zoomed with {parentchild|parent and child} diagrams kept in {balancing|balance}. {uml|UML} adds five views: {ucd|use case}, {activity|activity}, {sequence|sequence}, {classd|class} and {component|component}.",
+ "map": [
+  [
+   "context",
+   "shows the whole system inside its",
+   "boundary"
+  ],
+  [
+   "dfd",
+   "connects entities to stores through a",
+   "process"
+  ],
+  [
+   "parentchild",
+   "must keep",
+   "balancing"
+  ],
+  [
+   "ucd",
+   "uses",
+   "include"
+  ],
+  [
+   "activity",
+   "details a use case from the",
+   "ucd"
+  ],
+  [
+   "classd",
+   "labels links with",
+   "multiplicity"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "What system modeling is",
+   "html": "<p>{sysmodel|System modeling} creates simplified representations of a software system to understand its structure, behavior, interactions and data <b>before</b> implementation. Like an architectural plan, it hides small details so the team sees the big picture.</p><p>It helps you understand requirements, identify users and external systems, see how data moves, find the main functions, <b>detect missing or unclear requirements</b>, improve communication and reduce errors.</p><p><b>Hospital example:</b> “The patient should be able to book an appointment.” Sounds clear, but a good analyst asks: what if the time is taken? the patient isn't registered? can they cancel? can two patients reserve the same time? does the doctor approve? no valid insurance? One sentence hid six missing requirements.</p><div class=\"note\"><b>Cost:</b> a gap found in a diagram costs a conversation. The same gap found after coding costs weeks.</div>",
+   "cue": {
+    "q": "Why model before coding?",
+    "a": "To understand the system and catch missing or unclear requirements while they are cheap to fix."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The team discovers a missing requirement. When is it cheapest to fix?",
+    "explanation": "A gap in a diagram is fixed with a conversation; in code it means redesign and retesting.",
+    "answer": "While modeling, before coding",
+    "wrong": [
+     {
+      "text": "After the code is written",
+      "why": "Then it needs rewriting and retesting."
+     },
+     {
+      "text": "After the hospital starts using the system",
+      "why": "The most expensive point."
+     },
+     {
+      "text": "It costs the same at any time",
+      "why": "Later fixes cost far more."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "The system boundary",
+   "html": "<p>A {boundary|system boundary} separates the software from the people, organizations, devices and other systems that interact with it. Everything inside is built by the team; everything outside uses the software or exchanges data with it.</p><table><thead><tr><th>Outside the system</th><th>Inside the system</th></tr></thead><tbody><tr><td>Patient, doctor, receptionist, hospital administrator, insurance company, laboratory system, payment gateway</td><td>Appointment database, patient records, booking validation, application services, internal business rules</td></tr></tbody></table><div class=\"note\"><b>Watch out:</b> outside the system ≠ outside the hospital building. A receptionist works in the hospital but only uses the software.</div>",
+   "cue": {
+    "q": "Is the receptionist inside or outside the system boundary?",
+    "a": "Outside: they use the software but are not part of it."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A receptionist works inside the hospital building. In the software model they are…",
+    "explanation": "The boundary separates the software from the people who use it, wherever they work.",
+    "answer": "Outside the system boundary",
+    "wrong": [
+     {
+      "text": "Inside the system boundary",
+      "why": "They are a user, not a software component."
+     },
+     {
+      "text": "A data store",
+      "why": "They are an external entity."
+     },
+     {
+      "text": "A process",
+      "why": "Processes are software functions."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Inside or outside the software?",
+     "bins": [
+      "Inside the software",
+      "Outside the software"
+     ],
+     "items": [
+      {
+       "t": "Patient",
+       "bin": 1,
+       "why": "A user, not software."
+      },
+      {
+       "t": "Appointment database",
+       "bin": 0,
+       "why": "Built as part of the system."
+      },
+      {
+       "t": "Appointment validation process",
+       "bin": 0,
+       "why": "A function the software runs."
+      },
+      {
+       "t": "Insurance company",
+       "bin": 1,
+       "why": "A separate organization that exchanges data."
+      },
+      {
+       "t": "Receptionist",
+       "bin": 1,
+       "why": "Works in the hospital, but only uses the software."
+      },
+      {
+       "t": "Payment gateway",
+       "bin": 1,
+       "why": "An external service owned by a payment provider."
+      },
+      {
+       "t": "Patient records",
+       "bin": 0,
+       "why": "Data kept by the system."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Context diagram",
+   "html": "<p>A {context|context diagram} shows the <b>entire system as one process</b>, the {extentity|external entities} around it and the major data flows.</p><ul><li>One process in the middle (the whole hospital system).</li><li>External entities around it: patient, doctor, receptionist, insurance company, laboratory system, payment gateway.</li><li>Arrows are data entering or leaving. Patient sends login credentials, personal info, appointment request, payment details; receives available appointments, confirmation, schedule, receipt, lab results.</li></ul><div class=\"note\"><b>Rule:</b> never show internal processes or data stores. If you see “Book Appointment” or “Appointment Database”, the diagram is too detailed: save those for the DFD.</div>",
+   "cue": {
+    "q": "What two things must a context diagram NOT show?",
+    "a": "Internal processes and internal data stores."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which element should NOT appear in a context diagram?",
+    "explanation": "Context diagrams never show internal data stores.",
+    "answer": "Appointment Database (a data store)",
+    "wrong": [
+     {
+      "text": "Patient",
+      "why": "An external entity: it belongs."
+     },
+     {
+      "text": "Appointment Request",
+      "why": "A major data flow: it belongs."
+     },
+     {
+      "text": "Insurance Company",
+      "why": "An external entity: it belongs."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Belongs in the context diagram?",
+     "bins": [
+      "Belongs",
+      "Does not belong"
+     ],
+     "items": [
+      {
+       "t": "Patient",
+       "bin": 0,
+       "why": "External entity."
+      },
+      {
+       "t": "Book Appointment",
+       "bin": 1,
+       "why": "Internal process: DFD material."
+      },
+      {
+       "t": "Appointment Database",
+       "bin": 1,
+       "why": "Internal data store."
+      },
+      {
+       "t": "Insurance Company",
+       "bin": 0,
+       "why": "External organization."
+      },
+      {
+       "t": "Appointment Request",
+       "bin": 0,
+       "why": "Major data flow into the system."
+      },
+      {
+       "t": "Validate Patient",
+       "bin": 1,
+       "why": "Internal process."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "Data flow diagrams: four building blocks",
+   "html": "<p>A {dfd|DFD} shows how data enters, is processed, is stored and leaves. It focuses on data, not code, screen design or the physical movement of people.</p><table><thead><tr><th>Element</th><th>What it is</th><th>Naming</th><th>Examples</th></tr></thead><tbody><tr><td>{extentity|External entity}</td><td>Source or destination of data</td><td>Noun</td><td>Patient, Doctor</td></tr><tr><td>{process|Process}</td><td>Transforms data</td><td>Verb first</td><td>Book Appointment, Validate Login</td></tr><tr><td>{dataflow|Data flow}</td><td>Data moving between elements</td><td>Meaningful name</td><td>Appointment Request</td></tr><tr><td>{datastore|Data store}</td><td>Where data is kept (D1, D2…)</td><td>Noun</td><td>Patient Records, Doctor Schedules</td></tr></tbody></table><p>“Book Appointment” is a process (an action). “Appointment Request” is a data flow (the data that travels).</p>",
+   "cue": {
+    "q": "Which DFD elements are named with nouns and which with verbs?",
+    "a": "External entities and data stores: nouns. Processes: verb first. Data flows: meaningful names for the data."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which is the best name for a DFD process?",
+    "explanation": "Process names normally begin with a verb.",
+    "answer": "Check Schedule Conflict",
+    "wrong": [
+     {
+      "text": "Schedule Conflicts",
+      "why": "A noun phrase."
+     },
+     {
+      "text": "Doctor",
+      "why": "An external entity."
+     },
+     {
+      "text": "Conflict Data",
+      "why": "Sounds like data, not an action."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which DFD element?",
+     "bins": [
+      "External entity",
+      "Process",
+      "Data flow",
+      "Data store"
+     ],
+     "items": [
+      {
+       "t": "Patient",
+       "bin": 0,
+       "why": "A person outside the system."
+      },
+      {
+       "t": "Book Appointment",
+       "bin": 1,
+       "why": "Starts with a verb, transforms data."
+      },
+      {
+       "t": "Appointment Request",
+       "bin": 2,
+       "why": "Data travelling into the system."
+      },
+      {
+       "t": "Appointment Records",
+       "bin": 3,
+       "why": "A place where appointments are kept."
+      },
+      {
+       "t": "Validate Login",
+       "bin": 1,
+       "why": "Verb first."
+      },
+      {
+       "t": "Login Credentials",
+       "bin": 2,
+       "why": "Data that moves."
+      },
+      {
+       "t": "Doctor",
+       "bin": 0,
+       "why": "External person."
+      },
+      {
+       "t": "Payment Records",
+       "bin": 3,
+       "why": "Stored data."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Building a DFD: booking an appointment",
+   "html": "<div class=\"flow\"><em>Patient sends Appointment Request →</em> <em>2.0 Book Appointment →</em> <em>reads D3 Doctor Schedules →</em> <em>checks availability →</em> <em>reads D2 Appointment Records for conflicts →</em> <em>writes New Appointment to D2 →</em> <span>Appointment Confirmation to patient</span></div><p><b>DFD rules:</b></p><ul><li>Every process normally has an input and an output.</li><li>An external entity cannot connect directly to a data store.</li><li>One data store should not connect directly to another.</li><li>Data passes through a process.</li><li>Every data flow has a meaningful name.</li><li>Processes start with verbs; entities and stores are nouns.</li></ul>",
+   "cue": {
+    "q": "What is wrong with Patient → Appointment Records?",
+    "a": "An external entity connects directly to a data store; a process (Book Appointment) must be in between."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A student draws “Patient → Appointment Records” with nothing in between. What is wrong?",
+    "explanation": "In a logical DFD, data must pass through a process.",
+    "answer": "An external entity is connected directly to a data store",
+    "wrong": [
+     {
+      "text": "The arrow has no label",
+      "why": "It does have a label; the structure is the problem."
+     },
+     {
+      "text": "The patient should be a data store",
+      "why": "The patient is an external entity."
+     },
+     {
+      "text": "Appointment Records should be an external entity",
+      "why": "It is correctly a data store."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Build the booking DFD",
+     "steps": [
+      "The patient sends an Appointment Request",
+      "Book Appointment receives the request",
+      "It reads the Doctor Schedule (D3)",
+      "It checks appointment availability",
+      "It checks Appointment Records (D2) for conflicts",
+      "It saves the New Appointment to D2",
+      "It sends the Appointment Confirmation to the patient"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "Parent and child diagrams",
+   "html": "<p>A {parentchild|parent process} is a high-level process decomposed into smaller processes in a child diagram. Like zooming from a country map into a city map: big picture first, detail when needed.</p><p>2.0 Book Appointment opens into: 2.1 Receive Request · 2.2 Validate Patient Info · 2.3 Check Doctor Availability · 2.4 Check Schedule Conflict · 2.5 Reserve Appointment · 2.6 Save Appointment · 2.7 Send Confirmation.</p><div class=\"note\"><b>{balancing|Balancing}:</b> the parent's inputs and outputs (Appointment Request in, Appointment Confirmation out) must also appear in the child. Zooming in adds detail, never new external data flows. Flows between child processes are fine because they stay inside.</div>",
+   "cue": {
+    "q": "What does balancing require?",
+    "a": "The child diagram's main inputs and outputs must match the parent process exactly."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Can a completely new output appear in the child diagram without being on the parent?",
+    "explanation": "The child is only a zoomed-in view of the parent.",
+    "answer": "No, that breaks balancing",
+    "wrong": [
+     {
+      "text": "Yes, child diagrams can add any output",
+      "why": "That would make the levels mismatch."
+     },
+     {
+      "text": "Yes, if it has a good name",
+      "why": "Naming does not fix balancing."
+     },
+     {
+      "text": "Only if it goes to a data store",
+      "why": "Data stores stay the same at every level; new outputs still break balancing."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Child processes of 2.0 Book Appointment",
+     "steps": [
+      "2.1 Receive Request",
+      "2.2 Validate Patient Info",
+      "2.3 Check Doctor Availability",
+      "2.4 Check Schedule Conflict",
+      "2.5 Reserve Appointment",
+      "2.6 Save Appointment",
+      "2.7 Send Confirmation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "UML and the use case diagram",
+   "html": "<p>{uml|UML} is a standardized visual language to model, visualize, specify and document software. Order: interview stakeholders → write requirements → model with UML → design and code. UML <b>supports</b> requirements; it doesn't replace them.</p><p>A {ucd|use case diagram} answers: <i>what can each user do?</i> Ovals are use cases, stick figures are actors, the box is the system boundary.</p><ul><li><b>Patient:</b> register account, log in, view available appointments, book, cancel, view schedule, pay medical fees.</li><li><b>Doctor:</b> view appointment list, update availability, add medical notes.</li><li><b>Receptionist:</b> register patient, book for patient, update patient info.</li></ul><table><thead><tr><th>{include|«include»}</th><th>{extend|«extend»}</th></tr></thead><tbody><tr><td>Mandatory, always happens</td><td>Optional or conditional</td></tr><tr><td>Book Appointment includes Check Doctor Availability</td><td>Join Waiting List extends Book Appointment when nothing is free</td></tr></tbody></table><p><b>Naming:</b> start with a verb. ✓ Generate Patient Report ✗ Report.</p>",
+   "cue": {
+    "q": "Include vs extend?",
+    "a": "Include: mandatory behavior that always happens. Extend: optional or conditional behavior."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“Join Waiting List” happens only when no appointment is available. Which relationship?",
+    "explanation": "Conditional behavior extends Book Appointment.",
+    "answer": "Extend",
+    "wrong": [
+     {
+      "text": "Include",
+      "why": "Include is for behavior that always happens."
+     },
+     {
+      "text": "Association",
+      "why": "Association links an actor to a use case."
+     },
+     {
+      "text": "Multiplicity",
+      "why": "That belongs to class diagrams."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Include or extend?",
+     "bins": [
+      "Include (always)",
+      "Extend (sometimes)"
+     ],
+     "items": [
+      {
+       "t": "Book Appointment always needs Check Doctor Availability",
+       "bin": 0,
+       "why": "Happens every time."
+      },
+      {
+       "t": "Join Waiting List happens only when no slot is free",
+       "bin": 1,
+       "why": "Conditional."
+      },
+      {
+       "t": "Book Appointment always needs Validate Patient Information",
+       "bin": 0,
+       "why": "A booking can't finish without it."
+      },
+      {
+       "t": "Print Payment Receipt only if the patient asks",
+       "bin": 1,
+       "why": "Optional."
+      },
+      {
+       "t": "Send SMS Reminder only if reminders are on",
+       "bin": 1,
+       "why": "Depends on a condition."
+      },
+      {
+       "t": "Cancel Appointment always needs Find Existing Appointment",
+       "bin": 0,
+       "why": "You can't cancel what you haven't found."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Activity and sequence diagrams",
+   "html": "<p>An {activity|activity diagram} shows a workflow: start ● → actions ▭ → decisions ◆ → alternative paths → end ◎.</p><div class=\"flow\"><em>Log in →</em> <em>Select doctor →</em> <em>Select date and time →</em> <em>Check availability →</em> <span>Available? Yes: confirm, save, send confirmation. No: suggest another time or waiting list, back to time selection</span></div><p>Use case = the title of the task; activity diagram = the step-by-step procedure.</p><p>A {sequence|sequence diagram} shows messages between participants in time order. Participants on top, <b>time flows downward</b>, each arrow is one message, a dashed open-headed arrow is a <b>return message</b>, vertical dashed lines are <b>lifelines</b>. Like a WhatsApp chat in time order:</p><ol><li>Patient → Portal: request appointment</li><li>Portal → Appointment Service: forward request</li><li>Service → Database: get available times</li><li>Database → Service: return times (dashed)</li><li>Patient → Portal: select a time</li><li>Service → Database: save appointment</li><li>Service → Notification Service: send confirmation</li><li>Notification Service → Patient: confirmation</li></ol>",
+   "cue": {
+    "q": "What do the vertical dashed lines in a sequence diagram represent?",
+    "a": "Lifelines of each participant; time flows downward along them."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which diagram shows the order of messages between the Portal, Appointment Service and Database?",
+    "explanation": "Messages in time order between participants.",
+    "answer": "Sequence diagram",
+    "wrong": [
+     {
+      "text": "Activity diagram",
+      "why": "It shows steps and decisions, not who sends each message."
+     },
+     {
+      "text": "Use case diagram",
+      "why": "It lists functions."
+     },
+     {
+      "text": "Class diagram",
+      "why": "It shows structure."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "The booking happy path (activity diagram)",
+     "steps": [
+      "Log In",
+      "Select Doctor",
+      "Select Date and Time",
+      "Check Availability",
+      "Confirm Appointment",
+      "Send Confirmation"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Use case, activity or sequence?",
+     "bins": [
+      "Use case",
+      "Activity",
+      "Sequence"
+     ],
+     "items": [
+      {
+       "t": "Show every function a patient can use in the portal",
+       "bin": 0,
+       "why": "A list of what users can do."
+      },
+      {
+       "t": "Show the steps and the decision when the chosen time is taken",
+       "bin": 1,
+       "why": "Steps with decisions."
+      },
+      {
+       "t": "Show which service calls the database first and what comes back",
+       "bin": 2,
+       "why": "Order of calls."
+      },
+      {
+       "t": "Show that receptionists can register patients but doctors cannot",
+       "bin": 0,
+       "why": "Which actor can do what."
+      },
+      {
+       "t": "Agree the order of messages to the Notification Service",
+       "bin": 2,
+       "why": "Messages in time order."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "Class and component diagrams",
+   "html": "<p>A {classd|class diagram} shows classes (top: name, middle: attributes, bottom: operations) and their relationships. Patient is a class; Ahmed and Sara are objects made from it.</p><table><thead><tr><th>Link</th><th>{multiplicity|Multiplicity}</th><th>Reads as</th></tr></thead><tbody><tr><td>Patient – Appointment</td><td>1 to 0..*</td><td>A patient can have many appointments; each belongs to one patient</td></tr><tr><td>Doctor – Appointment</td><td>1 to 0..*</td><td>A doctor can have many appointments; each belongs to one doctor</td></tr><tr><td>Appointment – Payment</td><td>1 to 0..1</td><td>An appointment may have one payment, or none yet</td></tr></tbody></table><p>A {component|component diagram} shows the major technical parts and their dependencies (dashed arrow = depends on): Patient Portal, Receptionist Interface, Appointment, Authentication, Patient Records, Payment and Notification services, Hospital Database, Laboratory API, Insurance API. Components are technical building blocks, not user actions.</p>",
+   "cue": {
+    "q": "What does 0..1 mean?",
+    "a": "Zero or one."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the class diagram, how many Payments can one Appointment have?",
+    "explanation": "The Payment side is 0..1.",
+    "answer": "Zero or one",
+    "wrong": [
+     {
+      "text": "Exactly three",
+      "why": "0..1 allows at most one."
+     },
+     {
+      "text": "Zero or many",
+      "why": "That would be 0..*."
+     },
+     {
+      "text": "Exactly two",
+      "why": "Not allowed by 0..1."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Software component or user action?",
+     "bins": [
+      "Software component",
+      "User action (use case)"
+     ],
+     "items": [
+      {
+       "t": "Authentication Service",
+       "bin": 0,
+       "why": "A technical part that checks logins."
+      },
+      {
+       "t": "Book Appointment",
+       "bin": 1,
+       "why": "Something a user does."
+      },
+      {
+       "t": "Insurance API",
+       "bin": 0,
+       "why": "Technical interface to an external system."
+      },
+      {
+       "t": "Cancel Appointment",
+       "bin": 1,
+       "why": "A user function."
+      },
+      {
+       "t": "Notification Service",
+       "bin": 0,
+       "why": "Software that sends messages."
+      },
+      {
+       "t": "View Appointment Schedule",
+       "bin": 1,
+       "why": "A user function."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "Choosing the right diagram",
+   "html": "<table><thead><tr><th>Question</th><th>Diagram</th></tr></thead><tbody><tr><td>Who or what interacts with the whole system?</td><td>Context</td></tr><tr><td>How does data move and where is it stored?</td><td>DFD</td></tr><tr><td>What can each actor do?</td><td>Use case</td></tr><tr><td>How is a process completed?</td><td>Activity</td></tr><tr><td>Who sends which message, and when?</td><td>Sequence</td></tr><tr><td>What objects and relationships exist?</td><td>Class</td></tr><tr><td>What software parts depend on each other?</td><td>Component</td></tr></tbody></table><p><b>Typical path:</b> start wide (who and what), go deeper (how), then structure (with what): context → DFD → use case → activity → sequence → class → component.</p><p><b>Common mistakes:</b> context showing internal processes or databases · DFD entity wired straight to a store · use cases named with nouns · activity missing decisions · sequence messages out of order · class missing relationships or multiplicity · component mixing user actions with components.</p><p><b>Lab 4 (10 marks):</b> model a Hotel Management System with a use case (3), activity (2), sequence (3) and class (2) diagram, in one PDF named SEC3204_Lab4_StudentID.pdf.</p>",
+   "cue": {
+    "q": "Which diagram answers “what software parts depend on each other”?",
+    "a": "Component diagram."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which diagram shows the system as one process with external entities?",
+    "explanation": "Knowledge check Q1.",
+    "answer": "Context diagram",
+    "wrong": [
+     {
+      "text": "DFD",
+      "why": "A DFD shows internal processes and stores."
+     },
+     {
+      "text": "Class diagram",
+      "why": "Classes show structure."
+     },
+     {
+      "text": "Sequence diagram",
+      "why": "Sequence shows messages in time."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which diagram answers it?",
+     "bins": [
+      "Context",
+      "DFD",
+      "Use case",
+      "Activity",
+      "Sequence",
+      "Class"
+     ],
+     "items": [
+      {
+       "t": "Who interacts with the system?",
+       "bin": 0,
+       "why": "One process plus external entities."
+      },
+      {
+       "t": "How does data move and where is it stored?",
+       "bin": 1,
+       "why": "Processes, flows and stores."
+      },
+      {
+       "t": "What can each actor do?",
+       "bin": 2,
+       "why": "Actors and use cases."
+      },
+      {
+       "t": "How is a process completed, with decisions?",
+       "bin": 3,
+       "why": "Steps and decisions."
+      },
+      {
+       "t": "Who sends which message and when?",
+       "bin": 4,
+       "why": "Messages in time order."
+      },
+      {
+       "t": "What objects exist, with attributes and multiplicity?",
+       "bin": 5,
+       "why": "Classes and relationships."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "What is the main purpose of system modeling?",
+   "explanation": "Modeling creates simplified representations.",
+   "answer": "To understand a system's structure, behavior and data before implementation",
+   "wrong": [
+    {
+     "text": "To write code faster with no planning",
+     "why": "Modeling is planning."
+    },
+    {
+     "text": "To replace the customer's requirements",
+     "why": "It supports requirements."
+    },
+    {
+     "text": "To choose screen colors",
+     "why": "Not its purpose."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "“Outside the system” means…",
+   "explanation": "It doesn't mean outside the building.",
+   "answer": "Not part of the software itself",
+   "wrong": [
+    {
+     "text": "Outside the hospital building",
+     "why": "A receptionist is inside the building but outside the software."
+    },
+    {
+     "text": "Not connected to the internet",
+     "why": "Unrelated."
+    },
+    {
+     "text": "Stored in a data store",
+     "why": "Stores are inside."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "A context diagram that shows “Book Appointment” is…",
+   "explanation": "Internal processes belong in the DFD.",
+   "answer": "Too detailed",
+   "wrong": [
+    {
+     "text": "Correct",
+     "why": "Context diagrams hide internal processes."
+    },
+    {
+     "text": "Missing a data store",
+     "why": "It should have no data stores either."
+    },
+    {
+     "text": "A sequence diagram",
+     "why": "No."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which DFD element transforms incoming data into useful output?",
+   "explanation": "Processes are actions named with verbs.",
+   "answer": "Process",
+   "wrong": [
+    {
+     "text": "Data store",
+     "why": "Stores keep data."
+    },
+    {
+     "text": "External entity",
+     "why": "Entities are sources or destinations."
+    },
+    {
+     "text": "Data flow",
+     "why": "Flows move data."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "A DFD focuses on…",
+   "explanation": "Not code, screens or people moving.",
+   "answer": "Data moving through the system, what happens to it, and where it is kept",
+   "wrong": [
+    {
+     "text": "Programming code",
+     "why": "Explicitly excluded."
+    },
+    {
+     "text": "Screen design",
+     "why": "Explicitly excluded."
+    },
+    {
+     "text": "The physical movement of people",
+     "why": "Explicitly excluded."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "True or false: an external entity can connect directly to a data store.",
+   "explanation": "Data must pass through a process.",
+   "answer": "False",
+   "wrong": [
+    {
+     "text": "True",
+     "why": "This breaks a DFD rule."
+    },
+    {
+     "text": "Only for the patient",
+     "why": "No exception."
+    },
+    {
+     "text": "Only in context diagrams",
+     "why": "Context diagrams show no stores at all."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Which DFD rule is correct?",
+   "explanation": "Data passes through processes.",
+   "answer": "One data store should not connect directly to another data store",
+   "wrong": [
+    {
+     "text": "Processes should be named with nouns",
+     "why": "Processes begin with verbs."
+    },
+    {
+     "text": "Data flows don't need names",
+     "why": "Every flow needs a meaningful name."
+    },
+    {
+     "text": "A process may have no input or output",
+     "why": "Normally needs both."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "“Balancing” in a DFD means…",
+   "explanation": "Definition from Lecture 4.",
+   "answer": "The parent's main inputs and outputs also appear in the child diagram",
+   "wrong": [
+    {
+     "text": "Every process has the same number of arrows",
+     "why": "Not the definition."
+    },
+    {
+     "text": "Data stores are drawn on both sides",
+     "why": "Not the definition."
+    },
+    {
+     "text": "The diagram fits on one page",
+     "why": "Not the definition."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "UML is…",
+   "explanation": "Lecture 4 definition.",
+   "answer": "A standardized visual language to model and document software",
+   "wrong": [
+    {
+     "text": "A programming language that replaces code",
+     "why": "It's for modeling."
+    },
+    {
+     "text": "A replacement for requirements interviews",
+     "why": "It supports them."
+    },
+    {
+     "text": "A database engine",
+     "why": "No."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "After interviewing the hospital director, what should the team do next?",
+   "explanation": "UML supports requirements.",
+   "answer": "Write the requirements, then use UML to organize and communicate them",
+   "wrong": [
+    {
+     "text": "Start coding immediately",
+     "why": "Requirements and models come first."
+    },
+    {
+     "text": "Skip requirements because UML replaces them",
+     "why": "It doesn't."
+    },
+    {
+     "text": "Draw only a component diagram",
+     "why": "Too early and incomplete."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Which relationship means “always happens” automatically?",
+   "explanation": "Mandatory behavior.",
+   "answer": "«include»",
+   "wrong": [
+    {
+     "text": "«extend»",
+     "why": "Optional or conditional."
+    },
+    {
+     "text": "Association",
+     "why": "Links actor to use case."
+    },
+    {
+     "text": "Dependency",
+     "why": "Component diagrams."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "A team names a use case “Report”. What should improve?",
+   "explanation": "Use cases are functions.",
+   "answer": "Start with a verb, like “Generate Patient Report”",
+   "wrong": [
+    {
+     "text": "Nothing, it's fine",
+     "why": "Nouns are weak names."
+    },
+    {
+     "text": "Draw it as an actor",
+     "why": "It is a function, not a user."
+    },
+    {
+     "text": "Make it a data store",
+     "why": "No."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Which diagram shows steps and decisions?",
+   "explanation": "Workflow with actions, decisions and alternative paths.",
+   "answer": "Activity diagram",
+   "wrong": [
+    {
+     "text": "Class diagram",
+     "why": "Structure only."
+    },
+    {
+     "text": "Component diagram",
+     "why": "Technical parts."
+    },
+    {
+     "text": "Context diagram",
+     "why": "One process and entities."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "In a sequence diagram, time flows…",
+   "explanation": "Participants at the top; messages below in order.",
+   "answer": "Downward",
+   "wrong": [
+    {
+     "text": "Left to right",
+     "why": "Participants are arranged left to right; time goes down."
+    },
+    {
+     "text": "Upward",
+     "why": "No."
+    },
+    {
+     "text": "In a circle",
+     "why": "No."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "A dashed arrow with an open head in a sequence diagram is…",
+   "explanation": "From the sequence diagram section.",
+   "answer": "A return message",
+   "wrong": [
+    {
+     "text": "An include relationship",
+     "why": "That's a use case diagram label."
+    },
+    {
+     "text": "A data store",
+     "why": "No."
+    },
+    {
+     "text": "A decision",
+     "why": "Decisions are diamonds in activity diagrams."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "“Patient 1 to Appointment 0..*” means…",
+   "explanation": "0..* = zero or many.",
+   "answer": "A patient can have many appointments; each appointment has one patient",
+   "wrong": [
+    {
+     "text": "Each patient has exactly one appointment",
+     "why": "0..* allows many."
+    },
+    {
+     "text": "An appointment has many patients",
+     "why": "The patient side is 1."
+    },
+    {
+     "text": "Patients cannot have appointments",
+     "why": "0..* includes many."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "processPayment() belongs to which class?",
+   "explanation": "Operations sit in the class that handles them.",
+   "answer": "Payment",
+   "wrong": [
+    {
+     "text": "Doctor",
+     "why": "Doctor has updateSchedule()."
+    },
+    {
+     "text": "Patient",
+     "why": "Patient has register() and updateInformation()."
+    },
+    {
+     "text": "Appointment",
+     "why": "Appointment has confirm() and cancel()."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "In a component diagram, a dashed arrow means…",
+   "explanation": "If the Payment Service changes, components depending on it may need changes.",
+   "answer": "Depends on",
+   "wrong": [
+    {
+     "text": "Sends a return message",
+     "why": "That's sequence diagrams."
+    },
+    {
+     "text": "Always includes",
+     "why": "That's «include»."
+    },
+    {
+     "text": "Data is stored",
+     "why": "That's a DFD store."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "Which is a common class diagram mistake?",
+   "explanation": "From the common mistakes slide.",
+   "answer": "Missing relationships or multiplicity",
+   "wrong": [
+    {
+     "text": "Showing messages in time order",
+     "why": "That's sequence diagrams."
+    },
+    {
+     "text": "Using verbs for use cases",
+     "why": "That's correct practice."
+    },
+    {
+     "text": "Showing one process in a context diagram",
+     "why": "That's correct."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "You want to show the Payment Service and Insurance API and how they depend on each other. Which diagram?",
+   "explanation": "Major software parts and dependencies.",
+   "answer": "Component diagram",
+   "wrong": [
+    {
+     "text": "Use case diagram",
+     "why": "User functions, not technical parts."
+    },
+    {
+     "text": "Context diagram",
+     "why": "No internal parts."
+    },
+    {
+     "text": "Activity diagram",
+     "why": "Steps, not parts."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "sysmodel": {
+   "name": "System modeling",
+   "full": "System modeling",
+   "what": "Creating simplified representations of a software system to understand its structure, behavior, interactions and data before implementation.",
+   "plain": "Drawing the plan before building the software.",
+   "background": "Lecture 4. Like an architectural plan: it hides small details so the team sees the big picture.",
+   "related": [
+    "boundary",
+    "uml"
+   ]
+  },
+  "boundary": {
+   "name": "System boundary",
+   "full": "System boundary",
+   "what": "Separates the software system from the people, organizations, devices and other systems that interact with it.",
+   "plain": "A line around what we build.",
+   "background": "Lecture 4. Outside the system does not mean outside the hospital building: a receptionist works in the hospital but is outside the software.",
+   "related": [
+    "context"
+   ]
+  },
+  "context": {
+   "name": "Context diagram",
+   "full": "Context diagram",
+   "what": "A high-level diagram showing the whole system as one process, its external entities and the major data flows.",
+   "plain": "The system as one bubble, with everyone it talks to.",
+   "background": "Lecture 4. It never shows internal processes or data stores.",
+   "related": [
+    "boundary",
+    "dfd",
+    "extentity"
+   ]
+  },
+  "dfd": {
+   "name": "DFD",
+   "full": "Data flow diagram",
+   "what": "A graphical model of how data enters a system, is processed, where it is stored and what leaves.",
+   "plain": "A map of where the data goes.",
+   "background": "Lecture 4. Four elements: external entity, process, data flow, data store. Not code, not screens, not people moving.",
+   "related": [
+    "extentity",
+    "process",
+    "dataflow",
+    "datastore"
+   ]
+  },
+  "extentity": {
+   "name": "External entity",
+   "full": "External entity",
+   "what": "A person, organization, device or external system that sends data to or receives data from the system. Named with a noun.",
+   "plain": "Someone or something outside that exchanges data.",
+   "background": "Lecture 4. Patient, Doctor, Receptionist, Insurance Company.",
+   "related": [
+    "dfd"
+   ]
+  },
+  "process": {
+   "name": "Process",
+   "full": "Process (DFD)",
+   "what": "Transforms incoming data into useful output. Named with a verb.",
+   "plain": "An action on the data.",
+   "background": "Lecture 4. Register Patient, Validate Login, Book Appointment. Every process should normally have an input and an output.",
+   "related": [
+    "dfd",
+    "dataflow"
+   ]
+  },
+  "dataflow": {
+   "name": "Data flow",
+   "full": "Data flow",
+   "what": "Data moving from one part of the system to another; every data flow should have a meaningful name.",
+   "plain": "A named arrow of data.",
+   "background": "Lecture 4. Appointment Request, Login Credentials, Payment Details.",
+   "related": [
+    "process"
+   ]
+  },
+  "datastore": {
+   "name": "Data store",
+   "full": "Data store",
+   "what": "A place where system data is kept for later retrieval or modification, such as a database or file. Numbered D1, D2…",
+   "plain": "Where data is kept.",
+   "background": "Lecture 4. An external entity cannot connect directly to a data store; data passes through a process.",
+   "related": [
+    "dfd"
+   ]
+  },
+  "balancing": {
+   "name": "Balancing",
+   "full": "Balancing (DFD levels)",
+   "what": "The main inputs and outputs of a parent process must also appear in its child diagram.",
+   "plain": "Zooming in adds detail, never new data flows.",
+   "background": "Lecture 4. The child diagram of 2.0 Book Appointment still has Appointment Request in and Appointment Confirmation out.",
+   "related": [
+    "parentchild"
+   ]
+  },
+  "parentchild": {
+   "name": "Parent and child diagram",
+   "full": "Parent and child diagrams",
+   "what": "A parent process is a high-level process decomposed into smaller, more detailed processes in a child diagram.",
+   "plain": "Zoom from a country map into a city map.",
+   "background": "Lecture 4. 2.0 Book Appointment opens into 2.1 to 2.7.",
+   "related": [
+    "balancing"
+   ]
+  },
+  "uml": {
+   "name": "UML",
+   "full": "Unified Modeling Language",
+   "what": "A standardized visual language to model, visualize, specify and document software systems.",
+   "plain": "A common drawing language for software.",
+   "background": "Lecture 4. It supports requirements; it doesn't replace talking to stakeholders. Different diagrams are different views of the same system.",
+   "related": [
+    "ucd",
+    "activity",
+    "sequence",
+    "classd",
+    "component"
+   ]
+  },
+  "ucd": {
+   "name": "Use case diagram",
+   "full": "Use case diagram",
+   "what": "Shows the services or functions the system provides to external actors.",
+   "plain": "What can each user do?",
+   "background": "Lecture 4. Elements: actor, use case, system boundary, association, include, extend. Use case names begin with a verb.",
+   "related": [
+    "include",
+    "extend",
+    "uml"
+   ]
+  },
+  "include": {
+   "name": "Include",
+   "full": "«include» relationship",
+   "what": "Mandatory behavior always required as part of another use case.",
+   "plain": "Always happens.",
+   "background": "Lecture 4. Book Appointment includes Check Doctor Availability.",
+   "related": [
+    "extend"
+   ]
+  },
+  "extend": {
+   "name": "Extend",
+   "full": "«extend» relationship",
+   "what": "Optional or conditional behavior.",
+   "plain": "Only happens sometimes.",
+   "background": "Lecture 4. Join Waiting List extends Book Appointment only when no appointment is available.",
+   "related": [
+    "include"
+   ]
+  },
+  "activity": {
+   "name": "Activity diagram",
+   "full": "Activity diagram",
+   "what": "Shows the workflow of a process, including actions, decisions and alternative paths.",
+   "plain": "The step-by-step procedure.",
+   "background": "Lecture 4. Start, actions, decisions (diamonds), arrows, end. Use case = title of the task; activity diagram = its steps.",
+   "related": [
+    "ucd",
+    "uml"
+   ]
+  },
+  "sequence": {
+   "name": "Sequence diagram",
+   "full": "Sequence diagram",
+   "what": "Shows how actors and system components exchange messages in chronological order.",
+   "plain": "Who talks to whom, and when.",
+   "background": "Lecture 4. Participants at the top, time flows downward, each arrow is a message; a dashed open arrow is a return message; vertical dashed lines are lifelines.",
+   "related": [
+    "uml"
+   ]
+  },
+  "classd": {
+   "name": "Class diagram",
+   "full": "Class diagram",
+   "what": "Shows the main object classes, their attributes, operations and relationships.",
+   "plain": "What kinds of things exist and how they link.",
+   "background": "Lecture 4. Class name on top, attributes in the middle, operations at the bottom; multiplicity on links.",
+   "related": [
+    "multiplicity"
+   ]
+  },
+  "multiplicity": {
+   "name": "Multiplicity",
+   "full": "Multiplicity",
+   "what": "How many objects of a class take part in a relationship: 1 = exactly one, 0..1 = zero or one, 0..* = zero or many.",
+   "plain": "How many on each side of a link.",
+   "background": "Lecture 4. Patient 1 to Appointment 0..*; Appointment 1 to Payment 0..1.",
+   "related": [
+    "classd"
+   ]
+  },
+  "component": {
+   "name": "Component diagram",
+   "full": "Component diagram",
+   "what": "Shows the main software components and the dependencies between them.",
+   "plain": "The technical building blocks.",
+   "background": "Lecture 4. A dashed arrow means “depends on”. Components are technical parts, not user actions.",
+   "related": [
+    "uml"
+   ]
+  }
+ },
+ "sheet": "Chapter 4 summary sheet",
+ "rules": [
+  {
+   "t": "Boundary and context",
+   "h": "<p>Boundary separates software from what interacts with it (outside ≠ outside the building). Context diagram: one process, external entities, major data flows; no internal processes or stores.</p>"
+  },
+  {
+   "t": "DFD",
+   "h": "<p>External entity (noun) · process (verb) · data flow (named) · data store (noun, D1…). Rules: input + output per process; no entity → store; no store → store; data passes through a process. Balancing: child inputs/outputs = parent's.</p>"
+  },
+  {
+   "t": "UML diagrams",
+   "h": "<table><tbody><tr><td>Use case</td><td>What can each actor do? include = always, extend = sometimes; verb names</td></tr><tr><td>Activity</td><td>Steps, decisions, alternative paths</td></tr><tr><td>Sequence</td><td>Messages in time order; time flows down; dashed return; lifelines</td></tr><tr><td>Class</td><td>Name / attributes / operations; multiplicity 1, 0..1, 0..*</td></tr><tr><td>Component</td><td>Technical parts; dashed arrow = depends on</td></tr></tbody></table>"
+  },
+  {
+   "t": "Mistakes",
+   "h": "<p>Context with internals · DFD entity → store · noun use cases · activity without decisions · sequence out of order · class without multiplicity · component mixing user actions.</p>"
+  },
+  {
+   "t": "Lab 4",
+   "h": "<p>Hotel Management System: use case (3), activity (2), sequence (3), class (2) = 10 marks. One PDF: SEC3204_Lab4_StudentID.pdf.</p>"
+  }
+ ]
+}

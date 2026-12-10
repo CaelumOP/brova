@@ -1,0 +1,1251 @@
+{
+ "course": "SEC3204",
+ "chapter": 3,
+ "title": "Requirements engineering",
+ "short": "Requirements",
+ "minutes": 30,
+ "source": "SEC3204 Software Security, Lecture 3: Requirements Engineering (Software Engineering, Chapter 4 slides and the interactive learning guide)",
+ "big": "{re|Requirements engineering} pins down what to build before building it. {fr|Functional requirements} say what the system does; {nfr|non-functional} ones say how well, in three classes ({product|product}, {org|organisational}, {external|external}), and must be measurable. Requirements are found by {elicitation|elicitation} ({interview|interviews}, {scenario|scenarios}, {usecase|use cases}), written into the {srd|SRD} (what, not how), and checked by {validationre|validation}.",
+ "map": [
+  [
+   "re",
+   "produces the",
+   "srd"
+  ],
+  [
+   "nfr",
+   "constrains the",
+   "fr"
+  ],
+  [
+   "product",
+   "is one class of",
+   "nfr"
+  ],
+  [
+   "elicitation",
+   "uses",
+   "usecase"
+  ],
+  [
+   "usecase",
+   "names each",
+   "actor"
+  ],
+  [
+   "validationre",
+   "checks the",
+   "srd"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "What requirements engineering is, and why",
+   "html": "<p>{re|Requirements engineering} establishes the services a customer requires and the constraints the system operates and is developed under. Simply: before you build anything, know exactly what you are building and why.</p><p><b>Why it matters:</b></p><ul><li><b>Clear communication:</b> a bridge between customers and developers. “I need a login system” doesn't say if two-factor authentication is needed.</li><li><b>Prevents costly mistakes:</b> fixing in requirements ≈ $1, during development ≈ $10, after release ≈ $100+.</li><li><b>Defines success:</b> not “build a fast system” but “respond in under 2 seconds”.</li><li><b>Legal agreement</b>, <b>basis for testing</b> (every test traces to a requirement), and <b>prevents scope creep</b>.</li></ul><p>Poor requirements lead to project failure, cost overruns, missed deadlines, unhappy customers, and unreliable or <b>insecure</b> systems.</p>",
+   "cue": {
+    "q": "Roughly how does the cost of a fix grow from requirements to after release?",
+    "a": "About $1 in requirements, $10 during development, $100+ after release."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which requirement defines success clearly?",
+    "explanation": "It is measurable, so you know when you are done.",
+    "answer": "The system must respond in under 2 seconds",
+    "wrong": [
+     {
+      "text": "Build a fast system",
+      "why": "Too vague: “fast” is not measurable."
+     },
+     {
+      "text": "The system should be nice to use",
+      "why": "Vague and unmeasurable."
+     },
+     {
+      "text": "Make it secure",
+      "why": "Not testable as written."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Types of requirements",
+   "html": "<table><thead><tr><th>Type</th><th>What it says</th><th>Example</th></tr></thead><tbody><tr><td>{fr|Functional}</td><td>Services the system provides, how it reacts to inputs and behaves in situations; may state what it should <b>not</b> do</td><td>Users can upload images</td></tr><tr><td>{nfr|Non-functional}</td><td>Properties and constraints, often for the whole system</td><td>Image upload completes in under 5 seconds</td></tr><tr><td>{domainreq|Domain}</td><td>Constraints from the domain of operation</td><td>Rules of the field the system works in</td></tr></tbody></table><p>Functional requirements come in two levels:</p><ul><li>{userreq|User requirements}: natural language plus diagrams, for <b>customers</b>. <i>The customer shall be able to transfer money.</i></li><li>{sysreq|System requirements}: detailed, defines what to implement, for <b>developers</b>. <i>The system shall generate a diagnosis.</i></li></ul><div class=\"note\"><b>Car analogy:</b> functional = can drive, turn, brake. Non-functional = 0 to 60 in 6 seconds, 30 mpg.</div>",
+   "cue": {
+    "q": "User vs system requirements: who reads each?",
+    "a": "User requirements are for customers (natural language); system requirements are detailed, for developers."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“The system must support 1 million concurrent users” is…",
+    "explanation": "It is a quality or constraint, not a feature.",
+    "answer": "Non-functional",
+    "wrong": [
+     {
+      "text": "Functional",
+      "why": "It does not describe something users do."
+     },
+     {
+      "text": "A user requirement only",
+      "why": "It is a performance constraint (non-functional)."
+     },
+     {
+      "text": "A domain requirement",
+      "why": "It is a capacity constraint, not from the domain."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Functional or non-functional?",
+     "bins": [
+      "Functional",
+      "Non-functional"
+     ],
+     "items": [
+      {
+       "t": "Users can upload images",
+       "bin": 0,
+       "why": "Something users can do."
+      },
+      {
+       "t": "Data must be encrypted using AES-256",
+       "bin": 1,
+       "why": "A quality/constraint on how data is handled."
+      },
+      {
+       "t": "The system must support 1 million concurrent users",
+       "bin": 1,
+       "why": "A capacity constraint."
+      },
+      {
+       "t": "Users can delete their account",
+       "bin": 0,
+       "why": "A feature."
+      },
+      {
+       "t": "Image upload must complete in less than 5 seconds",
+       "bin": 1,
+       "why": "A performance constraint."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "User or system requirement?",
+     "bins": [
+      "User requirement",
+      "System requirement"
+     ],
+     "items": [
+      {
+       "t": "The patient shall be able to view the report",
+       "bin": 0,
+       "why": "Natural language for customers."
+      },
+      {
+       "t": "The customer shall be able to transfer money",
+       "bin": 0,
+       "why": "Written for customers."
+      },
+      {
+       "t": "The system shall calculate monthly profits",
+       "bin": 1,
+       "why": "Defines what developers implement."
+      },
+      {
+       "t": "The system shall generate a diagnosis",
+       "bin": 1,
+       "why": "A system-level function for developers."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "title": "Precise, complete and consistent",
+   "html": "<p>MHC-PMS (a mental health clinic patient system) functional requirements:</p><ol><li>A user shall be able to search the appointment lists for all clinics.</li><li>The system shall generate each day, for each clinic, a list of patients expected that day.</li><li>The system shall uniquely identify each staff member by their 8-digit employee number.</li></ol><p><b>Imprecision causes problems.</b> “Search” in requirement 1 can be read two ways:</p><ul><li>User intention: search a patient name across all appointments in all clinics at once.</li><li>Developer interpretation: pick one clinic at a time, then search.</li></ul><p>In principle requirements should be {complete|complete} (all functionality described in detail) and {consistent|consistent} (no conflicts or contradictions).</p>",
+   "cue": {
+    "q": "What went wrong with the word “search” in the MHC-PMS example?",
+    "a": "Users meant all clinics at once; developers read it as one clinic at a time. Ambiguous wording."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“There should be no conflicts or contradictions in the descriptions” defines…",
+    "explanation": "Consistency means no contradictions.",
+    "answer": "Consistent",
+    "wrong": [
+     {
+      "text": "Complete",
+      "why": "Completeness means every required function is described."
+     },
+     {
+      "text": "Realistic",
+      "why": "Realism is about budget and technology."
+     },
+     {
+      "text": "Measurable",
+      "why": "That applies to non-functional requirements."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Non-functional requirements",
+   "html": "<p>{nfr|Non-functional requirements} define properties and constraints (reliability, response time, storage, I/O device capability, peak load). They can be <b>more critical</b> than functional ones: if they are not met, the system may be useless.</p><p>A single non-functional requirement, such as a <b>security</b> requirement, may generate several related functional requirements (for example, user authentication).</p><p>Three classifications:</p><table><thead><tr><th>Class</th><th>Comes from</th><th>Sub-types</th><th>MHC-PMS example</th></tr></thead><tbody><tr><td>{product|Product}</td><td>How the delivered product must behave</td><td>Usability, efficiency (performance, space), dependability, security</td><td>Available Mon–Fri 08:30–17:30; downtime under five seconds a day</td></tr><tr><td>{org|Organisational}</td><td>Organisational policies and procedures</td><td>Environmental, operational, development</td><td>Users authenticate with their health authority identity card</td></tr><tr><td>{external|External}</td><td>Factors outside the system and its development</td><td>Regulatory, ethical, legislative (accounting, safety/security)</td><td>Implement patient privacy provisions in HStan-03-2006-priv</td></tr></tbody></table>",
+   "cue": {
+    "q": "Name the three NFR classes and an MHC-PMS example of each.",
+    "a": "Product (availability during working hours), organisational (log in with health authority ID card), external (patient privacy provisions in HStan-03-2006-priv)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“Users shall authenticate with their health authority identity card” is which NFR class?",
+    "explanation": "It follows from the organisation's policies and procedures.",
+    "answer": "Organisational",
+    "wrong": [
+     {
+      "text": "Product",
+      "why": "Product requirements describe how the product behaves (speed, reliability)."
+     },
+     {
+      "text": "External",
+      "why": "External requirements come from outside, like legislation."
+     },
+     {
+      "text": "Functional",
+      "why": "It is classified as a non-functional organisational requirement."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Product, organisational or external?",
+     "bins": [
+      "Product",
+      "Organisational",
+      "External"
+     ],
+     "items": [
+      {
+       "t": "Downtime within working hours shall not exceed five seconds a day",
+       "bin": 0,
+       "why": "How the product behaves (availability)."
+      },
+      {
+       "t": "Users authenticate using their health authority identity card",
+       "bin": 1,
+       "why": "Comes from organisational policy."
+      },
+      {
+       "t": "The system shall implement patient privacy provisions in HStan-03-2006-priv",
+       "bin": 2,
+       "why": "A legislative requirement from outside."
+      },
+      {
+       "t": "Security requirements",
+       "bin": 0,
+       "why": "In the diagram, security sits under product requirements."
+      },
+      {
+       "t": "Development requirements (process standards used)",
+       "bin": 1,
+       "why": "Organisational, from procedures."
+      },
+      {
+       "t": "Ethical requirements",
+       "bin": 2,
+       "why": "Listed under external requirements."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Measuring non-functional requirements",
+   "html": "<p>Rule: <b>if you can't measure it, you can't manage it.</b> ✗ “System must be reliable” → ✓ “System uptime must be 99.9% per month”.</p><table><thead><tr><th>Property</th><th>Measure</th></tr></thead><tbody><tr><td>Speed (performance)</td><td>Transactions/second, response time, screen refresh time</td></tr><tr><td>Size (space)</td><td>Mbytes, number of ROM chips</td></tr><tr><td>Ease of use</td><td>Training time, number of help frames</td></tr><tr><td>Reliability</td><td>Mean time to failure, probability of unavailability, rate of failure occurrence, availability</td></tr><tr><td>Robustness</td><td>Time to restart after failure, % of events causing failure, probability of data corruption on failure</td></tr><tr><td>Portability</td><td>Number of target systems</td></tr></tbody></table>",
+   "cue": {
+    "q": "Which metrics measure robustness?",
+    "a": "Time to restart after failure, percentage of events causing failure, probability of data corruption on failure."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“Mean time to failure” measures which property?",
+    "explanation": "Reliability measures include MTTF, probability of unavailability and availability.",
+    "answer": "Reliability",
+    "wrong": [
+     {
+      "text": "Usability",
+      "why": "Usability is training time and help frames."
+     },
+     {
+      "text": "Portability",
+      "why": "Portability is the number of target systems."
+     },
+     {
+      "text": "Size",
+      "why": "Size is Mbytes and ROM chips."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Match the metric to the property",
+     "bins": [
+      "Speed",
+      "Ease of use",
+      "Reliability",
+      "Robustness",
+      "Size"
+     ],
+     "items": [
+      {
+       "t": "Transactions per second",
+       "bin": 0,
+       "why": "A performance measure."
+      },
+      {
+       "t": "Training time",
+       "bin": 1,
+       "why": "How quickly people learn it."
+      },
+      {
+       "t": "Mean time to failure",
+       "bin": 2,
+       "why": "How dependable it is."
+      },
+      {
+       "t": "Time to restart after failure",
+       "bin": 3,
+       "why": "How it handles failure."
+      },
+      {
+       "t": "Mbytes",
+       "bin": 4,
+       "why": "Storage space."
+      },
+      {
+       "t": "Probability of data corruption on failure",
+       "bin": 3,
+       "why": "A robustness measure."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "The software requirements document",
+   "html": "<p>The {srd|SRD} is the <b>official statement</b> of what is required of the developers. It includes user requirements and a specification of system requirements, and it is <b>not a design document</b>: it says WHAT the system should do, not HOW.</p><p><b>Specification</b> = writing the user and system requirements down in the document. User requirements must be understandable by non-technical customers; system requirements may be more technical. Requirements may be part of a contract, so they should be as complete as possible.</p><table><thead><tr><th>Notation</th><th>Description</th></tr></thead><tbody><tr><td>Natural language</td><td>Numbered sentences, one requirement each</td></tr><tr><td>Structured natural language</td><td>Natural language on a standard form or template</td></tr><tr><td>Design description languages</td><td>Programming-like language; now rarely used</td></tr><tr><td>Graphical notations</td><td>UML use case and sequence diagrams with text</td></tr><tr><td>Mathematical specifications</td><td>Finite-state machines or sets; unambiguous but most customers don't understand them</td></tr></tbody></table>",
+   "cue": {
+    "q": "Is the SRD a design document?",
+    "a": "No. It says WHAT the system should do, not HOW."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which statement about the SRD is TRUE?",
+    "explanation": "It is an agreed statement of what will be delivered.",
+    "answer": "It can serve as part of the contract between customer and developer",
+    "wrong": [
+     {
+      "text": "It should contain Python code and the database design",
+      "why": "Code and database design are HOW, which belongs in design, not the SRD."
+     },
+     {
+      "text": "It is a design document with UI mockups",
+      "why": "It is not a design document."
+     },
+     {
+      "text": "It should be written only for developers",
+      "why": "User requirements must be understandable by customers."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Belongs in the SRD?",
+     "bins": [
+      "Belongs in the SRD",
+      "Does not belong"
+     ],
+     "items": [
+      {
+       "t": "Natural-language user requirements both sides understand",
+       "bin": 0,
+       "why": "User requirements are part of the SRD."
+      },
+      {
+       "t": "Constraints: what users cannot do",
+       "bin": 0,
+       "why": "Requirements include what the system should not do."
+      },
+      {
+       "t": "Python code and SQL table design",
+       "bin": 1,
+       "why": "Implementation detail, HOW not WHAT."
+      },
+      {
+       "t": "System architecture and UI mockups",
+       "bin": 1,
+       "why": "Design comes after requirements are approved."
+      },
+      {
+       "t": "A specification of the system requirements",
+       "bin": 0,
+       "why": "The SRD includes them."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "Elicitation and analysis",
+   "html": "<p>{elicitation|Elicitation and analysis}: engineers work with {stakeholder|stakeholders} to learn the domain, services, performance, hardware constraints and other systems. It is a spiral of four stages:</p><ol><li><b>Discovery:</b> interact with stakeholders to find their requirements (domain requirements too).</li><li><b>Classification and organisation:</b> group related requirements into coherent clusters.</li><li><b>Prioritisation and negotiation:</b> prioritise and resolve conflicts.</li><li><b>Specification:</b> document them; feed into the next round of the spiral.</li></ol><p><b>Techniques:</b></p><ul><li>{interview|Interviews}: closed (pre-determined questions) or open (explore issues).</li><li>{scenario|Scenarios}: real-life examples with starting situation, normal flow, <b>what can go wrong</b>, concurrent activities, finishing state.</li><li>{usecase|Use cases}: UML; identify {actor|actors} and describe interactions. A set of use cases should cover all possible interactions.</li></ul>",
+   "cue": {
+    "q": "What are the four stages of the elicitation spiral?",
+    "a": "Discovery, classification and organisation, prioritisation and negotiation, specification."
+   },
+   "check": {
+    "type": "mc",
+    "question": "An interview based on a pre-determined list of questions is…",
+    "explanation": "Open interviews explore issues freely.",
+    "answer": "A closed interview",
+    "wrong": [
+     {
+      "text": "An open interview",
+      "why": "Open interviews are not restricted to a list."
+     },
+     {
+      "text": "A use case",
+      "why": "A use case is a UML technique."
+     },
+     {
+      "text": "A scenario",
+      "why": "A scenario is a real-life usage story."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "The elicitation and analysis spiral",
+     "steps": [
+      "Requirements discovery",
+      "Requirements classification and organisation",
+      "Requirements prioritisation and negotiation",
+      "Requirements specification"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Stakeholder, constraint, service or documentation?",
+     "bins": [
+      "Stakeholder",
+      "Constraint",
+      "Service",
+      "Documentation"
+     ],
+     "items": [
+      {
+       "t": "“The <b>patient</b> shall be able to view their medical records.”",
+       "bin": 0,
+       "why": "A person affected by the system."
+      },
+      {
+       "t": "“The patient shall be able to <b>view their medical records</b>.”",
+       "bin": 2,
+       "why": "A function the system provides."
+      },
+      {
+       "t": "“The database shall store <b>no more than 10 million records</b>.”",
+       "bin": 1,
+       "why": "A limitation on how the system operates."
+      },
+      {
+       "t": "“Approved requirements shall be recorded in the <b>SRD</b>.”",
+       "bin": 3,
+       "why": "The written record of requirements."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "Use cases for the MHC-PMS",
+   "html": "<p>A use case diagram shows <b>who</b> interacts with the system (actors) and <b>what</b> they can do (use cases). The box around the use cases is the <b>system boundary</b>.</p><ul><li><b>Actors:</b> medical receptionist, doctor, patient, external systems (e.g. a payment gateway).</li><li><b>Use cases:</b> register patient, view medical records, schedule appointment, generate report, view and edit record.</li></ul><p>Use cases are easy for non-technical people to understand and are a foundation for testing.</p>",
+   "cue": {
+    "q": "What do actors and use cases each show?",
+    "a": "Actors: who interacts with the system. Use cases: what they can do."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In a use case diagram, what does the box around the use cases show?",
+    "explanation": "Only interactions inside it affect our system.",
+    "answer": "The system boundary",
+    "wrong": [
+     {
+      "text": "The database",
+      "why": "Databases are not drawn as the box."
+     },
+     {
+      "text": "An actor",
+      "why": "Actors are outside the box."
+     },
+     {
+      "text": "A data flow",
+      "why": "Data flows belong to DFDs."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "Validating requirements, and common mistakes",
+   "html": "<p>{validationre|Requirements checks}:</p><ul><li><b>Validity:</b> does the system provide the functions that best support the customer's needs?</li><li><b>Consistency:</b> are there conflicts?</li><li><b>Completeness:</b> are all required functions included?</li><li><b>Realism:</b> can they be built with the available budget and technology?</li><li><b>Verifiability</b> is also named in the key points.</li></ul><table><thead><tr><th>Mistake</th><th>Example</th><th>Fix</th></tr></thead><tbody><tr><td>Ambiguous</td><td>“Fast system”</td><td>“&lt; 2 second response time”</td></tr><tr><td>Design details</td><td>“Use MySQL database”</td><td>“Store 1M records with 99.9% availability”</td></tr><tr><td>Uncertainty</td><td>“Might support printing”</td><td>“Shall generate PDF reports for printing”</td></tr><tr><td>Too vague</td><td>“Be secure”</td><td>“Encrypt data with AES-256, 2FA required”</td></tr></tbody></table><p><b>Do:</b> use “shall” for mandatory, include measurable criteria, one requirement per sentence. <b>Don't:</b> vague words (fast, easy, user-friendly), design details, uncertainty (might, maybe, could).</p>",
+   "cue": {
+    "q": "What is the realism check?",
+    "a": "Can the requirements be implemented with the available budget and technology?"
+   },
+   "check": {
+    "type": "mc",
+    "question": "“The system shall use a relational database with normalized tables” has which main problem?",
+    "explanation": "Requirements say WHAT, not HOW.",
+    "answer": "Unnecessary design or implementation detail",
+    "wrong": [
+     {
+      "text": "Vague, unmeasurable language",
+      "why": "It is very specific; the problem is that it prescribes HOW."
+     },
+     {
+      "text": "It conflicts with another requirement",
+      "why": "No conflict is shown."
+     },
+     {
+      "text": "It uses uncertain language",
+      "why": "It uses “shall”."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "What is the main writing problem?",
+     "bins": [
+      "Vague / unmeasurable",
+      "Design detail",
+      "Uncertain language",
+      "Not verifiable scope"
+     ],
+     "items": [
+      {
+       "t": "“The system should be user-friendly and provide fast responses”",
+       "bin": 0,
+       "why": "“User-friendly” and “fast” are not measurable."
+      },
+      {
+       "t": "“The system shall use a relational database with normalized tables”",
+       "bin": 1,
+       "why": "Prescribes how to build it."
+      },
+      {
+       "t": "“Doctors might be able to view patient history if they have permission”",
+       "bin": 2,
+       "why": "“Might” is not a commitment."
+      },
+      {
+       "t": "“The system shall work correctly on all modern web browsers”",
+       "bin": 3,
+       "why": "“All modern browsers” is incomplete and can't be verified."
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "Requirements engineering is…",
+   "explanation": "Lecture 3 definition.",
+   "answer": "Establishing the services a customer requires and the constraints the system operates under",
+   "wrong": [
+    {
+     "text": "Writing the code after design",
+     "why": "That is implementation."
+    },
+    {
+     "text": "Testing the system after release",
+     "why": "That is validation of the software, not RE."
+    },
+    {
+     "text": "Choosing the programming language",
+     "why": "That is a design/implementation decision."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Functional requirements can also state…",
+   "explanation": "The slide: state what the system should not do (constraints).",
+   "answer": "What the system should not do",
+   "wrong": [
+    {
+     "text": "Only the database schema",
+     "why": "That is design detail."
+    },
+    {
+     "text": "Only response times",
+     "why": "Response time is non-functional."
+    },
+    {
+     "text": "Nothing but user interface colors",
+     "why": "Not what the slide says."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "System requirements are written mainly for…",
+   "explanation": "They define what should be implemented in detail.",
+   "answer": "Software developers",
+   "wrong": [
+    {
+     "text": "Customers with no technical background",
+     "why": "That's user requirements."
+    },
+    {
+     "text": "Lawyers only",
+     "why": "Not stated."
+    },
+    {
+     "text": "Attackers",
+     "why": "No."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "“The system shall uniquely identify each staff member by his or her 8-digit employee number” is a…",
+   "explanation": "It is listed among the MHC-PMS functional requirements.",
+   "answer": "Functional requirement",
+   "wrong": [
+    {
+     "text": "Non-functional product requirement",
+     "why": "It describes a system function."
+    },
+    {
+     "text": "External requirement",
+     "why": "It doesn't come from outside factors."
+    },
+    {
+     "text": "Metric",
+     "why": "It's a requirement, not a measure."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "Why can non-functional requirements be more critical than functional ones?",
+   "explanation": "From the NFR slide.",
+   "answer": "If they are not met, the system may be useless",
+   "wrong": [
+    {
+     "text": "They are always easier to implement",
+     "why": "Not stated."
+    },
+    {
+     "text": "They never affect the whole system",
+     "why": "They often apply to the whole system."
+    },
+    {
+     "text": "They replace the need for functional requirements",
+     "why": "Both are needed."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "A single security requirement may generate…",
+   "explanation": "From the NFR implementation slide.",
+   "answer": "Several related functional requirements, such as user authentication",
+   "wrong": [
+    {
+     "text": "No requirements at all",
+     "why": "It generates functional ones."
+    },
+    {
+     "text": "Only a database design",
+     "why": "That's design."
+    },
+    {
+     "text": "A new process model",
+     "why": "Not related."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "“The MHC-PMS shall implement patient privacy provisions as set out in HStan-03-2006-priv” is…",
+   "explanation": "It arises from legislation outside the system.",
+   "answer": "An external requirement",
+   "wrong": [
+    {
+     "text": "A product requirement",
+     "why": "It's not about how the product behaves technically."
+    },
+    {
+     "text": "An organisational requirement",
+     "why": "It comes from external legislation, not the organisation's procedures."
+    },
+    {
+     "text": "A functional user requirement",
+     "why": "It's classified as external non-functional."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "“Downtime within normal working hours shall not exceed five seconds in any one day” is…",
+   "explanation": "It specifies how the delivered product must behave.",
+   "answer": "A product requirement",
+   "wrong": [
+    {
+     "text": "An organisational requirement",
+     "why": "Not from organisational policy."
+    },
+    {
+     "text": "An external requirement",
+     "why": "Not from legislation."
+    },
+    {
+     "text": "A domain requirement",
+     "why": "It's a product availability requirement."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Which metric measures ease of use?",
+   "explanation": "Also number of help frames.",
+   "answer": "Training time",
+   "wrong": [
+    {
+     "text": "Mbytes",
+     "why": "That measures size."
+    },
+    {
+     "text": "Mean time to failure",
+     "why": "That measures reliability."
+    },
+    {
+     "text": "Number of target systems",
+     "why": "That measures portability."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Which is a better non-functional requirement?",
+   "explanation": "It is measurable.",
+   "answer": "System uptime must be 99.9% per month",
+   "wrong": [
+    {
+     "text": "System must be reliable",
+     "why": "Not measurable."
+    },
+    {
+     "text": "System should be quick",
+     "why": "Vague."
+    },
+    {
+     "text": "System might be available",
+     "why": "Uncertain."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "The SRD should state…",
+   "explanation": "It is not a design document.",
+   "answer": "WHAT the system should do rather than HOW",
+   "wrong": [
+    {
+     "text": "HOW the code will be written",
+     "why": "That's design/implementation."
+    },
+    {
+     "text": "Only the system architecture",
+     "why": "Architecture is design."
+    },
+    {
+     "text": "Only the test results",
+     "why": "Tests come later."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which specification notation is unambiguous but hard for most customers to understand?",
+   "explanation": "Based on finite-state machines or sets; customers can't check them.",
+   "answer": "Mathematical specifications",
+   "wrong": [
+    {
+     "text": "Natural language",
+     "why": "Customers understand it, but it can be ambiguous."
+    },
+    {
+     "text": "Structured natural language",
+     "why": "Uses templates, still readable."
+    },
+    {
+     "text": "Graphical notations",
+     "why": "UML diagrams with text are fairly readable."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Which notation is described as “now rarely used”?",
+   "explanation": "They use programming-like languages.",
+   "answer": "Design description languages",
+   "wrong": [
+    {
+     "text": "Natural language",
+     "why": "Widely used."
+    },
+    {
+     "text": "Graphical notations",
+     "why": "UML is commonly used."
+    },
+    {
+     "text": "Structured natural language",
+     "why": "Still used with templates."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "Grouping related requirements into coherent clusters is which stage?",
+   "explanation": "Second stage of the spiral.",
+   "answer": "Classification and organisation",
+   "wrong": [
+    {
+     "text": "Discovery",
+     "why": "Discovery finds requirements."
+    },
+    {
+     "text": "Prioritisation and negotiation",
+     "why": "That resolves conflicts."
+    },
+    {
+     "text": "Specification",
+     "why": "That documents them."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Resolving requirement conflicts happens in…",
+   "explanation": "Prioritising and resolving conflicts.",
+   "answer": "Prioritisation and negotiation",
+   "wrong": [
+    {
+     "text": "Discovery",
+     "why": "Discovery interacts with stakeholders to find requirements."
+    },
+    {
+     "text": "Classification",
+     "why": "Classification groups them."
+    },
+    {
+     "text": "Validation only",
+     "why": "In the spiral, negotiation resolves conflicts."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which is NOT something a scenario should include?",
+   "explanation": "Scenarios include start, normal flow, what can go wrong, concurrent activities and end state.",
+   "answer": "The database table design",
+   "wrong": [
+    {
+     "text": "A description of what can go wrong",
+     "why": "Included."
+    },
+    {
+     "text": "The starting situation",
+     "why": "Included."
+    },
+    {
+     "text": "The state when the scenario finishes",
+     "why": "Included."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "A use case diagram mainly shows…",
+   "explanation": "Who and what.",
+   "answer": "Actors and what they can do with the system",
+   "wrong": [
+    {
+     "text": "The order of messages in time",
+     "why": "That's a sequence diagram."
+    },
+    {
+     "text": "How data is stored",
+     "why": "That's a DFD."
+    },
+    {
+     "text": "Source code structure",
+     "why": "Not use cases."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "“Can the requirements be implemented given available budget and technology?” is which check?",
+   "explanation": "One of the requirements checks.",
+   "answer": "Realism",
+   "wrong": [
+    {
+     "text": "Validity",
+     "why": "Validity asks if the functions best support the customer's needs."
+    },
+    {
+     "text": "Consistency",
+     "why": "Consistency asks about conflicts."
+    },
+    {
+     "text": "Completeness",
+     "why": "Completeness asks if all functions are included."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "Which word should be used for a mandatory requirement?",
+   "explanation": "Use “shall” for mandatory, “should” for optional/recommended.",
+   "answer": "Shall",
+   "wrong": [
+    {
+     "text": "Might",
+     "why": "Uncertain, not a commitment."
+    },
+    {
+     "text": "Maybe",
+     "why": "Uncertain."
+    },
+    {
+     "text": "Could",
+     "why": "Uncertain."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "“Be secure” is a poor requirement because it is…",
+   "explanation": "Fix: e.g. “Encrypt data with AES-256, 2FA required.”",
+   "answer": "Too vague and not testable",
+   "wrong": [
+    {
+     "text": "Too detailed",
+     "why": "It has no detail."
+    },
+    {
+     "text": "A design decision",
+     "why": "It's vague, not a design."
+    },
+    {
+     "text": "A conflict",
+     "why": "No conflict is involved."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "The RE process is described as…",
+   "explanation": "From the key points.",
+   "answer": "Iterative: elicitation, specification and validation",
+   "wrong": [
+    {
+     "text": "A one-time step after coding",
+     "why": "It comes before and iterates."
+    },
+    {
+     "text": "Only writing code comments",
+     "why": "No."
+    },
+    {
+     "text": "Done only by the customer",
+     "why": "Engineers work with stakeholders."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "re": {
+   "name": "Requirements engineering",
+   "full": "Requirements engineering (RE)",
+   "what": "The process of establishing the services a customer requires from a system and the constraints under which it operates and is developed.",
+   "plain": "Finding out exactly what to build, and under which limits, before building it.",
+   "background": "Lecture 3. An iterative process of elicitation, specification and validation.",
+   "related": [
+    "fr",
+    "nfr",
+    "srd"
+   ]
+  },
+  "fr": {
+   "name": "Functional requirement",
+   "full": "Functional requirement",
+   "what": "A statement of the services the system should provide, how it reacts to particular inputs and how it behaves in particular situations; it may also state what the system should not do.",
+   "plain": "What the system does.",
+   "background": "Lecture 3. Example (MHC-PMS): a user shall be able to search the appointment lists for all clinics.",
+   "related": [
+    "nfr",
+    "userreq",
+    "sysreq"
+   ]
+  },
+  "nfr": {
+   "name": "Non-functional requirement",
+   "full": "Non-functional requirement",
+   "what": "Defines system properties and constraints such as reliability, response time and storage; often applies to the system as a whole.",
+   "plain": "How well the system must do it, and under which limits.",
+   "background": "Lecture 3. May be more critical than functional requirements: if not met, the system may be useless. Must be measurable.",
+   "related": [
+    "fr",
+    "product",
+    "org",
+    "external"
+   ]
+  },
+  "domainreq": {
+   "name": "Domain requirement",
+   "full": "Domain requirement",
+   "what": "A constraint on the system from its domain of operation.",
+   "plain": "A rule that comes from the field the system works in.",
+   "background": "Lecture 3. Domain requirements are also discovered during requirements discovery.",
+   "related": [
+    "fr",
+    "nfr"
+   ]
+  },
+  "userreq": {
+   "name": "User requirement",
+   "full": "User requirement",
+   "what": "Natural-language statements (plus diagrams) of the services the system provides and its operational constraints, written for customers.",
+   "plain": "Plain-language needs for customers.",
+   "background": "Lecture 3. Example: the patient shall be able to view the report.",
+   "related": [
+    "sysreq"
+   ]
+  },
+  "sysreq": {
+   "name": "System requirement",
+   "full": "System requirement",
+   "what": "Detailed descriptions of the system's functions, services and operational constraints; defines what should be implemented. Written for developers.",
+   "plain": "The detailed, technical version for developers.",
+   "background": "Lecture 3. Example: the system shall calculate monthly profits.",
+   "related": [
+    "userreq"
+   ]
+  },
+  "complete": {
+   "name": "Complete",
+   "full": "Completeness",
+   "what": "Requirements include detailed descriptions of all required functionality.",
+   "plain": "Nothing is missing.",
+   "background": "Lecture 3. Also one of the validation checks: are all functions the customer needs included?",
+   "related": [
+    "consistent"
+   ]
+  },
+  "consistent": {
+   "name": "Consistent",
+   "full": "Consistency",
+   "what": "There are no conflicts or contradictions in the descriptions of the system's functionality.",
+   "plain": "Nothing contradicts anything else.",
+   "background": "Lecture 3. Also one of the validation checks.",
+   "related": [
+    "complete"
+   ]
+  },
+  "product": {
+   "name": "Product requirement",
+   "full": "Product requirement",
+   "what": "Specifies that the delivered product must behave in a particular way, e.g. execution speed or reliability.",
+   "plain": "How the product itself must behave.",
+   "background": "Lecture 3. Includes usability, efficiency (performance, space), dependability and security requirements. MHC-PMS: available during working hours, under five seconds downtime a day.",
+   "related": [
+    "org",
+    "external"
+   ]
+  },
+  "org": {
+   "name": "Organisational requirement",
+   "full": "Organisational requirement",
+   "what": "A consequence of organisational policies and procedures, e.g. process standards or implementation requirements.",
+   "plain": "Rules that come from the customer's organisation.",
+   "background": "Lecture 3. Includes environmental, operational and development requirements. MHC-PMS: users authenticate with their health authority identity card.",
+   "related": [
+    "product",
+    "external"
+   ]
+  },
+  "external": {
+   "name": "External requirement",
+   "full": "External requirement",
+   "what": "Arises from factors external to the system and its development, e.g. interoperability or legislation.",
+   "plain": "Rules from outside: laws, other systems, ethics.",
+   "background": "Lecture 3. Includes regulatory, ethical and legislative (accounting, safety/security) requirements. MHC-PMS: implement patient privacy provisions in HStan-03-2006-priv.",
+   "related": [
+    "product",
+    "org"
+   ]
+  },
+  "srd": {
+   "name": "SRD",
+   "full": "Software requirements document",
+   "what": "The official statement of what is required of the system developers; includes user requirements and a specification of system requirements.",
+   "plain": "The agreed rulebook of what will be built.",
+   "background": "Lecture 3. It is NOT a design document: it says WHAT, not HOW. It may be part of the development contract.",
+   "related": [
+    "re"
+   ]
+  },
+  "elicitation": {
+   "name": "Elicitation",
+   "full": "Requirements elicitation and analysis",
+   "what": "Working with stakeholders to learn the application domain, services, performance, hardware constraints and other systems.",
+   "plain": "Finding out what people need.",
+   "background": "Lecture 3. A spiral of discovery, classification and organisation, prioritisation and negotiation, specification. Techniques: interviews, scenarios, use cases (and ethnography).",
+   "related": [
+    "interview",
+    "scenario",
+    "usecase"
+   ]
+  },
+  "stakeholder": {
+   "name": "Stakeholder",
+   "full": "Stakeholder",
+   "what": "A person who has an interest in or is affected by the system.",
+   "plain": "Anyone the system matters to.",
+   "background": "Lecture 3 interactive guide. Example: the patient in “The patient shall be able to view their medical records.”",
+   "related": [
+    "elicitation"
+   ]
+  },
+  "interview": {
+   "name": "Interview",
+   "full": "Interview",
+   "what": "Formal or informal conversations with stakeholders. Closed interviews follow a pre-determined list of questions; open interviews explore issues freely.",
+   "plain": "Asking people directly.",
+   "background": "Lecture 3. Part of most RE processes.",
+   "related": [
+    "elicitation"
+   ]
+  },
+  "scenario": {
+   "name": "Scenario",
+   "full": "Scenario",
+   "what": "A real-life example of how the system can be used.",
+   "plain": "A short story of the system in use.",
+   "background": "Lecture 3. Includes the starting situation, normal flow, what can go wrong, concurrent activities and the finishing state.",
+   "related": [
+    "usecase"
+   ]
+  },
+  "usecase": {
+   "name": "Use case",
+   "full": "Use case",
+   "what": "A UML scenario-based technique that identifies the actors in an interaction and describes the interaction.",
+   "plain": "Who uses the system and what they do with it.",
+   "background": "Lecture 3. A set of use cases should describe all possible interactions. Sequence diagrams can add detail.",
+   "related": [
+    "scenario",
+    "actor"
+   ]
+  },
+  "actor": {
+   "name": "Actor",
+   "full": "Actor",
+   "what": "A person or external system that interacts with the system.",
+   "plain": "A user or outside system.",
+   "background": "Lecture 3. MHC-PMS actors: medical receptionist, doctor, patient, external systems like a payment gateway.",
+   "related": [
+    "usecase"
+   ]
+  },
+  "validationre": {
+   "name": "Requirements validation",
+   "full": "Requirements validation",
+   "what": "Checking requirements for validity, consistency, completeness, realism and verifiability.",
+   "plain": "Checking the requirements are right before building.",
+   "background": "Lecture 3. Validity: best supports the customer's needs. Realism: can be built within budget and technology.",
+   "related": [
+    "complete",
+    "consistent"
+   ]
+  }
+ },
+ "sheet": "Chapter 3 summary sheet",
+ "rules": [
+  {
+   "t": "Types",
+   "h": "<p><b>Functional:</b> services, reactions to inputs, behavior; can state what NOT to do. <b>Non-functional:</b> properties and constraints, whole system, measurable. <b>Domain:</b> constraints from the domain. User requirements (customers) vs system requirements (developers).</p>"
+  },
+  {
+   "t": "NFR classes",
+   "h": "<table><tbody><tr><td>Product</td><td>usability, efficiency (performance, space), dependability, security</td></tr><tr><td>Organisational</td><td>environmental, operational, development</td></tr><tr><td>External</td><td>regulatory, ethical, legislative (accounting, safety/security)</td></tr></tbody></table>"
+  },
+  {
+   "t": "NFR metrics",
+   "h": "<p>Speed: transactions/s, response time. Size: Mbytes, ROM chips. Ease of use: training time, help frames. Reliability: MTTF, probability of unavailability, rate of failure, availability. Robustness: restart time, % events causing failure, probability of corruption. Portability: number of target systems.</p>"
+  },
+  {
+   "t": "SRD",
+   "h": "<p>Official statement of requirements. WHAT not HOW. Not a design document. Can be part of the contract. Notations: natural language, structured natural language, design description languages (rare), graphical (UML), mathematical.</p>"
+  },
+  {
+   "t": "Elicitation spiral",
+   "h": "<p>Discovery → classification &amp; organisation → prioritisation &amp; negotiation → specification. Techniques: interviews (closed/open), scenarios, use cases, ethnography.</p>"
+  },
+  {
+   "t": "Validation and writing",
+   "h": "<p>Checks: validity, consistency, completeness, realism, verifiability. Use “shall”, measurable criteria, one requirement per sentence. Avoid vague words, design details, “might/maybe/could”.</p>"
+  }
+ ]
+}
