@@ -37,12 +37,14 @@ for (const q of D.quiz) c.quiz[q.id] = toQ(q);
 const CH = [c];
 const courseInfo = INDEX && INDEX.courses.find(x => x.code === D.course);
 const courseName = courseInfo ? courseInfo.name.en : D.course;
-const siblings = courseInfo ? courseInfo.chapters.map(x => x.chapter) : [];
+// Labelled pages (quiz prep) sit outside the numbered chapters: no pager to or from them.
+const siblings = courseInfo && !D.label ? courseInfo.chapters.filter(x => !x.label).map(x => x.chapter) : [];
+const tag = D.label || `Ch ${c.n}`, full = D.label || `Chapter ${c.n}`, lower = D.label ? "this page" : `chapter ${c.n}`;
 const prevCh = siblings.filter(n => n < c.n).pop(), nextCh = siblings.find(n => n > c.n);
 const chTitle = n => { const x = courseInfo && courseInfo.chapters.find(y => y.chapter === n); return x ? x.title : ""; };
 const courseLink = `../?${new URLSearchParams({ course: D.course })}`;
 document.querySelector(".top .home").href = courseLink;
-document.title = `Ch ${c.n}: ${c.name} · ${D.course} · Brova`;
+document.title = `${D.label ? c.name : `Ch ${c.n}: ${c.name}`} · ${D.course} · Brova`;
 root.style.setProperty("--c", `var(--k${c.n % 4})`);
 
 const KEY = `brova-study:${course}:ch${pad(c.n)}`;
@@ -70,7 +72,7 @@ const { ensureOrders, qHTML } = makeQuiz({ st, Q: id => Q[id], save });
 function quizOrder(c) { let o = st.qo[c.id]; if (!Array.isArray(o) || o.length !== c.quizIds.length || !c.quizIds.every(id => o.includes(id))) { o = mix(c.quizIds); st.qo[c.id] = o; save(); } return o; }
 
 /* ---------- views ---------- */
-const views = [{ id: c.id, l: "Ch " + c.n, ln: "Ch " + c.n, s: c.short }, ...(RULES.length ? [{ id: "rules", l: D.sheet ? "Summary" : "Rules", s: D.sheet ? "one-page sheet" : "formula sheet" }] : []), { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: Object.keys(G).length + " terms" }];
+const views = [{ id: c.id, l: tag, ln: tag, s: c.short }, ...(RULES.length ? [{ id: "rules", l: D.sheet ? "Summary" : "Rules", s: D.sheet ? "one-page sheet" : "formula sheet" }] : []), { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: Object.keys(G).length + " terms" }];
 const tabs = document.getElementById("tabs");
 tabs.innerHTML = views.map(v => `<button class="tab" type="button" data-go="${v.id}"${v.id === c.id ? ` style="--tc:var(--c)"` : ""}>${v.ln ? `<span class="w">${esc(v.l)}</span><span class="n">${esc(v.ln)}</span>` : `<span>${esc(v.l)}</span>`}<small class="w"></small><small class="n"></small></button>`).join("");
 const pos = {}; let curView = null, gq = "";
@@ -92,13 +94,13 @@ function pagerHTML() {
   if (prevCh === undefined && nextCh === undefined) return "";
   return `<nav class="pager" aria-label="Other chapters">${prevCh !== undefined ? `<a class="btn ghost" href="${esc(chapterLink(course, prevCh))}">← Ch ${prevCh}: ${esc(chTitle(prevCh))}</a>` : "<span></span>"}${nextCh !== undefined ? `<a class="btn" href="${esc(chapterLink(course, nextCh))}">Ch ${nextCh}: ${esc(chTitle(nextCh))} →</a>` : ""}</nav>`;
 }
-function crumb() { return crumbHTML(courseLink, `${D.course} ${courseName}`, `Chapter ${c.n}`); }
+function crumb() { return crumbHTML(courseLink, `${D.course} ${courseName}`, full); }
 function progHTML(c) { const s = quizStats(c); return `<div class="prog"><i data-prog="${c.id}" style="width:${s.done / s.n * 100}%"></i></div><p class="score" data-score="${c.id}">${s.ok} of ${s.done} correct · ${s.n - s.done} left</p>`; }
 function partHTML(p) { return `<div class="part"><div class="label">${esc(p.label)}</div><h2>${esc(p.title)}</h2>${p.intro ? `<p>${esc(p.intro)}</p>` : ""}</div>`; }
 function chapterView(c) {
   ensureOrders(c.secIds); const qids = quizOrder(c); ensureOrders(qids);
   const open = st.quiz[c.id], secs = Object.entries(c.sec), nx = nextOf(c.id);
-  return `${crumb()}<h1>Chapter ${c.n}: ${esc(c.name)}</h1><p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for an explanation</p>
+  return `${crumb()}<h1>${D.label ? esc(c.name) : `Chapter ${c.n}: ${esc(c.name)}`}</h1><p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for an explanation</p>
   <div class="big"><div class="label">The big picture</div>${T(c.big)}</div>
   <div class="cmap"><h3>How the key ideas connect</h3>${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
   ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
@@ -224,7 +226,7 @@ function toolHTML(id) {
   return `<div class="tool" id="${id}">${head("Try it", "Watch the work grow")}<p class="meta">Pick an input size n. The table shows how much work each growth rate needs at n and at 2n.</p>
     <div class="sizes" role="group" aria-label="Input size n">${[10, 20, 100, 1000].map(v => `<button type="button" data-gn="${id}" data-v="${v}" aria-pressed="${v === 10}">n = ${v}</button>`).join("")}</div><div class="gout">${growthOut(10)}</div></div>`;
 }
-function rulesView() { return `${crumb()}<h1>${D.sheet ? esc(D.sheet) : "Rules and formulas"}</h1><p class="meta">${D.sheet ? `Chapter ${c.n} on one page: the lists, comparisons and steps worth memorising. Keep it open while you practise, or print it.` : `Everything from chapter ${c.n} worth memorising, on one page. Keep it open while you practise, or print it.`}</p>
+function rulesView() { return `${crumb()}<h1>${D.sheet ? esc(D.sheet) : "Rules and formulas"}</h1><p class="meta">${D.sheet ? `${D.label ? "This page" : `Chapter ${c.n}`} on one page: the lists, comparisons and steps worth memorising. Keep it open while you practise, or print it.` : `Everything from ${lower} worth memorising, on one page. Keep it open while you practise, or print it.`}</p>
   ${RULES.map(r => `<div class="rule"><h3>${esc(r.t)}</h3>${T(r.h)}</div>`).join("")}`; }
 
 function missSummary() { const m = missed(), q = m.filter(id => QKIND[id] === "quiz").length;
@@ -234,11 +236,11 @@ function reviewTail(items) { const done = items.filter(id => st.a["r-" + id]), o
 function reviewProg(items) { const done = items.filter(id => st.a["r-" + id]), ok = done.filter(id => st.a["r-" + id].ok).length; return [done.length / items.length * 100, `${ok} of ${done.length} correct · ${items.length - done.length} left`]; }
 function reviewView() {
   const items = (st.rv || []).filter(id => Q[id]);
-  let html = `${crumb()}<h1>Review round</h1><p class="meta">Mixes questions from every section of chapter ${c.n} on purpose. Jumping between topics makes you pick the right idea yourself, just like the exam. Best done again 1 to 3 days later.</p>`;
+  let html = `${crumb()}<h1>Review round</h1><p class="meta">Mixes questions from every section of ${lower} on purpose. Jumping between topics makes you pick the right idea yourself, just like the exam. Best done again 1 to 3 days later.</p>`;
   if (!items.length) return html + `<div class="result"><p>${missSummary()}</p><button class="btn fill" type="button" data-mix>Start a review round</button><p class="score" style="margin-top:10px">A round = every miss + a few random questions from this chapter, shuffled. Your answers are saved in this browser only.</p></div>`;
   ensureOrders(items.map(id => "r-" + id)); const [w, t] = reviewProg(items);
   html += `<div class="prog"><i id="rprog" style="width:${w}%"></i></div><p class="score" id="rscore">${t}</p>`;
-  html += items.map(id => `<div class="label rlab">Chapter ${QCH[id].n} · ${QKIND[id]}</div>${qHTML("r-" + id, id)}`).join("");
+  html += items.map(id => `<div class="label rlab">${esc(full)} ·${QKIND[id]}</div>${qHTML("r-" + id, id)}`).join("");
   return html + `<div class="result" id="rres">${reviewTail(items)}</div>`;
 }
 function gfind(f) { const keys = Object.keys(G), qc = canon(f), qw = words(f).trim();
@@ -253,7 +255,7 @@ const sample = Object.values(G).map(g => g[0]).filter(n => n.length <= 12).slice
 function drawGloss() { const ks = gfind(gq), l = document.getElementById("glist"), cn = document.getElementById("gcount"); if (!l) return;
   cn.textContent = gq.trim() ? `${ks.length} match${ks.length === 1 ? "" : "es"}` : "";
   l.innerHTML = ks.length ? ks.map(k => { const g = G[k]; return `<div class="gitem"><h3>${esc(g[0])}${g[1] !== g[0] ? `<small>${esc(g[1])}</small>` : ""}</h3><p>${esc(g[2])}</p><p><span class="k2">In plain words</span>${esc(g[3])}</p><p><span class="k2">Background</span>${esc(g[4])}</p>${relHTML(k).length ? `<p><span class="k2">Related</span>${relHTML(k).join(" · ")}</p>` : ""}</div>`; }).join("") : `<p class="meta">No term matches that. Try an abbreviation or a single word.</p>`; }
-function glossView() { return `${crumb()}<h1>Glossary</h1><p class="meta">${Object.keys(G).length} terms from chapter ${c.n}. Search by name, abbreviation or meaning; related terms open their own card.</p><input class="gsearch" id="gs" type="search" placeholder="Search a term${sample.length ? `, e.g. ${esc(sample.join(" or "))}` : ""}" value="${esc(gq)}" aria-label="Search glossary" autocomplete="off" spellcheck="false"><p class="score" id="gcount" aria-live="polite"></p><div id="glist"></div>`; }
+function glossView() { return `${crumb()}<h1>Glossary</h1><p class="meta">${Object.keys(G).length} terms from ${lower}. Search by name, abbreviation or meaning; related terms open their own card.</p><input class="gsearch" id="gs" type="search" placeholder="Search a term${sample.length ? `, e.g. ${esc(sample.join(" or "))}` : ""}" value="${esc(gq)}" aria-label="Search glossary" autocomplete="off" spellcheck="false"><p class="score" id="gcount" aria-live="polite"></p><div id="glist"></div>`; }
 
 function cur() { const h = location.hash.slice(1); return views.some(v => v.id === h) ? h : c.id; }
 function render(keep) { curView = cur(); const cc = CH.find(x => x.id === curView); hidePop();

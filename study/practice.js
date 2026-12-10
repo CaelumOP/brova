@@ -17,7 +17,9 @@ async function start() {
   if (!COURSE_RE.test(course)) { fail("Invalid practice link"); return; }
   let index;
   try { index = await getJson("../data/study/index.json"); } catch (e) { fail("Could not load the chapter list", e.message); return; }
-  const info = index.courses.find(c => c.code.toLowerCase() === course);
+  const found = index.courses.find(c => c.code.toLowerCase() === course);
+  // Quiz-prep pages (with a label) reuse slides from numbered chapters, so the builder leaves them out.
+  const info = found && { ...found, chapters: found.chapters.filter(ch => !ch.label) };
   if (!info || !info.chapters.length) { fail("No chapters to practise yet", "This course has no study chapters on Brova yet."); return; }
   try { run(info, course); } catch (e) { console.error(e); fail("The practice page could not be displayed", String(e && e.message || e)); }
 }

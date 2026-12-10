@@ -67,7 +67,8 @@ function renderHome(manifest, study) {
 
 function courseCard({ course, chapters, exams }) {
   const parts = [];
-  if (chapters.length) parts.push(plural(chapters.length, "study chapter"));
+  const numbered = chapters.filter((ch) => !ch.label).length;
+  if (numbered) parts.push(plural(numbered, "study chapter"));
   if (exams.length) parts.push(plural(exams.length, "exam"));
   const isEmpty = parts.length === 0;
   return el("a", { class: `card course-card${isEmpty ? " is-empty" : ""}`, href: courseLink(course.code) },
@@ -99,7 +100,8 @@ function renderCourse(manifest, study, course) {
 
   const blocks = [];
   if (chapters.length) {
-    const total = chapters.reduce((n, ch) => n + ch.questions, 0);
+    const numbered = chapters.filter((ch) => !ch.label);
+    const total = numbered.reduce((n, ch) => n + ch.questions, 0);
     blocks.push(el("section", { class: "course-block", id: "practice" },
       el("h2", {}, "Practice questions"),
       el("a", { class: "card practice-card", href: practiceLink(course.code) },
@@ -107,11 +109,20 @@ function renderCourse(manifest, study, course) {
           el("span", { class: "card-title" }, "Build a practice round"),
           icon("arrow-right", 18)),
         el("span", { class: "card-description" }, "Pick one chapter or several and answer a shuffled mix of their questions."),
-        el("span", { class: "card-meta" }, `${total} questions across ${plural(chapters.length, "chapter")}`))));
+        el("span", { class: "card-meta" }, `${total} questions across ${plural(numbered.length, "chapter")}`))));
+    // A chapter with a label (for example "Quiz prep") gathers slides from several chapters
+    // for one test, so it gets its own block above the numbered chapters.
+    const prep = chapters.filter((ch) => ch.label);
+    if (prep.length) {
+      blocks.push(el("section", { class: "course-block", id: "prep" },
+        el("h2", {}, "Quiz prep"),
+        el("p", { class: "block-note" }, "Only the slides a coming quiz covers, gathered on one page, with practice questions on just those slides."),
+        el("ul", { class: "cards" }, prep.map((ch) => el("li", {}, chapterCard(course.code, ch))))));
+    }
     blocks.push(el("section", { class: "course-block", id: "study" },
       el("h2", {}, "Study chapters"),
       el("p", { class: "block-note" }, "A summary of each chapter with a quick check after every section, explanations for every term, a glossary and a quiz."),
-      el("ul", { class: "cards" }, chapters.map((ch) => el("li", {}, chapterCard(course.code, ch))))));
+      el("ul", { class: "cards" }, chapters.filter((ch) => !ch.label).map((ch) => el("li", {}, chapterCard(course.code, ch))))));
   }
 
   const sections = [];
@@ -161,7 +172,7 @@ function chapterCard(code, ch) {
     : el("span", { class: "card-badge not-taken" }, "Not started");
   return el("a", { class: "card chapter-card", href: chapterLink(code, ch.chapter), style: `--k:${ch.chapter % 4}` },
     el("span", { class: "card-line" },
-      el("span", { class: "card-title" }, el("span", { class: "chapter-num" }, `Ch ${ch.chapter}`), " ", ch.title),
+      el("span", { class: "card-title" }, el("span", { class: "chapter-num" }, ch.label ?? `Ch ${ch.chapter}`), " ", ch.title),
       badge),
     p ? el("span", { class: "bar card-bar" }, el("span", { class: "bar-fill", style: `width:${Math.round((100 * p.done) / p.total)}%` })) : null,
     el("span", { class: "card-meta" }, `${ch.sections} sections · ${ch.questions} questions · about ${ch.minutes} min`));

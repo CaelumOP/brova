@@ -166,7 +166,7 @@ export async function validateStudy({ root, config }) {
         name: c.name,
         chapters: chapters
           .filter((ch) => ch.course === c.code)
-          .map(({ data }) => ({ chapter: data.chapter, title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
+          .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
           .sort((a, b) => a.chapter - b.chapter),
       }))
       .filter((c) => c.chapters.length > 0),
