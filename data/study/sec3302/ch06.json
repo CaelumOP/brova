@@ -37,7 +37,7 @@
     {
       "id": "s0",
       "title": "Why the web needs special security",
-      "html": "<p>The web is a client/server app over the Internet. Web servers are easy to set up and content is easy to make, but the software underneath is very complex and may hide flaws. A hacked web server can be a <strong>launching pad</strong> into the whole organization. And many users are untrained in security.</p><p>Threat types: integrity, confidentiality, denial of service, authentication. Security can be added at the network level (IPsec), the transport level (SSL/TLS), or the application level.</p>",
+      "html": "<p>The web is a client/server app over the Internet. Web servers are easy to set up and content is easy to make, but the software underneath is very complex and may hide flaws. A hacked web server can be a <strong>launching pad</strong> into the whole organization. And many users are untrained in security.</p><p>Threat types: integrity, confidentiality, denial of service, authentication. Security can be added at the network level (IPsec), the transport level (SSL/TLS), or the application level.</p><p><strong>Attacks.</strong> Passive: eavesdropping, and reading restricted information. Active: pretending to be another user, changing messages in transit, changing a Web site.</p><p><strong>Three ways to add security:</strong> IPsec (network level) is transparent to users and general. SSL/TLS sits just above TCP and is also general. Application-specific security is built into one application and tailored to its needs.</p>",
       "cue": {
         "q": "Why is a hacked web server so dangerous?",
         "a": "It can be a launching pad into the organization's whole computer complex."
@@ -124,7 +124,7 @@
     {
       "id": "s3",
       "title": "The Record Protocol",
-      "html": "<p>The {recordp} gives two services, using keys from the Handshake: <strong>confidentiality</strong> (encryption) and <strong>message integrity</strong> (a {mac}).</p><div class=\"flow\"><span>Fragment</span><em>→</em><span>Compress</span><em>→</em><span>Add MAC</span><em>→</em><span>Encrypt</span><em>→</em><span>Add header</span></div><p>Fragments are at most 2<sup>14</sup> = 16,384 bytes. Compression is optional (the default is none). Memory hook: \"cut, squeeze, seal, lock, label\".</p>",
+      "html": "<p>The {recordp} gives two services, using keys from the Handshake: <strong>confidentiality</strong> (encryption) and <strong>message integrity</strong> (a {mac}).</p><div class=\"flow\"><span>Fragment</span><em>→</em><span>Compress</span><em>→</em><span>Add MAC</span><em>→</em><span>Encrypt</span><em>→</em><span>Add header</span></div><p>Fragments are at most 2<sup>14</sup> = 16,384 bytes. Compression is optional (the default is none). Memory hook: \"cut, squeeze, seal, lock, label\".</p><p>The header has four fields: content type, major version, minor version, and compressed length.</p>",
       "cue": {
         "q": "List the Record Protocol steps in order.",
         "a": "Fragment, compress, add MAC, encrypt, add header."
@@ -182,7 +182,7 @@
     {
       "id": "s5",
       "title": "The Handshake in four phases",
-      "html": "<table><tr><td>1</td><td>Establish security capabilities: client_hello ({clienthello}), server_hello</td></tr><tr><td>2</td><td>Server authentication and key exchange: certificate, server_key_exchange, certificate_request, server_hello_done</td></tr><tr><td>3</td><td>Client authentication and key exchange: certificate, client_key_exchange, certificate_verify</td></tr><tr><td>4</td><td>Finish: change_cipher_spec, finished</td></tr></table><p>Pattern: hello, server proves itself, client proves itself, switch to the new keys.</p>",
+      "html": "<table><tr><td>1</td><td>Establish security capabilities: client_hello ({clienthello}), server_hello</td></tr><tr><td>2</td><td>Server authentication and key exchange: certificate, server_key_exchange, certificate_request, server_hello_done</td></tr><tr><td>3</td><td>Client authentication and key exchange: certificate, client_key_exchange, certificate_verify</td></tr><tr><td>4</td><td>Finish: change_cipher_spec, finished</td></tr></table><p>Optional or situation-dependent messages: the server's certificate, server_key_exchange and certificate_request, and the client's certificate and certificate_verify. Each handshake message has three fields: type (1 byte), length (3 bytes) and content.</p><p>Pattern: hello, server proves itself, client proves itself, switch to the new keys.</p>",
       "cue": {
         "q": "Which handshake phase has client_key_exchange?",
         "a": "Phase 3, client authentication and key exchange."
@@ -211,7 +211,7 @@
     {
       "id": "s6",
       "title": "Cryptographic computations",
-      "html": "<p>The {mastersecret} is a one-time <strong>48-byte</strong> value made by secure key exchange for the session.</p><p>All other keys are made by hashing the master secret into enough secure bytes, in this order: client write MAC secret, server write MAC secret, client write key, server write key, client write IV, server write IV.</p>",
+      "html": "<p>The {mastersecret} is a one-time <strong>48-byte</strong> value made by secure key exchange for the session. First a {premaster|pre_master_secret} is exchanged, using {rsa|RSA} (the client encrypts it with the server's public key) or {dh|Diffie-Hellman}. Then both sides calculate the master secret.</p><p>All other keys are made by hashing the master secret into enough secure bytes, in this order: client write MAC secret, server write MAC secret, client write key, server write key, client write IV, server write IV.</p>",
       "cue": {
         "q": "How big is the master secret?",
         "a": "48 bytes."
@@ -240,7 +240,7 @@
     {
       "id": "s7",
       "title": "TLS",
-      "html": "<p>{tls} is the {ietf}'s standard version of SSL, defined in {rfc} 5246, and very similar to SSLv3. Differences: version number, MAC (TLS uses {hmac}), {prf}, alert codes, {ciphersuite|cipher suites}, client certificate types, certificate_verify and finished messages, cryptographic computations, padding.</p>",
+      "html": "<p>{tls} is the {ietf}'s standard version of SSL, defined in {rfc} 5246, and very similar to SSLv3. The differences:</p><table><tr><td>Version number</td><td>Major version 3, minor version 3.</td></tr><tr><td>MAC</td><td>TLS uses {hmac}. The MAC also covers the protocol version.</td></tr><tr><td>{prf|PRF}</td><td>Expands a small secret into longer blocks of data for keys.</td></tr><tr><td>Alert codes</td><td>All SSLv3 codes except no_certificate, plus some new ones.</td></tr><tr><td>{ciphersuite|Cipher suites} and certificate types</td><td>Small differences. Fortezza is not supported.</td></tr><tr><td>certificate_verify and finished</td><td>certificate_verify hashes only the handshake messages. The finished calculation is a little different.</td></tr><tr><td>Key computations</td><td>The key_block algorithm is different.</td></tr><tr><td>Padding</td><td>Can be any amount up to 255 bytes, so message lengths are harder to analyse.</td></tr></table>",
       "cue": {
         "q": "What MAC does TLS use?",
         "a": "HMAC."
@@ -252,16 +252,16 @@
         "answer": "5246, SSLv3",
         "wrong": [
           {
-            "text": "2818, SSLv2",
-            "why": "2818 is HTTPS."
+            "text": "2818, SSLv3",
+            "why": "2818 is HTTPS, not TLS."
           },
           {
-            "text": "4120, SSH",
-            "why": "4120 is Kerberos v5."
+            "text": "5246, SSH",
+            "why": "TLS is very similar to SSLv3, not to SSH."
           },
           {
-            "text": "4251, WEP",
-            "why": "4251 is SSH architecture."
+            "text": "4251, HTTPS",
+            "why": "4251 is the SSH trust models, and TLS is not HTTPS."
           }
         ]
       }
@@ -276,21 +276,21 @@
       },
       "check": {
         "type": "mc",
-        "question": "HTTPS uses port:",
-        "explanation": "Port 443 invokes SSL/TLS.",
-        "answer": "443",
+        "question": "In HTTPS, the agent that acts as the HTTP client also acts as the:",
+        "explanation": "The HTTP client also acts as the TLS client. It opens the TCP connection and sends ClientHello.",
+        "answer": "TLS client",
         "wrong": [
           {
-            "text": "80",
-            "why": "That's plain HTTP."
+            "text": "TLS server",
+            "why": "The server answers the ClientHello."
           },
           {
-            "text": "22",
-            "why": "That's SSH."
+            "text": "Certificate authority",
+            "why": "A CA only signs certificates."
           },
           {
-            "text": "8080",
-            "why": "A common alternate HTTP port, not HTTPS."
+            "text": "Record Protocol",
+            "why": "That is an SSL layer, not a role."
           }
         ]
       }
@@ -385,7 +385,7 @@
     {
       "id": "s12",
       "title": "SSH Connection Protocol and port forwarding",
-      "html": "<p>Runs on top of the Transport Layer. The secure connection is a {tunnel} that multiplexes many {channel|channels}. Either side can open one. Channels are flow-controlled with a window, and live in three stages: open, data transfer, close.</p><table><tr><td>session</td><td>Run a remote program (shell, file transfer, command)</td></tr><tr><td>x11</td><td>{x11} graphical apps</td></tr><tr><td>forwarded-tcpip</td><td><strong>Remote</strong> port forwarding</td></tr><tr><td>direct-tcpip</td><td><strong>Local</strong> port forwarding</td></tr></table><p>{portfwd|Port forwarding} (SSH tunneling) turns any insecure TCP connection into a secure one. Memory hook: <strong>d</strong>irect = <strong>d</strong>omestic = local.</p>",
+      "html": "<p>Runs on top of the Transport Layer. The secure connection is a {tunnel} that multiplexes many {channel|channels}. Either side can open one. Channels are flow-controlled with a window, and live in three stages: open, data transfer, close.</p><table><tr><td>session</td><td>Run a remote program (shell, file transfer, command)</td></tr><tr><td>x11</td><td>{x11} graphical apps</td></tr><tr><td>forwarded-tcpip</td><td><strong>Remote</strong> port forwarding</td></tr><tr><td>direct-tcpip</td><td><strong>Local</strong> port forwarding</td></tr></table><p>{portfwd|Port forwarding} (SSH tunneling) turns any insecure TCP connection into a secure one. Memory hook: <strong>d</strong>irect = local.</p><p><strong>Local forwarding:</strong> the client's SSH grabs all traffic on a chosen port and sends it through the tunnel. The SSH server delivers it to the destination port.</p><p><strong>Remote forwarding:</strong> the user's SSH client acts on the server's behalf. Example: a work server is behind a firewall and will not accept an SSH request from your home computer. From work, you set up the tunnel with remote forwarding.</p>",
       "cue": {
         "q": "Which channel type is local port forwarding?",
         "a": "direct-tcpip."
@@ -425,12 +425,12 @@
           "why": "Port 80 is plain HTTP."
         },
         {
-          "text": "22",
-          "why": "Port 22 is SSH."
-        },
-        {
           "text": "25",
           "why": "Port 25 is SMTP."
+        },
+        {
+          "text": "2818",
+          "why": "That is the RFC number for HTTPS, not a port."
         }
       ]
     },
@@ -500,21 +500,21 @@
     {
       "id": "q4",
       "type": "mc",
-      "question": "Which of these is NOT encrypted by HTTPS?",
-      "explanation": "HTTPS encrypts everything HTTP sends (URL, contents, forms, cookies, headers). The IP and TCP headers below it stay readable so the packets can be delivered.",
-      "answer": "The IP addresses and TCP port numbers",
+      "question": "Which of these does HTTPS encrypt?",
+      "explanation": "HTTPS encrypts the URL, the document contents, form contents, cookies and the HTTP header.",
+      "answer": "URL, page contents, forms, cookies and the HTTP header",
       "wrong": [
         {
-          "text": "The URL of the requested document",
-          "why": "The URL is encrypted."
+          "text": "Page contents and forms, but not the URL",
+          "why": "The URL is encrypted too."
         },
         {
-          "text": "Cookies sent from browser to server and back",
-          "why": "Cookies are encrypted."
+          "text": "Page contents and cookies, but not the HTTP header",
+          "why": "The HTTP header is encrypted too."
         },
         {
-          "text": "The contents of browser forms",
-          "why": "Form contents are encrypted."
+          "text": "Only the page contents, not forms or cookies",
+          "why": "Forms and cookies are encrypted too."
         }
       ]
     },
@@ -652,16 +652,16 @@
       "answer": "May go on, but no new ones can start",
       "wrong": [
         {
-          "text": "Are all closed at the same moment",
+          "text": "Are closed at the same moment",
           "why": "Only the alerted connection ends at once."
         },
         {
           "text": "Move to a new session automatically",
-          "why": "There's no automatic renegotiation."
+          "why": "There is no automatic renegotiation."
         },
         {
-          "text": "Must each redo the whole Handshake first",
-          "why": "They can continue as they are; only new connections are refused."
+          "text": "Redo the whole Handshake before going on",
+          "why": "They can continue as they are. Only new connections are refused."
         }
       ]
     },
@@ -821,14 +821,14 @@
       "wrong": [
         {
           "text": "forwarded-tcpip (remote port forwarding)",
-          "why": "That forwards a port on the server side back to the client."
+          "why": "That is remote forwarding: the client acts on the server's behalf."
         },
         {
-          "text": "session",
+          "text": "session (run a remote program)",
           "why": "A session channel runs a remote program such as a shell."
         },
         {
-          "text": "x11",
+          "text": "x11 (graphical X applications)",
           "why": "That carries graphical X11 applications."
         }
       ]
@@ -851,7 +851,7 @@
       "full": "Certificate Authority",
       "what": "A trusted organization that signs certificates.",
       "plain": "The passport office.",
-      "background": "Examples: government agencies, banks, companies like DigiCert. If the CA's key is stolen, every certificate it signed is in doubt.",
+      "background": "If a CA certifies a host key, the client only needs the CA's root key to check it.",
       "related": [
         "x509"
       ]
@@ -904,7 +904,7 @@
       "full": "Cipher suite",
       "what": "A named bundle of algorithms: key exchange, encryption, MAC.",
       "plain": "A combo meal: one name, several items.",
-      "background": "Client lists the ones it supports in ClientHello. In Wi-Fi, STA and AP pick one in the discovery phase.",
+      "background": "The client lists the ones it supports in ClientHello.",
       "related": [
         "cipherspec",
         "clienthello"
@@ -970,7 +970,7 @@
       "full": "Hash-based Message Authentication Code",
       "what": "A standard way to build a MAC from a hash function and a secret key.",
       "plain": "A tamper seal made with a fingerprint machine plus a secret.",
-      "background": "TLS uses HMAC (SSLv3 used a similar, older MAC). The Wi-Fi PRF uses HMAC-SHA-1.",
+      "background": "TLS uses HMAC (RFC 2104). SSLv3 used a similar MAC.",
       "related": [
         "mac",
         "tls",
@@ -1060,7 +1060,7 @@
       "full": "TCP port number",
       "what": "A number that identifies which program on a machine should get the traffic.",
       "plain": "An apartment number in a building.",
-      "background": "HTTP 80, HTTPS 443, SSH 22.",
+      "background": "HTTP 80, HTTPS 443, SMTP 25.",
       "related": [
         "tcp",
         "portfwd"
@@ -1083,7 +1083,7 @@
       "full": "Pseudorandom function",
       "what": "A function that stretches a secret into a long stream of random-looking bytes.",
       "plain": "A recipe that turns one small seed into a whole field of plants.",
-      "background": "TLS uses one to expand secrets into keys. 802.11i uses one built on HMAC-SHA-1 for nonces, pairwise keys and the GTK.",
+      "background": "TLS uses one to expand a small secret into longer blocks of data for keys.",
       "related": [
         "hmac",
         "mastersecret"
@@ -1106,7 +1106,7 @@
       "full": "Request for Comments",
       "what": "The numbered documents that define Internet standards.",
       "plain": "The official rulebook pages of the Internet, each with a number.",
-      "background": "Published by the IETF. Examples here: RFC 4120 (Kerberos v5), 5246 (TLS), 2818 (HTTPS), 4250 to 4256 (SSH).",
+      "background": "Published by the IETF. Examples here: 5246 (TLS), 2818 (HTTPS), 4250 to 4256 (SSH), 2104 (HMAC).",
       "related": [
         "ietf"
       ]
@@ -1140,7 +1140,7 @@
       "full": "Secure Sockets Layer",
       "what": "A set of protocols on top of TCP that encrypt and authenticate traffic between two programs.",
       "plain": "A private sealed tube between your browser and the server.",
-      "background": "Made by Netscape. SSLv3 was the base for TLS.",
+      "background": "SSLv3 is the base for TLS. This chapter describes SSLv3.",
       "related": [
         "tls",
         "recordp",
@@ -1229,9 +1229,43 @@
       "full": "ITU-T X.509 recommendation",
       "what": "The standard format for public-key certificates.",
       "plain": "The standard layout of an ID card.",
-      "background": "Part of the X.500 directory series, first issued 1988. Used by HTTPS, SSL/TLS, S/MIME and more.",
+      "background": "Used for the peer certificate in the SSL session state.",
       "related": [
         "ca"
+      ]
+    },
+    "premaster": {
+      "name": "pre-master secret",
+      "full": "pre_master_secret",
+      "what": "A secret exchanged first. Both sides then calculate the master secret from it.",
+      "plain": "The seed that both sides grow into the master secret.",
+      "background": "Sent encrypted with the server's RSA key, or agreed by Diffie-Hellman.",
+      "related": [
+        "mastersecret",
+        "rsa",
+        "dh"
+      ]
+    },
+    "rsa": {
+      "name": "RSA",
+      "full": "RSA public-key algorithm",
+      "what": "A public-key algorithm. Here the client encrypts the pre-master secret with the server's public RSA key.",
+      "plain": "A padlock anyone can close, but only the server can open.",
+      "background": "The server decrypts with its private key.",
+      "related": [
+        "premaster",
+        "dh"
+      ]
+    },
+    "dh": {
+      "name": "Diffie-Hellman",
+      "full": "Diffie-Hellman key exchange",
+      "what": "A way for two sides to agree on a shared secret by swapping public keys.",
+      "plain": "Two people mix paint colours in public and both end up with the same secret colour.",
+      "background": "The other way to exchange the pre-master secret.",
+      "related": [
+        "premaster",
+        "rsa"
       ]
     }
   }

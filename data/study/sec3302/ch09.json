@@ -24,13 +24,13 @@
     ],
     [
       "ike",
-      "negotiates and creates each",
+      "automatically negotiates and creates",
       "sa"
     ],
     [
-      "esp",
-      "is wrapped in",
-      "tunnelmode"
+      "tunnelmode",
+      "wraps the whole original packet in a new",
+      "ipheader"
     ],
     [
       "dh",
@@ -41,13 +41,18 @@
       "cookie",
       "protects IKE from",
       "clogging"
+    ],
+    [
+      "transport",
+      "protects mainly the",
+      "ippayload"
     ]
   ],
   "sections": [
     {
       "id": "s0",
       "title": "Why IPsec exists and where it's used",
-      "html": "<p>In 1994 the {iab} issued {rfc} 1636, \"Security in the Internet Architecture\". It said two things needed protecting: the <strong>network infrastructure</strong> (against people monitoring or controlling traffic) and <strong>end-user to end-user traffic</strong> (using authentication and encryption). The IAB then made authentication and encryption required features of the next-generation IP, {ipv6}. Those features became IPsec, which also works with {ipv4}.</p><p>IPsec can secure communication across a {lan}, private and public {wan|WANs}, and the Internet. Typical uses:</p><table><tr><td>Branch office connectivity</td><td>A company links its offices over the Internet as a {vpn} instead of renting private lines.</td></tr><tr><td>Remote access</td><td>An employee at home or travelling reaches the company network securely through their ISP.</td></tr><tr><td>Partner links</td><td>Secure {extranet|extranet and intranet} connections with other organizations.</td></tr><tr><td>Electronic commerce</td><td>Adds a layer under the web's own security.</td></tr></table><p><strong>The key idea:</strong> because IPsec encrypts and/or authenticates <em>all</em> traffic at the IP level, every distributed application (remote logon, client/server, e-mail, file transfer, web) is protected at once.</p>",
+      "html": "<p>In 1994 the {iab} issued {rfc} 1636, \"Security in the Internet Architecture\". It said two things needed protecting: the <strong>network infrastructure</strong> (against people monitoring or controlling traffic) and <strong>end-user to end-user traffic</strong> (using authentication and encryption). The IAB then made authentication and encryption required features of the next-generation IP, {ipv6}. Those features became IPsec, which also works with {ipv4}.</p><p>IPsec can secure communication across a {lan}, private and public {wan|WANs}, and the Internet. Typical uses:</p><table><tr><td>Branch office connectivity</td><td>A company links its offices over the Internet as a {vpn} instead of renting private lines.</td></tr><tr><td>Remote access</td><td>An employee at home or travelling reaches the company network securely through their Internet Service Provider (ISP).</td></tr><tr><td>Partner links</td><td>Secure {extranet|extranet and intranet} connections with other organizations.</td></tr><tr><td>Electronic commerce</td><td>Adds a layer under the web's own security.</td></tr></table><p><strong>The key idea:</strong> because IPsec encrypts and/or authenticates <em>all</em> traffic at the IP level, every distributed application (remote logon, client/server, e-mail, file transfer, web) is protected at once.</p>",
       "cue": {
         "q": "What is the principal feature of IPsec?",
         "a": "It can encrypt and/or authenticate all traffic at the IP level, so every application on top is secured."
@@ -76,7 +81,7 @@
     {
       "id": "s1",
       "title": "Benefits, and securing routing",
-      "html": "<p>When IPsec runs in a {firewall} or {router} at the edge of a company:</p><table><tr><td>Strong perimeter security</td><td>All traffic crossing the edge gets protected, while traffic <em>inside</em> the company skips the security overhead.</td></tr><tr><td>Hard to bypass</td><td>If all outside traffic must use IP and the firewall is the only way in, nobody can go around it.</td></tr><tr><td>Invisible to applications</td><td>IPsec is <strong>below</strong> {tcp} and {udp}, so no software on user or server machines has to change.</td></tr><tr><td>Invisible to users</td><td>No training, no per-user keys to hand out, nothing to revoke when someone leaves.</td></tr><tr><td>Can still protect individuals</td><td>Useful for off-site workers or a secure virtual subnetwork for sensitive apps.</td></tr></table><p>IPsec also protects the Internet's own plumbing. {routing|Routing messages} tell routers where to send traffic, so a forged one could redirect traffic to an attacker. IPsec can assure that a router advertisement comes from an authorized router, that a neighbour router in another domain is authorized, that a redirect comes from the router the original packet was sent to, and that a routing update is not forged.</p>",
+      "html": "<p>Benefits of IPsec. The first two apply when it runs in a {firewall} or {router} at the edge of a company:</p><table><tr><td>Strong perimeter security</td><td>All traffic crossing the edge gets protected, while traffic <em>inside</em> the company skips the security overhead.</td></tr><tr><td>Hard to bypass</td><td>If all outside traffic must use IP and the firewall is the only way in, IPsec there is resistant to bypass.</td></tr><tr><td>Invisible to applications</td><td>IPsec is <strong>below</strong> {tcp} and {udp}, so no software on user or server machines has to change.</td></tr><tr><td>Invisible to users</td><td>No training, no per-user keys to hand out, nothing to revoke when someone leaves.</td></tr><tr><td>Can still protect individuals</td><td>Useful for off-site workers or a secure virtual subnetwork for sensitive apps.</td></tr></table><p>IPsec also protects the Internet's own plumbing. {routing|Routing messages} tell routers where to send traffic, so a forged one could redirect traffic to an attacker. IPsec can assure that a router advertisement comes from an authorized router, that a neighbour router in another domain is authorized, that a redirect comes from the router the original packet was sent to, and that a routing update is not forged.</p>",
       "cue": {
         "q": "Why don't applications need to change when IPsec is added?",
         "a": "IPsec is below the transport layer (TCP, UDP), so it is transparent to applications."
@@ -105,7 +110,7 @@
     {
       "id": "s2",
       "title": "The IPsec documents",
-      "html": "<p>IPsec isn't one standard but a family. The slides group the documents like this:</p><table><tr><td><strong>Architecture</strong></td><td>General concepts, requirements, definitions. {rfc} 4301.</td></tr><tr><td><strong>{ah|Authentication Header (AH)}</strong></td><td>An extension header for message authentication. RFC 4302.</td></tr><tr><td><strong>{esp|Encapsulating Security Payload (ESP)}</strong></td><td>A header and trailer for encryption, or encryption plus authentication. RFC 4303.</td></tr><tr><td><strong>{ike|Internet Key Exchange (IKE)}</strong></td><td>Key management. Main spec RFC 5996 (IKEv2), plus related RFCs.</td></tr><tr><td><strong>Cryptographic algorithms</strong></td><td>Many documents on encryption, MACs, {prf|PRFs} and key exchange.</td></tr><tr><td><strong>Other</strong></td><td>Security policy, management information base (MIB) and more.</td></tr></table><p>A way to remember the numbers: 4301, 4302, 4303 go in order Architecture, AH, ESP.</p>",
+      "html": "<p>IPsec isn't one standard but a family. The slides group the documents like this:</p><table><tr><td><strong>Architecture</strong></td><td>General concepts, requirements, definitions. {rfc} 4301.</td></tr><tr><td><strong>{ah|Authentication Header (AH)}</strong></td><td>An extension header for message authentication. RFC 4302.</td></tr><tr><td><strong>{esp|Encapsulating Security Payload (ESP)}</strong></td><td>A header and trailer for encryption, or encryption plus authentication. RFC 4303.</td></tr><tr><td><strong>{ike|Internet Key Exchange (IKE)}</strong></td><td>Key management. Main spec RFC 5996 (IKEv2), plus related RFCs.</td></tr><tr><td><strong>Cryptographic algorithms</strong></td><td>Many documents on encryption, MACs, {prf|PRFs} and key exchange.</td></tr><tr><td><strong>Other</strong></td><td>Security policy, management information base (MIB) and more.</td></tr></table><p>A way to remember the numbers: 4301, 4302, 4303 go in order Architecture, AH, ESP.</p><p>AH is kept only for backward compatibility. ESP already gives authentication, so AH should not be used in new applications.</p>",
       "cue": {
         "q": "Which RFC numbers go with the IPsec architecture, AH and ESP?",
         "a": "4301 architecture, 4302 AH, 4303 ESP."
@@ -134,10 +139,10 @@
     {
       "id": "s3",
       "title": "What services IPsec provides",
-      "html": "<p>IPsec lets a system choose which security protocols to use, which algorithms, and put the needed keys in place. {rfc} 4301 lists six services:</p><table><tr><td>1</td><td><strong>Access control</strong>: only allowed traffic gets through.</td></tr><tr><td>2</td><td><strong>Connectionless integrity</strong>: each packet is checked on its own for changes.</td></tr><tr><td>3</td><td><strong>Data origin authentication</strong>: proves who sent it.</td></tr><tr><td>4</td><td><strong>Rejection of replayed packets</strong>: a form of partial sequence integrity (see {antireplay}).</td></tr><tr><td>5</td><td><strong>Confidentiality</strong>: encryption.</td></tr><tr><td>6</td><td><strong>Limited {tfc|traffic flow confidentiality}</strong>: hiding some facts about the traffic pattern.</td></tr></table><p>Who gives what: {ah} can give the first four but <strong>not</strong> confidentiality. {esp} can give all six (confidentiality is its main job).</p>",
+      "html": "<p>IPsec lets a system choose which security protocols to use, which algorithms, and put the needed keys in place. {rfc} 4301 lists six services:</p><table><tr><td>1</td><td><strong>Access control</strong>: only allowed traffic gets through.</td></tr><tr><td>2</td><td><strong>Connectionless integrity</strong>: each packet is checked on its own for changes.</td></tr><tr><td>3</td><td><strong>Data origin authentication</strong>: proves who sent it.</td></tr><tr><td>4</td><td><strong>Rejection of replayed packets</strong>: a form of partial sequence integrity (see {antireplay}).</td></tr><tr><td>5</td><td><strong>Confidentiality</strong>: encryption.</td></tr><tr><td>6</td><td><strong>Limited {tfc|traffic flow confidentiality}</strong>: hiding some facts about the traffic pattern.</td></tr></table><p>So only {esp} can give confidentiality. {ah} gives message authentication only. {esp} gives encryption, or encryption plus authentication.</p>",
       "cue": {
-        "q": "Which two services can ESP give that AH can't?",
-        "a": "Confidentiality (encryption) and limited traffic flow confidentiality."
+        "q": "Which IPsec protocol can give confidentiality?",
+        "a": "ESP. AH authenticates but does not encrypt."
       },
       "check": {
         "type": "mc",
@@ -170,21 +175,21 @@
       },
       "check": {
         "type": "mc",
-        "question": "Two branch offices connect their networks through IPsec firewalls. The PCs don't run IPsec. Which mode fits?",
+        "question": "Two branch offices connect their networks through IPsec firewalls. The PCs run no IPsec. Which setup fits?",
         "explanation": "When an end of the SA is a security gateway, tunnel mode is used.",
-        "answer": "Tunnel mode",
+        "answer": "Tunnel mode at the firewalls",
         "wrong": [
           {
-            "text": "Transport mode",
-            "why": "Transport is for host-to-host, and here the hosts don't run IPsec."
+            "text": "Transport mode at the firewalls",
+            "why": "Transport mode is for end-to-end use between hosts, not for a gateway."
           },
           {
-            "text": "Either one, they behave the same",
-            "why": "They protect different parts of the packet."
+            "text": "Transport mode on each PC",
+            "why": "The PCs run no IPsec, and transport mode is not used by a gateway."
           },
           {
-            "text": "Neither, IPsec can't run in firewalls",
-            "why": "Running IPsec in firewalls is a main use case."
+            "text": "Tunnel mode on each PC",
+            "why": "The PCs run no IPsec here. The firewalls do the work."
           }
         ]
       }
@@ -221,7 +226,7 @@
     {
       "id": "s6",
       "title": "The Security Association Database (SAD)",
-      "html": "<p>The {sad} holds the details of each SA. A typical entry has:</p><table><tr><td>Security parameter index</td><td>The SPI for this SA.</td></tr><tr><td>Sequence number counter</td><td>Used to make the {seqnum|sequence number} in each AH or ESP header.</td></tr><tr><td>Sequence counter overflow</td><td>A flag: what to do if the counter runs out (usually: stop and set up a new SA).</td></tr><tr><td>Anti-replay window</td><td>Used to spot replayed packets.</td></tr><tr><td>AH information / ESP information</td><td>Algorithms, keys, key lifetimes and so on.</td></tr><tr><td>Lifetime of this SA</td><td>When it must be replaced or ended.</td></tr><tr><td>IPsec protocol mode</td><td>Transport or tunnel.</td></tr><tr><td>Path MTU</td><td>The largest packet size that fits the path ({mtu}).</td></tr></table><p>Think of the SAD as a key cabinet. The SPI is the label on each drawer.</p>",
+      "html": "<p>The {sad} holds the details of each SA. A typical entry has:</p><table><tr><td>Security parameter index</td><td>The SPI for this SA.</td></tr><tr><td>Sequence number counter</td><td>Used to make the {seqnum|sequence number} in each AH or ESP header.</td></tr><tr><td>Sequence counter overflow</td><td>A flag: whether running out of numbers is logged as an auditable event and stops sending on this SA.</td></tr><tr><td>Anti-replay window</td><td>Used to spot replayed packets.</td></tr><tr><td>AH information / ESP information</td><td>Algorithms, keys, key lifetimes and so on.</td></tr><tr><td>Lifetime of this SA</td><td>When it must be replaced or ended.</td></tr><tr><td>IPsec protocol mode</td><td>Transport or tunnel.</td></tr><tr><td>Path MTU</td><td>The largest packet size that fits the path ({mtu}).</td></tr></table><p>Think of the SAD as a key cabinet. The SPI is the label on each drawer.</p>",
       "cue": {
         "q": "Name four fields of a SAD entry.",
         "a": "Any four of: SPI, sequence number counter, sequence counter overflow, anti-replay window, AH info, ESP info, lifetime, protocol mode, path MTU."
@@ -229,8 +234,8 @@
       "check": {
         "type": "mc",
         "question": "Which of these is NOT a field in a SAD entry?",
-        "explanation": "The user's password isn't part of an SA. The SAD holds SPI, counters, window, algorithm info, lifetime, mode and path MTU.",
-        "answer": "The user's login password",
+        "explanation": "Name is an SPD selector, not a SAD field. The SAD holds the SPI, counters, window, algorithm info, lifetime, mode and path MTU.",
+        "answer": "Name (a user ID)",
         "wrong": [
           {
             "text": "Anti-replay window",
@@ -250,7 +255,7 @@
     {
       "id": "s7",
       "title": "The Security Policy Database (SPD)",
-      "html": "<p>The {sad} says <em>how</em> an SA works. The {spd} says <em>which traffic</em> goes to which SA, or whether it's protected at all. Each SPD entry describes a subset of IP traffic using {selector|selectors} and points to an SA (one entry can match several SAs, and several entries can share one SA).</p><p>The selectors:</p><table><tr><td>Remote IP address</td><td>Single, a list or range, or a wildcard (mask). Lists and wildcards let many destinations share one SA.</td></tr><tr><td>Local IP address</td><td>Same options, for the source side.</td></tr><tr><td>Next layer protocol</td><td>The protocol running over IP (TCP, UDP, ICMP...).</td></tr><tr><td>Name</td><td>A user ID from the operating system. Not a packet field, but available if IPsec runs on the same OS as the user.</td></tr><tr><td>Local and remote ports</td><td>Single TCP or UDP {port|ports}, a list, or a wildcard.</td></tr></table><p>The textbook's host SPD example shows the three possible actions: <strong>BYPASS</strong> (send without IPsec, e.g. IKE's own traffic on UDP port 500, ICMP, or HTTPS on port 443 that is already encrypted by TLS), <strong>PROTECT</strong> (use ESP, e.g. for the company's internal network), and <strong>DISCARD</strong> (drop it, e.g. all traffic to a blocked network).</p>",
+      "html": "<p>The {sad} says <em>how</em> an SA works. The {spd} says <em>which traffic</em> goes to which SA, or whether it's protected at all. Each SPD entry describes a subset of IP traffic using {selector|selectors} and points to an SA (one entry can match several SAs, and several entries can share one SA).</p><p>The selectors:</p><table><tr><td>Remote IP address</td><td>Single, a list or range, or a wildcard (mask). Lists and wildcards let many destinations share one SA.</td></tr><tr><td>Local IP address</td><td>Same options, for the source side.</td></tr><tr><td>Next layer protocol</td><td>The protocol running over IP (TCP, UDP, or ICMP, the protocol for network error messages).</td></tr><tr><td>Name</td><td>A user ID from the operating system. Not a packet field, but available if IPsec runs on the same OS as the user.</td></tr><tr><td>Local and remote ports</td><td>Single TCP or UDP {port|ports}, a list, or a wildcard.</td></tr></table><p>The textbook's host SPD example shows the three possible actions: <strong>BYPASS</strong> (send without IPsec, e.g. IKE's own traffic on UDP port 500, ICMP, or HTTPS on port 443 that is already encrypted by TLS), <strong>PROTECT</strong> (use ESP, e.g. for the company's internal network), and <strong>DISCARD</strong> (drop it, e.g. all traffic to a blocked network).</p>",
       "cue": {
         "q": "What are the three actions an SPD entry can lead to?",
         "a": "DISCARD, BYPASS, PROTECT."
@@ -259,19 +264,19 @@
         "type": "mc",
         "question": "An SPD entry says HTTPS traffic to port 443 is BYPASS. Why would that make sense?",
         "explanation": "HTTPS is already encrypted by TLS, so encrypting it again at IP level adds little.",
-        "answer": "TLS already protects it",
+        "answer": "TLS already protects that web traffic",
         "wrong": [
           {
-            "text": "Port 443 can't carry IP packets",
-            "why": "All TCP ports run over IP."
+            "text": "IKE already encrypts it",
+            "why": "IKE negotiates keys. It does not encrypt web traffic."
           },
           {
-            "text": "BYPASS means \"encrypt twice\"",
+            "text": "The SPD cannot match port numbers",
+            "why": "Ports are one of the SPD selectors."
+          },
+          {
+            "text": "BYPASS sends it through ESP tunnel mode",
             "why": "BYPASS means send without IPsec."
-          },
-          {
-            "text": "Web traffic is always discarded",
-            "why": "That would be DISCARD, and the web still works."
           }
         ]
       }
@@ -308,7 +313,7 @@
     {
       "id": "s9",
       "title": "Inside an ESP packet",
-      "html": "<p>An {esp} packet has these fields, in order:</p><table><tr><td>SPI (32 bits)</td><td>Which SA to use.</td></tr><tr><td>Sequence number (32 bits)</td><td>For {antireplay|anti-replay}.</td></tr><tr><td>Payload data</td><td>The protected data. If the cipher needs an {iv}, it can sit at the start of this field.</td></tr><tr><td>Padding (0 to 255 bytes)</td><td>See below.</td></tr><tr><td>Pad length, Next header</td><td>How much padding, and what type of data is in the payload.</td></tr><tr><td>ICV (optional)</td><td>The {icv|Integrity Check Value}, present only if integrity is selected.</td></tr></table><p><strong>Encrypted:</strong> payload data, padding, pad length and next header. The SPI and sequence number stay readable, since the receiver needs them first.</p><p><strong>ICV is computed after encryption.</strong> So the receiver can check the ICV and throw away fake packets <em>before</em> spending time decrypting them, which reduces the impact of {dos} attacks. Since the ICV itself isn't encrypted, it must come from a <em>keyed</em> integrity algorithm (otherwise anyone could recompute it).</p><p>{padding|Padding} has three jobs: stretch the plaintext to the block size the cipher needs, align the pad length and next header fields, and hide the payload's true length for partial {tfc|traffic flow confidentiality}.</p>",
+      "html": "<p>An {esp} packet has these fields, in order:</p><table><tr><td>SPI (32 bits)</td><td>Which SA to use.</td></tr><tr><td>Sequence number (32 bits)</td><td>For {antireplay|anti-replay}.</td></tr><tr><td>Payload data</td><td>The protected data. If the cipher needs an {iv}, it can sit at the start of this field.</td></tr><tr><td>Padding (0 to 255 bytes)</td><td>See below.</td></tr><tr><td>Pad length, Next header</td><td>How much padding, and what type of data is in the payload.</td></tr><tr><td>ICV (optional)</td><td>The {icv|Integrity Check Value}, present only if integrity is selected.</td></tr></table><p><strong>Encrypted:</strong> payload data, padding, pad length and next header. The SPI and sequence number stay readable, since the receiver needs them first.</p><p><strong>ICV is computed after encryption.</strong> So the receiver can check the ICV and throw away fake packets <em>before</em> spending time decrypting them, which reduces the impact of {dos} attacks. Since the ICV itself isn't encrypted, it must come from a <em>keyed</em> integrity algorithm (otherwise anyone could recompute it).</p><p>{padding|Padding} has three jobs: stretch the plaintext to the block size the cipher needs, align the pad length and next header fields, and hide the payload's true length for partial {tfc|traffic flow confidentiality}.</p><p><strong>Where ESP goes.</strong> <em>Transport mode:</em> the ESP header goes just before the transport-layer header (TCP, UDP or ICMP) and the ESP trailer goes after the packet. The segment plus the trailer is encrypted. Authentication covers the ciphertext plus the ESP header. The IP header stays readable, so traffic analysis is still possible. <em>Tunnel mode:</em> the ESP header goes in front of the whole original packet, and the packet plus the trailer is encrypted. A new IP header is then added so routers can forward it. This counters traffic analysis, relieves the hosts inside from encryption work, and needs fewer keys.</p>",
       "cue": {
         "q": "Why is the ESP ICV computed after encryption?",
         "a": "So the receiver can reject bogus packets before decrypting, which reduces the impact of DoS attacks."
@@ -316,12 +321,12 @@
       "check": {
         "type": "mc",
         "question": "Why must the ESP ICV use a keyed integrity algorithm?",
-        "explanation": "The ICV isn't encrypted, so without a key an attacker could change the packet and recompute it.",
+        "explanation": "The ICV is not encrypted, so without a key an attacker could change the packet and recompute it.",
         "answer": "The ICV itself is not encrypted",
         "wrong": [
           {
-            "text": "Keys make the packet smaller",
-            "why": "Keys don't change the packet size."
+            "text": "The sequence number must stay secret",
+            "why": "The sequence number is sent in the clear too."
           },
           {
             "text": "The SPI field is encrypted",
@@ -329,7 +334,7 @@
           },
           {
             "text": "It hides the true payload length",
-            "why": "That's a job of padding, not the ICV."
+            "why": "That is a job of padding, not the ICV."
           }
         ]
       }
@@ -337,7 +342,7 @@
     {
       "id": "s10",
       "title": "Anti-replay: stopping copied packets",
-      "html": "<p>A {replay} attack copies a valid authenticated packet and sends it again later. IPsec stops this with {seqnum|sequence numbers}:</p><p><strong>Sender:</strong> when a new SA starts, the counter is 0. Each packet adds one, so the first packet is 1. The counter must never wrap around past 2<sup>32</sup> - 1. When it reaches that, the SA ends and a new one with a new key is made.</p><p><strong>Receiver:</strong> keeps a {window|window} of size W (default 64). The right edge N is the highest sequence number received so far. For each arriving packet:</p><table><tr><td>Inside the window, not seen yet</td><td>Check the ICV. If valid, accept and mark that slot.</td></tr><tr><td>To the right of the window</td><td>Check the ICV. If valid, accept and slide the window forward so this number is the new right edge.</td></tr><tr><td>To the left of the window, or ICV fails</td><td>Discard and log it as an auditable event.</td></tr></table><p>Why a window and not \"must be higher than the last one\"? IP doesn't guarantee packets arrive in order, so the window lets slightly late packets through while still blocking duplicates.</p>",
+      "html": "<p>A {replay|replay attack} copies a valid authenticated packet and sends it again later. IPsec stops this with {seqnum|sequence numbers}:</p><p><strong>Sender:</strong> when a new SA starts, the counter is 0. Each packet adds one, so the first packet is 1. The counter must never wrap around past 2<sup>32</sup> - 1. When it reaches that, the SA ends and a new one with a new key is made.</p><p><strong>Receiver:</strong> keeps a {window|window} of size W (default 64). The right edge N is the highest sequence number received so far. For each arriving packet:</p><table><tr><td>Inside the window, not seen yet</td><td>Check the ICV. If valid, accept and mark that slot.</td></tr><tr><td>To the right of the window</td><td>Check the ICV. If valid, accept and slide the window forward so this number is the new right edge.</td></tr><tr><td>To the left of the window, or ICV fails</td><td>Discard and log it as an auditable event.</td></tr></table><p>Why a window and not \"must be higher than the last one\"? IP doesn't guarantee packets arrive in order, so the window lets slightly late packets through while still blocking duplicates.</p>",
       "cue": {
         "q": "What is the default anti-replay window size?",
         "a": "64."
@@ -366,7 +371,7 @@
     {
       "id": "s11",
       "title": "Combining security associations",
-      "html": "<p>One SA can carry AH <strong>or</strong> ESP, never both. To combine services you chain SAs into an {bundle|SA bundle}. Two ways:</p><table><tr><td>{adjacency|Transport adjacency}</td><td>Several protocols on the same packet, no tunneling. Only <strong>one level</strong> of combination.</td></tr><tr><td>{iterated|Iterated tunneling}</td><td>Layers of protocols through nested IP tunnels. <strong>Many levels</strong> possible.</td></tr></table><p><strong>Authentication + confidentiality</strong> can be combined three ways:</p><table><tr><td>ESP with authentication option</td><td>ESP encrypts, then appends the ICV. In transport mode the IP header isn't protected; in tunnel mode the whole inner packet is. Authentication covers the <em>ciphertext</em>.</td></tr><tr><td>Transport adjacency</td><td>Inner ESP transport SA (no auth option), outer AH transport SA. Plus: authentication covers more fields, including parts of the IP header. Minus: overhead of two SAs.</td></tr><tr><td>Transport-tunnel bundle</td><td>Authenticate <em>first</em> (inner AH transport SA), then encrypt (outer ESP tunnel SA). The whole authenticated packet is encrypted and gets a new outer header. Useful because nobody can alter the authentication data unseen, and the receiver can store the authentication with the message for later proof.</td></tr></table><p>The textbook also shows four basic setups: <strong>(1)</strong> end-to-end between two hosts, <strong>(2)</strong> gateway to gateway only (a simple VPN), <strong>(3)</strong> both together, and <strong>(4)</strong> a remote host tunnelling to the company firewall, optionally with end-to-end protection to the server inside.</p>",
+      "html": "<p>One SA can carry AH <strong>or</strong> ESP, never both. To combine services you chain SAs into an {bundle|SA bundle}. Two ways:</p><table><tr><td>{adjacency|Transport adjacency}</td><td>Several protocols on the same packet, no tunneling. Only <strong>one level</strong> of combination.</td></tr><tr><td>{iterated|Iterated tunneling}</td><td>Layers of protocols through nested IP tunnels. <strong>Many levels</strong> possible.</td></tr></table><p><strong>Authentication + confidentiality</strong> can be combined three ways:</p><table><tr><td>ESP with authentication option</td><td>ESP encrypts, then appends the ICV. In transport mode the IP header isn't protected; in tunnel mode the whole inner packet is. Authentication covers the <em>ciphertext</em>.</td></tr><tr><td>Transport adjacency (example: inner ESP, outer AH)</td><td>Inner ESP transport SA (no auth option), outer AH transport SA. Plus: authentication covers more fields, including parts of the IP header. Minus: overhead of two SAs.</td></tr><tr><td>Transport-tunnel bundle</td><td>Authenticate <em>first</em> (inner AH transport SA), then encrypt (outer ESP tunnel SA). The whole authenticated packet is encrypted and gets a new outer header. Useful because nobody can alter the authentication data unseen, and the receiver can store the authentication with the message for later proof.</td></tr></table><p>The textbook also shows four basic setups: <strong>(1)</strong> end-to-end between two hosts, <strong>(2)</strong> gateway to gateway only (a simple VPN), <strong>(3)</strong> both together, and <strong>(4)</strong> a remote host tunnelling to the company firewall, optionally with end-to-end protection to the server inside.</p>",
       "cue": {
         "q": "What's the difference between transport adjacency and iterated tunneling?",
         "a": "Adjacency: several protocols on one packet without tunneling, one level only. Iterated tunneling: nested tunnels, many levels."
@@ -374,11 +379,11 @@
       "check": {
         "type": "mc",
         "question": "Why might you authenticate before encrypting (transport-tunnel bundle)?",
-        "explanation": "The authentication data is then hidden inside the encryption, and the receiver can keep it with the decrypted message as later proof.",
-        "answer": "The authentication can be stored with the message",
+        "explanation": "The authentication data is then hidden inside the encryption, and the receiver can store it with the message as later proof.",
+        "answer": "The receiver can keep it for later proof",
         "wrong": [
           {
-            "text": "It needs only one SA instead of two",
+            "text": "It needs one SA instead of two",
             "why": "This bundle uses two SAs, an inner AH and an outer ESP."
           },
           {
@@ -386,7 +391,7 @@
             "why": "Adding layers makes packets longer."
           },
           {
-            "text": "AH and ESP can then share one SA",
+            "text": "AH and ESP can share a single SA",
             "why": "An SA can never carry both AH and ESP."
           }
         ]
@@ -403,20 +408,20 @@
       "check": {
         "type": "mc",
         "question": "A huge network keeps adding and removing machines. Which key management fits?",
-        "explanation": "Automated key management creates SA keys on demand and scales to large, changing systems.",
-        "answer": "Automated (IKE)",
+        "explanation": "Automated key management (IKE) creates SA keys on demand and scales to large, changing systems.",
+        "answer": "Automated key management",
         "wrong": [
           {
-            "text": "Manual configuration",
+            "text": "Manual key management",
             "why": "Manual only suits small, fairly static environments."
           },
           {
-            "text": "No keys, IPsec doesn't need them",
-            "why": "Both AH and ESP rely on keys."
+            "text": "One fixed key typed into every machine",
+            "why": "Manual setups type keys in by hand, which does not scale."
           },
           {
-            "text": "One shared key for all machines",
-            "why": "That isn't one of the two required types."
+            "text": "Keys chosen by each user at login",
+            "why": "Neither required type works this way."
           }
         ]
       }
@@ -424,7 +429,7 @@
     {
       "id": "s13",
       "title": "How IKE makes Diffie-Hellman safe",
-      "html": "<p>Plain {dh|Diffie-Hellman} has weaknesses: it doesn't say who you're talking to ({mitm|man-in-the-middle}), and it's costly to compute, so attackers can flood a victim with fake requests ({clogging|clogging}). IKE's key determination fixes this with five features:</p><table><tr><td>1</td><td>Uses {cookie|cookies} to thwart clogging attacks.</td></tr><tr><td>2</td><td>Lets the two parties negotiate a {group}, the global parameters of the DH exchange.</td></tr><tr><td>3</td><td>Uses {nonce|nonces} to guard against replay attacks.</td></tr><tr><td>4</td><td>Enables the exchange of DH public key values.</td></tr><tr><td>5</td><td>Authenticates the DH exchange to thwart man-in-the-middle attacks.</td></tr></table><p><strong>IKEv2 {ikeexch|exchanges}:</strong> IKE_SA_INIT agrees on algorithms and swaps nonces and DH values, creating the IKE SA. IKE_AUTH then authenticates both sides and sets up the first IPsec SA (a {childsa|child SA}). CREATE_CHILD_SA makes more SAs, and INFORMATIONAL carries notices, errors and deletes. Messages are built from {ikepayload|payloads} such as SA, Key Exchange, Nonce, Identification, Certificate, Authentication, Notify and Delete.</p><p>To save negotiating every algorithm separately, there are named {suites|cryptographic suites}, like VPN-A (3DES and HMAC-SHA1), VPN-B (AES-CBC and AES-XCBC) and Suite B (AES-GCM and elliptic-curve DH).</p>",
+      "html": "<p>Plain {dh|Diffie-Hellman} has weaknesses: it doesn't say who you're talking to ({mitm|man-in-the-middle}), and it's costly to compute, so attackers can flood a victim with fake requests ({clogging|clogging}). IKE's key determination fixes this with five features:</p><table><tr><td>1</td><td>Uses {cookie|cookies} to thwart clogging attacks.</td></tr><tr><td>2</td><td>Lets the two parties negotiate a {group}, the global parameters of the DH exchange.</td></tr><tr><td>3</td><td>Uses {nonce|nonces} to guard against replay attacks.</td></tr><tr><td>4</td><td>Enables the exchange of DH public key values.</td></tr><tr><td>5</td><td>Authenticates the DH exchange to thwart man-in-the-middle attacks.</td></tr></table><p><strong>IKEv2 {ikeexch|exchanges}:</strong> IKEv2 works in pairs of messages. The first two pairs are the <em>initial exchanges</em>. The first sets up the IKE SA (algorithms, nonces and DH values). The second authenticates both sides and sets up the first IPsec SA. CREATE_CHILD_SA sets up more SAs. The informational exchange carries errors and other notices. Messages are built from {ikepayload|payloads}.</p><p>Named {suites|cryptographic suites} (VPN-A, VPN-B and Suite B) give both sides the same set of algorithms, to promote interoperability.</p>",
       "cue": {
         "q": "Which IKE feature stops clogging attacks, and which stops man-in-the-middle?",
         "a": "Cookies stop clogging. Authenticating the DH exchange stops man-in-the-middle."
@@ -539,21 +544,21 @@
     {
       "id": "q4",
       "type": "mc",
-      "question": "Which RFC first called for security in the Internet architecture, in 1994?",
-      "explanation": "RFC 1636 by the IAB.",
-      "answer": "RFC 1636",
+      "question": "A company runs IPsec only in its firewall. Staff use an old e-mail program with no security of its own. Is their e-mail sent across the Internet protected?",
+      "explanation": "IPsec at the edge protects all traffic crossing it, and it is invisible to applications and users.",
+      "answer": "Yes, the firewall protects all outgoing traffic",
       "wrong": [
         {
-          "text": "RFC 4301",
-          "why": "That's the current IPsec architecture document."
+          "text": "No, the e-mail program must use IPsec itself",
+          "why": "IPsec is below TCP and UDP, so applications need no change."
         },
         {
-          "text": "RFC 4303",
-          "why": "That's ESP."
+          "text": "Only if each user has an IPsec key",
+          "why": "IPsec in a firewall needs no per-user keys."
         },
         {
-          "text": "RFC 5996",
-          "why": "That's IKEv2."
+          "text": "No, IPsec protects only web traffic",
+          "why": "IPsec protects every application, not only the web."
         }
       ]
     },
@@ -644,21 +649,21 @@
     {
       "id": "q9",
       "type": "mc",
-      "question": "Which IPsec protocol is defined in RFC 4302? (abbreviation)",
-      "explanation": "RFC 4302 defines the Authentication Header. ESP is RFC 4303 and the architecture is RFC 4301.",
-      "answer": "AH",
+      "question": "An ESP packet arrives. Which SAD field helps the receiver spot a replayed packet?",
+      "explanation": "The anti-replay window is used to spot replayed packets.",
+      "answer": "Anti-replay window",
       "wrong": [
         {
-          "text": "ESP",
-          "why": "ESP is RFC 4303."
+          "text": "Path MTU",
+          "why": "That is the largest packet size on the path."
         },
         {
-          "text": "IKE",
-          "why": "IKEv2 has its own RFC."
+          "text": "IPsec protocol mode",
+          "why": "That says transport or tunnel mode."
         },
         {
-          "text": "SAD",
-          "why": "The SAD is a database, not a protocol."
+          "text": "Lifetime of this SA",
+          "why": "That says when the SA must be replaced or ended."
         }
       ]
     },
@@ -667,15 +672,15 @@
       "type": "mc",
       "question": "Tunnel mode is the usual choice when:",
       "explanation": "Tunnel mode wraps the whole original packet in a new IP header, which suits a security gateway such as a firewall or router protecting the hosts behind it.",
-      "answer": "One or both ends is a security gateway such as a firewall",
+      "answer": "One or both ends is a security gateway",
       "wrong": [
         {
           "text": "Two hosts talk directly end to end",
-          "why": "That's the typical use of transport mode."
+          "why": "That is the typical use of transport mode."
         },
         {
-          "text": "Only the TCP header needs protection",
-          "why": "Tunnel mode protects the entire original packet, not just one header."
+          "text": "Only the TCP header needs protecting",
+          "why": "Tunnel mode protects the entire original packet."
         },
         {
           "text": "No keys have been agreed yet",
@@ -716,12 +721,12 @@
           "why": "The SAD stores each SA's parameters, not the policy for traffic."
         },
         {
-          "text": "The Kerberos database",
-          "why": "That belongs to Kerberos, not IPsec."
+          "text": "Internet Key Exchange (IKE)",
+          "why": "IKE creates SAs and keys. It does not hold the traffic policy."
         },
         {
           "text": "The anti-replay window",
-          "why": "That's a per-SA mechanism against copied packets."
+          "why": "That is a per-SA mechanism against copied packets."
         }
       ]
     },
@@ -751,18 +756,18 @@
       "type": "mc",
       "question": "Why does ESP include padding?",
       "explanation": "Padding fills the plaintext to the block size the cipher needs, aligns the trailer, and can hide the real length of the payload (partial traffic-flow confidentiality).",
-      "answer": "To meet the cipher's block size and hide the true payload length",
+      "answer": "To fill cipher blocks and hide the payload length",
       "wrong": [
         {
-          "text": "To carry the IV",
+          "text": "To carry the IV at the start of the payload",
           "why": "The IV, if needed, sits at the start of the payload data field."
         },
         {
-          "text": "To store the sequence number",
+          "text": "To store the sequence number for anti-replay",
           "why": "The sequence number has its own 32-bit field."
         },
         {
-          "text": "To make the ICV longer",
+          "text": "To make room for a longer integrity check value",
           "why": "The ICV is separate and only present with authentication."
         }
       ]
@@ -770,7 +775,7 @@
     {
       "id": "q15",
       "type": "mc",
-      "question": "An SA can carry AH or ESP but never both. Combining SAs gives an SA ____.",
+      "question": "One SA carries AH or ESP alone. Combining SAs gives an SA ____.",
       "explanation": "An SA bundle chains SAs, through transport adjacency or iterated tunneling.",
       "answer": "bundle",
       "wrong": [
@@ -791,21 +796,21 @@
     {
       "id": "q16",
       "type": "mc",
-      "question": "Two hosts apply several IPsec protocols to the same packet without any tunneling. This is:",
+      "question": "Two hosts apply ESP and then AH to the same packet, both in transport mode and with no tunnel. This is:",
       "explanation": "Transport adjacency allows only one level of combination. Iterated tunneling nests IP tunnels and allows many levels.",
       "answer": "Transport adjacency",
       "wrong": [
         {
           "text": "Iterated tunneling",
-          "why": "That uses nested tunnels."
+          "why": "That uses nested tunnels, and the stem has none."
         },
         {
-          "text": "An SA bundle of one",
-          "why": "A bundle needs more than one SA."
+          "text": "Transport-tunnel bundle",
+          "why": "That uses an outer ESP tunnel SA, not transport mode."
         },
         {
-          "text": "Tunnel mode",
-          "why": "Tunnel mode wraps the packet in a new IP header, which this case doesn't do."
+          "text": "ESP with authentication option",
+          "why": "That is a single ESP SA, not two SAs."
         }
       ]
     },
@@ -834,20 +839,20 @@
       "id": "q18",
       "type": "mc",
       "question": "How does IKE thwart clogging attacks?",
-      "explanation": "Cookies make the other side prove it can receive at its claimed address before any costly Diffie-Hellman work is done.",
-      "answer": "With cookies exchanged before the costly Diffie-Hellman work",
+      "explanation": "Cookies are the IKE feature that thwarts clogging attacks.",
+      "answer": "By using cookies",
       "wrong": [
         {
-          "text": "With nonces",
+          "text": "By using nonces",
           "why": "Nonces protect against replay attacks."
         },
         {
-          "text": "By negotiating the DH group",
-          "why": "Group negotiation sets the DH parameters; it doesn't stop clogging."
+          "text": "By negotiating a DH group",
+          "why": "Group negotiation sets the DH parameters. It does not stop clogging."
         },
         {
-          "text": "By encrypting every packet with AES",
-          "why": "Encryption doesn't stop the server doing expensive work for fake requests."
+          "text": "By authenticating the DH exchange",
+          "why": "That stops man-in-the-middle attacks."
         }
       ]
     },
@@ -855,20 +860,20 @@
       "id": "q19",
       "type": "mc",
       "question": "Which is NOT one of the services IPsec provides?",
-      "explanation": "RFC 4301 lists access control, connectionless integrity, data origin authentication, rejection of replayed packets, confidentiality and limited traffic-flow confidentiality. Malware scanning isn't one.",
-      "answer": "Scanning packets for malware",
+      "explanation": "RFC 4301 lists access control, connectionless integrity, data origin authentication, rejection of replayed packets, confidentiality and limited traffic-flow confidentiality. The path MTU is only a field in a SAD entry.",
+      "answer": "Choosing the path MTU",
       "wrong": [
         {
           "text": "Rejection of replayed packets",
-          "why": "That's one of the six services."
+          "why": "That is one of the six services."
         },
         {
           "text": "Limited traffic-flow confidentiality",
-          "why": "That's one of the six services."
+          "why": "That is one of the six services."
         },
         {
           "text": "Data origin authentication",
-          "why": "That's one of the six services."
+          "why": "That is one of the six services."
         }
       ]
     }
@@ -920,21 +925,10 @@
         "iterated"
       ]
     },
-    "childsa": {
-      "name": "child SA",
-      "full": "Child SA",
-      "what": "An IPsec SA (for AH or ESP) created under the protection of an IKE SA.",
-      "plain": "A working key cut from the master meeting.",
-      "background": "The first comes out of IKE_AUTH; more come from CREATE_CHILD_SA.",
-      "related": [
-        "ikeexch",
-        "sa"
-      ]
-    },
     "clogging": {
       "name": "clogging attack",
       "full": "Clogging attack",
-      "what": "Forging many key-exchange requests with fake source addresses to make the victim do heavy calculations for nothing.",
+      "what": "Flooding a server with fake key-exchange requests so it wastes its work.",
       "plain": "Ordering hundreds of pizzas to fake addresses so the kitchen can't serve real customers.",
       "background": "A DoS on Diffie-Hellman. IKE stops it with cookies.",
       "related": [
@@ -946,9 +940,9 @@
     "cookie": {
       "name": "cookie (IKE)",
       "full": "Anti-clogging cookie",
-      "what": "A pseudorandom number each side sends first and must see echoed back before doing expensive work.",
-      "plain": "Calling a caller back on their number before you do anything costly for them.",
-      "background": "Proves the other side really receives at the address it claims, defeating clogging. Must depend on the two parties, be makeable only by the issuer, and be fast.",
+      "what": "The mechanism IKE uses to thwart clogging attacks.",
+      "plain": "A check that makes the other side prove itself before you do costly work.",
+      "background": "Used by IKE to thwart clogging attacks.",
       "related": [
         "clogging",
         "ike"
@@ -1007,7 +1001,7 @@
       "full": "Firewall",
       "what": "A device or program that allows or blocks traffic based on rules, usually at the network border.",
       "plain": "A security guard at the only gate.",
-      "background": "IPsec in a firewall is hard to bypass if it is the only way in. Antivirus also runs on firewalls for perimeter scanning.",
+      "background": "IPsec in a firewall is resistant to bypass if the firewall is the only way in.",
       "related": [
         "gateway"
       ]
@@ -1029,7 +1023,7 @@
       "full": "Diffie-Hellman group",
       "what": "The agreed global numbers (modulus or elliptic curve) a Diffie-Hellman exchange uses.",
       "plain": "Agreeing which paint set both people will mix from.",
-      "background": "IKE lets the two sides negotiate the group. Examples: 1024-bit or 2048-bit MODP, or elliptic-curve groups.",
+      "background": "IKE lets the two sides negotiate the group.",
       "related": [
         "dh",
         "ike",
@@ -1074,12 +1068,11 @@
     "ikeexch": {
       "name": "IKEv2 exchanges",
       "full": "IKEv2 message exchanges",
-      "what": "The request/response pairs IKEv2 uses: IKE_SA_INIT, IKE_AUTH, CREATE_CHILD_SA and INFORMATIONAL.",
+      "what": "The message pairs IKEv2 uses: the initial exchanges, CREATE_CHILD_SA, and the informational exchange.",
       "plain": "The meeting agenda: say hello, prove who you are, set up extra deals, send notices.",
-      "background": "The first two set up the IKE SA and the first IPsec SA (a child SA).",
+      "background": "The initial exchanges set up the IKE SA and the first IPsec SA.",
       "related": [
-        "ike",
-        "childsa"
+        "ike"
       ]
     },
     "ikepayload": {
@@ -1149,7 +1142,7 @@
     "ipv4": {
       "name": "IPv4",
       "full": "IP version 4",
-      "what": "The original, still most common version of IP, with 32-bit addresses.",
+      "what": "Version 4 of the Internet Protocol. IPsec works with it and with IPv6.",
       "plain": "The old address format, like a short phone number.",
       "background": "IPsec is optional in IPv4 but can be added to it.",
       "related": [
@@ -1160,7 +1153,7 @@
     "ipv6": {
       "name": "IPv6",
       "full": "IP version 6",
-      "what": "The next-generation IP with 128-bit addresses.",
+      "what": "The next-generation version of IP, after IPv4.",
       "plain": "The new, much longer address format.",
       "background": "The IAB made authentication and encryption required features when designing IPv6, which pushed IPsec forward.",
       "related": [
@@ -1228,7 +1221,7 @@
       "full": "Path Maximum Transmission Unit",
       "what": "The largest packet that can travel a path without being split.",
       "plain": "The lowest bridge on a route: anything taller must be cut down.",
-      "background": "Stored in the SAD, because IPsec adds bytes and could push packets over the limit.",
+      "background": "Stored in the SAD.",
       "related": [
         "sad"
       ]
@@ -1284,7 +1277,7 @@
       "full": "Pseudorandom function",
       "what": "Stretches a secret into a long stream of random-looking bytes.",
       "plain": "A recipe that turns one seed into a whole field of plants.",
-      "background": "IKE uses a PRF to make keys from the DH secret. It is one of the slots in a cryptographic suite.",
+      "background": "One of the kinds of algorithm that the IPsec documents cover.",
       "related": [
         "ike",
         "suites"
@@ -1409,9 +1402,9 @@
     "suites": {
       "name": "cryptographic suites",
       "full": "Cryptographic suites for IPsec",
-      "what": "Named, ready-made sets of algorithms for ESP and IKE so both sides can just pick one name.",
+      "what": "Named sets of algorithms for ESP and IKE, so both sides use the same ones. This promotes interoperability.",
       "plain": "Set menus instead of ordering each dish separately.",
-      "background": "Examples: VPN-A (3DES, HMAC-SHA1), VPN-B (AES-CBC, AES-XCBC), Suite B (AES-GCM, elliptic-curve DH).",
+      "background": "Examples: VPN-A, VPN-B and Suite B.",
       "related": [
         "group"
       ]
@@ -1421,7 +1414,7 @@
       "full": "Transmission Control Protocol",
       "what": "The protocol that gives a reliable, ordered connection between two programs.",
       "plain": "A phone call: connected, in order, nothing lost.",
-      "background": "IPsec sits below TCP, so TCP programs need no changes. The SYN flood abuses TCP's connection setup.",
+      "background": "IPsec sits below TCP, so TCP programs need no changes.",
       "related": [
         "udp",
         "ippayload"

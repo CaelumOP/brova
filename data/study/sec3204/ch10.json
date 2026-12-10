@@ -5,7 +5,7 @@
  "short": "Vulnerability review",
  "minutes": 40,
  "source": "SEC3204 Software Security, Chapter 10: Vulnerability Review Lab (25 topics)",
- "big": "Review each weakness with three moves: the problem, the unsafe pattern, and why the fix works. Authentication: {pwhash|slow salted hashes}, no {enum|enumeration}, throttle {bruteforce|guessing}, random {sessid|session IDs}, no {sessfix|fixation}. Input: parameterized SQL, textContent, {pathtrav10|path} and {ssrf10|SSRF} allow-lists, no {deser10|arbitrary deserialization}. Access: {idor10|ownership} and server-side roles against {privesc|escalation}. Data: {secretmgr|secret stores}, {gcm10|AES-GCM}. Operations: no {misconfig|misconfiguration}, {errmsg|generic errors}, safe {logfail|logging}, {sca10|SCA}. Runtime: bounds checks, lifetimes, type checks, atomic writes against {race10|races}.",
+ "big": "Review each weakness with three moves: the problem, the unsafe pattern, and why the fix works. Authentication: {pwhash|slow salted hashes}, no {enum|enumeration}, throttle {bruteforce|guessing}, random {sessid|session IDs}, no {sessfix|fixation}. Input: parameterized SQL against {sqli10|SQL injection}, textContent against {xss10|XSS}, {pathtrav10|path} and {ssrf10|SSRF} allow-lists, no {deser10|arbitrary deserialization}. Access: {idor10|ownership} and server-side roles against {privesc|escalation}. Data: {secretmgr|secret stores}, {gcm10|AES-GCM}. Operations: no {misconfig|misconfiguration}, {errmsg|generic errors}, safe {logfail|logging}, {sca10|SCA}. Runtime: bounds checks, lifetimes, type checks, atomic writes against {race10|races}.",
  "map": [
   [
    "pwhash",
@@ -127,7 +127,7 @@
   {
    "id": "s1",
    "title": "Authentication and sessions (items 1–7)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>Insecure password storage</td><td><code>sha256(password)</code>: fast, no salt</td><td>{pwhash|Argon2id, scrypt, bcrypt or PBKDF2} with a unique salt</td></tr><tr><td>2</td><td>{enum|Account enumeration}</td><td>“No account found” vs “Wrong password”</td><td>“Invalid username or password”, same flow and timing</td></tr><tr><td>3</td><td>{bruteforce|Brute force}</td><td>Unlimited login attempts</td><td>Throttle per account and source, progressive delays, MFA, alerts</td></tr><tr><td>4</td><td>Predictable {sessid|session IDs}</td><td><code>username + currentTimeMillis()</code></td><td>Framework sessions with secure random tokens</td></tr><tr><td>5</td><td>{sessfix|Session fixation}</td><td>Pre-login session ID kept after login</td><td><code>request.changeSessionId()</code></td></tr><tr><td>6</td><td>Insecure cookie settings</td><td><code>Set-Cookie: SESSION=abc123</code></td><td><code>Secure; HttpOnly; SameSite=Lax</code></td></tr><tr><td>7</td><td>Missing session timeout</td><td>Session valid forever</td><td>Idle timeout, e.g. <code>setMaxInactiveInterval(15 * 60)</code>; invalidate on logout</td></tr></tbody></table><div class=\"note\">Avoid <b>permanent</b> lockouts: an attacker could lock every real user out. Combine rate limits with safe recovery and monitoring.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>Insecure password storage</td><td><code>sha256(password)</code>: fast, no salt</td><td>{pwhash|Argon2id, scrypt, bcrypt or PBKDF2} with a unique {salt10|salt}</td></tr><tr><td>2</td><td>{enum|Account enumeration}</td><td>“No account found” vs “Wrong password”</td><td>“Invalid username or password”, same flow and timing</td></tr><tr><td>3</td><td>{bruteforce|Brute force}</td><td>Unlimited login attempts</td><td>Throttle per account and source, progressive delays, {mfa10|MFA}, alerts</td></tr><tr><td>4</td><td>Predictable {sessid|session IDs}</td><td><code>username + currentTimeMillis()</code></td><td>Framework sessions with secure random tokens</td></tr><tr><td>5</td><td>{sessfix|Session fixation}</td><td>Pre-login session ID kept after login</td><td><code>request.changeSessionId()</code></td></tr><tr><td>6</td><td>Insecure cookie settings</td><td><code>Set-Cookie: SESSION=abc123</code></td><td><code>Secure; HttpOnly; SameSite=Lax</code></td></tr><tr><td>7</td><td>Missing session timeout</td><td>Session valid forever</td><td>Idle timeout, e.g. <code>setMaxInactiveInterval(15 * 60)</code>; invalidate on logout; re-authenticate before high-risk actions</td></tr></tbody></table><p><b>The three cookie settings:</b> <code>Secure</code> sends the cookie only over HTTPS. <code>HttpOnly</code> blocks JavaScript from reading the cookie. <code>SameSite=Lax</code> reduces sending the cookie with requests started by other sites, which helps against CSRF (cross-site request forgery).</p><div class=\"note\">Avoid <b>permanent</b> lockouts: an attacker could lock every real user out. Combine rate limits with safe recovery and monitoring.</div>",
    "cue": {
     "q": "Why are “No account found” and “Wrong password” a problem?",
     "a": "They tell an attacker which usernames exist."
@@ -186,14 +186,14 @@
       "return startSession(u);"
      ],
      "bug": 1,
-     "why": "Two different messages reveal whether the username exists. (Line 3 is the other half of the leak.)",
+     "why": "Two different messages reveal whether the username exists. (Line 2, \"Wrong password\", is the other half of the leak.)",
      "fix": [
       "User u = users.find(username);",
       "if (u == null || !hasher.verify(password, u.hash()))",
       "    return \"Invalid username or password\";",
       "return startSession(u);"
      ],
-     "fixWhy": "One message for every failure. Also keep the timing similar, for example by verifying against a dummy hash when the user is missing.",
+     "fixWhy": "One message for every failure. Also keep the response flow and timing similar.",
      "lang": "Java"
     },
     {
@@ -225,7 +225,7 @@
   {
    "id": "s2",
    "title": "Input and output (items 8, 9, 12–14)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>8</td><td>SQL injection</td><td>Input concatenated into SQL</td><td><code>PreparedStatement</code> with <code>?</code>; least-privilege DB account</td></tr><tr><td>9</td><td>XSS</td><td><code>output.innerHTML = userProvidedName</code></td><td><code>textContent</code> and context-aware encoding</td></tr><tr><td>12</td><td>{pathtrav10|Path traversal}</td><td><code>baseDir.resolve(userFileName)</code> then read</td><td>Normalize, check <code>startsWith(base)</code>, then check the real path too</td></tr><tr><td>13</td><td>{ssrf10|SSRF}</td><td><code>fetch(new URL(param))</code></td><td>Allow-list scheme and host, require a public resolved address, limit egress</td></tr><tr><td>14</td><td>{deser10|Insecure deserialization}</td><td><code>ObjectInputStream.readObject()</code> on the request</td><td>JSON into a fixed type, then validate</td></tr></tbody></table><div class=\"note\">Input validation alone does not prevent XSS. Encode output for the context where it lands.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>8</td><td>{sqli10|SQL injection}</td><td>Input concatenated into SQL</td><td><code>PreparedStatement</code> with <code>?</code>; least-privilege DB account</td></tr><tr><td>9</td><td>{xss10|XSS}</td><td><code>output.innerHTML = userProvidedName</code></td><td><code>textContent</code> and context-aware encoding</td></tr><tr><td>12</td><td>{pathtrav10|Path traversal}</td><td><code>baseDir.resolve(userFileName)</code> then read</td><td>Normalize, check <code>startsWith(base)</code>, then check the real path too</td></tr><tr><td>13</td><td>{ssrf10|SSRF}</td><td><code>fetch(new URL(param))</code></td><td>Allow-list scheme and host, require a public resolved address, limit egress</td></tr><tr><td>14</td><td>{deser10|Insecure deserialization}</td><td><code>ObjectInputStream.readObject()</code> on the request</td><td>JSON into a fixed type, then validate</td></tr></tbody></table><div class=\"note\">Input validation alone does not prevent XSS. Encode output for the context where it lands.</div>",
    "cue": {
     "q": "Why check the real (canonical) path as well as the normalized one?",
     "a": "A symbolic link inside the folder could still point outside it."
@@ -233,20 +233,20 @@
    "check": {
     "type": "mc",
     "question": "Which fix best prevents SSRF?",
-    "explanation": "Plus checking the resolved address and limiting outbound access.",
-    "answer": "Allow-list the hosts and schemes the server may fetch",
+    "explanation": "Also check the resolved address and limit outbound access.",
+    "answer": "Allow-list the hosts and schemes it may fetch",
     "wrong": [
      {
-      "text": "Hide the URL field in the page",
-      "why": "The parameter can still be sent directly."
+      "text": "Block only URLs containing the word localhost",
+      "why": "Attackers can use other addresses; an allow-list is stronger."
      },
      {
-      "text": "Use innerHTML to show the result",
-      "why": "That adds an XSS risk and doesn't stop the fetch."
+      "text": "Hide server error messages from the user",
+      "why": "That is the error-message fix. It doesn't stop the fetch."
      },
      {
-      "text": "Log every fetched URL",
-      "why": "Logging helps detection but doesn't block the request."
+      "text": "Run the fetch with administrator privileges",
+      "why": "That gives an attacker more power, not less."
      }
     ]
    },
@@ -299,7 +299,7 @@
       "return fetch(url);"
      ],
      "bug": 2,
-     "why": "The server fetches any URL the user gives, including internal services. (Line 2 accepts it, line 3 is where it's used.)",
+     "why": "The server fetches any URL the user gives, including internal services.",
      "fix": [
       "URI target = parse(request.getParameter(\"url\"));",
       "requireAllowedSchemeAndHost(target);",
@@ -323,19 +323,19 @@
     "type": "mc",
     "question": "The client sends role=admin and the server checks request.role. What's the flaw?",
     "explanation": "Anyone can send role=admin.",
-    "answer": "The server trusts a client-supplied role",
+    "answer": "Users can pick their own role",
     "wrong": [
      {
-      "text": "The role name should be uppercase",
-      "why": "Case isn't the issue."
+      "text": "The ID in the URL can be changed",
+      "why": "That is IDOR: an object ID, not a role."
      },
      {
-      "text": "Admins should not delete users",
-      "why": "The action is fine; the check is wrong."
+      "text": "The session ID is built from the user's name",
+      "why": "That is a predictable session ID."
      },
      {
-      "text": "The request should be a GET",
-      "why": "The method isn't the issue."
+      "text": "The endpoint returns all records to any visitor",
+      "why": "That is unauthenticated API exposure."
      }
     ]
    },
@@ -388,7 +388,7 @@
   {
    "id": "s4",
    "title": "Data and cryptography (items 15–16)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>15</td><td>Hard-coded or exposed secrets</td><td><code>const API_SECRET = \"live-secret-value\"</code> in bundled JavaScript</td><td>Read from a {secretmgr|secret manager}; keep privileged calls on the server; rotate exposed keys</td></tr><tr><td>16</td><td>Weak cryptography</td><td><code>AES/ECB/PKCS5Padding</code></td><td>{gcm10|AES/GCM/NoPadding} with a unique nonce; modern TLS</td></tr></tbody></table><div class=\"note\">Anything shipped in browser JavaScript is readable by every visitor.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>15</td><td>Hard-coded or exposed secrets</td><td><code>const API_SECRET = \"live-secret-value\"</code> in bundled JavaScript</td><td>Read from a {secretmgr|secret manager}; keep privileged calls on the server; rotate exposed keys</td></tr><tr><td>16</td><td>Weak cryptography</td><td><code>AES/ECB/PKCS5Padding</code></td><td>{gcm10|AES/GCM/NoPadding} with a unique {nonce10|nonce}; modern TLS</td></tr></tbody></table><div class=\"note\">Anything shipped in browser JavaScript is readable by every visitor.</div>",
    "cue": {
     "q": "A secret was committed to the repository. Is deleting it enough?",
     "a": "No: rotate it, because anyone who read it still has it."
@@ -396,20 +396,20 @@
    "check": {
     "type": "mc",
     "question": "Why replace AES/ECB with AES/GCM?",
-    "explanation": "GCM protects confidentiality and integrity with a unique nonce.",
-    "answer": "ECB leaks patterns and has no integrity check; GCM is authenticated encryption",
+    "explanation": "ECB also leaks patterns. GCM protects confidentiality and integrity with a unique nonce.",
+    "answer": "ECB has no integrity check; GCM is authenticated",
     "wrong": [
      {
-      "text": "ECB is too slow",
-      "why": "Speed isn't the issue."
+      "text": "GCM encrypts data and ECB just encodes it",
+      "why": "ECB does encrypt; its problems are leaked patterns and no integrity check."
      },
      {
-      "text": "GCM needs no key",
-      "why": "Every AES mode needs a key."
+      "text": "GCM needs no nonce, so it is simpler",
+      "why": "GCM needs a unique nonce."
      },
      {
-      "text": "ECB only works on text",
-      "why": "It works on any bytes; the issue is security."
+      "text": "ECB can't use a key from a secret store",
+      "why": "Key storage is not the difference between the modes."
      }
     ]
    },
@@ -433,7 +433,7 @@
       "cipher.init(Cipher.ENCRYPT_MODE, key, new GCMParameterSpec(128, nonce));",
       "byte[] out = cipher.doFinal(data);"
      ],
-     "fixWhy": "GCM authenticates the ciphertext; a fresh 12-byte nonce for every message.",
+     "fixWhy": "GCM authenticates the ciphertext; a fresh nonce for every message.",
      "lang": "Java"
     },
     {
@@ -459,7 +459,7 @@
   {
    "id": "s5",
    "title": "Operations (items 17, 18, 20, 21)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>17</td><td>{misconfig|Security misconfiguration}</td><td>Public /db-console, user sa, empty password</td><td>Disable consoles in production, remove defaults, strong auth, secure headers, HTTPS</td></tr><tr><td>18</td><td>{errmsg|Sensitive error messages}</td><td><code>println(exception.getMessage())</code></td><td>Log details with a reference ID; show a generic error</td></tr><tr><td>20</td><td>{logfail|Logging failures}</td><td>Logging the password and token</td><td>Log userId and source; alert on repeated failures; redact secrets</td></tr><tr><td>21</td><td>Outdated components</td><td>Old library with a known advisory</td><td>{sca10|SCA}, review advisories, upgrade, rebuild, retest; keep an SBOM</td></tr></tbody></table>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>17</td><td>{misconfig|Security misconfiguration}</td><td>Public /db-console, user sa, empty password</td><td>Disable consoles in production, remove defaults, strong auth, secure headers, HTTPS</td></tr><tr><td>18</td><td>{errmsg|Sensitive error messages}</td><td><code>println(exception.getMessage())</code></td><td>Log details with a reference ID; show a generic error</td></tr><tr><td>20</td><td>{logfail|Logging failures}</td><td>Logging the password and token</td><td>Log userId and source; alert on repeated failures; redact secrets</td></tr><tr><td>21</td><td>Outdated components</td><td>Old library with a known advisory</td><td>{sca10|SCA}, review advisories, upgrade, rebuild, retest; keep an {sbom10|SBOM}</td></tr></tbody></table>",
    "cue": {
     "q": "What should a user see when a request fails?",
     "a": "A generic message with a reference ID; the details go to protected logs."
@@ -471,16 +471,16 @@
     "answer": "logger.info(\"Login failed userId={} source={}\", userId, source);",
     "wrong": [
      {
-      "text": "logger.info(\"Login password={} token={}\", password, token);",
-      "why": "Logs secrets, creating a new exposure."
-     },
-     {
-      "text": "No logging at all for failed logins",
-      "why": "Then suspicious activity goes unnoticed."
+      "text": "logger.error(\"Login failed for {} with password {}\", userId, password);",
+      "why": "Logs the password, creating a new exposure."
      },
      {
       "text": "response.getWriter().println(exception.getMessage());",
       "why": "That's an error leak to the user, not a log."
+     },
+     {
+      "text": "logger.info(\"Login password={} token={}\", password, token);",
+      "why": "Logs secrets, creating a new exposure."
      }
     ]
    },
@@ -540,19 +540,19 @@
    "check": {
     "type": "mc",
     "question": "How do you fix the booking race condition?",
-    "explanation": "And return the generated key.",
-    "answer": "Make the check and the write atomic with a transaction, constraint or lock",
+    "explanation": "Use a transaction, constraint or lock, and return the generated key.",
+    "answer": "Make the check and write one atomic step",
     "wrong": [
      {
-      "text": "Check availability twice",
+      "text": "Check availability twice before saving",
       "why": "Both checks can still pass for two requests."
      },
      {
-      "text": "Use SELECT MAX(id) faster",
-      "why": "Speed doesn't remove the race."
+      "text": "Select the newest row with MAX(id)",
+      "why": "That is the other race: it can return someone else's row."
      },
      {
-      "text": "Validate dates in the browser",
+      "text": "Validate the dates in the browser",
       "why": "Browser checks don't stop concurrent server writes."
      }
     ]
@@ -568,7 +568,7 @@
       "return findById(selectMaxId());"
      ],
      "bug": 0,
-     "why": "Check then insert are separate, so two requests can both see the dates as free. Line 4's MAX(id) can also return someone else's row.",
+     "why": "Check then insert are separate, so two requests can both see the dates as free. Line 3's MAX(id) can also return someone else's row.",
      "fix": [
       "begin transaction;",
       "enforce a database constraint for the date range;",
@@ -636,15 +636,15 @@
    "answer": "bcrypt with a unique salt",
    "wrong": [
     {
-     "text": "SHA-1",
-     "why": "Fast and outdated."
+     "text": "Unsalted SHA-256 hashes",
+     "why": "Too fast to resist guessing, and no salt."
     },
     {
-     "text": "MD5",
-     "why": "Fast and broken."
+     "text": "MD5 hashes with a salt",
+     "why": "MD5 is fast and broken, even with a salt."
     },
     {
-     "text": "AES-GCM encryption",
+     "text": "AES-GCM encryption of each password",
      "why": "Reversible; passwords should be hashed."
     }
    ]
@@ -652,21 +652,21 @@
   {
    "id": "q1",
    "type": "mc",
-   "question": "“Account not found” vs “Wrong password” reveals…",
+   "question": "The messages “Account not found” and “Wrong password” reveal…",
    "explanation": "That's account enumeration.",
-   "answer": "Whether a username exists",
+   "answer": "Whether a username has an account",
    "wrong": [
     {
-     "text": "The user's password",
-     "why": "It doesn't show the password."
+     "text": "Whether the password is long enough",
+     "why": "Neither message says anything about length."
     },
     {
-     "text": "The server's IP address",
+     "text": "Which server handles the login",
      "why": "Nothing about the server."
     },
     {
-     "text": "Nothing at all",
-     "why": "The difference itself leaks information."
+     "text": "Whether the account is locked",
+     "why": "Neither message mentions locking."
     }
    ]
   },
@@ -682,11 +682,11 @@
      "why": "Still unlimited."
     },
     {
-     "text": "logger.info(\"Login attempt\");",
+     "text": "logger.warn(\"Failed login for {} from {}\", userId, sourceIp);",
      "why": "Logging alone doesn't stop guesses."
     },
     {
-     "text": "Thread.sleep(100);",
+     "text": "Thread.sleep(100); // wait, then check the password",
      "why": "A tiny fixed delay barely slows a guesser."
     }
    ]
@@ -703,11 +703,11 @@
      "why": "Guessable."
     },
     {
-     "text": "int id = counter++;",
+     "text": "String id = \"session-\" + counter++;",
      "why": "Sequential: trivially guessable."
     },
     {
-     "text": "String id = String.valueOf(new Random().nextInt());",
+     "text": "new Random().nextBytes(sessionIdBytes);",
      "why": "java.util.Random is predictable."
     }
    ]
@@ -720,37 +720,37 @@
    "answer": "request.changeSessionId() after login",
    "wrong": [
     {
-     "text": "A longer password",
-     "why": "Doesn't change the session."
+     "text": "Setting the HttpOnly cookie attribute",
+     "why": "That stops scripts reading the cookie; it doesn't give a new ID."
     },
     {
-     "text": "Showing the session ID on the page",
-     "why": "Makes it worse."
+     "text": "Building the ID from the username",
+     "why": "That makes the ID predictable."
     },
     {
-     "text": "SameSite=None",
-     "why": "Doesn't regenerate the ID."
+     "text": "Adding an idle timeout of 15 minutes",
+     "why": "A timeout ends idle sessions; it doesn't replace the ID at login."
     }
    ]
   },
   {
    "id": "q5",
    "type": "mc",
-   "question": "Which cookie attribute stops JavaScript from reading the session cookie?",
-   "explanation": "Hides the cookie from page scripts.",
-   "answer": "HttpOnly",
+   "question": "Which setting stops JavaScript from reading the session cookie?",
+   "explanation": "It blocks JavaScript from reading the cookie.",
+   "answer": "The HttpOnly attribute",
    "wrong": [
     {
-     "text": "Secure",
-     "why": "Secure sends it only over HTTPS."
+     "text": "The Secure attribute",
+     "why": "Secure sends the cookie only over HTTPS."
     },
     {
-     "text": "SameSite",
-     "why": "SameSite limits cross-site sending."
+     "text": "The SameSite attribute",
+     "why": "SameSite limits sending with requests from other sites."
     },
     {
-     "text": "Path",
-     "why": "Path limits which URLs get it."
+     "text": "An idle timeout",
+     "why": "A timeout ends the session; it doesn't hide the cookie from scripts."
     }
    ]
   },
@@ -767,11 +767,11 @@
     },
     {
      "text": "session.invalidate();",
-     "why": "That ends it now."
+     "why": "That ends the session now."
     },
     {
-     "text": "session.setAttribute(\"timeout\", 15);",
-     "why": "Just stores a value; no effect."
+     "text": "session.setMaxInactiveInterval(15 * 60 * 60);",
+     "why": "That's 15 hours."
     }
    ]
   },
@@ -783,16 +783,16 @@
    "answer": "PreparedStatement with ? and setString",
    "wrong": [
     {
-     "text": "Escaping quotes by hand",
+     "text": "Escaping the quotes in the input by hand",
      "why": "Fragile and easy to get wrong."
     },
     {
-     "text": "Checking input in JavaScript",
+     "text": "Checking the input in browser JavaScript",
      "why": "Can be bypassed."
     },
     {
-     "text": "Using a longer query",
-     "why": "Length changes nothing."
+     "text": "Running the query as a database admin",
+     "why": "Least privilege is the opposite of this."
     }
    ]
   },
@@ -822,18 +822,18 @@
    "type": "mc",
    "question": "An invoice is returned by ID with no further check. What's missing?",
    "explanation": "IDOR fix.",
-   "answer": "An ownership check against the current user",
+   "answer": "An ownership check on the invoice",
    "wrong": [
     {
-     "text": "A longer invoice ID",
-     "why": "Longer IDs aren't permission."
+     "text": "A longer, harder to guess invoice ID",
+     "why": "An ID is a reference, not proof of permission."
     },
     {
-     "text": "HTTPS",
+     "text": "HTTPS for the connection to the page",
      "why": "Encrypts transit; doesn't check ownership."
     },
     {
-     "text": "Rate limiting",
+     "text": "A login rate limit on the endpoint",
      "why": "Doesn't stop one bad request."
     }
    ]
@@ -843,19 +843,19 @@
    "type": "mc",
    "question": "Why check toRealPath() after normalize() in the path traversal fix?",
    "explanation": "The canonical path reveals where it really goes.",
-   "answer": "A symbolic link inside the folder could point outside it",
+   "answer": "A symbolic link could point outside the folder",
    "wrong": [
     {
-     "text": "normalize() is slow",
-     "why": "Speed isn't the reason."
+     "text": "normalize() cannot remove ../ from the path",
+     "why": "It does remove ../; the link is the remaining problem."
     },
     {
-     "text": "toRealPath() encrypts the file",
-     "why": "It doesn't."
+     "text": "toRealPath() turns the name into an allow-list",
+     "why": "Allow-listing is a separate measure."
     },
     {
-     "text": "To support Windows only",
-     "why": "It applies everywhere."
+     "text": "A user could rename the base folder",
+     "why": "That is not the issue; links are."
     }
    ]
   },
@@ -864,19 +864,19 @@
    "type": "mc",
    "question": "What does SSRF trick the server into doing?",
    "explanation": "The server fetches for the attacker.",
-   "answer": "Contacting internal services using a user-provided URL",
+   "answer": "Contact internal services using a given URL",
    "wrong": [
     {
-     "text": "Running JavaScript in the user's browser",
+     "text": "Run script in another user's browser",
      "why": "That's XSS."
     },
     {
-     "text": "Revealing a stack trace",
+     "text": "Show a stack trace to the visitor",
      "why": "That's an error-message leak."
     },
     {
-     "text": "Accepting a forged session cookie",
-     "why": "That's a session issue."
+     "text": "Open a file outside the allowed folder",
+     "why": "That's path traversal."
     }
    ]
   },
@@ -884,20 +884,20 @@
    "id": "q12",
    "type": "mc",
    "question": "Safer replacement for ObjectInputStream.readObject() on request data?",
-   "explanation": "Data-only format, fixed schema.",
-   "answer": "Parse JSON into a fixed type like BookingRequest, then validate",
+   "explanation": "Data-only format and a fixed schema, then validate the fields.",
+   "answer": "Parse JSON into a fixed type",
    "wrong": [
     {
      "text": "Cast the result to the expected class",
      "why": "The danger happens during readObject, before the cast."
     },
     {
-     "text": "Compress the stream first",
+     "text": "Compress the stream before reading it",
      "why": "Doesn't change what's built."
     },
     {
-     "text": "Log the object",
-     "why": "Doesn't make it safe."
+     "text": "Read the object, then validate its fields",
+     "why": "The danger happens during readObject, before any validation."
     }
    ]
   },
@@ -906,18 +906,18 @@
    "type": "mc",
    "question": "Where should a server API key live?",
    "explanation": "Never in client code.",
-   "answer": "In a managed secret store, used only by the server",
+   "answer": "In a managed secret store",
    "wrong": [
     {
      "text": "In the bundled JavaScript, minified",
      "why": "Minifying hides nothing."
     },
     {
-     "text": "In a code comment",
-     "why": "Committed code is readable."
+     "text": "In the repository, in a config file",
+     "why": "Anyone who reads the code can copy it."
     },
     {
-     "text": "In the page's HTML",
+     "text": "In the page's HTML, in a hidden field",
      "why": "Every visitor can read it."
     }
    ]
@@ -926,20 +926,20 @@
    "id": "q14",
    "type": "mc",
    "question": "Which cipher setting is the safer choice?",
-   "explanation": "Authenticated encryption.",
-   "answer": "AES/GCM/NoPadding with a unique nonce",
+   "explanation": "Authenticated encryption, used with a unique nonce.",
+   "answer": "AES/GCM/NoPadding",
    "wrong": [
     {
      "text": "AES/ECB/PKCS5Padding",
-     "why": "Leaks patterns, no integrity."
+     "why": "ECB leaks patterns and has no integrity check."
     },
     {
-     "text": "MD5",
-     "why": "A hash, not encryption, and broken."
+     "text": "AES/ECB/NoPadding",
+     "why": "ECB again: leaks patterns, no integrity check."
     },
     {
-     "text": "Base64",
-     "why": "Encoding, not encryption."
+     "text": "DES/ECB/NoPadding",
+     "why": "DES is outdated and ECB is an unsafe mode."
     }
    ]
   },
@@ -951,16 +951,16 @@
    "answer": "Security misconfiguration",
    "wrong": [
     {
+     "text": "Sensitive information in error messages",
+     "why": "No error message is involved here."
+    },
+    {
+     "text": "Insecure session cookie settings",
+     "why": "No cookie is involved here."
+    },
+    {
      "text": "SQL injection",
      "why": "No input is injected."
-    },
-    {
-     "text": "Type confusion",
-     "why": "A memory/runtime issue."
-    },
-    {
-     "text": "Session fixation",
-     "why": "A session issue."
     }
    ]
   },
@@ -972,16 +972,16 @@
    "answer": "A generic message with a reference ID",
    "wrong": [
     {
-     "text": "The full stack trace",
+     "text": "The exception message, so users can report it",
+     "why": "It can reveal SQL, paths or internal names."
+    },
+    {
+     "text": "A stack trace with the server's file paths",
      "why": "Leaks internal details."
     },
     {
-     "text": "The failing SQL statement",
-     "why": "Helps attackers."
-    },
-    {
-     "text": "The server's file paths",
-     "why": "Helps attackers."
+     "text": "The failing SQL statement for support",
+     "why": "Helps attackers plan further actions."
     }
    ]
   },
@@ -990,18 +990,18 @@
    "type": "mc",
    "question": "GET /api/bookings returns findAll() to anyone. The best fix is…",
    "explanation": "Authentication, then object-level authorization.",
-   "answer": "Require login and return findVisibleTo(currentUser)",
+   "answer": "Require login; return findVisibleTo(user)",
    "wrong": [
     {
-     "text": "Rename the endpoint",
+     "text": "Require login but keep returning findAll()",
+     "why": "Every logged-in user would still see everyone's records."
+    },
+    {
+     "text": "Hide the endpoint by renaming its URL",
      "why": "Obscurity isn't protection."
     },
     {
-     "text": "Return the list as XML",
-     "why": "Format doesn't matter."
-    },
-    {
-     "text": "Add a CAPTCHA",
+     "text": "Add a CAPTCHA before returning the list",
      "why": "Doesn't restrict whose data is returned."
     }
    ]
@@ -1010,20 +1010,20 @@
    "id": "q18",
    "type": "mc",
    "question": "How do you handle an old library with a known advisory?",
-   "explanation": "And keep an SBOM.",
-   "answer": "Run SCA, upgrade to a fixed version, rebuild and retest",
+   "explanation": "Rebuild, retest, and keep an SBOM.",
+   "answer": "Run SCA, upgrade to a fixed version, retest",
    "wrong": [
     {
-     "text": "Ignore it if the app works",
-     "why": "Known weaknesses are inherited."
+     "text": "Run SAST on your own code instead",
+     "why": "SAST reads your code; SCA checks libraries."
     },
     {
-     "text": "Delete the advisory",
-     "why": "The flaw remains."
+     "text": "Run a fuzzer against your own code",
+     "why": "Fuzzing finds crashes, not known library flaws."
     },
     {
-     "text": "Rename the library",
-     "why": "Changes nothing."
+     "text": "Add the library to an SBOM and leave it",
+     "why": "An inventory helps, but the fixed version must be installed."
     }
    ]
   },
@@ -1060,12 +1060,12 @@
      "why": "No memory is freed."
     },
     {
-     "text": "IDOR",
-     "why": "No object ID from a request."
+     "text": "Buffer overflow",
+     "why": "No buffer index is involved."
     },
     {
-     "text": "SSRF",
-     "why": "No URL fetch."
+     "text": "Race condition",
+     "why": "No two requests are involved."
     }
    ]
   },
@@ -1073,19 +1073,19 @@
    "id": "q21",
    "type": "mc",
    "question": "Why avoid permanent account lockouts against brute force?",
-   "explanation": "Combine rate limits with safe recovery.",
-   "answer": "Attackers could lock real users out (denial of service)",
+   "explanation": "That is a denial of service. Combine rate limits with safe recovery.",
+   "answer": "Attackers could lock real users out",
    "wrong": [
     {
-     "text": "They use too much memory",
-     "why": "Not the reason."
+     "text": "They make passwords easier to guess",
+     "why": "They don't change password strength."
     },
     {
-     "text": "They make passwords weaker",
-     "why": "They don't."
+     "text": "They hide alerts from the security team",
+     "why": "Not the reason; alerts still work."
     },
     {
-     "text": "They are illegal",
+     "text": "They use too much server memory",
      "why": "Not the reason."
     }
    ]
@@ -1270,6 +1270,66 @@
    "background": "Chapter 10, item 22. Check 0 ≤ index &lt; size, use safe APIs, consider memory-safe languages.",
    "related": [
     "race10"
+   ]
+  },
+  "salt10": {
+   "name": "Salt",
+   "full": "Password salt",
+   "what": "A unique extra value added to each password before it is hashed.",
+   "plain": "A pinch of random data per password.",
+   "background": "Chapter 10, item 1. Use Argon2id, scrypt, bcrypt or PBKDF2 with a unique salt.",
+   "related": [
+    "pwhash"
+   ]
+  },
+  "mfa10": {
+   "name": "MFA",
+   "full": "Multi-factor authentication",
+   "what": "A login that needs more than a password, for example a password plus a second proof.",
+   "plain": "A second check at login.",
+   "background": "Chapter 10, item 3. Used with throttling, progressive delays and alerts to slow brute-force guessing.",
+   "related": [
+    "bruteforce"
+   ]
+  },
+  "nonce10": {
+   "name": "Nonce",
+   "full": "Number used once",
+   "what": "A value that must be unique for each message encrypted with AES-GCM.",
+   "plain": "A fresh value every time.",
+   "background": "Chapter 10, item 16. AES/GCM/NoPadding needs a unique nonce.",
+   "related": [
+    "gcm10"
+   ]
+  },
+  "sbom10": {
+   "name": "SBOM",
+   "full": "Software bill of materials",
+   "what": "An inventory of the components an application is built from.",
+   "plain": "A list of the parts inside the software.",
+   "background": "Chapter 10, item 21. Keep an inventory, scan dependencies continuously and update by risk.",
+   "related": [
+    "sca10"
+   ]
+  },
+  "xss10": {
+   "name": "XSS",
+   "full": "Cross-site scripting",
+   "what": "Untrusted text inserted as HTML that the browser runs as active markup or script.",
+   "plain": "A page that runs text a visitor typed in.",
+   "background": "Chapter 10, item 9. Use textContent and context-aware output encoding. Input validation alone is not enough.",
+   "related": [
+    "sqli10"
+   ]
+  },
+  "sqli10": {
+   "name": "SQL injection",
+   "full": "SQL injection",
+   "what": "Untrusted input combined with SQL text, so the input changes the meaning of the database command.",
+   "plain": "Input that rewrites your query.",
+   "background": "Chapter 10, item 8. Use parameterized queries (PreparedStatement with ?).",
+   "related": [
+    "xss10"
    ]
   }
  },

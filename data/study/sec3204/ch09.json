@@ -47,7 +47,7 @@
   {
    "id": "s0",
    "title": "Two questions, four methods",
-   "html": "<p>Ask two questions about any analysis:</p><ol><li><b>Do I run it?</b> No = {staticana|static}. Yes = {dynana|dynamic}.</li><li><b>What do I examine?</b> The .java files = {sourcean|source}. The compiled .class or .jar = {binaryan|binary}.</li></ol><table><thead><tr><th></th><th>Source</th><th>Binary</th></tr></thead><tbody><tr><td><b>Static</b></td><td>Read the source: manual review, {semgrep|Semgrep}</td><td>Inspect the bytecode: {javap|javap}, a decompiler</td></tr><tr><td><b>Dynamic</b></td><td>Run with the source: debugger, breakpoints</td><td>Run the JAR: browser, {devtools|DevTools}, {curl|curl}</td></tr></tbody></table><table><thead><tr><th></th><th>Strength</th><th>Limit</th></tr></thead><tbody><tr><td>Static</td><td>Sees every path; safe; fast</td><td>May report things that never happen</td></tr><tr><td>Dynamic</td><td>Real evidence of real behavior</td><td>Only covers the inputs you tried</td></tr></tbody></table><div class=\"note\"><b>Link to Chapter 8:</b> SAST is static analysis of source; DAST tests a running app. Source or binary only says which artifact you look at.</div>",
+   "html": "<p>Ask two questions about any analysis:</p><ol><li><b>Do I run it?</b> No = {staticana|static}. Yes = {dynana|dynamic}.</li><li><b>What do I examine?</b> The .java files = {sourcean|source}. The compiled .class or .jar = {binaryan|binary}.</li></ol><table><thead><tr><th></th><th>Source</th><th>Binary</th></tr></thead><tbody><tr><td><b>Static</b></td><td>Read the source: manual review, {semgrep|Semgrep}</td><td>Inspect the bytecode: {javap|javap}, a decompiler</td></tr><tr><td><b>Dynamic</b></td><td>Run with the source: debugger, breakpoints</td><td>Run the JAR: browser, {devtools|DevTools}, {curl|curl}</td></tr></tbody></table><table><thead><tr><th></th><th>Strength</th><th>Limit</th></tr></thead><tbody><tr><td>Static</td><td>Sees every path; safe; fast; works on unfinished code</td><td>May report things that never happen</td></tr><tr><td>Dynamic</td><td>Real evidence of real behavior</td><td>Only covers the inputs you tried</td></tr></tbody></table><div class=\"note\"><b>Link to Chapter 8:</b> SAST is static analysis of source; DAST tests a running app. Source or binary only says which artifact you look at.</div>",
    "cue": {
     "q": "What two questions place a method in the grid?",
     "a": "Do I run it (static or dynamic)? Do I examine source or binary?"
@@ -125,7 +125,7 @@
   {
    "id": "s1",
    "title": "From source to bytecode",
-   "html": "<div class=\"flow\"><em>.java source →</em> <em>javac compiles →</em> <em>.class {bytecode|bytecode} →</em> <em>.jar package →</em> <span>{jvm|JVM} runs it</span></div><p>Java bytecode is <b>not</b> native machine code like a compiled C program. It keeps class and method names, so it's much easier to inspect.</p><ul><li><code>jar tf target/hotel-booking-lab-1.0.0.jar</code> lists what's inside the JAR.</li><li><code>javap -classpath target/classes -c -p edu.uqu.hotel.BookingController</code> prints each method's instructions without running anything.</li><li>The SQL strings are still readable in the bytecode.</li></ul><div class=\"note\">Bytecode shows what the code <b>contains</b>. It can't prove what happens at runtime.</div>",
+   "html": "<div class=\"flow\"><em>.java source →</em> <em>javac compiles →</em> <em>.class {bytecode|bytecode} →</em> <em>.jar package →</em> <span>{jvm|JVM} runs it</span></div><p>Java bytecode is <b>not</b> native machine code like a compiled C program. It keeps class and method names, so it's much easier to inspect.</p><ul><li><code>jar tf target/hotel-booking-lab-1.0.0.jar</code> lists what's inside the JAR.</li><li><code>javap -classpath target/classes -c -p edu.uqu.hotel.BookingController</code> prints each method's instructions without running anything.</li><li>The SQL strings are still readable in the bytecode.</li><li>Spring Boot keeps your classes under <code>BOOT-INF/classes</code> inside the JAR, so javap cannot find them with the JAR as classpath. That is why the command reads Maven's copy in <code>target/classes</code>.</li></ul><div class=\"note\">Bytecode shows what the code <b>contains</b>. It can't prove what happens at runtime.</div>",
    "cue": {
     "q": "Why is Java bytecode easier to inspect than a compiled C program?",
     "a": "It keeps class and method names, and strings like SQL stay readable."
@@ -134,18 +134,18 @@
     "type": "mc",
     "question": "What does javap -c do?",
     "explanation": "It disassembles the .class file.",
-    "answer": "Prints a class's bytecode instructions without running it",
+    "answer": "Prints a class's bytecode without running it",
     "wrong": [
      {
       "text": "Runs the application on port 8080",
       "why": "That's java -jar."
      },
      {
-      "text": "Compiles .java into .class",
+      "text": "Compiles .java files into .class files",
       "why": "That's javac."
      },
      {
-      "text": "Lists the files inside a JAR",
+      "text": "Lists the files stored inside a JAR",
       "why": "That's jar tf."
      }
     ]
@@ -170,7 +170,7 @@
    "html": "<p>Green Stay is a small Spring Boot app with three rooms (Palm Suite, Garden Room, Family Room) and one booking form. Every booking follows the same path:</p><div class=\"flow\"><em>Browser form (index.html) →</em> <em>POST /api/bookings (JSON) →</em> <em>book(): validation →</em> <em>SQL via JdbcTemplate →</em> <em>H2 bookings table →</em> <span>JSON response + {statuscode|status code}</span></div><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td>BookingController.java</td><td>Rooms and bookings: validation, the overlap check, database writes. The main file.</td></tr><tr><td>HotelBookingApplication.java</td><td>Starts Spring Boot</td></tr><tr><td>static/index.html</td><td>The page and its JavaScript</td></tr><tr><td>schema.sql, data.sql</td><td>Create the tables and insert the three rooms</td></tr><tr><td>application.properties</td><td>DB location, port 8080, H2 console at /db-console</td></tr></tbody></table><p><b>The five checks in book():</b></p><table><thead><tr><th>Check</th><th>If it fails</th></tr></thead><tbody><tr><td>Guest name present, not blank, at most 80 characters</td><td>400</td></tr><tr><td>Check-out is after check-in</td><td>400</td></tr><tr><td>Check-in is not in the past</td><td>400</td></tr><tr><td>The room exists</td><td>404</td></tr><tr><td>No overlapping booking for that room</td><td>409</td></tr></tbody></table><div class=\"note\">The name check limits <b>length</b> only. It doesn't restrict which characters are allowed.</div>",
    "cue": {
     "q": "Which status code means “that room is already booked for those dates”?",
-    "a": "409 Conflict."
+    "a": "409."
    },
    "check": {
     "type": "mc",
@@ -249,19 +249,19 @@
     "type": "mc",
     "question": "Why is the overlap query safe from SQL injection?",
     "explanation": "The SQL text never contains user input.",
-    "answer": "Values are passed separately through ? placeholders",
+    "answer": "Values go in separate ? placeholders",
     "wrong": [
      {
-      "text": "User input is pasted into the SQL string",
-      "why": "That would be the unsafe pattern."
-     },
-     {
-      "text": "The table is called bookings",
-      "why": "Table names don't matter."
-     },
-     {
-      "text": "Semgrep found 0 findings",
+      "text": "Semgrep reported 0 findings for it",
       "why": "0 findings isn't proof; the placeholders are the reason."
+     },
+     {
+      "text": "The guest name is limited to 80 characters",
+      "why": "That is a length check. It doesn't stop SQL injection."
+     },
+     {
+      "text": "Both overlap conditions must be true",
+      "why": "That is the overlap rule, not the reason the query is safe."
      }
     ]
    },
@@ -368,7 +368,7 @@
   {
    "id": "s4",
    "title": "Dynamic + binary: run it and watch",
-   "html": "<p>Start the app with <code>java -jar target/hotel-booking-lab-1.0.0.jar</code> and test from outside.</p><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>Valid booking 10 to 12 Jan 2027</td><td>200, 2 nights, 840 SAR</td></tr><tr><td>Check-out before check-in</td><td>400</td></tr><tr><td>Past check-in</td><td>400</td></tr><tr><td>Overlap 11 to 13 Jan</td><td>409</td></tr><tr><td>Blank name via {curl|curl}</td><td>400</td></tr><tr><td>Room 99</td><td>404</td></tr></tbody></table><p><b>Why curl?</b> The page may block a blank name in the browser, but an attacker doesn't have to use the page. curl tests the <b>server's</b> check.</p><div class=\"note\">Browser checks help the user. Server checks protect the system.</div><p>In {devtools|DevTools} → Network you see <code>GET /api/rooms</code>, <code>POST /api/bookings</code> with its JSON payload, and <code>GET /api/bookings</code>. Trust the status code, not the page's message. The database persists in <code>./data/hotel-db</code>.</p>",
+   "html": "<p>Start the app with <code>java -jar target/hotel-booking-lab-1.0.0.jar</code> and test from outside.</p><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>Valid booking 10 to 12 Jan 2027</td><td>200, 2 nights, 840 SAR</td></tr><tr><td>Check-out before check-in</td><td>400</td></tr><tr><td>Past check-in</td><td>400</td></tr><tr><td>Overlap 11 to 13 Jan</td><td>409</td></tr><tr><td>Blank name via {curl|curl}</td><td>400</td></tr><tr><td>Room 99</td><td>404</td></tr></tbody></table><p><b>Why curl?</b> The page may block a blank name in the browser, but an attacker doesn't have to use the page. curl tests the <b>server's</b> check.</p><div class=\"note\">Browser checks help the user. Server checks protect the system.</div><p>In {devtools|DevTools} → Network you see <code>GET /api/rooms</code>, <code>POST /api/bookings</code> with its JSON payload, and <code>GET /api/bookings</code>. Trust the status code as your evidence. The error text in the Response may be shorter than the message written in the Java source. The database persists in <code>./data/hotel-db</code>.</p>",
    "cue": {
     "q": "Why test a blank name with curl rather than the form?",
     "a": "curl skips the browser's checks, so it proves the server rejects it too."
@@ -376,20 +376,20 @@
    "check": {
     "type": "mc",
     "question": "Why do server-side checks matter even if the page validates the form?",
-    "explanation": "Browser checks are for the user's convenience.",
-    "answer": "Requests can be sent without the page, so only the server's checks protect the system",
+    "explanation": "Browser checks are for the user's convenience. Only the server's checks protect the system.",
+    "answer": "Anyone can send requests without the page",
     "wrong": [
      {
-      "text": "The browser's checks are slower",
+      "text": "Browser checks slow the page down too much",
       "why": "Speed isn't the point."
      },
      {
-      "text": "Servers can't receive JSON",
-      "why": "They can; that's how the app works."
+      "text": "The server gets its requests from the page",
+      "why": "Not true: curl sends requests without the page."
      },
      {
-      "text": "DevTools turns off validation automatically",
-      "why": "Not true, and not the reason."
+      "text": "Browsers do not check names or dates",
+      "why": "They can (the form refuses an empty name), but the page can be skipped."
      }
     ]
    },
@@ -410,7 +410,7 @@
   {
    "id": "s5",
    "title": "What tests don't reveal",
-   "html": "<p>A careful reviewer of Green Stay may still raise issues that <b>no test above would show</b>:</p><table><thead><tr><th>Finding</th><th>Why it matters</th></tr></thead><tbody><tr><td>The overlap check and the insert are two separate statements</td><td>{race9|Race condition}: two requests at the same moment could both pass</td></tr><tr><td>New booking's id read with <code>SELECT MAX(id)</code></td><td>Under concurrent use it may return another guest's row</td></tr><tr><td><code>GET /api/bookings</code> returns every guest name to any visitor</td><td>No accounts or authentication: an information disclosure</td></tr><tr><td>{h2console|H2 console} at /db-console, user sa, empty password</td><td>Anyone can query the database</td></tr><tr><td>Names shown with <code>textContent</code></td><td>Good: markup in a name is shown as plain text, not run</td></tr></tbody></table><p>These are acceptable in a classroom prototype, and show why you combine static review with dynamic tests.</p><p><b>Lab report fields:</b> method, input or artifact, expected result, observed result, evidence (code line, rule, status, response, bytecode), conclusion, one limitation.</p>",
+   "html": "<p>A careful reviewer of Green Stay may still raise issues that <b>no test above would show</b>:</p><table><thead><tr><th>Finding</th><th>Why it matters</th></tr></thead><tbody><tr><td>The overlap check and the insert are two separate statements</td><td>{race9|Race condition}: two requests at the same moment could both pass</td></tr><tr><td>New booking's id read with <code>SELECT MAX(id)</code></td><td>Under concurrent use it may return another guest's row</td></tr><tr><td><code>GET /api/bookings</code> returns every guest name to any visitor</td><td>No accounts or authentication: private data is exposed</td></tr><tr><td>{h2console|H2 console} at /db-console, user sa, empty password</td><td>Anyone can query the database</td></tr><tr><td>Names shown with <code>textContent</code></td><td>Good: markup in a name is shown as plain text, not run</td></tr></tbody></table><p>These are acceptable in a classroom prototype, and show why you combine static review with dynamic tests.</p><p><b>Lab report fields:</b> method, input or artifact, expected result, observed result, evidence (code line, rule, status, response, bytecode), conclusion, one limitation.</p>",
    "cue": {
     "q": "Why didn't the runtime tests catch the race condition?",
     "a": "They sent one request at a time; the race needs two at the same moment."
@@ -418,20 +418,20 @@
    "check": {
     "type": "mc",
     "question": "The overlap check and insert run as two separate statements. What's the risk?",
-    "explanation": "A check-then-insert race.",
-    "answer": "Two simultaneous requests could both pass the check and double-book",
+    "explanation": "A check-then-insert race: both requests pass the check before either one saves.",
+    "answer": "Two requests could both pass and double-book",
     "wrong": [
      {
-      "text": "SQL injection through the dates",
+      "text": "The dates could be injected into the SQL text",
       "why": "The query is parameterized."
      },
      {
-      "text": "The page shows names as HTML",
-      "why": "It uses textContent, which is safe."
+      "text": "Names could be shown as HTML and run",
+      "why": "The page uses textContent, which shows markup as text."
      },
      {
-      "text": "Bookings are lost on restart",
-      "why": "The DB persists in ./data/hotel-db."
+      "text": "Bookings could be lost after a restart",
+      "why": "The database persists in ./data/hotel-db."
      }
     ]
    },
@@ -527,19 +527,19 @@
    "type": "mc",
    "question": "Main limit of dynamic analysis?",
    "explanation": "Untried paths stay unchecked.",
-   "answer": "It only covers the inputs you actually tried",
+   "answer": "It covers only the inputs you tried",
    "wrong": [
     {
-     "text": "It can't produce real evidence",
-     "why": "Real evidence is its strength."
+     "text": "It can't see the database or configuration",
+     "why": "Dynamic analysis includes the database, framework and configuration."
     },
     {
-     "text": "It needs the source code",
-     "why": "Dynamic + binary doesn't."
+     "text": "It may report problems that never happen",
+     "why": "That is the limit of static analysis."
     },
     {
-     "text": "It's slower than reading every path",
-     "why": "The issue is coverage, not speed."
+     "text": "It can't be used without the source code",
+     "why": "Dynamic + binary runs the JAR and needs no source."
     }
    ]
   },
@@ -547,20 +547,20 @@
    "id": "q3",
    "type": "mc",
    "question": "Main limit of static analysis?",
-   "explanation": "It lacks runtime context.",
-   "answer": "It may report things that never happen at runtime",
+   "explanation": "It lacks runtime context, so some reports may never happen in practice.",
+   "answer": "It may flag things that never happen in use",
    "wrong": [
     {
-     "text": "It must run the program",
-     "why": "Static doesn't run it."
+     "text": "It only covers the inputs you tried",
+     "why": "That is the limit of dynamic analysis."
     },
     {
-     "text": "It sees only one path",
-     "why": "It sees every path."
+     "text": "It cannot see rarely used code paths",
+     "why": "It sees every path, even rare ones."
     },
     {
-     "text": "It's unsafe to perform",
-     "why": "It's safe: nothing runs."
+     "text": "It cannot be used on unfinished code",
+     "why": "It works on unfinished code, because nothing runs."
     }
    ]
   },
@@ -569,19 +569,19 @@
    "type": "mc",
    "question": "Semgrep reports 0 findings. What can you conclude?",
    "explanation": "Absence of findings isn't proof.",
-   "answer": "No rule matched; it doesn't prove the app is secure",
+   "answer": "No rule matched; that is not proof of safety",
    "wrong": [
     {
-     "text": "The app is secure",
+     "text": "The app has no vulnerabilities at all",
      "why": "That overclaims."
     },
     {
-     "text": "Semgrep crashed",
-     "why": "0 findings is a normal result."
+     "text": "Semgrep did not scan the Java files",
+     "why": "0 findings is a normal result: no rule matched."
     },
     {
-     "text": "There's no SQL in the app",
-     "why": "The rules just didn't match."
+     "text": "No bookings are stored in the database",
+     "why": "Semgrep reads code patterns, not saved rows."
     }
    ]
   },
@@ -593,16 +593,16 @@
    "answer": "It keeps class and method names",
    "wrong": [
     {
-     "text": "It's encrypted",
-     "why": "It isn't."
+     "text": "It is already native machine code",
+     "why": "Bytecode is not native machine code; the JVM runs it."
     },
     {
-     "text": "It's always open source",
-     "why": "Bytecode isn't source."
-    },
-    {
-     "text": "It only runs in a browser",
+     "text": "It runs inside a web browser",
      "why": "It runs on the JVM."
+    },
+    {
+     "text": "It keeps the developer's comments",
+     "why": "Comments are gone from compiled code."
     }
    ]
   },
@@ -652,20 +652,20 @@
    "id": "q8",
    "type": "mc",
    "question": "What does a 409 mean in Green Stay?",
-   "explanation": "409 Conflict.",
-   "answer": "The room already has an overlapping booking",
+   "explanation": "409 means the overlap check failed.",
+   "answer": "The dates overlap an existing booking",
    "wrong": [
     {
-     "text": "The room doesn't exist",
+     "text": "The requested room does not exist",
      "why": "That's 404."
     },
     {
-     "text": "The name is blank",
+     "text": "The guest name is blank or too long",
      "why": "That's 400."
     },
     {
-     "text": "The booking succeeded",
-     "why": "That's 200."
+     "text": "The check-in date is in the past",
+     "why": "That's 400."
     }
    ]
   },
@@ -674,19 +674,19 @@
    "type": "mc",
    "question": "“Browser checks help the user. Server checks…”",
    "explanation": "Only server checks can't be skipped.",
-   "answer": "…protect the system",
+   "answer": "…protect the system itself",
    "wrong": [
     {
-     "text": "…are optional",
-     "why": "They're the ones that matter for security."
+     "text": "…help the user fill the form",
+     "why": "That's what browser checks do."
     },
     {
-     "text": "…slow the app down",
-     "why": "Not the point."
+     "text": "…can be skipped with curl",
+     "why": "curl skips the browser's checks, not the server's."
     },
     {
-     "text": "…replace testing",
-     "why": "They need testing too."
+     "text": "…run only when the page loads",
+     "why": "They run on the server for every request."
     }
    ]
   },
@@ -698,15 +698,15 @@
    "answer": "Restrict which characters are allowed",
    "wrong": [
     {
-     "text": "Reject a blank name",
+     "text": "Reject a name that is only spaces",
+     "why": "It does: a blank name is rejected."
+    },
+    {
+     "text": "Reject a name longer than 80 characters",
      "why": "It does."
     },
     {
-     "text": "Reject names over 80 characters",
-     "why": "It does."
-    },
-    {
-     "text": "Reject a missing name",
+     "text": "Reject a missing (null) name",
      "why": "It does."
     }
    ]
@@ -715,19 +715,19 @@
    "id": "q11",
    "type": "mc",
    "question": "Which finding would NO runtime test in the lab reveal?",
-   "explanation": "It needs simultaneous requests.",
-   "answer": "The check-then-insert race condition",
+   "explanation": "It needs two requests at the same moment.",
+   "answer": "A check-then-insert race condition",
    "wrong": [
     {
-     "text": "A past check-in returns 400",
+     "text": "A past check-in date returning 400",
      "why": "The lab tests that."
     },
     {
-     "text": "Room 99 returns 404",
+     "text": "An unknown room number returning 404",
      "why": "The lab tests that."
     },
     {
-     "text": "An overlap returns 409",
+     "text": "An overlapping stay returning 409",
      "why": "The lab tests that."
     }
    ]
@@ -736,20 +736,20 @@
    "id": "q12",
    "type": "mc",
    "question": "Green Stay shows guest names with textContent. Why is that good?",
-   "explanation": "It prevents XSS.",
-   "answer": "Markup in a name is shown as plain text, not run",
+   "explanation": "Markup is displayed as text, not run.",
+   "answer": "Markup in a name is displayed as plain text",
    "wrong": [
     {
-     "text": "It makes the page load faster",
+     "text": "The name is encrypted before display",
+     "why": "It isn't encrypted."
+    },
+    {
+     "text": "The page loads faster with plain text",
      "why": "Not the security reason."
     },
     {
-     "text": "It encrypts the name",
-     "why": "It doesn't."
-    },
-    {
-     "text": "It hides the name",
-     "why": "The name is shown."
+     "text": "Names are cut to 80 characters",
+     "why": "That is the server's length check."
     }
    ]
   },
@@ -777,13 +777,13 @@
   {
    "id": "q14",
    "type": "mc",
-   "question": "Where does DevTools' Network tab fit?",
-   "explanation": "The app is running; you observe from outside.",
-   "answer": "Dynamic + binary: watching the running app's requests",
+   "question": "You start the JAR and watch its requests in DevTools → Network. Which method?",
+   "explanation": "The packaged app is running; you observe from outside.",
+   "answer": "Dynamic + binary",
    "wrong": [
     {
      "text": "Static + source",
-     "why": "Nothing is read from source."
+     "why": "The app is running, and no source is read."
     },
     {
      "text": "Static + binary",
@@ -791,7 +791,7 @@
     },
     {
      "text": "Dynamic + source",
-     "why": "No debugger or source involved."
+     "why": "No debugger or source is involved."
     }
    ]
   },
@@ -800,19 +800,19 @@
    "type": "mc",
    "question": "Why is the H2 console at /db-console a finding?",
    "explanation": "Anyone could query the database.",
-   "answer": "It's reachable with user sa and an empty password",
+   "answer": "It accepts user sa with an empty password",
    "wrong": [
     {
-     "text": "It uses parameterized queries",
-     "why": "That's good, not a finding."
+     "text": "It stores the bookings in a file on disk",
+     "why": "Persistence isn't the issue."
     },
     {
-     "text": "It runs on port 8080",
+     "text": "It sits on the same port as the web page",
      "why": "The port isn't the issue."
     },
     {
-     "text": "It stores data in ./data/hotel-db",
-     "why": "Persistence isn't the issue."
+     "text": "It builds SQL by joining strings",
+     "why": "That isn't what makes the console a finding."
     }
    ]
   }
@@ -952,7 +952,7 @@
   "statuscode": {
    "name": "Status code",
    "full": "HTTP status code",
-   "what": "The number in a response that says what happened: 200 OK, 400 bad request, 404 not found, 409 conflict.",
+   "what": "The number in a response that says what happened: 200 success, 400 bad input, 404 unknown room, 409 overlap.",
    "plain": "The server's verdict on a request.",
    "background": "Chapter 9. Green Stay: 400 bad name or dates, 404 unknown room, 409 overlap, 200 success.",
    "related": [

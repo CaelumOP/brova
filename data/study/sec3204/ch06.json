@@ -50,7 +50,7 @@
    "check": {
     "type": "mc",
     "question": "A bug crashes the grade system so nobody can log in. Which property is hit?",
-    "explanation": "A crash stops users accessing the service.",
+    "explanation": "A crash stops users from reaching the service.",
     "answer": "Availability",
     "wrong": [
      {
@@ -63,7 +63,7 @@
      },
      {
       "text": "Type safety",
-      "why": "That's a policy, not a CIA property."
+      "why": "That is a policy, not confidentiality, integrity or availability."
      }
     ]
    }
@@ -71,7 +71,7 @@
   {
    "id": "s1",
    "title": "Memory safety: spatial and temporal",
-   "html": "<p>{memsafe|Memory safety} asks: does the program access only valid memory, in the permitted range and at the right time?</p><ul><li>{spatial|Spatial safety}: stay within the object's boundaries.</li><li>{temporal|Temporal safety}: use memory only while it is valid.</li><li>Avoid invalid or {dangling|dangling pointers}.</li><li>Keep each component's memory isolated where possible.</li></ul><pre>if (index &gt;= 0 &amp;&amp; index &lt; buffer.length) &#123;\n  buffer[index] = value;\n&#125; else &#123;\n  reject the access;\n&#125;</pre><p>That is a {boundscheck|bounds check}: protections are bounds checking, safe memory management and memory isolation.</p>",
+   "html": "<p>{memsafe|Memory safety} asks: does the program access only valid memory, in the permitted range and at the right time?</p><ul><li>{spatial|Spatial safety}: stay within the object's boundaries.</li><li>{temporal|Temporal safety}: use memory only while it is valid.</li><li>Avoid invalid or {dangling|dangling pointers}.</li><li>Keep each component's memory isolated where possible.</li></ul><pre>if (index &gt;= 0 &amp;&amp; index &lt; buffer.length) &#123;\n  buffer[index] = value;\n&#125; else &#123;\n  reject the access;\n&#125;</pre><p>That code is a {boundscheck|bounds check}. Memory safety is protected by bounds checking, safe memory management and memory isolation.</p>",
    "cue": {
     "q": "What are the two kinds of memory safety?",
     "a": "Spatial (stay within bounds) and temporal (use memory only while valid)."
@@ -107,7 +107,7 @@
    },
    "check": {
     "type": "mc",
-    "question": "void revise(int n) { n = 7; } void adjust(int *n) { *n = 7; } With points = 4, what do revise(points) then adjust(&points) print?",
+    "question": "int points = 4; void revise(int n) { n = 7; } void adjust(int *n) { *n = 7; } The program runs revise(points), prints points, then runs adjust(&points) and prints points again. What are the two printed values?",
     "explanation": "revise gets a copy; adjust changes the original through its address.",
     "answer": "4 7",
     "wrong": [
@@ -270,7 +270,7 @@
   {
    "id": "s3",
    "title": "Use after free and dangling pointers",
-   "html": "<p>{uaf|Use after free}: a program releases memory but keeps a pointer and uses it later. That is a {temporal|temporal} safety violation.</p><p>A {dangling|dangling pointer} still holds an address after the memory is no longer valid, like keeping the address of a demolished building.</p><div class=\"note\"><b>Key point:</b> setting <code>p = NULL</code> helps prevent reuse through <code>p</code>, but other aliases may still dangle. Ownership and lifetime rules are stronger safeguards: release only after the last use, invalidate references when released.</div>",
+   "html": "<p>{uaf|Use after free}: a program releases memory but keeps a pointer and uses it later. That is a {temporal|temporal} safety violation.</p><p>A {dangling|dangling pointer} still holds an address after the memory is no longer valid, like keeping the address of a demolished building.</p><div class=\"note\"><b>Key point:</b> setting <code>p = NULL</code> helps prevent reuse through <code>p</code>, but other {alias|aliases} (other pointers to the same memory) may still dangle. Ownership and lifetime rules are stronger safeguards: release only after the last use, invalidate references when released.</div>",
    "cue": {
     "q": "Why isn't setting p = NULL enough?",
     "a": "Other aliases (other pointers to the same memory) may still dangle."
@@ -340,12 +340,12 @@
       "why": "Bounds checks protect arrays inside a program."
      },
      {
-      "text": "An instanceof check",
-      "why": "That's type safety in Java."
+      "text": "An instanceof check before a cast",
+      "why": "That is type safety in Java."
      },
      {
-      "text": "The firewall",
-      "why": "Firewalls control network traffic."
+      "text": "Setting the pointer to NULL after free",
+      "why": "That helps prevent reuse through one pointer, not between processes."
      }
     ]
    }
@@ -353,7 +353,7 @@
   {
    "id": "s5",
    "title": "Type safety and type confusion",
-   "html": "<p>{typesafe|Type safety} asks: is each value used as the right kind of value? Keep text, numbers and file handles distinct; validate and convert input explicitly; avoid unsafe casts.</p><p>{typeconf|Type confusion}: a function expects a <code>Student</code>, but the program assumes a <code>Guest</code> is a <code>Student</code> without checking.</p><ul><li>In Java, the cast throws <code>ClassCastException</code> at runtime (a controlled exception).</li><li>In an unsafe language, an unchecked cast can cause undefined behavior or memory corruption.</li></ul><p><b>Rule:</b> check the actual type before casting ({instanceof|instanceof}).</p>",
+   "html": "<p>{typesafe|Type safety} asks: is each value used as the right kind of value? Keep text, numbers and file handles distinct; validate and convert input explicitly; avoid unsafe casts.</p><p>A {cast|cast} tells the program to treat a value as a more specific type, for example <code>(Student) account</code>. Student and Guest are both kinds of Account, so an Account may really be a Guest. A direct cast assumes the real type without checking it.</p><p>{typeconf|Type confusion}: a function expects a <code>Student</code>, but the program assumes a <code>Guest</code> is a <code>Student</code> without checking.</p><ul><li>In Java, the cast throws <code>ClassCastException</code> at runtime (a controlled exception).</li><li>In an unsafe language, an unchecked cast can cause {undef|undefined behavior} or memory corruption.</li></ul><p><b>Rule:</b> check the actual type before casting ({instanceof|instanceof}).</p>",
    "cue": {
     "q": "What happens in Java if account is really a Guest and you cast it to Student?",
     "a": "Java throws ClassCastException at runtime."
@@ -365,16 +365,16 @@
     "answer": "Type safety: a Truck is treated as a SmallCar",
     "wrong": [
      {
-      "text": "Spatial safety: outside an array",
+      "text": "Spatial safety: an index is outside an array",
       "why": "No array is involved."
      },
      {
-      "text": "Temporal safety: the object was freed",
+      "text": "Temporal safety: the object was already freed",
       "why": "Nothing was freed."
      },
      {
-      "text": "Memory isolation: another process owns it",
-      "why": "Same process."
+      "text": "Memory isolation: another process owns the object",
+      "why": "It is the same process."
      }
     ]
    },
@@ -406,7 +406,7 @@
   {
    "id": "s6",
    "title": "Three ways safety fails",
-   "html": "<table><thead><tr><th>Failure</th><th>Policy</th><th>Example</th><th>Prevention</th></tr></thead><tbody><tr><td>{oob|Buffer overflow}</td><td>Spatial memory safety</td><td>8-slot buffer (indexes 0–7) written at 8</td><td>Check bounds; APIs that track size</td></tr><tr><td>Use after free</td><td>Temporal memory safety</td><td>Read through a pointer after release</td><td>Ownership and lifetime rules; invalidate references</td></tr><tr><td>Type confusion</td><td>Type safety</td><td>Guest treated as Student</td><td>Verify the actual type; checked casts</td></tr></tbody></table><p><b>How a small defect matters</b> (defensive view, not an exploit):</p><div class=\"flow\"><em>Unexpected input →</em> <em>Weak check (length, range or type missed) →</em> <em>Invalid operation →</em> <span>Exposure, change or failure</span></div><p>Ask not only “does it work with normal input?” but “what must stay true when input is unusual, malformed or larger than expected?”</p>",
+   "html": "<table><thead><tr><th>Failure</th><th>Policy</th><th>Example</th><th>Prevention</th></tr></thead><tbody><tr><td>{oob|Buffer overflow}</td><td>Spatial memory safety</td><td>8-slot buffer (indexes 0–7) written at 8</td><td>Check bounds; APIs that track size</td></tr><tr><td>Use after free</td><td>Temporal memory safety</td><td>Read through a pointer after release</td><td>Ownership and lifetime rules; invalidate references</td></tr><tr><td>Type confusion</td><td>Type safety</td><td>Guest treated as Student</td><td>Verify the actual type; checked casts</td></tr></tbody></table><p><b>Two safety questions</b></p><table><thead><tr><th>Policy</th><th>Main question</th><th>Example failure</th><th>Typical protection</th></tr></thead><tbody><tr><td>Memory safety</td><td>Is this access within valid memory and object bounds, and is the memory still alive?</td><td>Out-of-bounds write or use after free</td><td>Bounds checks, ownership and lifetime rules, safe APIs, memory-safe languages</td></tr><tr><td>Type safety</td><td>Is this value used as the right kind of value?</td><td>An unchecked cast treats a Guest as a Student</td><td>Strong types, runtime checks, validation, safe conversion</td></tr><tr><td>Both together</td><td>Can the operation be done safely and meaningfully?</td><td>An invalid value triggers an unsafe memory operation</td><td>Secure design, code review, analysis and testing</td></tr></tbody></table><p>Ask both questions. Passing one check does not guarantee the other.</p><p><b>How a small defect matters</b> (defensive view, not an exploit):</p><div class=\"flow\"><em>Unexpected input →</em> <em>Weak check (length, range or type missed) →</em> <em>Invalid operation →</em> <span>Exposure, change or failure</span></div><p>Ask not only “does it work with normal input?” but “what must stay true when input is unusual, malformed or larger than expected?”</p>",
    "cue": {
     "q": "Classify: (A) Truck cast to SmallCar, (B) free then read, (C) ids[4] on a 4-element array.",
     "a": "A: type safety. B: temporal memory safety. C: spatial memory safety."
@@ -414,20 +414,20 @@
    "check": {
     "type": "mc",
     "question": "int seats[3] = {0,0,0}; seats[3] = 1; What is the main issue?",
-    "explanation": "Valid indexes are 0, 1 and 2.",
-    "answer": "Spatial memory safety: the index is outside the array",
+    "explanation": "Valid indexes are 0, 1 and 2, so index 3 is out of bounds.",
+    "answer": "Spatial safety: the index is outside the array",
     "wrong": [
      {
-      "text": "Temporal memory safety: the array was released",
+      "text": "Temporal safety: the array was already released",
       "why": "Nothing was freed."
      },
      {
-      "text": "Type safety: wrong value type",
+      "text": "Type safety: the value has the wrong type",
       "why": "1 is a valid int."
      },
      {
-      "text": "Memory isolation: another process owns it",
-      "why": "Same process."
+      "text": "Memory isolation: another process owns the array",
+      "why": "It is the same process."
      }
     ]
    },
@@ -510,7 +510,7 @@
   {
    "id": "s7",
    "title": "How languages help, and how to enforce safety",
-   "html": "<table><thead><tr><th>Language</th><th>What it gives you</th></tr></thead><tbody><tr><td>C and C++</td><td>Direct control of memory; the programmer must check bounds and manage allocation. Can be secure, but need extra care and tools.</td></tr><tr><td>Java</td><td>Runtime array-bound and type checks, garbage collection. Reduces memory errors, but doesn't prevent every vulnerability.</td></tr><tr><td>Rust</td><td>Ownership and borrowing prevent many lifetime and memory errors in safe code; explicit <code>unsafe</code> can bypass them.</td></tr></tbody></table><p><b>Eight practical layers:</b></p><ol><li>Prefer memory-safe tools and trusted libraries.</li><li>Check sizes and ranges before reading, writing or copying.</li><li>Validate types at boundaries (users, files, network).</li><li>Use safe APIs that make bounds, ownership and types explicit.</li><li>Review and analyze code (peer review, static analysis).</li><li>Test edge cases: empty, oversized, malformed, boundary values.</li><li>Use runtime detection: {sanitizer6|sanitizers}, fuzzing.</li><li>Keep failures controlled: reject safely, don't leak details.</li></ol>",
+   "html": "<table><thead><tr><th>Language</th><th>What it gives you</th></tr></thead><tbody><tr><td>C and C++</td><td>Direct control of memory; the programmer must check bounds and manage allocation. Can be secure, but need extra care and tools.</td></tr><tr><td>Java</td><td>Runtime array-bound and type checks, garbage collection. Reduces memory errors, but doesn't prevent every vulnerability.</td></tr><tr><td>Rust</td><td>Ownership and borrowing prevent many lifetime and memory errors in safe code; explicit <code>unsafe</code> code can bypass some of them.</td></tr></tbody></table><p><b>Eight practical layers:</b></p><ol><li>Prefer memory-safe tools and trusted libraries.</li><li>Check sizes and ranges before reading, writing or copying.</li><li>Validate types at boundaries (users, files, network).</li><li>Use safe APIs that make bounds, ownership and types explicit.</li><li>Review and analyze code (peer review, static analysis).</li><li>Test edge cases: empty, oversized, malformed, boundary values.</li><li>Use runtime detection: {sanitizer6|sanitizers} help detect memory errors during testing; fuzzing explores unusual inputs.</li><li>Keep failures controlled: reject safely, don't leak details.</li></ol>",
    "cue": {
     "q": "What can bypass Rust's guarantees?",
     "a": "Explicit unsafe code."
@@ -518,19 +518,19 @@
    "check": {
     "type": "mc",
     "question": "Which statement best describes the relationship between type safety and memory safety?",
-    "explanation": "Passing one check doesn't guarantee the other.",
-    "answer": "They address different risks and complement each other",
+    "explanation": "Passing one check does not guarantee the other.",
+    "answer": "They answer different questions and work together",
     "wrong": [
      {
-      "text": "They are identical concepts",
+      "text": "They are the same policy under two names",
       "why": "They answer different questions."
      },
      {
-      "text": "Normal functional testing is enough to verify both",
+      "text": "Normal tests with ordinary inputs verify both",
       "why": "You need edge cases, analysis and runtime detection."
      },
      {
-      "text": "Type safety automatically removes all memory corruption",
+      "text": "Type safety alone removes memory corruption bugs",
       "why": "Not stated; they complement each other."
      }
     ]
@@ -575,20 +575,20 @@
    "id": "q0",
    "type": "mc",
    "question": "Memory safety is mainly about…",
-   "explanation": "Type safety is about what kind of data.",
+   "explanation": "Memory safety is about where (spatial) and when (temporal) memory is accessed. Type safety is about what kind of data it is.",
    "answer": "Where and when data is accessed",
    "wrong": [
     {
      "text": "What kind of data is being used",
-     "why": "That's type safety."
+     "why": "That is type safety."
     },
     {
-     "text": "Who may log in",
-     "why": "That's authentication."
+     "text": "Which users may sign in",
+     "why": "That is authentication."
     },
     {
-     "text": "Network traffic",
-     "why": "Unrelated."
+     "text": "How data is protected on the network",
+     "why": "Unrelated to memory safety."
     }
    ]
   },
@@ -596,20 +596,20 @@
    "id": "q1",
    "type": "mc",
    "question": "Spatial safety means…",
-   "explanation": "Temporal safety is about lifetime.",
+   "explanation": "Spatial safety means every access stays inside the object, for example indexes 0 to 2 of a 3-element array.",
    "answer": "Staying within the object's boundaries",
    "wrong": [
     {
-     "text": "Using memory only while it is valid",
-     "why": "That's temporal safety."
+     "text": "Using memory only while it is still valid",
+     "why": "That is temporal safety."
     },
     {
-     "text": "Checking types before casts",
-     "why": "That's type safety."
+     "text": "Checking the type before a cast",
+     "why": "That is type safety."
     },
     {
-     "text": "Keeping processes apart",
-     "why": "That's isolation."
+     "text": "Keeping each process's memory private",
+     "why": "That is isolation."
     }
    ]
   },
@@ -638,20 +638,20 @@
    "id": "q3",
    "type": "mc",
    "question": "In C, what happens with numbers[3] = 40 on a 3-element array?",
-   "explanation": "An out-of-bounds write.",
-   "answer": "Undefined behavior: don't assume it will always crash",
+   "explanation": "This is an out-of-bounds write. Do not assume it will always crash.",
+   "answer": "Undefined behavior; it may or may not crash",
    "wrong": [
     {
-     "text": "It always crashes safely",
-     "why": "Not guaranteed."
+     "text": "The program always stops with an error message",
+     "why": "Not guaranteed; the result is undefined."
     },
     {
-     "text": "C extends the array",
-     "why": "C doesn't do that."
+     "text": "C grows the array to make room for it",
+     "why": "C does not resize arrays."
     },
     {
-     "text": "A ClassCastException is thrown",
-     "why": "That's Java and type casts."
+     "text": "A ClassCastException is thrown at runtime",
+     "why": "That is a Java type-cast error."
     }
    ]
   },
@@ -659,20 +659,20 @@
    "id": "q4",
    "type": "mc",
    "question": "What does malloc do?",
-   "explanation": "Always check for NULL.",
-   "answer": "Requests memory while the program runs and returns its address",
+   "explanation": "malloc returns the address of the new memory. Always check it for NULL.",
+   "answer": "Requests memory while the program runs",
    "wrong": [
     {
-     "text": "Frees memory",
-     "why": "That's free."
+     "text": "Releases memory back to the system",
+     "why": "That is free."
     },
     {
-     "text": "Gives the size of a type",
-     "why": "That's sizeof."
+     "text": "Gives the size in bytes of a variable's type",
+     "why": "That is sizeof."
     },
     {
-     "text": "Checks array bounds",
-     "why": "It doesn't."
+     "text": "Checks that an index is in bounds",
+     "why": "That is a bounds check."
     }
    ]
   },
@@ -680,20 +680,20 @@
    "id": "q5",
    "type": "mc",
    "question": "sizeof is…",
-   "explanation": "Not a function.",
-   "answer": "A C operator that gives the size in bytes of its operand",
+   "explanation": "sizeof is an operator, not a function. It gives the size in bytes of its operand, the thing it measures.",
+   "answer": "A C operator that gives a size in bytes",
    "wrong": [
     {
      "text": "A C library function that allocates memory",
-     "why": "That's malloc."
+     "why": "That is malloc."
     },
     {
-     "text": "A variable name chosen by the programmer",
-     "why": "That's e.g. item."
+     "text": "A C library function that releases memory",
+     "why": "That is free."
     },
     {
-     "text": "A Java keyword",
-     "why": "C operator."
+     "text": "A name the programmer chooses for a variable",
+     "why": "That is a name like item."
     }
    ]
   },
@@ -701,20 +701,20 @@
    "id": "q6",
    "type": "mc",
    "question": "After int *p = malloc(sizeof *p); what should you always check?",
-   "explanation": "Allocation can fail.",
+   "explanation": "Allocation can fail, and NULL means it failed.",
    "answer": "Whether malloc returned NULL",
    "wrong": [
     {
-     "text": "Whether p is a Student",
-     "why": "That's a type check in Java."
+     "text": "Whether p was already freed",
+     "why": "That is a different mistake, use after free."
     },
     {
-     "text": "Whether the firewall is on",
-     "why": "Unrelated."
+     "text": "Whether the index is below the length",
+     "why": "That is a bounds check."
     },
     {
-     "text": "Nothing",
-     "why": "NULL must be checked."
+     "text": "Whether the memory is isolated",
+     "why": "Isolation is done by the operating system and hardware."
     }
    ]
   },
@@ -722,19 +722,19 @@
    "id": "q7",
    "type": "mc",
    "question": "int age = 20; age = 21; Is a pointer needed here?",
-   "explanation": "Pointers help when passing an address to a function or for dynamic data.",
-   "answer": "No, change the variable directly in the same scope",
+   "explanation": "Change the variable directly when you work with it in the same scope (the same block of code). Pointers help when you pass an address to a function or use dynamic data.",
+   "answer": "No, change the variable directly here",
    "wrong": [
     {
-     "text": "Yes, always use a pointer",
+     "text": "Yes, because changes need a pointer",
      "why": "Not needed in the same scope."
     },
     {
-     "text": "Yes, because 21 is larger",
-     "why": "Size isn't the reason."
+     "text": "Yes, because 21 is larger than 20",
+     "why": "Size is not the reason."
     },
     {
-     "text": "Only in Java",
+     "text": "Only if the program is written in Java",
      "why": "Java has no C pointers."
     }
    ]
@@ -744,19 +744,19 @@
    "type": "mc",
    "question": "A dangling pointer is…",
    "explanation": "Like the address of a demolished building.",
-   "answer": "A pointer that still holds an address after the memory is no longer valid",
+   "answer": "A pointer to memory that is no longer valid",
    "wrong": [
     {
-     "text": "A pointer to a large array",
-     "why": "Not the definition."
+     "text": "A pointer that was set to NULL after free",
+     "why": "NULL points to nothing; that is the safer state."
     },
     {
-     "text": "A NULL pointer",
-     "why": "NULL points to nothing; that's the safer state."
+     "text": "A pointer to an index past the end of an array",
+     "why": "That is an out-of-bounds access."
     },
     {
-     "text": "A pointer in another process",
-     "why": "That's isolation."
+     "text": "A pointer into another process's memory",
+     "why": "That is about isolation."
     }
    ]
   },
@@ -764,20 +764,20 @@
    "id": "q9",
    "type": "mc",
    "question": "Setting p = NULL after free(p)…",
-   "explanation": "Ownership rules are stronger.",
-   "answer": "Helps prevent reuse through p, but other aliases may still dangle",
+   "explanation": "Ownership and lifetime rules are stronger safeguards.",
+   "answer": "Stops reuse through p, not through aliases",
    "wrong": [
     {
-     "text": "Fixes every dangling pointer",
-     "why": "Other aliases may remain."
+     "text": "Makes all pointers to that memory safe again",
+     "why": "Other aliases (other pointers to the same memory) may still dangle."
     },
     {
-     "text": "Frees the memory again",
-     "why": "No."
+     "text": "Frees the memory a second time as well",
+     "why": "Setting p to NULL does not touch the memory; it only changes p."
     },
     {
-     "text": "Is a type-safety check",
-     "why": "It's about temporal safety."
+     "text": "Acts as a type-safety check on p",
+     "why": "It is about temporal safety, not types."
     }
    ]
   },
@@ -785,20 +785,20 @@
    "id": "q10",
    "type": "mc",
    "question": "Which is an example of memory isolation?",
-   "explanation": "OS/hardware protection.",
-   "answer": "Process A cannot read Process B's private address space",
+   "explanation": "The operating system and hardware keep each process in its own private address space.",
+   "answer": "Process A cannot read Process B's memory",
    "wrong": [
     {
-     "text": "Checking i < 4 before ids[i]",
-     "why": "That's a bounds check."
+     "text": "Checking that i < 4 before using ids[i]",
+     "why": "That is a bounds check."
     },
     {
-     "text": "Checking instanceof before a cast",
-     "why": "That's type safety."
+     "text": "Checking instanceof before casting a value",
+     "why": "That is type safety."
     },
     {
-     "text": "Releasing memory with free",
-     "why": "That's memory management."
+     "text": "Releasing memory with free after its last use",
+     "why": "That is memory management."
     }
    ]
   },
@@ -806,19 +806,19 @@
    "id": "q11",
    "type": "mc",
    "question": "In Java, casting a Guest to Student causes…",
-   "explanation": "A controlled exception in a memory-safe language.",
-   "answer": "A ClassCastException at runtime",
+   "explanation": "Java throws a controlled exception.",
+   "answer": "A ClassCastException thrown at runtime",
    "wrong": [
     {
-     "text": "Silent memory corruption",
-     "why": "That's the unsafe-language risk."
+     "text": "Silent memory corruption in the program",
+     "why": "That is the unsafe-language risk."
     },
     {
-     "text": "A buffer overflow",
-     "why": "Different problem."
+     "text": "An out-of-bounds write to a neighbor",
+     "why": "That is a different problem."
     },
     {
-     "text": "Nothing at all",
+     "text": "Nothing, because Java ignores the cast",
      "why": "Java checks casts."
     }
    ]
@@ -827,16 +827,16 @@
    "id": "q12",
    "type": "mc",
    "question": "Which code checks account is a Student before Student-specific behavior?",
-   "explanation": "Check before cast.",
-   "answer": "if (account instanceof Student) { showGrade((Student) account); } else { reject(); }",
+   "explanation": "Check the actual type with instanceof before the cast.",
+   "answer": "if (account instanceof Student) { showGrade((Student) account); }",
    "wrong": [
     {
-     "text": "Student s = (Student) account; showGrade(s);",
-     "why": "No check."
+     "text": "Student s = (Student) account; if (s != null) { showGrade(s); }",
+     "why": "The cast comes first and fails for a Guest; a null check is not a type check."
     },
     {
-     "text": "showGrade((Student) getGuestAccount());",
-     "why": "Casts a guest without checking."
+     "text": "if (account != null) { showGrade((Student) account); }",
+     "why": "A null check does not check the type."
     },
     {
      "text": "Object value = account; showGrade((Student) value);",
@@ -848,20 +848,20 @@
    "id": "q13",
    "type": "mc",
    "question": "Type safety is protected by…",
-   "explanation": "From the comparison table.",
-   "answer": "Strong types, runtime checks, validation and safe conversion",
+   "explanation": "From the comparison table: strong types, runtime checks, validation and safe conversion.",
+   "answer": "Strong types, validation and safe conversion",
    "wrong": [
     {
-     "text": "Bounds checks only",
-     "why": "That's memory safety."
+     "text": "Bounds checks, ownership and lifetime rules",
+     "why": "Those protect memory safety."
     },
     {
-     "text": "Garbage collection only",
-     "why": "Helps memory, not type checks."
+     "text": "Giving each process its own address space",
+     "why": "That is memory isolation."
     },
     {
-     "text": "Memory isolation",
-     "why": "Different policy."
+     "text": "Safe APIs that track the size of a buffer",
+     "why": "That protects against buffer overflows, which is memory safety."
     }
    ]
   },
@@ -869,7 +869,7 @@
    "id": "q14",
    "type": "mc",
    "question": "Which language gives runtime array-bound and type checks plus garbage collection?",
-   "explanation": "Reduces memory errors, but not every vulnerability.",
+   "explanation": "Java reduces memory errors, but not every vulnerability.",
    "answer": "Java",
    "wrong": [
     {
@@ -881,8 +881,8 @@
      "why": "Same as C."
     },
     {
-     "text": "Assembly",
-     "why": "Not discussed."
+     "text": "Rust",
+     "why": "Rust uses ownership and borrowing, not garbage collection."
     }
    ]
   },
@@ -890,41 +890,41 @@
    "id": "q15",
    "type": "mc",
    "question": "Rust prevents many lifetime and memory errors using…",
-   "explanation": "In safe code.",
+   "explanation": "Rust's ownership and borrowing rules stop many lifetime errors in safe code.",
    "answer": "Ownership and borrowing rules",
    "wrong": [
     {
-     "text": "Garbage collection",
-     "why": "That's Java."
+     "text": "Garbage collection at runtime",
+     "why": "That is Java."
     },
     {
-     "text": "Manual malloc/free",
-     "why": "That's C."
+     "text": "Manual malloc and free calls",
+     "why": "That is C."
     },
     {
-     "text": "Firewalls",
-     "why": "Unrelated."
+     "text": "instanceof checks before casts",
+     "why": "That is a Java type check."
     }
    ]
   },
   {
    "id": "q16",
    "type": "mc",
-   "question": "Which is one of the practical layers to enforce safety?",
-   "explanation": "Layer 6.",
-   "answer": "Test edge cases: empty, oversized, malformed and boundary inputs",
+   "question": "Trying empty, oversized and malformed inputs belongs to which practical layer?",
+   "explanation": "Layer 6: test empty, oversized, malformed and boundary-value inputs.",
+   "answer": "Test edge cases",
    "wrong": [
     {
-     "text": "Test only normal inputs",
-     "why": "Not enough."
+     "text": "Use safe APIs",
+     "why": "Safe APIs make bounds, ownership and types explicit."
     },
     {
-     "text": "Show detailed errors to users",
-     "why": "Keep failures controlled."
+     "text": "Validate types at boundaries",
+     "why": "That is about data from users, files and the network."
     },
     {
-     "text": "Avoid code review",
-     "why": "Review is layer 5."
+     "text": "Review and analyze code",
+     "why": "That is peer review and static analysis."
     }
    ]
   },
@@ -932,20 +932,20 @@
    "id": "q17",
    "type": "mc",
    "question": "Sanitizers are used to…",
-   "explanation": "Runtime detection, with fuzzing.",
-   "answer": "Detect memory errors during testing",
+   "explanation": "Sanitizers are runtime detection, used with fuzzing.",
+   "answer": "Help detect memory errors during testing",
    "wrong": [
     {
-     "text": "Encrypt passwords",
-     "why": "Unrelated."
+     "text": "Stop other processes reading your memory",
+     "why": "That is memory isolation."
     },
     {
-     "text": "Write requirements",
-     "why": "Unrelated."
+     "text": "Replace bounds checks in the shipped program",
+     "why": "They help during testing; they do not replace checks."
     },
     {
-     "text": "Replace bounds checks in production",
-     "why": "They help during testing."
+     "text": "Set freed pointers to NULL automatically",
+     "why": "That is a manual habit, not what sanitizers do."
     }
    ]
   },
@@ -954,40 +954,40 @@
    "type": "mc",
    "question": "In the “mistake to impact” chain, what comes right after unexpected input?",
    "explanation": "Then an invalid operation, then possible impact.",
-   "answer": "A weak check that misses length, range or type",
+   "answer": "A weak check: length, range or type missed",
    "wrong": [
     {
-     "text": "Exposure, change or failure",
-     "why": "That's the end of the chain."
+     "text": "Exposure, change or failure as the impact",
+     "why": "That is the end of the chain."
     },
     {
-     "text": "A patch is released",
+     "text": "An invalid operation, such as a wrong access",
+     "why": "That is step 3, after the weak check."
+    },
+    {
+     "text": "A pointer is set to NULL after free",
      "why": "Not part of the chain."
-    },
-    {
-     "text": "The firewall blocks it",
-     "why": "Not in the chain."
     }
    ]
   },
   {
    "id": "q19",
    "type": "mc",
-   "question": "An invalid value triggers an unsafe memory operation. Which policies are involved?",
-   "explanation": "The comparison table's “both together” row.",
+   "question": "An invalid value triggers an unsafe memory operation. Which policies does this case involve?",
+   "explanation": "This is the \"both together\" row of the comparison table: an invalid value triggers an unsafe memory operation.",
    "answer": "Both memory safety and type safety",
    "wrong": [
     {
-     "text": "Only memory isolation",
-     "why": "Not the row."
+     "text": "Memory safety, but not type safety",
+     "why": "The value is also misused, so type safety matters too."
     },
     {
-     "text": "Only availability",
-     "why": "That's a property, not a policy."
+     "text": "Type safety, but not memory safety",
+     "why": "The operation also touches memory unsafely."
     },
     {
-     "text": "Neither",
-     "why": "Both apply."
+     "text": "Memory isolation between two processes",
+     "why": "Isolation is not the issue here."
     }
    ]
   }
@@ -1041,7 +1041,7 @@
   },
   "oob": {
    "name": "Out-of-bounds access",
-   "full": "Out-of-bounds access (buffer overflow)",
+   "full": "also called buffer overflow",
    "what": "Reading or writing outside an array's valid index range.",
    "plain": "Going past the end of the row of boxes.",
    "background": "Chapter 6. A buffer of 8 has valid indexes 0 to 7; writing at 8 may affect neighboring data. In C the result is undefined behavior: don't assume it will crash.",
@@ -1138,8 +1138,8 @@
   },
   "instanceof": {
    "name": "instanceof check",
-   "full": "instanceof (checked cast)",
-   "what": "A Java check that a value really is of a type before casting and using type-specific behavior.",
+   "full": "type test before a cast",
+   "what": "A Java test that a value really is of a type. It comes before the cast and the type-specific use.",
    "plain": "Check what it is before you treat it as that.",
    "background": "Chapter 6. if (account instanceof Student) { ... } else reject.",
    "related": [
@@ -1154,6 +1154,38 @@
    "background": "Chapter 6 lists sanitizers with fuzzing under runtime detection.",
    "related": [
     "memsafe"
+   ]
+  },
+  "cast": {
+   "name": "Cast",
+   "full": "Type cast",
+   "what": "An instruction that tells the program to treat a value as a more specific type, for example (Student) account.",
+   "plain": "Saying \"treat this as a Student\".",
+   "background": "Chapter 6. A direct cast assumes the real type without checking. If account is really a Guest, Java throws ClassCastException.",
+   "related": [
+    "typeconf",
+    "instanceof"
+   ]
+  },
+  "undef": {
+   "name": "Undefined behavior",
+   "full": "Undefined behavior",
+   "what": "C gives no rule for what happens, so the result can differ.",
+   "plain": "Anything can happen: a crash or quiet damage.",
+   "background": "Chapter 6. An out-of-bounds write in C is undefined behavior: do not assume it will always crash.",
+   "related": [
+    "oob"
+   ]
+  },
+  "alias": {
+   "name": "Alias",
+   "full": "Alias",
+   "what": "Another pointer that holds the same address.",
+   "plain": "A second note with the same box address.",
+   "background": "Chapter 6. Setting p to NULL does not fix other aliases: they may still dangle.",
+   "related": [
+    "dangling",
+    "pointer"
    ]
   }
  },
@@ -1173,7 +1205,7 @@
   },
   {
    "t": "Languages",
-   "h": "<p>C/C++: manual bounds and memory. Java: runtime bound and type checks, GC. Rust: ownership and borrowing; unsafe bypasses.</p>"
+   "h": "<p>C/C++: manual bounds and memory. Java: runtime bound and type checks, garbage collection. Rust: ownership and borrowing; unsafe code can bypass some guarantees.</p>"
   },
   {
    "t": "Eight layers",
