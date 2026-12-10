@@ -1,0 +1,1299 @@
+{
+ "course": "CS3019",
+ "chapter": 9,
+ "title": "Dynamic programming, part 1",
+ "short": "Fibonacci, LCS",
+ "minutes": 40,
+ "source": "CS3019 Design and Analysis of Algorithms, 09-Dynamic Programming slides, Part 1 (Dr. Manal Alharbi)",
+ "big": "Plain recursion can solve the same small problem again and again: Fibonacci F(5) makes 15 calls for only 6 values. {dp|Dynamic programming} solves each subproblem once, stores the answer and reuses it, either {bottomup|bottom-up} with a table or {topdown|top-down} with a memo. It needs {optsub|optimal substructure} and {overlap|overlapping subproblems}. The chapter applies it to coins and to the {lcs|Longest Common Subsequence}, cutting Θ(n · 2<sup>m</sup>) to Θ(m · n).",
+ "map": [
+  [
+   "fib",
+   "by plain recursion has",
+   "overlap"
+  ],
+  [
+   "overlap",
+   "is solved once by",
+   "dp"
+  ],
+  [
+   "dp",
+   "is written as",
+   "bottomup"
+  ],
+  [
+   "dp",
+   "or as",
+   "topdown"
+  ],
+  [
+   "optsub",
+   "plus overlap make a problem fit for",
+   "dp"
+  ],
+  [
+   "greedy",
+   "unlike DP needs the",
+   "greedychoice"
+  ],
+  [
+   "lcs",
+   "is filled in a table by",
+   "dp"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Why plain recursion is slow",
+   "html": "<p>Algorithms are {iterative|iterative} (loops) or {recursive|recursive} (call themselves until a base condition). {paradigm|Paradigms} are design strategies: brute force, divide and conquer, {dp|dynamic programming}, randomization, backtracking and greedy methods. DP can be written iteratively ({bottomup|bottom-up}) or recursively ({topdown|top-down}).</p><p><b>{fib|Fibonacci} by recursion:</b> F<sub>n</sub> = F<sub>n−1</sub> + F<sub>n−2</sub>, F<sub>0</sub> = 0, F<sub>1</sub> = 1.</p><pre>F(n):\n  if n = 0 then return 0        // O(1)\n  else if n = 1 then return 1   // O(1)\n  else return F(n−1) + F(n−2)   // O(2ⁿ) calls</pre><table><tr><th>Call made by F(5)</th><td>F(5)</td><td>F(4)</td><td>F(3)</td><td>F(2)</td><td>F(1)</td><td>F(0)</td><td>Total</td></tr><tr><th>Times</th><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td><td>3</td><td>15</td></tr></table><p>Only 6 different values, yet 15 calls. For F(6) the tree has 25 calls. Growth of calls:</p><table><tr><th>n</th><td>5</td><td>10</td><td>20</td><td>30</td></tr><tr><th>Plain recursion</th><td>15</td><td>177</td><td>21,891</td><td>2,692,537</td></tr><tr><th>DP</th><td>6</td><td>11</td><td>21</td><td>31</td></tr></table><div class=\"note\">Recursion alone is inefficient when subproblems overlap and results are not reused: exponential, O(2<sup>n</sup>). <b>DP idea: compute each value once, store it, reuse it.</b></div>",
+   "cue": {
+    "q": "How many calls does F(5) make by plain recursion, and why is that wasteful?",
+    "a": "15 calls for 6 values: F(3) twice, F(2) three times. Overlapping subproblems with no reuse: O(2ⁿ)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Plain recursion computes F(5). How many times is F(3) computed?",
+    "explanation": "Slide 6 table: F(3) twice, F(2) 3 times, F(1) 5 times.",
+    "answer": "2 times",
+    "wrong": [
+     {
+      "text": "3 times",
+      "why": "That is F(2)."
+     },
+     {
+      "text": "5 times",
+      "why": "That is F(1)."
+     },
+     {
+      "text": "1 time",
+      "why": "Only F(5) and F(4) appear once."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Why not divide-and-conquer?",
+   "html": "<p>{dandc|Divide-and-conquer} assumes <b>independent</b> subproblems, each solved separately. It works well when subproblems share nothing, like the two halves in merge sort.</p><p>It fails with {overlap|overlapping subproblems}: the same subproblem appears many times, there is no reuse of earlier results, work is duplicated, and recursion adds overhead (splitting, combining, calls).</p><div class=\"note\">Overlapping subproblems + no reuse ⇒ inefficient ⇒ DP is the better choice.</div>",
+   "cue": {
+    "q": "When does divide-and-conquer work well, and when should you switch to DP?",
+    "a": "D&C: independent subproblems (merge sort). DP: overlapping subproblems."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Divide-and-conquer works well when subproblems are:",
+    "explanation": "Merge sort's halves share nothing, so D&C fits.",
+    "answer": "independent of each other",
+    "wrong": [
+     {
+      "text": "overlapping many times",
+      "why": "That is when DP is the better choice."
+     },
+     {
+      "text": "stored in a memo",
+      "why": "Storing results is what DP adds."
+     },
+     {
+      "text": "solved greedily, one by one in order",
+      "why": "Greedy is a different paradigm."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Bottom-up and top-down",
+   "html": "<p>Both store answers so nothing is computed twice. They differ only in the direction of the work.</p><table><tr><th></th><th>{bottomup|Bottom-up} · {tabulation|tabulation}</th><th>{topdown|Top-down} · {memo|memoization}</th></tr><tr><td>Start</td><td>smallest {basecase|base cases}, up to the answer</td><td>the big question F(n), broken down with recursion</td></tr><tr><td>Written with</td><td>a loop filling a table left to right</td><td>recursion + memo (a notebook of answers)</td></tr></table><p><b>Bottom-up Fibonacci:</b> F[0] = 0, F[1] = 1, then <code>for i = 2 to n: F[i] = F[i−1] + F[i−2]</code>. Time O(n) (n − 1 iterations). Space O(n), or O(1) with two variables.</p><pre>memo = &#123;&#125;\ndef fib_topdown(n):\n  if n &lt;= 1: return n              # ① base case\n  if n in memo: return memo[n]      # ② already in the notebook?\n  memo[n] = fib_topdown(n-1) + fib_topdown(n-2)   # ③ compute once\n  return memo[n]</pre><p>Plain recursion has only ① and ③. <b>Adding ② is the whole difference.</b> Top-down: time O(n) (③ runs once per value F(2) … F(n)); space O(n) (memo + call stack of depth n).</p><p><b>Top-down fib(5)</b> makes <b>9 calls instead of 15</b>: calls 8 and 9 read fib(2) and fib(3) from the memo, so their sub-trees are never expanded again. Final memo: &#123;2: 1, 3: 2, 4: 3, 5: 5&#125;.</p>",
+   "cue": {
+    "q": "What one step turns plain recursive Fibonacci into top-down DP?",
+    "a": "Step ②: check the memo before computing. Then each value is computed once: O(n)."
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Top-down fib(5), call by call",
+     "cols": [
+      "#",
+      "Call",
+      "What happens",
+      "Memo after"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "fib(5)",
+        "not in memo → needs fib(4)",
+        "&#123;&#125;"
+       ]
+      },
+      {
+       "cells": [
+        "2",
+        "fib(4)",
+        "not in memo → needs fib(3)",
+        "&#123;&#125;"
+       ]
+      },
+      {
+       "cells": [
+        "3",
+        "fib(3)",
+        "not in memo → needs fib(2)",
+        "&#123;&#125;"
+       ]
+      },
+      {
+       "cells": [
+        "4",
+        "fib(2)",
+        "not in memo → needs fib(1), fib(0)",
+        "&#123;&#125;"
+       ]
+      },
+      {
+       "cells": [
+        "5",
+        "fib(1)",
+        "base case → 1",
+        "&#123;&#125;"
+       ]
+      },
+      {
+       "cells": [
+        "6",
+        "fib(0)",
+        "base case → 0; fib(2) = 1",
+        "&#123;2: 1&#125;"
+       ]
+      },
+      {
+       "cells": [
+        "7",
+        "fib(1)",
+        "base case → 1; fib(3) = 2",
+        "&#123;2: 1, 3: 2&#125;"
+       ]
+      },
+      {
+       "cells": [
+        "8",
+        "fib(2)",
+        "found in memo → 1; fib(4) = 3",
+        "&#123;2: 1, 3: 2, 4: 3&#125;"
+       ],
+       "ask": {
+        "q": "fib(4) now needs fib(2). What happens?",
+        "options": [
+         "It is read from the memo",
+         "It calls fib(1) and fib(0) again",
+         "It returns 0"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "9",
+        "fib(3)",
+        "found in memo → 2; fib(5) = 5",
+        "&#123;2: 1, 3: 2, 4: 3, 5: 5&#125;"
+       ]
+      }
+     ],
+     "result": "<p>9 calls instead of 15.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "How many calls does top-down (memoized) fib(5) make?",
+    "explanation": "Calls 8 and 9 find fib(2) and fib(3) in the memo: 9 instead of 15.",
+    "answer": "9",
+    "wrong": [
+     {
+      "text": "15",
+      "why": "That is plain recursion."
+     },
+     {
+      "text": "6",
+      "why": "6 is the number of different values."
+     },
+     {
+      "text": "25",
+      "why": "25 is plain recursion's count for F(6)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "What DP is, and the principle of optimality",
+   "html": "<p>{dp|Dynamic programming} is a design technique for optimizing <b>multistage decision processes</b>.</p><ul><li><b>“Programming”</b> means planning, a series of choices. It does not mean computer programming.</li><li><b>“Dynamic”</b> means the choices may depend on the current state, not decided ahead of time.</li></ul><table><tr><th>Like divide-and-conquer</th><th>Unlike divide-and-conquer</th></tr><tr><td>DP combines solutions of subproblems.</td><td>Subproblems are not independent: they may share sub-subproblems. But the solution of one subproblem does not affect the solutions of the others.</td></tr></table><p>The {optimality|principle of optimality}: an optimal solution is built from optimal solutions of its subproblems. Equivalently, if any part of the solution is not optimal, the whole is not optimal.</p><p><b>Example:</b> the shortest A → D is A → B → C → D. It goes through C, so its part A → C must also be the shortest A → C. If a shorter A → C existed, swapping it in would give a shorter A → D, a contradiction.</p>",
+   "cue": {
+    "q": "What does “programming” mean in dynamic programming? State the principle of optimality.",
+    "a": "Planning a series of choices. An optimal solution is built from optimal sub-solutions."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In “dynamic programming”, the word “programming” means:",
+    "explanation": "It does not refer to computer programming.",
+    "answer": "planning a series of choices",
+    "wrong": [
+     {
+      "text": "writing computer code",
+      "why": "The slide says it does not mean computer programming."
+     },
+     {
+      "text": "a choice fixed ahead of time",
+      "why": "“Dynamic” says choices depend on the current state."
+     },
+     {
+      "text": "dividing into independent parts",
+      "why": "That describes divide-and-conquer."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "When to use DP, and the four steps",
+   "html": "<p>A problem suits DP if it has three properties:</p><table><tr><th>Property</th><th>In one line</th><th>Example</th></tr><tr><td>Simple subproblems</td><td>break the problem into smaller parts</td><td>shortest path split into shorter routes</td></tr><tr><td>{optsub|Optimal substructure}</td><td>best solution = best sub-solutions combined</td><td>Shortest(A,D) = Shortest(A,C) + Distance(C,D)</td></tr><tr><td>{overlap|Overlapping subproblems}</td><td>reuse results instead of recomputing</td><td>F(3) is needed by both F(5) and F(4)</td></tr></table><p><b>The four steps</b>, applied to Fibonacci:</p><ol><li>Define the {recurrence|recurrence}: F[i] = F[i−1] + F[i−2]</li><li>Solve subproblems once, from the base cases: F[0] = 0, F[1] = 1</li><li>Store the results in a table / array / memo: F[0..n]</li><li>Get the final answer: F[n]</li></ol>",
+   "cue": {
+    "q": "Name the three properties and the four steps.",
+    "a": "Simple subproblems, optimal substructure, overlapping subproblems. Recurrence → solve once → store → final answer."
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Put the four DP steps in order",
+     "steps": [
+      "Define the recurrence",
+      "Solve subproblems once, from the base cases",
+      "Store the results in a table or memo",
+      "Get the final answer"
+     ],
+     "result": "<p>Break down → solve small → store → combine to get the big answer.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "“F(3) is needed by both F(5) and F(4).” Which property is this?",
+    "explanation": "The same subproblem repeats, so storing it avoids recomputation.",
+    "answer": "Overlapping subproblems",
+    "wrong": [
+     {
+      "text": "Optimal substructure",
+      "why": "That is about building the best answer from best parts."
+     },
+     {
+      "text": "Simple subproblems",
+      "why": "That is about breaking the problem down."
+     },
+     {
+      "text": "Greedy-choice property",
+      "why": "Greedy's property; DP does not need it."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "One problem, four strategies",
+   "html": "<p>Pay <b>6 SAR</b> with the fewest coins, using coins of 1, 3 and 4 SAR. Best answer: 3 + 3 = <b>2 coins</b>.</p><table><tr><th>Strategy</th><th>What it does</th><th>Result</th></tr><tr><td>Brute force</td><td>tries every combination (6, 4, 3 or 2 coins)</td><td>always finds the best, but costly as the amount and coin types grow</td></tr><tr><td>{greedy|Greedy}</td><td>biggest coin first: 4, then 1, then 1</td><td>3 coins: very fast, <b>not the best</b>. Taking 4 blocked the better answer, and greedy never goes back</td></tr><tr><td>Plain recursion (D&amp;C style)</td><td>pay(a) = 1 + min(pay(a−1), pay(a−3), pay(a−4)), pay(0) = 0</td><td>finds 2, but 24 calls for 7 amounts: pay(2) solved 4 times, pay(0) 9 times</td></tr><tr><td>Dynamic programming</td><td>best[a] = 1 + min(best[a−1], best[a−3], best[a−4]), best[0] = 0; skip a coin if a − c &lt; 0</td><td>2 coins in 7 steps: each amount solved once, saved, reused</td></tr></table><p>Idea of the recursion: think about the <b>last coin</b>. It is 1, 3 or 4, and it costs 1 coin plus the best way to pay what is left.</p><p>Paradigm summary (slide 19): brute force gives the optimum, usually in exponential time. D&amp;C divides into independent subproblems. Greedy picks by a criterion, commits, and does not look back; it typically but not always gives the optimum. DP gives the optimum using optimal substructure and overlapping subproblems. DP can solve counting problems (stair climbing), optimization problems (knapsack) and recursively defined problems (Fibonacci).</p>",
+   "cue": {
+    "q": "Pay 6 SAR with coins 1, 3, 4: what does greedy give, and what does DP give?",
+    "a": "Greedy 4 + 1 + 1 = 3 coins (not best). DP 3 + 3 = 2 coins, 7 steps instead of 24 calls."
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Fill best[0..6] for coins 1, 3, 4",
+     "cols": [
+      "a",
+      "1 + min(…)",
+      "best[a]"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "0",
+        "base case",
+        "0"
+       ]
+      },
+      {
+       "cells": [
+        "1",
+        "1 + best[0]",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "2",
+        "1 + best[1]",
+        "2"
+       ]
+      },
+      {
+       "cells": [
+        "3",
+        "1 + min(best[2], best[0]) = 1 + min(2, 0)",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "4",
+        "1 + min(best[3], best[1], best[0]) = 1 + min(1, 1, 0)",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "5",
+        "1 + min(best[4], best[2], best[1]) = 1 + min(1, 2, 1)",
+        "2"
+       ],
+       "ask": {
+        "q": "best[4] = 1, best[2] = 2, best[1] = 1. What is best[5]?",
+        "options": [
+         "1",
+         "2",
+         "3"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "6",
+        "1 + min(best[5], best[3], best[2]) = 1 + min(2, 1, 2)",
+        "2"
+       ],
+       "ask": {
+        "q": "best[5] = 2, best[3] = 1, best[2] = 2. What is best[6]?",
+        "options": [
+         "2",
+         "3",
+         "1"
+        ],
+        "answer": 0
+       }
+      }
+     ],
+     "result": "<p>best[6] = 2 coins (3 + 3).</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Greedy pays 6 SAR with coins 1, 3, 4 as 4 + 1 + 1. Why is that not the best?",
+    "explanation": "Greedy commits to each choice; 3 + 3 uses only 2 coins.",
+    "answer": "Taking 4 first blocked 3 + 3; greedy never goes back",
+    "wrong": [
+     {
+      "text": "Greedy lists every combination, which is too slow here",
+      "why": "That is brute force; greedy makes one decision per coin."
+     },
+     {
+      "text": "Coins of 3 SAR are not allowed for greedy to use",
+      "why": "All three coins are available to every strategy."
+     },
+     {
+      "text": "Greedy solves pay(2) four times and wastes work",
+      "why": "That is plain recursion's problem."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "DP vs greedy: required properties",
+   "html": "<table><tr><th>Property</th><th>Dynamic programming</th><th>Greedy</th></tr><tr><td>Optimal substructure</td><td><b>Required</b></td><td><b>Required</b></td></tr><tr><td>Overlapping subproblems</td><td><b>Required</b>: storing results saves time</td><td>Not required: each decision is made once, never revisited</td></tr><tr><td>{greedychoice|Greedy-choice property}</td><td>Not required: DP explores all possibilities and stores the best</td><td><b>Required</b>: the locally optimal choice must lead to the global optimum</td></tr></table>",
+   "cue": {
+    "q": "Which property do DP and greedy both need, and which does each need alone?",
+    "a": "Both: optimal substructure. DP alone: overlapping subproblems. Greedy alone: greedy-choice property."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which property is required by DP but not by greedy?",
+    "explanation": "Greedy decides once and never revisits, so it needs no reuse.",
+    "answer": "Overlapping subproblems",
+    "wrong": [
+     {
+      "text": "Optimal substructure",
+      "why": "Both need it."
+     },
+     {
+      "text": "Greedy-choice property",
+      "why": "Greedy needs it; DP does not."
+     },
+     {
+      "text": "Independent subproblems",
+      "why": "That is divide-and-conquer's assumption."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "LCS: the problem",
+   "html": "<p><b>{lcs|Longest Common Subsequence}:</b> given X = ⟨x<sub>1</sub>, …, x<sub>m</sub>⟩ and Y = ⟨y<sub>1</sub>, …, y<sub>n</sub>⟩, find a common subsequence of maximum length. Example: springtime and printing ⇒ LCS = printi (length 6).</p><p>A {subseq|subsequence} keeps the order but may skip characters (positions i<sub>1</sub> &lt; i<sub>2</sub> &lt; …). A substring must be continuous. <b>Subsequence ≠ substring.</b></p><p>From ABCDEFGHIJK: CDGI, ACEGJK, DFGHK and DGH are all subsequences (ACEGJK, length 6, is the longest of these). Parts of a subsequence are subsequences too (DGI, GI).</p><p><b>Order matters:</b> ECDGI is <b>not</b> a subsequence of ABCDEFGHIJK. E is at position 5, but C is at position 3, to the left: the lines would cross. Remove E and CDGI (3, 4, 7, 9) is valid.</p><p><b>The LCS may not be unique:</b> ABCDACE and BABCE have two LCSs, BACE and ABCE, both length 4. The LCS <b>length</b> is unique; the string may not be.</p>",
+   "cue": {
+    "q": "What is the difference between a subsequence and a substring? Is the LCS unique?",
+    "a": "Subsequence keeps order, may skip; substring is continuous. The length is unique; the string may not be."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why is ECDGI not a subsequence of ABCDEFGHIJK?",
+    "explanation": "Positions 5 → 3 go backward; a subsequence's positions must keep increasing.",
+    "answer": "C sits before E, so the order breaks",
+    "wrong": [
+     {
+      "text": "A subsequence must be continuous like a substring",
+      "why": "Subsequences may skip characters."
+     },
+     {
+      "text": "ECDGI is longer than any valid subsequence",
+      "why": "ACEGJK, length 6, is valid and longer."
+     },
+     {
+      "text": "The letter E does not appear in ABCDEFGHIJK",
+      "why": "E is there, at position 5."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "LCS by brute force and by recursion",
+   "html": "<p><b>Brute force:</b> list every subsequence of X, test which are subsequences of Y, keep the longest. X has <b>2<sup>m</sup></b> subsequences (each character taken or skipped; abc gives 8). Each check takes Θ(n). Total <b>Θ(n · 2<sup>m</sup>)</b>: exponential.</p><pre>LCS(i, j):\n  if A[i] = '\\0' or B[j] = '\\0' then return 0      // a string ended\n  else if A[i] = B[j] then return 1 + LCS(i+1, j+1)  // match\n  else return max(LCS(i+1, j), LCS(i, j+1))          // try both</pre><p>For A = bd, B = abcd (indices from 0, '\\0' marks the end), the tree solves LCS(1,2) twice: duplicate work ⇒ exponential time. Values move up the tree: add 1 only on a match, otherwise take the max. LCS(0,0) = max(LCS(1,0), LCS(0,1)) = max(1, 2) = <b>2</b>.</p>",
+   "cue": {
+    "q": "How many subsequences does a string of length m have, and what is brute force's time?",
+    "a": "2ᵐ (take or skip each character). Θ(n · 2ᵐ)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Brute-force LCS checks every subsequence of X (length m) against Y (length n). Its time is:",
+    "explanation": "2ᵐ subsequences, each checked in Θ(n).",
+    "answer": "Θ(n · 2ᵐ)",
+    "wrong": [
+     {
+      "text": "Θ(m · n)",
+      "why": "That is the DP table."
+     },
+     {
+      "text": "Θ(2ⁿ · 2ᵐ)",
+      "why": "Each check scans Y once: Θ(n)."
+     },
+     {
+      "text": "Θ(m + n)",
+      "why": "Brute force is exponential."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "title": "LCS with a DP table",
+   "html": "<p>L[i, j] = length of the LCS of the first i characters of X and the first j characters of Y.</p><div class=\"eq\">L[i, j] = 0 if i = 0 or j = 0<br>L[i, j] = L[i−1, j−1] + 1 if x<sub>i</sub> = y<sub>j</sub> (match: go diagonal)<br>L[i, j] = max(L[i−1, j], L[i, j−1]) if x<sub>i</sub> ≠ y<sub>j</sub> (max of up and left)</div><table><tr><th></th><th></th><th>a</th><th>b</th><th>c</th><th>d</th></tr><tr><th></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th>b</th><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td></tr><tr><th>d</th><td>0</td><td>0</td><td>1</td><td>1</td><td>2</td></tr></table><p>m × n cells, each O(1) ⇒ <b>Θ(m · n)</b> instead of Θ(n · 2<sup>m</sup>).</p><p><b>Trace back</b> from the bottom-right cell to row 0 or column 0: on a match, take the character and go diagonal; otherwise go toward the larger of up and left. For X = bd, Y = abcd: L[2,4] match d → L[1,3] no match, left is larger → L[1,2] match b → stop. LCS = <b>bd</b>, length 2.</p>",
+   "cue": {
+    "q": "What are the two cases of the LCS recurrence, and what is the DP time?",
+    "a": "Match: diagonal + 1. No match: max(up, left). Θ(m · n)."
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Fill L for X = bd, Y = abcd",
+     "cols": [
+      "Cell",
+      "Compare",
+      "Value"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "L[1,1]",
+        "b ≠ a: max(0, 0)",
+        "0"
+       ]
+      },
+      {
+       "cells": [
+        "L[1,2]",
+        "b = b: L[0,1] + 1",
+        "1"
+       ],
+       "ask": {
+        "q": "b = b. What is L[1,2]?",
+        "options": [
+         "0",
+         "1",
+         "2"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "L[1,3]",
+        "b ≠ c: max(0, 1)",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "L[1,4]",
+        "b ≠ d: max(0, 1)",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "L[2,1]",
+        "d ≠ a: max(0, 0)",
+        "0"
+       ]
+      },
+      {
+       "cells": [
+        "L[2,2]",
+        "d ≠ b: max(1, 0)",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "L[2,3]",
+        "d ≠ c: max(1, 1)",
+        "1"
+       ]
+      },
+      {
+       "cells": [
+        "L[2,4]",
+        "d = d: L[1,3] + 1",
+        "2"
+       ],
+       "ask": {
+        "q": "d = d and L[1,3] = 1. What is L[2,4]?",
+        "options": [
+         "1",
+         "3",
+         "2"
+        ],
+        "answer": 2
+       }
+      }
+     ],
+     "result": "<p>LCS length = L[2,4] = 2; tracing back gives bd.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "x_i ≠ y_j. How is L[i, j] filled?",
+    "explanation": "No match: take the larger of up and left.",
+    "answer": "max(L[i−1, j], L[i, j−1])",
+    "wrong": [
+     {
+      "text": "L[i−1, j−1] + 1",
+      "why": "That is the match case."
+     },
+     {
+      "text": "L[i−1, j] + L[i, j−1]",
+      "why": "We take the max, not the sum."
+     },
+     {
+      "text": "0, like the base case",
+      "why": "0 is only for row 0 and column 0."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "title": "LCS applications and key takeaways",
+   "html": "<ul><li><b>Molecular biology:</b> DNA is a sequence of A, C, G, T; similarity is measured by the LCS (ACCGGT and GTCGTT share CGT).</li><li><b>File comparison:</b> the diff tool finds an LCS of the lines; lines in the LCS are unchanged, others were added or deleted.</li></ul><p><b>In security:</b> malware detection (compare API call sequences, find new or morphic variants), user authentication (behavioural profiles, detect hijacking), intrusion detection (LCS and its variant LSS on network traffic), source-code plagiarism, and digital forensics (compare versions, recover fragmented data).</p><table><tr><th>Problem</th><th>Naïve</th><th>DP idea</th><th>DP time</th></tr><tr><td>Fibonacci</td><td>recursion O(2<sup>n</sup>)</td><td>F[i] = F[i−1] + F[i−2]</td><td>O(n)</td></tr><tr><td>LCS</td><td>all subsequences Θ(n · 2<sup>m</sup>)</td><td>diagonal + 1 or max(up, left)</td><td>Θ(m · n)</td></tr></table><p>In both, DP wins because of overlapping subproblems and optimal substructure.</p>",
+   "cue": {
+    "q": "Name two general and three security applications of LCS.",
+    "a": "DNA similarity, diff. Malware detection, authentication, intrusion detection (also plagiarism, forensics)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "How does the diff tool use the LCS?",
+    "explanation": "diff finds an LCS of the lines of the two files.",
+    "answer": "LCS lines are unchanged; the rest were added or deleted",
+    "wrong": [
+     {
+      "text": "It finds the longest substring the two files share",
+      "why": "diff uses a subsequence, so gaps are allowed."
+     },
+     {
+      "text": "It hashes each line and compares the two hash values",
+      "why": "The slides describe diff using the LCS."
+     },
+     {
+      "text": "It counts how many characters each version of the file has",
+      "why": "Counting is not comparing in order."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Fibonacci",
+   "h": "<p>Plain recursion O(2<sup>n</sup>): 15 calls for F(5). Bottom-up O(n) time, O(n) or O(1) space. Top-down O(n) time and space; 9 calls for fib(5).</p>"
+  },
+  {
+   "t": "DP needs",
+   "h": "<p>Simple subproblems · optimal substructure · overlapping subproblems.</p>"
+  },
+  {
+   "t": "Four steps",
+   "h": "<p>Recurrence → solve once from base cases → store → final answer.</p>"
+  },
+  {
+   "t": "Coins 1, 3, 4",
+   "h": "<div class=\"eq\">best[a] = 1 + min(best[a−1], best[a−3], best[a−4]), best[0] = 0</div><p>best[6] = 2 (3 + 3). Greedy: 3 coins. Recursion: 24 calls; DP: 7 steps.</p>"
+  },
+  {
+   "t": "DP vs greedy",
+   "h": "<p>Both need optimal substructure. DP needs overlap; greedy needs the greedy-choice property.</p>"
+  },
+  {
+   "t": "LCS",
+   "h": "<div class=\"eq\">L[i, j] = 0 if i = 0 or j = 0; L[i−1, j−1] + 1 if match; max(L[i−1, j], L[i, j−1]) otherwise</div><p>Brute force Θ(n · 2<sup>m</sup>); DP Θ(m · n).</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "Why is plain recursive Fibonacci exponential?",
+   "explanation": "Subproblems overlap and results are not reused.",
+   "answer": "It recomputes the same values again and again",
+   "wrong": [
+    {
+     "text": "Each call does an exponential amount of arithmetic",
+     "why": "Each call does one addition."
+    },
+    {
+     "text": "It has no base case, so it never stops",
+     "why": "F(0) and F(1) are base cases."
+    },
+    {
+     "text": "It stores every value in a very large table",
+     "why": "Plain recursion stores nothing."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "For n = 10, how many calls does plain recursion make compared with DP?",
+   "explanation": "Slide 7 table: n = 10 → 177 and 11.",
+   "answer": "177 vs 11",
+   "wrong": [
+    {
+     "text": "15 vs 6",
+     "why": "That is n = 5."
+    },
+    {
+     "text": "21,891 vs 21",
+     "why": "That is n = 20."
+    },
+    {
+     "text": "11 vs 177",
+     "why": "DP is the smaller number."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "What is the space of top-down fib(n)?",
+   "explanation": "The memo holds n values and the recursion goes n deep.",
+   "answer": "O(n): memo plus call stack",
+   "wrong": [
+    {
+     "text": "O(1): two variables only",
+     "why": "That is bottom-up with two variables."
+    },
+    {
+     "text": "O(2ⁿ): one cell per call",
+     "why": "The memo stores each value once."
+    },
+    {
+     "text": "O(n²): a two-dimensional table",
+     "why": "Fibonacci only needs one dimension."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which approach starts from the base cases and fills a table with a loop?",
+   "explanation": "Like climbing stairs: step 0, 1, 2, … n.",
+   "answer": "Bottom-up (tabulation)",
+   "wrong": [
+    {
+     "text": "Top-down (memoization)",
+     "why": "Top-down starts from F(n) with recursion."
+    },
+    {
+     "text": "Plain recursion",
+     "why": "Plain recursion keeps no table."
+    },
+    {
+     "text": "Greedy, coin by coin",
+     "why": "Greedy builds no table."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "“If any part of the solution is not optimal, the whole solution is not optimal.” This is:",
+   "explanation": "Slide 16: an optimal solution is built from optimal sub-solutions.",
+   "answer": "the principle of optimality",
+   "wrong": [
+    {
+     "text": "the greedy-choice property",
+     "why": "That is about local choices leading to the optimum."
+    },
+    {
+     "text": "overlapping subproblems",
+     "why": "That is about repeated subproblems."
+    },
+    {
+     "text": "the base case of the recurrence",
+     "why": "Base cases are the smallest inputs."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "How is DP unlike divide-and-conquer?",
+   "explanation": "D&C assumes independent subproblems; DP's are not independent.",
+   "answer": "Its subproblems may share sub-subproblems",
+   "wrong": [
+    {
+     "text": "It never combines solutions of subproblems",
+     "why": "Both combine subproblem solutions."
+    },
+    {
+     "text": "It always splits the problem into two halves",
+     "why": "Halving is not what defines DP."
+    },
+    {
+     "text": "One subproblem's solution changes the others",
+     "why": "The slide says it does not affect the others."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "What is the third of the four DP steps?",
+   "explanation": "Define the recurrence → solve once → store → get the final answer.",
+   "answer": "Store the results",
+   "wrong": [
+    {
+     "text": "Define the recurrence",
+     "why": "That is step 1."
+    },
+    {
+     "text": "Get the final answer",
+     "why": "That is step 4."
+    },
+    {
+     "text": "Solve each subproblem once",
+     "why": "That is step 2."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Plain recursion pays 6 SAR with coins 1, 3, 4. How many calls does it make?",
+   "explanation": "pay(2) is solved 4 times and pay(0) 9 times: 24 calls for 7 amounts.",
+   "answer": "24",
+   "wrong": [
+    {
+     "text": "7",
+     "why": "7 is DP's number of steps."
+    },
+    {
+     "text": "15",
+     "why": "15 is fib(5)'s call count."
+    },
+    {
+     "text": "9",
+     "why": "9 is how often pay(0) is solved."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "In best[a] = 1 + min(best[a−1], best[a−3], best[a−4]), what does the “1” stand for?",
+   "explanation": "best[a − c] is the fewest coins for what is left.",
+   "answer": "the coin we pay now",
+   "wrong": [
+    {
+     "text": "the base case best[0]",
+     "why": "best[0] = 0."
+    },
+    {
+     "text": "the smallest coin value",
+     "why": "It counts a coin, not its value."
+    },
+    {
+     "text": "the number of coin types",
+     "why": "There are 3 coin types."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Which strategy for the 6 SAR problem is very fast but did not find the best answer?",
+   "explanation": "Greedy took 4 + 1 + 1 = 3 coins and never went back.",
+   "answer": "Greedy",
+   "wrong": [
+    {
+     "text": "Brute force",
+     "why": "Brute force always finds the best."
+    },
+    {
+     "text": "Dynamic programming",
+     "why": "DP found 2 coins."
+    },
+    {
+     "text": "Plain recursion",
+     "why": "Recursion found 2 coins, but slowly."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Which property does greedy require but DP does not?",
+   "explanation": "DP explores all possibilities and stores the best.",
+   "answer": "Greedy-choice property",
+   "wrong": [
+    {
+     "text": "Optimal substructure",
+     "why": "Both require it."
+    },
+    {
+     "text": "Overlapping subproblems",
+     "why": "DP requires this; greedy does not."
+    },
+    {
+     "text": "Independent subproblems",
+     "why": "That is D&C's assumption."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "springtime and printing: what is their LCS?",
+   "explanation": "Slide 25: LCS = printi.",
+   "answer": "printi, length 6",
+   "wrong": [
+    {
+     "text": "printing, length 8",
+     "why": "springtime has no n after its second i, so printing does not fit."
+    },
+    {
+     "text": "print, length 5",
+     "why": "printi is longer and still common."
+    },
+    {
+     "text": "spring, length 6",
+     "why": "printing has no s."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "ABCDACE and BABCE have the LCSs BACE and ABCE. What does this show?",
+   "explanation": "Two different strings, both length 4.",
+   "answer": "The LCS length is unique, but the string may not be",
+   "wrong": [
+    {
+     "text": "The two strings have no single longest subsequence",
+     "why": "Both LCSs have the same longest length, 4."
+    },
+    {
+     "text": "An LCS must be a continuous substring of both",
+     "why": "Subsequences may skip characters."
+    },
+    {
+     "text": "The LCS is always the shorter of the two strings",
+     "why": "BABCE has length 5, but the LCS has length 4."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "How many subsequences does X = abc have?",
+   "explanation": "Each of 3 characters is taken or skipped: 2³ = 8, including the empty one.",
+   "answer": "8",
+   "wrong": [
+    {
+     "text": "6",
+     "why": "Include the empty subsequence and abc itself."
+    },
+    {
+     "text": "3",
+     "why": "That counts single letters only."
+    },
+    {
+     "text": "9",
+     "why": "It is 2³, not 3²."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "In the recursive LCS on A = bd, B = abcd, which call is solved twice?",
+   "explanation": "Slide 30 marks LCS(1,2) as the duplicate process.",
+   "answer": "LCS(1,2)",
+   "wrong": [
+    {
+     "text": "LCS(0,0)",
+     "why": "The root is called once."
+    },
+    {
+     "text": "LCS(0,1)",
+     "why": "LCS(0,1) appears once."
+    },
+    {
+     "text": "LCS(1,0)",
+     "why": "LCS(1,0) appears once."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "x_i = y_j. How is L[i, j] filled?",
+   "explanation": "Match: add this character and go diagonal.",
+   "answer": "L[i−1, j−1] + 1",
+   "wrong": [
+    {
+     "text": "max(L[i−1, j], L[i, j−1])",
+     "why": "That is the no-match case."
+    },
+    {
+     "text": "L[i−1, j] + 1",
+     "why": "A match uses the diagonal cell."
+    },
+    {
+     "text": "L[i, j−1] + L[i−1, j]",
+     "why": "The match case adds 1 to the diagonal."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "What is the time of the LCS DP table for strings of length m and n?",
+   "explanation": "m × n cells, each O(1).",
+   "answer": "Θ(m · n)",
+   "wrong": [
+    {
+     "text": "Θ(n · 2ᵐ)",
+     "why": "That is brute force."
+    },
+    {
+     "text": "Θ(m + n)",
+     "why": "Every cell of the m × n table is filled."
+    },
+    {
+     "text": "Θ(2ᵐ)",
+     "why": "DP avoids the exponential."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Tracing back the LCS table, you are at a cell with no match. Where do you go?",
+   "explanation": "That is where the max came from.",
+   "answer": "To the larger of up and left",
+   "wrong": [
+    {
+     "text": "Always diagonally, up and to the left",
+     "why": "Diagonal is only for a match."
+    },
+    {
+     "text": "Always straight up by one row",
+     "why": "Go toward the larger neighbour."
+    },
+    {
+     "text": "Back to the start cell",
+     "why": "Tracing ends at row 0 or column 0."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "Which security use of LCS compares API call sequences between programs?",
+   "explanation": "It finds behavioural similarity, even in new or morphic variants.",
+   "answer": "Malware detection",
+   "wrong": [
+    {
+     "text": "User authentication",
+     "why": "That compares behaviour and password sequences."
+    },
+    {
+     "text": "Digital forensics",
+     "why": "That compares file versions and recovers data."
+    },
+    {
+     "text": "Intrusion detection",
+     "why": "That analyses network traffic."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "DP beats the naïve approach for both Fibonacci and LCS because the problems have:",
+   "explanation": "Slide 37: each subproblem is solved once, stored and reused.",
+   "answer": "overlapping subproblems and optimal substructure",
+   "wrong": [
+    {
+     "text": "the greedy-choice property and no base cases",
+     "why": "DP does not need the greedy-choice property."
+    },
+    {
+     "text": "independent subproblems with no reuse at all",
+     "why": "That describes divide-and-conquer."
+    },
+    {
+     "text": "a small input and a short running time",
+     "why": "Input size is not the reason."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "iterative": {
+   "name": "Iterative algorithm",
+   "full": "Iterative",
+   "what": "An algorithm that repeats instructions with loops (for, while, do-while).",
+   "plain": "Repeats with a loop.",
+   "background": "Bottom-up DP is iterative.",
+   "related": [
+    "recursive",
+    "bottomup"
+   ]
+  },
+  "recursive": {
+   "name": "Recursive algorithm",
+   "full": "Recursive",
+   "what": "An algorithm that calls itself until a base condition is reached.",
+   "plain": "Solves a smaller copy of itself.",
+   "background": "Top-down DP is recursive.",
+   "related": [
+    "iterative",
+    "topdown"
+   ]
+  },
+  "paradigm": {
+   "name": "Algorithm paradigm",
+   "full": "Algorithm paradigm",
+   "what": "A strategy for designing an algorithm.",
+   "plain": "A general plan for solving problems.",
+   "background": "Brute force, divide and conquer, DP, randomization, backtracking, greedy methods.",
+   "related": [
+    "dp",
+    "dandc",
+    "greedy"
+   ]
+  },
+  "dp": {
+   "name": "Dynamic programming",
+   "full": "DP",
+   "what": "A design technique for optimizing multistage decision processes: solve each subproblem once, store it, reuse it.",
+   "plain": "Remember answers so you never redo work.",
+   "background": "“Programming” means planning; “dynamic” means choices depend on the current state.",
+   "related": [
+    "bottomup",
+    "topdown",
+    "optsub",
+    "overlap"
+   ]
+  },
+  "fib": {
+   "name": "Fibonacci numbers",
+   "full": "Fibonacci",
+   "what": "0, 1, 1, 2, 3, 5, 8, 13, …: Fₙ = Fₙ₋₁ + Fₙ₋₂, F₀ = 0, F₁ = 1.",
+   "plain": "Each number is the sum of the two before it.",
+   "background": "Plain recursion makes 15 calls for F(5).",
+   "related": [
+    "overlap",
+    "dp"
+   ]
+  },
+  "dandc": {
+   "name": "Divide and conquer",
+   "full": "Divide-and-conquer",
+   "what": "A paradigm that splits a problem into independent subproblems, solves each and combines the results.",
+   "plain": "Split, solve each part, join.",
+   "background": "Works for merge sort; inefficient when subproblems overlap.",
+   "related": [
+    "overlap",
+    "dp"
+   ]
+  },
+  "overlap": {
+   "name": "Overlapping subproblems",
+   "full": "Overlapping subproblems",
+   "what": "The same subproblems occur many times, so storing their results saves time.",
+   "plain": "The same small question keeps coming back.",
+   "background": "F(3) is needed by both F(5) and F(4).",
+   "related": [
+    "dp",
+    "optsub"
+   ]
+  },
+  "optsub": {
+   "name": "Optimal substructure",
+   "full": "Optimal substructure",
+   "what": "The optimal solution is built from optimal solutions of its subproblems.",
+   "plain": "Best whole = best parts combined.",
+   "background": "Shortest(A,D) = Shortest(A,C) + Distance(C,D).",
+   "related": [
+    "optimality",
+    "overlap"
+   ]
+  },
+  "optimality": {
+   "name": "Principle of optimality",
+   "full": "Principle of optimality",
+   "what": "An optimal solution is built from optimal solutions of its subproblems; if any part is not optimal, the whole is not.",
+   "plain": "Every piece of a best answer is itself a best answer.",
+   "background": "Shown with the shortest path A → B → C → D.",
+   "related": [
+    "optsub"
+   ]
+  },
+  "basecase": {
+   "name": "Base case",
+   "full": "Base case",
+   "what": "The smallest input, answered directly.",
+   "plain": "Where the work starts or the recursion stops.",
+   "background": "Fibonacci: F(0) = 0, F(1) = 1. Coins: best[0] = 0.",
+   "related": [
+    "bottomup"
+   ]
+  },
+  "bottomup": {
+   "name": "Bottom-up DP",
+   "full": "Bottom-up",
+   "what": "DP that starts from the base cases and fills a table with a loop up to the answer.",
+   "plain": "Climb the stairs from step 0.",
+   "background": "Also called tabulation.",
+   "related": [
+    "tabulation",
+    "topdown"
+   ]
+  },
+  "tabulation": {
+   "name": "Tabulation",
+   "full": "Tabulation",
+   "what": "Bottom-up DP: the answers are written in a table.",
+   "plain": "Fill a table cell by cell.",
+   "background": "Fibonacci fills F(0) → … → F(n).",
+   "related": [
+    "bottomup"
+   ]
+  },
+  "topdown": {
+   "name": "Top-down DP",
+   "full": "Top-down",
+   "what": "DP that starts from the big question, recurses, and checks a memo before computing.",
+   "plain": "Ask the big question; reuse written answers.",
+   "background": "Also called memoization.",
+   "related": [
+    "memo",
+    "bottomup"
+   ]
+  },
+  "memo": {
+   "name": "Memoization",
+   "full": "Memoization",
+   "what": "Top-down DP: keep a memo (notebook) of answers and look there before computing.",
+   "plain": "Write answers down and check first.",
+   "background": "Turns fib(5)'s 15 calls into 9.",
+   "related": [
+    "topdown"
+   ]
+  },
+  "recurrence": {
+   "name": "Recurrence",
+   "full": "Recurrence",
+   "what": "A formula that expresses a solution in terms of smaller subproblems.",
+   "plain": "The rule that builds big answers from small ones.",
+   "background": "F[i] = F[i−1] + F[i−2]. Step 1 of DP.",
+   "related": [
+    "dp"
+   ]
+  },
+  "greedy": {
+   "name": "Greedy algorithm",
+   "full": "Greedy",
+   "what": "A strategy that builds a solution step by step, picks by a criterion, commits, and never looks back.",
+   "plain": "Take what looks best now.",
+   "background": "Fast, typically but not always optimal: 4 + 1 + 1 for 6 SAR.",
+   "related": [
+    "greedychoice"
+   ]
+  },
+  "greedychoice": {
+   "name": "Greedy-choice property",
+   "full": "Greedy-choice property",
+   "what": "Making a locally optimal choice at each step leads to a globally optimal solution.",
+   "plain": "The best-looking step now is safe.",
+   "background": "Required by greedy, not by DP.",
+   "related": [
+    "greedy",
+    "optsub"
+   ]
+  },
+  "lcs": {
+   "name": "Longest Common Subsequence",
+   "full": "LCS",
+   "what": "The longest sequence that is a subsequence of both given sequences.",
+   "plain": "The longest in-order match between two strings, gaps allowed.",
+   "background": "springtime and printing → printi.",
+   "related": [
+    "subseq"
+   ]
+  },
+  "subseq": {
+   "name": "Subsequence",
+   "full": "Subsequence",
+   "what": "A string made from another by keeping characters in order (increasing positions), possibly skipping some.",
+   "plain": "Same order, gaps allowed.",
+   "background": "Not a substring, which must be continuous.",
+   "related": [
+    "lcs"
+   ]
+  }
+ }
+}

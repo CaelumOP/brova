@@ -1,0 +1,1016 @@
+{
+ "course": "CS3019",
+ "chapter": 12,
+ "title": "Complexity classes",
+ "short": "P, NP, NP-complete",
+ "minutes": 35,
+ "source": "CS3019 Design and Analysis of Algorithms, 12-Complexity Classes slides",
+ "big": "So far we made algorithms faster. {ctheory|Complexity theory} asks whether an efficient, {poly|polynomial-time} algorithm can exist at all. {p|P} problems can be solved quickly; {np|NP} problems can be checked quickly from a {certificate|certificate}. {nphard|NP-hard} problems are at least as hard as all of NP, shown by {reduction|reductions} from SAT; {npc|NP-complete} problems are both in NP and NP-hard. Nobody knows whether P = NP.",
+ "map": [
+  [
+   "np",
+   "is checked with a",
+   "certificate"
+  ],
+  [
+   "p",
+   "is a subset of",
+   "np"
+  ],
+  [
+   "reduction",
+   "spreads hardness to",
+   "nphard"
+  ],
+  [
+   "npc",
+   "is the overlap of NP and",
+   "nphard"
+  ],
+  [
+   "sat",
+   "is the base problem for",
+   "reduction"
+  ],
+  [
+   "npc",
+   "is handled in practice with",
+   "heuristic"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "The big question",
+   "html": "<p>Until now we asked: how can we make algorithms faster? (O(n<sup>2</sup>) → O(n log n), DP instead of brute force, a better greedy algorithm.)</p><p>{ctheory|Complexity theory} asks a deeper question: not “how do we make it faster?” but “<b>is it even possible to solve efficiently?</b>” Does an efficient ({poly|polynomial-time}) algorithm exist, or is the problem fundamentally too hard?</p><p>Example: a route problem with 10 cities is easy for a computer; with 1,000 cities it may be impossible to solve optimally in any reasonable time.</p><p><b>Three hard problems</b> share a pattern: <b>checking a proposed answer is fast, but finding one seems to need trying exponentially many candidates.</b> This pattern is the idea behind the class NP.</p><table><tr><th>Problem</th><th>Question</th><th>Candidates to try</th></tr><tr><td>Knapsack</td><td>items of maximum value within the capacity</td><td>2<sup>n</sup> subsets</td></tr><tr><td>3-SAT</td><td>is there a TRUE/FALSE assignment that makes the formula TRUE?</td><td>2<sup>n</sup> assignments</td></tr><tr><td>Clique</td><td>does the graph have k vertices all connected to each other?</td><td>C(n, k) subsets</td></tr></table>",
+   "cue": {
+    "q": "What question does complexity theory ask? What do knapsack, 3-SAT and Clique share?",
+    "a": "Is efficient solving even possible? Checking an answer is fast; finding one seems to need exponentially many tries."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What do knapsack, 3-SAT and Clique have in common?",
+    "explanation": "The slides call this exactly the idea behind NP.",
+    "answer": "Checking an answer is fast; finding one seems slow",
+    "wrong": [
+     {
+      "text": "All three are solved fast by a greedy algorithm",
+      "why": "No fast algorithm is known for them."
+     },
+     {
+      "text": "All three try exactly n² candidates each",
+      "why": "They try 2ⁿ or C(n, k) candidates."
+     },
+     {
+      "text": "Checking an answer is slow, but finding it is fast",
+      "why": "It is the other way around."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "3-SAT and Clique",
+   "html": "<p><b>{sat|3-SAT}:</b> a Boolean formula is a conjunction (∧, AND) of clauses; each clause is a disjunction (∨, OR) of literals. A literal is a variable or its negation (¬). In 3-SAT every clause has exactly three literals. Each variable is 0 (False) or 1 (True). Goal: make the whole formula TRUE.</p><p>Example: (A ∨ ¬B ∨ ¬C) ∧ (¬A ∨ B ∨ ¬C). Its 2<sup>3</sup> = 8 assignments make 8 leaves; 6 of them make it TRUE. In general: 2<sup>n</sup> assignments, each checked in O(|F|) ⇒ <b>O(2<sup>n</sup> · |F|)</b>.</p><p><b>{clique|Clique}:</b> given a graph G(V, E) and k, find a set of k vertices with an edge between every pair (a complete subgraph). A complete graph with n vertices has n(n − 1)/2 edges: K<sub>4</sub> has 6, K<sub>3</sub> has 3, K<sub>2</sub> has 1.</p><p>Why hard: check all C(n, k) subsets of k vertices, and for each check k(k − 1)/2 pairs, O(k<sup>2</sup>). Brute force: <b>O(C(n, k) · k<sup>2</sup>)</b>.</p>",
+   "cue": {
+    "q": "What is brute force's time for 3-SAT and for Clique?",
+    "a": "3-SAT: O(2ⁿ · |F|). Clique: O(C(n, k) · k²)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "How many edges does a complete graph on 5 vertices have?",
+    "explanation": "n(n − 1)/2 = 5 · 4 / 2 = 10.",
+    "answer": "10",
+    "wrong": [
+     {
+      "text": "20",
+      "why": "Divide by 2: each edge joins two vertices."
+     },
+     {
+      "text": "5",
+      "why": "That is the number of vertices."
+     },
+     {
+      "text": "6",
+      "why": "That is K₄."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "The class names",
+   "html": "<table><tr><th>Name</th><th>Stands for</th><th>Refers to</th></tr><tr><td>{p|P}</td><td>Polynomial time</td><td>solvable in polynomial time: O(n), O(n<sup>2</sup>), O(n<sup>3</sup>). Sorting, shortest path</td></tr><tr><td>{np|NP}</td><td>Nondeterministic Polynomial time</td><td>a proposed answer can be checked in polynomial time. Clique. <b>Not</b> “Not Polynomial”</td></tr><tr><td>{nphard|NP-Hard}</td><td>Nondeterministic Polynomial-time Hard</td><td>at least as hard as every problem in NP; need not be in NP. TSP (optimization)</td></tr><tr><td>{npc|NP-Complete}</td><td>Nondeterministic Polynomial-time Complete</td><td>in NP and NP-Hard: the hardest problems in NP. SAT, Clique, 3-colouring, TSP (decision)</td></tr></table><p>Also: TSP = Travelling Salesman Problem, SAT = Boolean Satisfiability.</p>",
+   "cue": {
+    "q": "What do P, NP, NP-hard and NP-complete stand for?",
+    "a": "Polynomial; nondeterministic polynomial (verify fast); at least as hard as all NP; in NP and NP-hard."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which reading of NP is correct?",
+    "explanation": "NP = Nondeterministic Polynomial time. It does not mean “Not Polynomial”.",
+    "answer": "a YES answer can be checked in polynomial time",
+    "wrong": [
+     {
+      "text": "the problem is Not solvable in Polynomial time",
+      "why": "The slides warn against exactly this reading."
+     },
+     {
+      "text": "the problem can be solved in polynomial time",
+      "why": "That is P."
+     },
+     {
+      "text": "the problem is at least as hard as all of NP",
+      "why": "That is NP-hard."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Deterministic vs non-deterministic",
+   "html": "<table><tr><th>{determ|Deterministic}</th><th>{nondeterm|Non-deterministic}</th></tr><tr><td>always follows one predictable execution path</td><td>a theoretical model that conceptually explores many choices</td></tr><tr><td>same input → same output, same steps</td><td>“guess + verify”: guess a possible solution, then verify it in polynomial time on each branch</td></tr><tr><td>consistent time and memory for the same input</td><td>accepts if at least one path leads to YES</td></tr><tr><td>merge sort, BFS, Dijkstra's algorithm</td><td>SAT, Clique (theoretical)</td></tr></table><p><b>{decision|Decision} vs optimization problems:</b> a decision problem has only YES or NO (“Does the graph contain a clique of size 4?”). An optimization problem asks for the best value (“What is the size of the largest clique?”). Decision problems are simpler and are used to define P and NP. If the decision version is solvable in polynomial time, the optimization version usually is too (and vice versa), so complexity theory studies decision problems only.</p>",
+   "cue": {
+    "q": "How does a non-deterministic algorithm decide YES? Why does theory use decision problems?",
+    "a": "Guess + verify; accept if at least one path says YES. They are simpler, define P and NP, and match the optimization version's difficulty."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which is a decision problem?",
+    "explanation": "Its answer is YES or NO.",
+    "answer": "Is there a path shorter than 50 km?",
+    "wrong": [
+     {
+      "text": "What is the absolute shortest path?",
+      "why": "That asks for a value: optimization."
+     },
+     {
+      "text": "What is the largest clique's size?",
+      "why": "That asks for a value: optimization."
+     },
+     {
+      "text": "How many colours does this map need?",
+      "why": "That asks for a number, not YES/NO."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Why polynomial time matters",
+   "html": "<p>Simple intuition: <b>P</b> = I can find the solution quickly. <b>NP</b> = if someone gives me a solution, I can check it quickly.</p><p>Even huge polynomials grow slower than exponentials for large n: 2<sup>n</sup> overtakes n<sup>100</sup> at n = 997.</p><table><tr><th>n</th><th>n<sup>2</sup></th><th>2<sup>n</sup></th></tr><tr><td>20</td><td>400</td><td>1,048,576</td></tr><tr><td>50</td><td>2,500</td><td>≈ 1.13 × 10<sup>15</sup></td></tr></table>",
+   "cue": {
+    "q": "From what n does 2ⁿ overtake n¹⁰⁰?",
+    "a": "From n = 997."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is 2ⁿ when n = 20?",
+    "explanation": "From the slide 9 table; n² is only 400.",
+    "answer": "1,048,576",
+    "wrong": [
+     {
+      "text": "400",
+      "why": "That is n²."
+     },
+     {
+      "text": "≈ 1.13 × 10¹⁵",
+      "why": "That is n = 50."
+     },
+     {
+      "text": "2,500",
+      "why": "That is n² for n = 50."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "P and NP, certificates and verifiers",
+   "html": "<p><b>P:</b> problems solvable in polynomial time, O(C · n<sup>k</sup>), by a deterministic algorithm. Examples: is the array sorted? is the graph connected? does it have a spanning tree of weight ≤ K?</p><p><b>NP:</b> decision problems where a non-deterministic algorithm can guess a solution and verify it in polynomial time. A YES answer has a short {certificate|certificate}. Each guess costs O(1); all guessing can be assumed done first, then the certificate is verified. Examples: TSP (decision), 3-colouring (decision), Sudoku.</p><p>A {verifier|verifier} V(x, c) takes the input and the certificate, checks it, and runs in polynomial time. Certificates: TSP → a tour; colouring → a colour assignment; Clique → a set of fully connected vertices.</p><div class=\"note\">NP does not mean we can <b>find</b> the solution quickly. It means if someone gives us one, we can <b>check</b> it quickly. A Sudoku is hard to solve; checking a filled grid takes a minute.</div>",
+   "cue": {
+    "q": "What is a certificate and what is a verifier?",
+    "a": "Certificate: a proposed solution (evidence of YES). Verifier: checks input + certificate in polynomial time."
+   },
+   "check": {
+    "type": "mc",
+    "question": "For Clique, what is the certificate?",
+    "explanation": "The verifier checks that every pair is joined.",
+    "answer": "a set of connected vertices",
+    "wrong": [
+     {
+      "text": "a tour that visits every city",
+      "why": "That is TSP's certificate."
+     },
+     {
+      "text": "a colour for each vertex",
+      "why": "That is colouring's certificate."
+     },
+     {
+      "text": "the number of edges in the graph",
+      "why": "That doesn't show a clique exists."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "P vs NP",
+   "html": "<ul><li><b>Known:</b> P ⊆ NP. If we can solve a problem efficiently, we can certainly verify a solution efficiently.</li><li><b>Open problem:</b> is P = NP? Can every problem that is easy to check also be easy to solve?</li><li><b>If P = NP:</b> polynomial-time algorithms for SAT, Clique, graph colouring, TSP, knapsack (decision) and many more.</li><li><b>If P ≠ NP:</b> some problems can be verified efficiently but not solved efficiently.</li><li><b>Currently:</b> nobody knows; most researchers believe P ≠ NP. A proof either way wins the $1,000,000 Clay Millennium Prize.</li></ul>",
+   "cue": {
+    "q": "What is known and what is open about P and NP?",
+    "a": "Known: P ⊆ NP. Open: P = NP? Most believe P ≠ NP."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which statement is known to be true?",
+    "explanation": "P ⊆ NP: solving fast means checking fast.",
+    "answer": "Every P problem is in NP",
+    "wrong": [
+     {
+      "text": "P = NP has been proven",
+      "why": "It is an open problem."
+     },
+     {
+      "text": "P ≠ NP has been proven",
+      "why": "It is an open problem; most only believe it."
+     },
+     {
+      "text": "No NP problem can ever be in P",
+      "why": "P ⊆ NP, so P problems are in NP."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "NP-hard and reductions",
+   "html": "<p>A problem X is {nphard|NP-hard} if <b>every problem in NP can be polynomially reduced to X</b>: X is at least as hard as every problem in NP. An NP-hard problem does not need to be in NP, and may not even be decidable. Examples: TSP (optimization), the Halting Problem.</p><p>A {reduction|polynomial-time reduction} A ≤<sub>p</sub> B is a polynomial-time algorithm that turns any input x of A into an input f(x) of B with the <b>same YES/NO answer</b>. Then B is at least as hard as A; if B is solved quickly, A is too.</p><p>Reductions help compare difficulty, show relationships, and prove NP-hardness and NP-completeness: a new problem is shown to be a known hard problem in a different “costume”. <b>If a known hard problem reduces to a new problem, the new problem is hard too.</b></p><p><b>SAT is the base problem:</b> Cook (1971) and Levin (1973) proved every NP problem reduces to SAT (the Cook–Levin theorem). Reducing SAT to Clique makes Clique NP-hard; reducing SAT to graph colouring makes colouring NP-hard.</p>",
+   "cue": {
+    "q": "A ≤p B. Which problem is at least as hard?",
+    "a": "B. If B is solved quickly, A is solved quickly too."
+   },
+   "check": {
+    "type": "mc",
+    "question": "We show SAT ≤p NewProblem. What follows?",
+    "explanation": "SAT is NP-hard; hardness spreads along the reduction.",
+    "answer": "NewProblem is NP-hard",
+    "wrong": [
+     {
+      "text": "SAT becomes solvable in polynomial time",
+      "why": "Nothing becomes easier."
+     },
+     {
+      "text": "NewProblem is in P",
+      "why": "A reduction from a hard problem shows hardness."
+     },
+     {
+      "text": "SAT is no longer NP-hard",
+      "why": "SAT stays the base hard problem."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "SAT ≤p Clique and NP-completeness",
+   "html": "<p><b>SAT ≤<sub>p</sub> Clique, the idea:</b> each clause becomes a group of vertices; compatible literals are connected; choosing one TRUE literal from each clause forms a clique. F is satisfiable <b>if and only if</b> G has a clique of size k = number of clauses. So if Clique were easy, SAT would be easy; since SAT is NP-hard, Clique is NP-hard.</p><p>X is {npc|NP-complete} if <b>X ∈ NP and X is NP-hard</b>: the hardest problems inside NP. If ANY NP-complete problem is solved in polynomial time, ALL NP problems are, and P = NP.</p><p><b>To prove X is NP-complete:</b> Step 1, show X ∈ NP (guess a candidate, verify it in polynomial time). Step 2, reduce a known NP-complete problem Y to X (Y ≤<sub>p</sub> X).</p><pre>Phase 1, guess k vertices:\n  S = ∅\n  for i = 1 to k: x = Choice(V); S = S ∪ &#123;x&#125;\nPhase 2, verify:\n  if |S| ≠ k → reject\n  if all pairs are connected → accept, else reject</pre><p>Guessing O(k); verifying k(k − 1)/2 pairs with O(1) edge tests (adjacency matrix) O(k<sup>2</sup>); total O(k<sup>2</sup>), polynomial ⇒ Clique ∈ NP. With SAT ≤<sub>p</sub> Clique ⇒ <b>Clique is NP-complete</b>.</p>",
+   "cue": {
+    "q": "What two steps prove that a problem is NP-complete?",
+    "a": "Show X ∈ NP (guess + verify in poly time); reduce a known NP-complete problem to X."
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Prove that Clique is NP-complete",
+     "steps": [
+      "Guess k vertices non-deterministically",
+      "Verify |S| = k and that every pair is connected, in O(k²)",
+      "Conclude Clique ∈ NP",
+      "Use SAT ≤p Clique to show Clique is NP-hard",
+      "Conclude Clique is NP-complete"
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Why does the Clique verifier first check |S| = k?",
+    "explanation": "Repeats would leave fewer than k distinct vertices.",
+    "answer": "Choice may pick the same vertex twice",
+    "wrong": [
+     {
+      "text": "To sort the vertices before checking pairs",
+      "why": "No sorting is needed."
+     },
+     {
+      "text": "Because k must equal the number of edges",
+      "why": "k is the clique size, not the edge count."
+     },
+     {
+      "text": "To make the guessing phase run in O(k²)",
+      "why": "Guessing is O(k); the check is about correctness."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "title": "The big picture and what to do in practice",
+   "html": "<ul><li>P ⊆ NP</li><li>NP-complete ⊆ NP</li><li>NP-complete ⊆ NP-hard</li><li>NP-hard includes problems outside NP, even undecidable ones</li></ul><p>(The picture is drawn assuming P ≠ NP.) <b>Remember:</b> NP = verify quickly · P = solve quickly · NP-hard = at least as hard as all of NP.</p><p><b>When your problem is NP-complete:</b></p><table><tr><th>Don't</th><th>Do</th></tr><tr><td>try to find a perfect, fast algorithm: you will likely fail</td><td><b>{approx|Approximation algorithms}</b>: a proven guarantee of how close they get to the optimum<br><b>{heuristic|Heuristics}</b>: rules of thumb like greedy; fast, not always optimal (TSP: nearest neighbour, 2-opt; colouring: greedy, DSATUR)<br><b>Backtracking with pruning</b>: exact, practical only for small inputs</td></tr></table><p>TSP in GPS and logistics: brute force (n − 1)!/2 tours, exact DP (Held–Karp) n<sup>2</sup> · 2<sup>n</sup>, nearest-neighbour heuristic n<sup>2</sup>. For large instances, heuristics find a good-enough route quickly.</p>",
+   "cue": {
+    "q": "Name the three practical options for an NP-complete problem.",
+    "a": "Approximation algorithms (proven guarantee), heuristics (fast, not always optimal), backtracking with pruning (exact, small inputs)."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Place each problem in its class",
+     "intro": "<p>Use the slides' big-picture diagram (drawn assuming P ≠ NP).</p>",
+     "bins": [
+      "P",
+      "NP-complete",
+      "NP-hard, not in NP"
+     ],
+     "items": [
+      {
+       "t": "Is the array sorted?",
+       "bin": 0,
+       "why": "Solvable in polynomial time."
+      },
+      {
+       "t": "Is the graph connected?",
+       "bin": 0,
+       "why": "Solvable in polynomial time."
+      },
+      {
+       "t": "SAT",
+       "bin": 1,
+       "why": "The base NP-complete problem."
+      },
+      {
+       "t": "Clique",
+       "bin": 1,
+       "why": "Clique ∈ NP and SAT ≤p Clique."
+      },
+      {
+       "t": "TSP, decision version",
+       "bin": 1,
+       "why": "Listed as NP-complete."
+      },
+      {
+       "t": "TSP, optimization version",
+       "bin": 2,
+       "why": "NP-hard; not a decision problem."
+      },
+      {
+       "t": "Halting Problem",
+       "bin": 2,
+       "why": "NP-hard and not even decidable."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which option gives a proven guarantee of how close it gets to the optimum?",
+    "explanation": "Heuristics are fast but have no guarantee.",
+    "answer": "Approximation algorithms",
+    "wrong": [
+     {
+      "text": "Heuristics such as greedy",
+      "why": "Fast, but not always optimal, with no proven guarantee."
+     },
+     {
+      "text": "Backtracking with pruning",
+      "why": "That is exact, for small inputs."
+     },
+     {
+      "text": "A perfect, fast exact algorithm",
+      "why": "The slides say you will likely fail to find one."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Classes",
+   "h": "<p>P = solve quickly · NP = verify quickly · NP-hard = at least as hard as all of NP · NP-complete = NP ∩ NP-hard.</p>"
+  },
+  {
+   "t": "Relationships",
+   "h": "<p>P ⊆ NP · NP-complete ⊆ NP · NP-complete ⊆ NP-hard · NP-hard reaches outside NP. P = NP? Unknown.</p>"
+  },
+  {
+   "t": "Brute force",
+   "h": "<p>3-SAT O(2<sup>n</sup> · |F|) · Clique O(C(n, k) · k<sup>2</sup>) · knapsack 2<sup>n</sup> subsets.</p>"
+  },
+  {
+   "t": "Reduction",
+   "h": "<p>A ≤<sub>p</sub> B: poly-time transform, same YES/NO answer ⇒ B at least as hard as A.</p>"
+  },
+  {
+   "t": "Prove NP-complete",
+   "h": "<p>1. X ∈ NP (guess + verify in poly time). 2. Known NP-complete Y ≤<sub>p</sub> X.</p>"
+  },
+  {
+   "t": "In practice",
+   "h": "<p>Approximation (guarantee) · heuristics (fast, no guarantee) · backtracking with pruning (exact, small inputs).</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "A route problem is easy with 10 cities. What may happen with 1,000 cities?",
+   "explanation": "Slide 2's example of a problem that may be too hard.",
+   "answer": "It may not be solvable optimally in reasonable time",
+   "wrong": [
+    {
+     "text": "It becomes easier because cities are closer together",
+     "why": "Size makes it harder, not easier."
+    },
+    {
+     "text": "It runs exactly 100 times slower than with 10 cities",
+     "why": "The growth is not linear."
+    },
+    {
+     "text": "It can always be solved quickly with greedy",
+     "why": "Greedy is fast but not always optimal."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "In 3-SAT, what is a literal?",
+   "explanation": "Each clause has exactly three literals.",
+   "answer": "a variable or its negation",
+   "wrong": [
+    {
+     "text": "a clause of three variables",
+     "why": "A clause is a disjunction of literals."
+    },
+    {
+     "text": "an AND of two clauses",
+     "why": "That is part of the conjunction."
+    },
+    {
+     "text": "a TRUE or FALSE value",
+     "why": "Values are assigned to variables."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Brute force 3-SAT with n variables and formula size |F| takes:",
+   "explanation": "2ⁿ assignments, each checked in linear time.",
+   "answer": "O(2ⁿ · |F|) time",
+   "wrong": [
+    {
+     "text": "O(n · |F|) time",
+     "why": "There are 2ⁿ assignments, not n."
+    },
+    {
+     "text": "O(2ⁿ) time",
+     "why": "Each assignment also costs O(|F|) to check."
+    },
+    {
+     "text": "O(n²)",
+     "why": "That would be polynomial."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Brute-force Clique takes:",
+   "explanation": "C(n, k) subsets, each checked over k(k − 1)/2 pairs.",
+   "answer": "O(C(n, k) · k²)",
+   "wrong": [
+    {
+     "text": "O(2ⁿ · |F|), as in SAT",
+     "why": "That is 3-SAT."
+    },
+    {
+     "text": "O(n · k), linear in k",
+     "why": "There are C(n, k) subsets."
+    },
+    {
+     "text": "O(k²)",
+     "why": "That is one non-deterministic check."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "Which is an example of a problem in P?",
+   "explanation": "The slides list it under P, with graph connectivity.",
+   "answer": "Is the array sorted?",
+   "wrong": [
+    {
+     "text": "3-colouring (decision)",
+     "why": "That is NP-complete."
+    },
+    {
+     "text": "Sudoku",
+     "why": "Listed as an NP example."
+    },
+    {
+     "text": "The Halting Problem",
+     "why": "NP-hard and undecidable."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Which algorithm is given as a real-world deterministic example?",
+   "explanation": "Also merge sort and BFS.",
+   "answer": "Dijkstra's algorithm",
+   "wrong": [
+    {
+     "text": "SAT with a TRUE/FALSE guess",
+     "why": "A theoretical non-deterministic example."
+    },
+    {
+     "text": "Clique by guessing k vertices",
+     "why": "A theoretical non-deterministic example."
+    },
+    {
+     "text": "Solving a Sudoku grid",
+     "why": "An NP example, not a deterministic algorithm."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "A non-deterministic algorithm accepts when:",
+   "explanation": "It conceptually explores many paths.",
+   "answer": "at least one path says YES",
+   "wrong": [
+    {
+     "text": "every path leads to YES",
+     "why": "One YES path is enough."
+    },
+    {
+     "text": "most paths lead to YES",
+     "why": "One YES path is enough."
+    },
+    {
+     "text": "the first path leads to YES",
+     "why": "Any path may be the YES path."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Why does complexity theory study decision problems only?",
+   "explanation": "If one is polynomial, the other usually is too, and decision problems define P and NP.",
+   "answer": "They are usually as hard as the optimization version",
+   "wrong": [
+    {
+     "text": "Optimization problems can never be solved",
+     "why": "They can; they are just harder to analyse directly."
+    },
+    {
+     "text": "Decision problems always have shorter inputs",
+     "why": "Input size is not the reason."
+    },
+    {
+     "text": "Only decision problems have certificates to check",
+     "why": "Not the slide's reason."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "The verifier V(x, c) must run in:",
+   "explanation": "Fast checking is what defines NP.",
+   "answer": "polynomial time",
+   "wrong": [
+    {
+     "text": "exponential time",
+     "why": "Then checking wouldn't be fast."
+    },
+    {
+     "text": "constant time",
+     "why": "Polynomial is required, not O(1)."
+    },
+    {
+     "text": "non-deterministic time",
+     "why": "The verifier checks deterministically."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "What does the Sudoku example show about NP?",
+   "explanation": "NP = we can check a given solution quickly.",
+   "answer": "Solving is hard, but checking a filled grid is quick",
+   "wrong": [
+    {
+     "text": "Solving is quick, but checking a filled grid is hard",
+     "why": "It is the other way around."
+    },
+    {
+     "text": "Sudoku is in P because grids are small",
+     "why": "Sudoku is listed under NP."
+    },
+    {
+     "text": "Both solving and checking take exponential time",
+     "why": "Checking takes about a minute."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "If P = NP were proven, what would follow?",
+   "explanation": "Everything easy to check would be easy to solve.",
+   "answer": "SAT and Clique would have fast algorithms",
+   "wrong": [
+    {
+     "text": "No NP problem would be verifiable",
+     "why": "Verification stays fast."
+    },
+    {
+     "text": "Every problem would become NP-hard overnight",
+     "why": "Not what the slides say."
+    },
+    {
+     "text": "The Halting Problem would be decidable",
+     "why": "Not claimed on the slides."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which is true of an NP-hard problem?",
+   "explanation": "It may even be undecidable, like the Halting Problem.",
+   "answer": "It need not be in NP",
+   "wrong": [
+    {
+     "text": "It must be in P",
+     "why": "It is at least as hard as all of NP."
+    },
+    {
+     "text": "It must be a decision problem",
+     "why": "TSP (optimization) is NP-hard."
+    },
+    {
+     "text": "It is always easy to verify",
+     "why": "It may not be in NP at all."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "A reduction A ≤p B must:",
+   "explanation": "And run in polynomial time.",
+   "answer": "give x and f(x) the same YES/NO answer",
+   "wrong": [
+    {
+     "text": "make B's input smaller than A's input",
+     "why": "Size isn't the requirement."
+    },
+    {
+     "text": "solve A directly, in exponential time",
+     "why": "The transform is polynomial."
+    },
+    {
+     "text": "turn B's inputs into A's inputs",
+     "why": "It goes from A to B."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "Who proved SAT is hard, and how?",
+   "explanation": "The Cook–Levin theorem (1971, 1973).",
+   "answer": "Cook and Levin: all NP reduces to SAT",
+   "wrong": [
+    {
+     "text": "Castro and Liskov: SAT reduces to Clique",
+     "why": "Castro and Liskov made PBFT."
+    },
+    {
+     "text": "Lamport: SAT has no certificates",
+     "why": "SAT has certificates."
+    },
+    {
+     "text": "The Clay Institute: SAT is not in NP",
+     "why": "SAT is NP-complete."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "In SAT ≤p Clique, what is k?",
+   "explanation": "F is satisfiable iff G has a clique of size k.",
+   "answer": "the number of clauses",
+   "wrong": [
+    {
+     "text": "the number of variables",
+     "why": "One literal per clause forms the clique."
+    },
+    {
+     "text": "the number of literals",
+     "why": "Each clause gives one vertex of the clique."
+    },
+    {
+     "text": "the number of edges",
+     "why": "k counts vertices."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "X is NP-complete when:",
+   "explanation": "NP-complete = NP ∩ NP-hard.",
+   "answer": "X ∈ NP and X is NP-hard",
+   "wrong": [
+    {
+     "text": "X ∈ P and X is NP-hard",
+     "why": "No P problem is known to be NP-hard."
+    },
+    {
+     "text": "X is NP-hard but not in NP",
+     "why": "That is outside NP, like the Halting Problem."
+    },
+    {
+     "text": "X ∈ NP but not NP-hard",
+     "why": "It must be both."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "What is the total time of the non-deterministic Clique algorithm?",
+   "explanation": "Guess O(k), verify O(k²).",
+   "answer": "O(k²)",
+   "wrong": [
+    {
+     "text": "O(k)",
+     "why": "That is only the guessing phase."
+    },
+    {
+     "text": "O(C(n, k) · k²)",
+     "why": "That is deterministic brute force."
+    },
+    {
+     "text": "O(2ⁿ)",
+     "why": "It is polynomial."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Which placement is correct (assuming P ≠ NP)?",
+   "explanation": "NP-complete is the overlap of NP and NP-hard.",
+   "answer": "NP-complete ⊆ NP-hard",
+   "wrong": [
+    {
+     "text": "NP ⊆ P, so the two are equal",
+     "why": "It is P ⊆ NP."
+    },
+    {
+     "text": "NP-hard ⊆ NP, with nothing outside",
+     "why": "NP-hard includes problems outside NP."
+    },
+    {
+     "text": "P ⊆ NP-complete",
+     "why": "P is not inside NP-complete."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "Nearest neighbour for TSP is an example of:",
+   "explanation": "Fast, not always optimal. 2-opt is another.",
+   "answer": "a heuristic rule of thumb",
+   "wrong": [
+    {
+     "text": "an approximation with a guarantee",
+     "why": "The slides list it under heuristics."
+    },
+    {
+     "text": "backtracking with pruning",
+     "why": "Backtracking is exact, for small inputs."
+    },
+    {
+     "text": "a polynomial-time reduction",
+     "why": "It solves TSP; it doesn't transform problems."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "Which TSP method takes n² · 2ⁿ steps?",
+   "explanation": "Brute force: (n − 1)!/2 tours; nearest neighbour: n².",
+   "answer": "exact DP (Held–Karp)",
+   "wrong": [
+    {
+     "text": "brute force over all tours",
+     "why": "That is (n − 1)!/2."
+    },
+    {
+     "text": "the nearest-neighbour heuristic",
+     "why": "That is n²."
+    },
+    {
+     "text": "2-opt for colouring",
+     "why": "2-opt is a TSP heuristic; no step count is given."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "ctheory": {
+   "name": "Complexity theory",
+   "full": "Complexity theory",
+   "what": "The study of which problems are easy, which are hard, and which may never have efficient algorithms.",
+   "plain": "Is this problem even solvable fast?",
+   "background": "Classifies problems into P, NP, NP-hard and NP-complete.",
+   "related": [
+    "p",
+    "np"
+   ]
+  },
+  "poly": {
+   "name": "Polynomial time",
+   "full": "Polynomial time",
+   "what": "Running time O(C · nᵏ) for constants C and k, such as O(n), O(n²), O(n³).",
+   "plain": "Efficient.",
+   "background": "Even n¹⁰⁰ is eventually beaten by 2ⁿ (from n = 997).",
+   "related": [
+    "p"
+   ]
+  },
+  "sat": {
+   "name": "Satisfiability",
+   "full": "SAT / 3-SAT",
+   "what": "Is there a TRUE/FALSE assignment that makes a Boolean formula TRUE? In 3-SAT each clause has exactly three literals.",
+   "plain": "Can you make the formula true?",
+   "background": "The base NP-hard problem (Cook–Levin).",
+   "related": [
+    "reduction",
+    "npc"
+   ]
+  },
+  "clique": {
+   "name": "Clique",
+   "full": "Clique",
+   "what": "A set of vertices with an edge between every pair: a complete subgraph.",
+   "plain": "A group where everyone is connected to everyone.",
+   "background": "Clique is NP-complete.",
+   "related": [
+    "npc"
+   ]
+  },
+  "p": {
+   "name": "P",
+   "full": "Polynomial time",
+   "what": "Decision problems solvable in polynomial time by a deterministic algorithm.",
+   "plain": "Can be solved quickly.",
+   "background": "Is the array sorted? Is the graph connected?",
+   "related": [
+    "np",
+    "poly"
+   ]
+  },
+  "np": {
+   "name": "NP",
+   "full": "Nondeterministic Polynomial time",
+   "what": "Decision problems whose YES answers can be verified in polynomial time from a certificate.",
+   "plain": "Can be checked quickly.",
+   "background": "It does not mean “Not Polynomial”. P ⊆ NP.",
+   "related": [
+    "p",
+    "certificate",
+    "verifier"
+   ]
+  },
+  "nphard": {
+   "name": "NP-hard",
+   "full": "Nondeterministic Polynomial-time Hard",
+   "what": "A problem X such that every problem in NP can be polynomially reduced to X.",
+   "plain": "At least as hard as everything in NP.",
+   "background": "Need not be in NP; may be undecidable. TSP (optimization), Halting Problem.",
+   "related": [
+    "npc",
+    "reduction"
+   ]
+  },
+  "npc": {
+   "name": "NP-complete",
+   "full": "Nondeterministic Polynomial-time Complete",
+   "what": "A problem that is in NP and NP-hard: the hardest problems inside NP.",
+   "plain": "The hardest of the quickly-checkable problems.",
+   "background": "SAT, Clique, 3-colouring, TSP (decision). Solve one fast ⇒ P = NP.",
+   "related": [
+    "np",
+    "nphard"
+   ]
+  },
+  "determ": {
+   "name": "Deterministic algorithm",
+   "full": "Deterministic",
+   "what": "An algorithm that always follows one predictable execution path.",
+   "plain": "Same input, same steps, same output.",
+   "background": "Merge sort, BFS, Dijkstra's algorithm.",
+   "related": [
+    "nondeterm"
+   ]
+  },
+  "nondeterm": {
+   "name": "Non-deterministic algorithm",
+   "full": "Non-deterministic",
+   "what": "A theoretical model that guesses a solution and verifies it, accepting if at least one path says YES.",
+   "plain": "Guess, then check.",
+   "background": "Each guess costs O(1).",
+   "related": [
+    "determ",
+    "np"
+   ]
+  },
+  "decision": {
+   "name": "Decision problem",
+   "full": "Decision problem",
+   "what": "A problem with only two possible answers, YES or NO.",
+   "plain": "A yes/no question.",
+   "background": "Used to define P and NP. Contrast: optimization asks for the best value.",
+   "related": [
+    "p",
+    "np"
+   ]
+  },
+  "certificate": {
+   "name": "Certificate",
+   "full": "Certificate",
+   "what": "A proposed solution for a decision problem: evidence that the answer may be YES.",
+   "plain": "The answer someone hands you to check.",
+   "background": "TSP: a tour. Clique: a set of connected vertices.",
+   "related": [
+    "verifier",
+    "np"
+   ]
+  },
+  "verifier": {
+   "name": "Verifier",
+   "full": "Verifier V(x, c)",
+   "what": "An algorithm that takes the input and a certificate, checks it, and runs in polynomial time.",
+   "plain": "The quick checker.",
+   "background": "A problem is in NP if every YES has a certificate it can verify.",
+   "related": [
+    "certificate"
+   ]
+  },
+  "reduction": {
+   "name": "Polynomial-time reduction",
+   "full": "A ≤p B",
+   "what": "A polynomial-time transform of any input of A into an input of B with the same YES/NO answer.",
+   "plain": "Dress problem A up as problem B.",
+   "background": "Then B is at least as hard as A.",
+   "related": [
+    "nphard",
+    "sat"
+   ]
+  },
+  "approx": {
+   "name": "Approximation algorithm",
+   "full": "Approximation algorithm",
+   "what": "An algorithm with a proven guarantee of how close it gets to the optimum.",
+   "plain": "Not perfect, but provably close.",
+   "background": "The guarantee depends on the problem.",
+   "related": [
+    "heuristic"
+   ]
+  },
+  "heuristic": {
+   "name": "Heuristic",
+   "full": "Heuristic",
+   "what": "A rule of thumb, such as a greedy choice: fast, not always optimal.",
+   "plain": "A smart shortcut.",
+   "background": "TSP: nearest neighbour, 2-opt. Colouring: greedy, DSATUR.",
+   "related": [
+    "approx"
+   ]
+  }
+ }
+}

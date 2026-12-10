@@ -1,0 +1,847 @@
+{
+ "course": "CS3019",
+ "chapter": 10,
+ "title": "Dynamic programming, part 2",
+ "short": "rods, matrices, BSTs",
+ "minutes": 40,
+ "source": "CS3019 Design and Analysis of Algorithms, 10-Dynamic Programming Part 2 slides (Dr. Manal Alharbi)",
+ "big": "Three more problems solved with the same four DP steps: structure, recurrence, table, reconstruct. {rodcut|Rod cutting} maximizes revenue in Θ(n<sup>2</sup>). {mcm|Matrix-chain multiplication} finds the cheapest order to multiply matrices in Θ(n<sup>3</sup>). The {obst|optimal BST} minimizes the expected search cost in Θ(n<sup>3</sup>). Each keeps a second table of winning decisions (s, K, r) to rebuild the answer.",
+ "map": [
+  [
+   "rodcut",
+   "is solved with",
+   "optsub"
+  ],
+  [
+   "mcm",
+   "splits the chain like",
+   "obst"
+  ],
+  [
+   "obst",
+   "is a kind of",
+   "bst"
+  ],
+  [
+   "mcm",
+   "stores best splits in",
+   "decision"
+  ],
+  [
+   "rodcut",
+   "stores first pieces in",
+   "decision"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Rod cutting: the problem",
+   "html": "<p>A company cuts long steel rods into shorter pieces to sell. Every length i (1 ≤ i ≤ n) has a fixed price p<sub>i</sub>. <b>Goal:</b> maximize the total selling price of a rod of length n by deciding where to cut. This is {rodcut|rod cutting}.</p><table><tr><th>Length i</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr><tr><th>Price p<sub>i</sub></th><td>1</td><td>5</td><td>8</td><td>9</td><td>10</td><td>17</td><td>17</td><td>20</td><td>24</td><td>30</td></tr></table><p>For a rod of length 8:</p><table><tr><th>Option</th><th>Total</th></tr><tr><td>No cut (8)</td><td>20</td></tr><tr><td>4 + 4</td><td>9 + 9 = 18</td></tr><tr><td>3 + 3 + 2</td><td>8 + 8 + 5 = 21</td></tr><tr><td>2 + 6</td><td>5 + 17 = <b>22, optimal</b></td></tr></table><p>To know an option is optimal we must explore all possibilities, and that is where the problem becomes expensive.</p>",
+   "cue": {
+    "q": "What is the best way to cut a rod of length 8, and what does it earn?",
+    "a": "2 + 6: 5 + 17 = 22."
+   },
+   "check": {
+    "type": "mc",
+    "question": "With the slide prices, what do pieces 3 + 3 + 2 earn?",
+    "explanation": "8 + 8 + 5 = 21: better than no cut (20), but 2 + 6 gives 22.",
+    "answer": "21",
+    "wrong": [
+     {
+      "text": "22",
+      "why": "That is 2 + 6."
+     },
+     {
+      "text": "20",
+      "why": "That is selling it uncut."
+     },
+     {
+      "text": "18",
+      "why": "That is 4 + 4."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "The rod-cutting recurrence",
+   "html": "<p>r<sub>n</sub> = maximum revenue for a rod of length n. If the first piece has length i, we earn p<sub>i</sub> plus the best revenue for the rest, r<sub>n−i</sub>.</p><div class=\"eq\">r<sub>n</sub> = max<sub>1 ≤ i ≤ n</sub> ( p<sub>i</sub> + r<sub>n−i</sub> ), &nbsp; r<sub>0</sub> = 0</div><ul><li>Try every first-piece length i = 1, 2, …, n, including the whole rod (i = n).</li><li><b>No-cut option:</b> when i = n, the rest has length 0, so the revenue is just p<sub>n</sub> (because r<sub>0</sub> = 0).</li></ul><p>This is {optsub|optimal substructure}: each optimal solution for length n is built from optimal solutions of smaller lengths.</p>",
+   "cue": {
+    "q": "Write the rod-cutting recurrence. Where is the no-cut option?",
+    "a": "rₙ = max over i of (pᵢ + rₙ₋ᵢ), r₀ = 0. No cut is i = n: pₙ + r₀ = pₙ."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In rₙ = max(pᵢ + rₙ₋ᵢ), what does i = n mean?",
+    "explanation": "The rest has length 0 and r₀ = 0, so the revenue is pₙ.",
+    "answer": "Sell the whole rod without cutting",
+    "wrong": [
+     {
+      "text": "Cut the rod into n pieces of length 1",
+      "why": "That is one specific cutting, not i = n."
+     },
+     {
+      "text": "The base case, with zero revenue",
+      "why": "The base case is r₀ = 0, not i = n."
+     },
+     {
+      "text": "Skip this length because it is too long",
+      "why": "i runs from 1 up to n, including n."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Rebuilding the cuts, and the cost",
+   "html": "<p>Keep a second table s[j] = the <b>best first piece</b> (the winning i) for length j.</p><table><tr><th>j</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr><tr><th>r[j]</th><td>0</td><td>1</td><td>5</td><td>8</td><td>10</td><td>13</td><td>17</td><td>18</td><td>22</td></tr><tr><th>s[j]</th><td>–</td><td>1</td><td>2</td><td>3</td><td>2</td><td>2</td><td>6</td><td>1</td><td>2</td></tr></table><p><b>Reconstruct:</b> print s[n], set n ← n − s[n], repeat until 0. For n = 8: s[8] = 2, then n = 6: s[6] = 6, then n = 0. Pieces 2 + 6 → 5 + 17 = 22 = r[8].</p><p><b>DP in 4 steps:</b> (1) structure: first piece i + the best way to sell the rest; (2) recurrence; (3) compute and remember, top-down or bottom-up; (4) reconstruct the cuts with s[j].</p><table><tr><th>Approach</th><th>Time</th><th>Comment</th></tr><tr><td>Plain recursion</td><td>Θ(2<sup>n</sup>)</td><td>same subproblems solved again and again</td></tr><tr><td>Memoization (top-down)</td><td>Θ(n<sup>2</sup>)</td><td>recursion + table; no need to choose an order</td></tr><tr><td>Bottom-up table</td><td>Θ(n<sup>2</sup>)</td><td>simple loops; no recursion overhead</td></tr></table>",
+   "cue": {
+    "q": "What does s[j] store, and how do you rebuild the cuts?",
+    "a": "The best first piece. Print s[n], set n ← n − s[n], until 0."
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Rebuild the cuts for n = 8",
+     "cols": [
+      "n",
+      "s[n]",
+      "print",
+      "new n"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "8",
+        "2",
+        "2",
+        "8 − 2 = 6"
+       ]
+      },
+      {
+       "cells": [
+        "6",
+        "6",
+        "6",
+        "6 − 6 = 0"
+       ],
+       "ask": {
+        "q": "n = 6 and s[6] = 6. What is the new n?",
+        "options": [
+         "0",
+         "6",
+         "3"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "0",
+        "–",
+        "stop",
+        "–"
+       ]
+      }
+     ],
+     "result": "<p>Pieces 2 + 6, revenue 5 + 17 = 22.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What is the time of bottom-up rod cutting?",
+    "explanation": "Memoized and bottom-up are both Θ(n²); plain recursion is Θ(2ⁿ).",
+    "answer": "Θ(n²)",
+    "wrong": [
+     {
+      "text": "Θ(2ⁿ)",
+      "why": "That is plain recursion."
+     },
+     {
+      "text": "Θ(n³)",
+      "why": "That is matrix chain and OBST."
+     },
+     {
+      "text": "Θ(n)",
+      "why": "Each length tries up to n first pieces."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Matrix chain: the order matters",
+   "html": "<p>A<sub>1</sub> is 10 × 100, A<sub>2</sub> is 100 × 5, A<sub>3</sub> is 5 × 50. Multiplying a p × q matrix by a q × r matrix costs p · q · r scalar multiplications and gives a p × r result.</p><table><tr><th>Way 1: ((A<sub>1</sub>A<sub>2</sub>)A<sub>3</sub>)</th><th>Way 2: (A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>))</th></tr><tr><td>A<sub>1</sub>A<sub>2</sub>: 10 × 100 × 5 = 5,000 → 10 × 5</td><td>A<sub>2</sub>A<sub>3</sub>: 100 × 5 × 50 = 25,000 → 100 × 50</td></tr><tr><td>then × A<sub>3</sub>: 10 × 5 × 50 = 2,500</td><td>then A<sub>1</sub> ×: 10 × 100 × 50 = 50,000</td></tr><tr><td><b>Total 7,500</b></td><td><b>Total 75,000</b></td></tr></table><p>Same result, but 10 times more work: one order of magnitude. {mcm|Matrix-chain multiplication} asks for the parenthesization with the fewest scalar multiplications.</p>",
+   "cue": {
+    "q": "For A₁ 10×100, A₂ 100×5, A₃ 5×50, what do the two orders cost?",
+    "a": "((A₁A₂)A₃) = 7,500; (A₁(A₂A₃)) = 75,000: 10 times more."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A₁ (10 × 100) times A₂ (100 × 5) costs how many multiplications?",
+    "explanation": "rows of A₁ × cols of A₁ × cols of A₂ = 10 × 100 × 5.",
+    "answer": "5,000",
+    "wrong": [
+     {
+      "text": "25,000",
+      "why": "That is A₂ · A₃."
+     },
+     {
+      "text": "2,500",
+      "why": "That is (A₁A₂) · A₃."
+     },
+     {
+      "text": "50,000",
+      "why": "That is A₁ · (A₂A₃)."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "The matrix-chain recurrence",
+   "html": "<div class=\"eq\">C[i, j] = min<sub>i ≤ k &lt; j</sub> &#123; C[i, k] + C[k+1, j] + p<sub>i−1</sub> · p<sub>k</sub> · p<sub>j</sub> &#125;, &nbsp; C[i, i] = 0</div><p>Matrix A<sub>i</sub> is p<sub>i−1</sub> × p<sub>i</sub>. Splitting after A<sub>k</sub>: the left part is p<sub>i−1</sub> × p<sub>k</sub>, the right is p<sub>k</sub> × p<sub>j</sub>, so joining them costs p<sub>i−1</sub> · p<sub>k</sub> · p<sub>j</sub>. One matrix needs no multiply: C[i, i] = 0.</p><p><b>Example:</b> A<sub>1</sub> 3 × 2, A<sub>2</sub> 2 × 4, A<sub>3</sub> 4 × 2, A<sub>4</sub> 2 × 5 (p = 3, 2, 4, 2, 5). Already known: C[1,2] = 24, C[2,3] = 16, C[3,4] = 40, C[1,3] = 28, C[2,4] = 36.</p><table><tr><th>k</th><th>Split</th><th>Cost</th></tr><tr><td>1</td><td>A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>A<sub>4</sub>)</td><td>0 + 36 + 3·2·5 = 66</td></tr><tr><td>2</td><td>(A<sub>1</sub>A<sub>2</sub>)(A<sub>3</sub>A<sub>4</sub>)</td><td>24 + 40 + 3·4·5 = 124</td></tr><tr><td>3</td><td>(A<sub>1</sub>A<sub>2</sub>A<sub>3</sub>)A<sub>4</sub></td><td>28 + 0 + 3·2·5 = <b>58</b></td></tr></table><p>C[1,4] = min(66, 124, 58) = <b>58</b>, and the best split K[1,4] = 3.</p>",
+   "cue": {
+    "q": "Write the matrix-chain recurrence. What does the last term mean?",
+    "a": "C[i,j] = min over i ≤ k < j of C[i,k] + C[k+1,j] + pᵢ₋₁·pₖ·pⱼ: the cost of joining the two parts."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the example, which split gives C[1,4] = 58?",
+    "explanation": "28 + 0 + 3·2·5 = 58, the minimum.",
+    "answer": "k = 3: (A₁A₂A₃)A₄",
+    "wrong": [
+     {
+      "text": "k = 1: A₁(A₂A₃A₄)",
+      "why": "That costs 66."
+     },
+     {
+      "text": "k = 2: (A₁A₂)(A₃A₄)",
+      "why": "That costs 124."
+     },
+     {
+      "text": "k = 4: (A₁A₂A₃A₄)",
+      "why": "k runs only from i up to j − 1 = 3."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Rebuilding the parenthesization",
+   "html": "<p>K[i, j] stores the best k. Start from K[1, n] and repeat on both sides.</p><ul><li>K[1,4] = 3 → split after A<sub>3</sub>: (A<sub>1</sub>A<sub>2</sub>A<sub>3</sub>)(A<sub>4</sub>).</li><li>K[1,3] = 1 → split after A<sub>1</sub>: (A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>)).</li><li>Result: <b>((A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>))A<sub>4</sub>)</b>. Check: 16 + 12 = 28, then 28 + 30 = 58.</li></ul><pre>PrintParens(K, i, j):\n  if i == j: print \"A\" + i\n  else: print \"(\"\n        PrintParens(K, i, K[i, j])\n        PrintParens(K, K[i, j] + 1, j)\n        print \")\"</pre><p><b>4 steps:</b> (1) the best order splits between A<sub>k</sub> and A<sub>k+1</sub>, and both parts must be best too (optimal substructure); (2) the recurrence; (3) fill C bottom-up by chain length: pairs, then 3, … up to C[1, n]; (4) construct from K.</p><p><b>Cost:</b> n(n + 1)/2 = Θ(n<sup>2</sup>) cells, each tries up to n − 1 splits ⇒ <b>time Θ(n<sup>3</sup>), space Θ(n<sup>2</sup>)</b>. For n = 4: 10 cells.</p>",
+   "cue": {
+    "q": "What are the time and space of matrix-chain DP, and why?",
+    "a": "Θ(n²) cells × up to n − 1 splits = Θ(n³) time; Θ(n²) space."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In what order is the C table filled?",
+    "explanation": "Longer chains need the shorter ones already in the table.",
+    "answer": "By chain length: pairs, then 3, up to C[1, n]",
+    "wrong": [
+     {
+      "text": "Row by row, from C[1,1] to C[1,n] first",
+      "why": "C[1,n] needs shorter chains, so it comes last."
+     },
+     {
+      "text": "From C[1, n] down to the pairs of matrices",
+      "why": "That is the reconstruction direction, not filling."
+     },
+     {
+      "text": "In any order, since every cell is independent",
+      "why": "Each cell depends on shorter chains."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Optimal BST: the expected search cost",
+   "html": "<p>Keys in sorted order a<sub>1</sub> &lt; … &lt; a<sub>n</sub> (here 10, 20, 30, 40). In a {bst|BST}, a search follows one path.</p><ul><li>p<sub>i</sub> = probability of a successful search for key a<sub>i</sub>.</li><li>q<sub>i</sub> = probability an unsuccessful search ends at gap E<sub>i</sub> (i = 0..n).</li><li>level(a<sub>i</sub>) = comparisons to find a<sub>i</sub> (root = level 1). An unsuccessful search costs level(E<sub>i</sub>) − 1.</li></ul><div class=\"eq\">Expected cost = Σ<sub>i=1..n</sub> p<sub>i</sub> × level(a<sub>i</sub>) + Σ<sub>i=0..n</sub> q<sub>i</sub> × (level(E<sub>i</sub>) − 1)</div><p><b>Example</b> ({soc|SOC} alert lookup, 16 searches): root 20; 10 and 30 at level 2; 40 at level 3. p = 3, 3, 1, 1 and q = 2, 3, 1, 1, 1 (out of 16).</p><p>Successful part: 0.1875×2 + 0.1875×1 + 0.0625×2 + 0.0625×3 = 0.875. Unsuccessful part: 0.250 + 0.375 + 0.125 + 0.1875 + 0.1875 = 1.125. <b>Total 2.00 comparisons per search.</b> Check: Σp + Σq = 0.5 + 0.5 = 1.</p><p><b>The {obst|OBST} problem:</b> build the BST with the minimum expected search cost. Testing every BST is expensive; DP reuses optimal intervals.</p>",
+   "cue": {
+    "q": "Write the expected search cost of a BST.",
+    "a": "Σ pᵢ × level(aᵢ) + Σ qᵢ × (level(Eᵢ) − 1), root at level 1."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Key a₁ = 10 is at level 2 with p₁ = 3/16. What does it add to the expected cost?",
+    "explanation": "0.1875 × 2 = 0.375.",
+    "answer": "0.375",
+    "wrong": [
+     {
+      "text": "0.1875",
+      "why": "Multiply by its level, 2."
+     },
+     {
+      "text": "0.5625",
+      "why": "Its level is 2, not 3."
+     },
+     {
+      "text": "0.125",
+      "why": "That is a₃: 0.0625 × 2."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "The OBST recurrence",
+   "html": "<div class=\"eq\">C[i, j] = min<sub>i &lt; k ≤ j</sub> &#123; C[i, k−1] + C[k, j] &#125; + w[i, j]</div><ul><li>C[i, j]: minimum weighted cost for keys a<sub>i+1</sub> … a<sub>j</sub> and gaps E<sub>i</sub> … E<sub>j</sub>.</li><li>k: candidate root a<sub>k</sub>; left interval (i, k−1), right (k, j).</li><li>w[i, j]: sum of all p and q in the interval. r[i, j]: the winning root k.</li><li>Base: C[i, i] = 0, w[i, i] = q<sub>i</sub>. Answer: C[0, n], root r[0, n].</li></ul><p><b>Why + w?</b> When a subtree goes one level lower, every lookup in that interval costs one more comparison.</p><table><tr><th></th><th>Matrix chain</th><th>OBST</th></tr><tr><td>C[i, j] covers</td><td>A<sub>i</sub> … A<sub>j</sub></td><td>a<sub>i+1</sub> … a<sub>j</sub> + gaps E<sub>i</sub> … E<sub>j</sub></td></tr><tr><td>Indices start at</td><td>1</td><td>0</td></tr><tr><td>k is</td><td>split after A<sub>k</sub>, i ≤ k &lt; j</td><td>root a<sub>k</sub>, i &lt; k ≤ j</td></tr><tr><td>Extra cost</td><td>p<sub>i−1</sub>·p<sub>k</sub>·p<sub>j</sub> (changes with k)</td><td>w[i, j] (same for every k)</td></tr><tr><td>Best-k table</td><td>K[i, j]</td><td>r[i, j]</td></tr><tr><td>Answer</td><td>C[1, n]</td><td>C[0, n]</td></tr></table>",
+   "cue": {
+    "q": "How does the OBST recurrence differ from the matrix-chain one?",
+    "a": "k is a root (i < k ≤ j); extra cost w[i,j] is the same for every k; indices from 0; answer C[0,n]."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why does the OBST recurrence add w[i, j]?",
+    "explanation": "Every lookup in that interval needs one more comparison.",
+    "answer": "Subtrees go one level down: one more comparison",
+    "wrong": [
+     {
+      "text": "It is the cost of multiplying the two parts together",
+      "why": "That is matrix chain's p·p·p term."
+     },
+     {
+      "text": "It stores which root k won for this interval of keys",
+      "why": "That is r[i, j]."
+     },
+     {
+      "text": "It is the base case for an empty interval of keys",
+      "why": "The base case is C[i, i] = 0."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "OBST example and the summary of Part 2",
+   "html": "<p>Weights (counts out of 16): q<sub>0</sub> = 2, p<sub>1</sub> = 3, q<sub>1</sub> = 3, p<sub>2</sub> = 3, q<sub>2</sub> = 1, p<sub>3</sub> = 1, q<sub>3</sub> = 1, p<sub>4</sub> = 1, q<sub>4</sub> = 1, so w[0,4] = 16.</p><table><tr><th>k (root)</th><th>C[0,k−1] + C[k,4]</th></tr><tr><td>1 (10)</td><td>0 + 19 = 19</td></tr><tr><td>2 (20)</td><td>8 + 8 = <b>16</b></td></tr><tr><td>3 (30)</td><td>19 + 3 = 22</td></tr><tr><td>4 (40)</td><td>25 + 0 = 25</td></tr></table><p>C[0,4] = 16 + w[0,4] = 16 + 16 = <b>32</b>, r[0,4] = 2 → root a<sub>2</sub> = 20 (the index 2, not the key value 2). 32 / 16 = 2.00 comparisons per search: the tree tested earlier is optimal.</p><table><tr><th>Problem</th><th>Objective</th><th>Complexity</th><th>Decision table</th></tr><tr><td>Rod cutting</td><td>maximize revenue</td><td>Θ(n<sup>2</sup>)</td><td>s[j]</td></tr><tr><td>Matrix chain</td><td>minimize scalar multiplications</td><td>Θ(n<sup>3</sup>)</td><td>K[i, j]</td></tr><tr><td>Optimal BST</td><td>minimize expected search cost</td><td>Θ(n<sup>3</sup>)</td><td>r[i, j]</td></tr></table><p>All three follow the same 4 steps: structure → recurrence → table (memo or bottom-up) → reconstruct from the stored decisions.</p>",
+   "cue": {
+    "q": "What are the objective and complexity of rod cutting, matrix chain and OBST?",
+    "a": "Max revenue Θ(n²); min multiplications Θ(n³); min expected search cost Θ(n³)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "r[0,4] = 2 in the OBST example. What is the root?",
+    "explanation": "r gives the index k; a₂ is the key 20.",
+    "answer": "Key a₂ = 20",
+    "wrong": [
+     {
+      "text": "The key with value 2",
+      "why": "The slide warns: index 2, not key value 2."
+     },
+     {
+      "text": "Key a₁ = 10",
+      "why": "That is root k = 1, cost 19."
+     },
+     {
+      "text": "Key a₃ = 30",
+      "why": "That is k = 3, cost 22."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Rod cutting",
+   "h": "<div class=\"eq\">r<sub>n</sub> = max<sub>1≤i≤n</sub> (p<sub>i</sub> + r<sub>n−i</sub>), r<sub>0</sub> = 0</div><p>n = 8 → 2 + 6 = 22. Recursion Θ(2<sup>n</sup>); memo or table Θ(n<sup>2</sup>).</p>"
+  },
+  {
+   "t": "Matrix chain",
+   "h": "<div class=\"eq\">C[i, j] = min<sub>i≤k&lt;j</sub> (C[i, k] + C[k+1, j] + p<sub>i−1</sub>p<sub>k</sub>p<sub>j</sub>), C[i, i] = 0</div><p>Θ(n<sup>3</sup>) time, Θ(n<sup>2</sup>) space. Answer C[1, n].</p>"
+  },
+  {
+   "t": "Expected search cost",
+   "h": "<div class=\"eq\">Σ p<sub>i</sub> × level(a<sub>i</sub>) + Σ q<sub>i</sub> × (level(E<sub>i</sub>) − 1)</div>"
+  },
+  {
+   "t": "OBST",
+   "h": "<div class=\"eq\">C[i, j] = min<sub>i&lt;k≤j</sub> (C[i, k−1] + C[k, j]) + w[i, j]</div><p>C[i, i] = 0, w[i, i] = q<sub>i</sub>. Answer C[0, n], root r[0, n]. Θ(n<sup>3</sup>).</p>"
+  },
+  {
+   "t": "Decision tables",
+   "h": "<p>s[j] (first piece) · K[i, j] (split) · r[i, j] (root).</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "What does rₙ stand for in rod cutting?",
+   "explanation": "pᵢ is a piece's price; rₙ is the best total.",
+   "answer": "the best revenue for a rod of length n",
+   "wrong": [
+    {
+     "text": "the price of one piece of length n",
+     "why": "That is pₙ."
+    },
+    {
+     "text": "the best first piece for a rod of length n",
+     "why": "That is s[n]."
+    },
+    {
+     "text": "the number of cuts made in the whole rod",
+     "why": "The recurrence tracks revenue, not cuts."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "r[4] = 10 with the slide prices. Which cutting gives it?",
+   "explanation": "s[4] = 2, then s[2] = 2: 5 + 5 = 10, more than p₄ = 9.",
+   "answer": "2 + 2",
+   "wrong": [
+    {
+     "text": "4, no cut",
+     "why": "p₄ = 9 < 10."
+    },
+    {
+     "text": "1 + 3",
+     "why": "1 + 8 = 9."
+    },
+    {
+     "text": "1 + 1 + 2",
+     "why": "1 + 1 + 5 = 7."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Plain recursion for rod cutting takes Θ(2ⁿ). Why?",
+   "explanation": "Slide 6: memoization or a table brings it to Θ(n²).",
+   "answer": "It solves the same subproblems again and again",
+   "wrong": [
+    {
+     "text": "It must sort every piece by its price first",
+     "why": "No sorting is involved."
+    },
+    {
+     "text": "Each cut takes exponential time to make",
+     "why": "Each choice is O(1); the repeats are the problem."
+    },
+    {
+     "text": "It stores every possible answer in a table",
+     "why": "Storing answers is what DP adds."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "Which is an advantage of memoization (top-down) for rod cutting, per the slides?",
+   "explanation": "Recursion + table finds the order by itself; bottom-up avoids recursion overhead.",
+   "answer": "No filling order to choose",
+   "wrong": [
+    {
+     "text": "It runs faster than Θ(n²) time",
+     "why": "Both are Θ(n²)."
+    },
+    {
+     "text": "It has no recursion overhead",
+     "why": "That is bottom-up's advantage."
+    },
+    {
+     "text": "It needs no table of answers",
+     "why": "It keeps a table (memo)."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "What is the size of A₂ · A₃ when A₂ is 100 × 5 and A₃ is 5 × 50?",
+   "explanation": "rows of A₂ × cols of A₃.",
+   "answer": "100 × 50",
+   "wrong": [
+    {
+     "text": "5 × 5",
+     "why": "The shared size 5 disappears."
+    },
+    {
+     "text": "100 × 5",
+     "why": "That is A₂ itself."
+    },
+    {
+     "text": "10 × 50",
+     "why": "10 is the rows of A₁."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "For A₁ 10×100, A₂ 100×5, A₃ 5×50, how many times more work is the worse order?",
+   "explanation": "75,000 / 7,500 = 10: one order of magnitude.",
+   "answer": "10 times",
+   "wrong": [
+    {
+     "text": "2 times",
+     "why": "Compute 75,000 / 7,500."
+    },
+    {
+     "text": "5 times",
+     "why": "Compute 75,000 / 7,500."
+    },
+    {
+     "text": "100 times",
+     "why": "That would be two orders of magnitude."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "In the matrix-chain recurrence, what is pₖ?",
+   "explanation": "Left part is pᵢ₋₁ × pₖ, right part is pₖ × pⱼ.",
+   "answer": "the shared size at the split",
+   "wrong": [
+    {
+     "text": "the number of rows of the left part",
+     "why": "That is pᵢ₋₁."
+    },
+    {
+     "text": "the columns of the right part",
+     "why": "That is pⱼ."
+    },
+    {
+     "text": "the price of a piece of length k",
+     "why": "That is rod cutting."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "What is C[i, i] in matrix chain?",
+   "explanation": "One matrix needs no multiplication.",
+   "answer": "0",
+   "wrong": [
+    {
+     "text": "pᵢ₋₁ · pᵢ",
+     "why": "That is the matrix's size, not a cost."
+    },
+    {
+     "text": "1",
+     "why": "No multiplication at all costs 0."
+    },
+    {
+     "text": "pᵢ",
+     "why": "One matrix needs no work."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "What are the time and space of matrix-chain DP?",
+   "explanation": "Θ(n²) cells, each tries up to n − 1 splits.",
+   "answer": "Θ(n³) time, Θ(n²) space",
+   "wrong": [
+    {
+     "text": "Θ(n²) time, Θ(n²) space",
+     "why": "Each cell also tries up to n − 1 splits."
+    },
+    {
+     "text": "Θ(n³) time, Θ(n³) space",
+     "why": "The tables are n × n."
+    },
+    {
+     "text": "Θ(2ⁿ) time, Θ(n) space",
+     "why": "That would be trying every order."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "K[1,4] = 3 and K[1,3] = 1. What is the optimal parenthesization?",
+   "explanation": "Split after A₃, then split A₁A₂A₃ after A₁.",
+   "answer": "((A₁(A₂A₃))A₄)",
+   "wrong": [
+    {
+     "text": "(A₁((A₂A₃)A₄))",
+     "why": "K[1,4] = 3 splits after A₃, not after A₁."
+    },
+    {
+     "text": "((A₁A₂)(A₃A₄))",
+     "why": "That is k = 2, cost 124."
+    },
+    {
+     "text": "(((A₁A₂)A₃)A₄)",
+     "why": "K[1,3] = 1 splits after A₁."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "In OBST, how many comparisons does an unsuccessful search ending at Eᵢ cost?",
+   "explanation": "Eᵢ itself needs no comparison.",
+   "answer": "level(Eᵢ) − 1",
+   "wrong": [
+    {
+     "text": "level(Eᵢ)",
+     "why": "Subtract 1: the gap itself is not compared."
+    },
+    {
+     "text": "level(Eᵢ) + 1",
+     "why": "It is one less, not one more."
+    },
+    {
+     "text": "always 0",
+     "why": "Reaching a gap still needs comparisons."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "In the alert example, what is the expected search cost of the tree with root 20?",
+   "explanation": "0.875 + 1.125 = 2.00.",
+   "answer": "2.00 comparisons per search",
+   "wrong": [
+    {
+     "text": "0.875 comparisons per search",
+     "why": "That is only the successful part."
+    },
+    {
+     "text": "1.125 comparisons per search",
+     "why": "That is only the unsuccessful part."
+    },
+    {
+     "text": "32 comparisons per search",
+     "why": "32 is C[0,4] in counts out of 16."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "What is the OBST base case?",
+   "explanation": "An empty interval holds no key and needs no comparison.",
+   "answer": "C[i, i] = 0 and w[i, i] = qᵢ",
+   "wrong": [
+    {
+     "text": "C[i, i] = pᵢ and w[i, i] = 0",
+     "why": "There is no key in the interval."
+    },
+    {
+     "text": "C[0, n] = 0 and w[0, n] = 1",
+     "why": "C[0, n] is the final answer."
+    },
+    {
+     "text": "C[i, i] = qᵢ and w[i, i] = 0",
+     "why": "The weight, not the cost, is qᵢ."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "In OBST, where is the final answer?",
+   "explanation": "OBST indices start at 0; matrix chain's answer is C[1, n].",
+   "answer": "C[0, n]",
+   "wrong": [
+    {
+     "text": "C[1, n]",
+     "why": "That is matrix chain."
+    },
+    {
+     "text": "C[n, n]",
+     "why": "That is an empty interval, cost 0."
+    },
+    {
+     "text": "r[1, n]",
+     "why": "r holds roots, and OBST starts at 0."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "How does k's range differ between matrix chain and OBST?",
+   "explanation": "In MCM k splits after Aₖ; in OBST k is the root aₖ.",
+   "answer": "MCM: i ≤ k < j; OBST: i < k ≤ j",
+   "wrong": [
+    {
+     "text": "MCM: i < k ≤ j; OBST: i ≤ k < j",
+     "why": "It is the other way around."
+    },
+    {
+     "text": "Both use i ≤ k ≤ j",
+     "why": "Each range leaves out one end."
+    },
+    {
+     "text": "Both use i < k < j",
+     "why": "Each includes one end."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which extra term stays the same for every k?",
+   "explanation": "w is all p + q in the interval, whatever the root.",
+   "answer": "w[i, j] in OBST",
+   "wrong": [
+    {
+     "text": "pᵢ₋₁·pₖ·pⱼ in matrix chain",
+     "why": "It changes with k."
+    },
+    {
+     "text": "pᵢ in rod cutting",
+     "why": "That is the price of the first piece, which changes."
+    },
+    {
+     "text": "C[i, k] in matrix chain",
+     "why": "It depends on k."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "What do s[j], K[i, j] and r[i, j] have in common?",
+   "explanation": "Rod cut, split point, root: used in step 4, reconstruct.",
+   "answer": "Each stores the winning choice for rebuilding",
+   "wrong": [
+    {
+     "text": "Each stores the optimal cost for its interval",
+     "why": "Costs are in r, C and C."
+    },
+    {
+     "text": "Each stores the input prices or matrix sizes",
+     "why": "Inputs are p, not these tables."
+    },
+    {
+     "text": "Each is only used in the base case of the recurrence",
+     "why": "They are used to reconstruct."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Which problem has complexity Θ(n²)?",
+   "explanation": "Matrix chain and OBST are Θ(n³).",
+   "answer": "Rod cutting",
+   "wrong": [
+    {
+     "text": "Matrix chain",
+     "why": "Θ(n³)."
+    },
+    {
+     "text": "Optimal BST",
+     "why": "Θ(n³)."
+    },
+    {
+     "text": "All three",
+     "why": "Only rod cutting is Θ(n²)."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "In the OBST example (counts out of 16), what is w[0,4]?",
+   "explanation": "All p and q together: 8 + 8 = 16, which is why C[0,4] = 16 + 16.",
+   "answer": "16",
+   "wrong": [
+    {
+     "text": "8",
+     "why": "That is only the p values, or only the q values."
+    },
+    {
+     "text": "32",
+     "why": "That is C[0,4], the cost."
+    },
+    {
+     "text": "12",
+     "why": "That is w[0,2]."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "rodcut": {
+   "name": "Rod cutting",
+   "full": "Rod cutting",
+   "what": "Cut a rod of length n into pieces to maximize the total selling price, given a price pᵢ for each length.",
+   "plain": "Where should I cut to earn the most?",
+   "background": "rₙ = max(pᵢ + rₙ₋ᵢ). Θ(n²).",
+   "related": [
+    "optsub",
+    "decision"
+   ]
+  },
+  "optsub": {
+   "name": "Optimal substructure",
+   "full": "Optimal substructure",
+   "what": "An optimal solution is built from optimal solutions of smaller subproblems.",
+   "plain": "Best whole = best parts.",
+   "background": "Rod of length n: best first piece + best way to sell the rest.",
+   "related": [
+    "rodcut"
+   ]
+  },
+  "mcm": {
+   "name": "Matrix-chain multiplication",
+   "full": "Matrix chain",
+   "what": "Find the parenthesization of A₁…Aₙ with the fewest scalar multiplications.",
+   "plain": "Pick the cheapest order to multiply.",
+   "background": "Same result, different cost: 7,500 vs 75,000. Θ(n³).",
+   "related": [
+    "decision",
+    "obst"
+   ]
+  },
+  "decision": {
+   "name": "Decision table",
+   "full": "s, K, r",
+   "what": "A second table storing the winning choice for each subproblem: s[j] for rods, K[i, j] for matrix chains, r[i, j] for BSTs.",
+   "plain": "Remembers which choice won.",
+   "background": "Used in the last step to rebuild the answer.",
+   "related": [
+    "rodcut",
+    "mcm",
+    "obst"
+   ]
+  },
+  "bst": {
+   "name": "Binary search tree",
+   "full": "BST",
+   "what": "Sorted keys in a tree: smaller keys go left, larger go right, so a search follows one path.",
+   "plain": "A tree that keeps keys in order.",
+   "background": "Root at level 1.",
+   "related": [
+    "obst"
+   ]
+  },
+  "obst": {
+   "name": "Optimal binary search tree",
+   "full": "OBST",
+   "what": "The BST with the lowest expected search cost when some keys are searched more often than others.",
+   "plain": "The BST that is fastest on average.",
+   "background": "C[i, j] = min(C[i, k−1] + C[k, j]) + w[i, j]. Θ(n³).",
+   "related": [
+    "bst",
+    "decision"
+   ]
+  },
+  "soc": {
+   "name": "Security Operations Center",
+   "full": "SOC",
+   "what": "The team that monitors security alerts.",
+   "plain": "The alert-watching team.",
+   "background": "In the example, analysts look up alert IDs 10, 20, 30 and 40.",
+   "related": [
+    "obst"
+   ]
+  }
+ }
+}
