@@ -55,20 +55,20 @@
       "check": {
         "type": "mc",
         "question": "Why use a firewall instead of only securing each host?",
-        "explanation": "Securing every host may not be enough and often isn't cost-effective. A firewall gives one choke point for security and auditing.",
-        "answer": "Securing every host may not be enough or cost-effective; a firewall gives one choke point",
+        "explanation": "Securing every host may not be enough and often is not cost-effective. A firewall gives one choke point for security and auditing.",
+        "answer": "Host security alone may not be enough",
         "wrong": [
           {
             "text": "Firewalls make host security unnecessary",
-            "why": "A firewall complements host security; it doesn't replace it entirely."
+            "why": "A firewall complements host security; it does not replace it."
           },
           {
-            "text": "Hosts can't run security software",
-            "why": "They can; it's just hard to manage everywhere."
+            "text": "Hosts cannot run security features at all",
+            "why": "They can; it is just hard to manage everywhere."
           },
           {
-            "text": "Firewalls encrypt all internal traffic",
-            "why": "Firewalls control traffic; they don't encrypt internal traffic."
+            "text": "A firewall encrypts the internal network",
+            "why": "Firewalls control traffic; they do not encrypt internal traffic."
           }
         ]
       }
@@ -113,20 +113,20 @@
       "check": {
         "type": "mc",
         "question": "An employee's laptop gets malware at a café, then connects inside the office. Why doesn't the firewall stop it?",
-        "explanation": "The infected device was carried in; it never crossed the firewall. This is one of the listed limitations.",
-        "answer": "The infection came in on a device, not through the firewall",
+        "explanation": "The infected device was carried in, so its traffic never crossed the firewall. This is one of the listed limitations.",
+        "answer": "The malware never passed through the firewall",
         "wrong": [
           {
-            "text": "Firewalls never inspect laptops' IP addresses",
-            "why": "They do inspect addresses; the problem is the traffic never crossed the firewall."
+            "text": "The firewall only checks outgoing traffic",
+            "why": "It filters traffic in both directions."
           },
           {
             "text": "The firewall was set to default forward",
-            "why": "Even default discard can't stop a device carried inside."
+            "why": "Even default discard cannot stop a device carried inside."
           },
           {
-            "text": "Malware is encrypted",
-            "why": "Encryption isn't the reason; the path is."
+            "text": "Laptops are exempt from the firewall's rules",
+            "why": "Nothing exempts them; the traffic simply never crossed the firewall."
           }
         ]
       }
@@ -134,7 +134,7 @@
     {
       "id": "s3",
       "title": "Packet filtering firewalls",
-      "html": "<p>A {packetfilter} applies rules to <strong>each incoming and outgoing IP packet</strong>, then forwards or discards it. Rules match fields in the IP or TCP header:</p><table><tr><td>Source IP address</td><td>Where the packet came from</td></tr><tr><td>Destination IP address</td><td>Where it's going</td></tr><tr><td>Source and destination transport-level address</td><td>TCP or UDP port numbers, which identify applications such as SNMP or Telnet</td></tr><tr><td>IP protocol field</td><td>Which transport protocol</td></tr><tr><td>Interface</td><td>Which firewall interface it came from or is going to (for firewalls with three or more ports)</td></tr></table><p>Rules are checked top to bottom. If none match, a default applies:</p><table><tr><th>{defaultdiscard|Default discard}</th><th>{defaultforward|Default forward}</th></tr><tr><td>\"What isn't expressly permitted is prohibited.\" Conservative; preferred by businesses and governments. Users notice it more at first.</td><td>\"What isn't expressly prohibited is permitted.\" Easier for users, less secure: the admin must react to each new threat. Used by open organizations such as universities.</td></tr></table>",
+      "html": "<p>A {packetfilter} applies rules to <strong>each incoming and outgoing IP packet</strong>, then forwards or discards it. Rules match fields in the IP or TCP header:</p><table><tr><td>Source IP address</td><td>Where the packet came from</td></tr><tr><td>Destination IP address</td><td>Where it's going</td></tr><tr><td>Source and destination transport-level address</td><td>TCP or UDP port numbers, which identify applications such as SNMP or Telnet</td></tr><tr><td>IP protocol field</td><td>Which transport protocol</td></tr><tr><td>Interface</td><td>Which firewall interface it came from or is going to (for firewalls with three or more ports)</td></tr></table><p>Example (Table 12.1): rules for {smtp|SMTP} e-mail. The goal is to allow inbound and outbound e-mail and block all other traffic. Rules are checked top to bottom.</p><table><tr><th>Rule</th><th>Direction</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Dest. port</th><th>Action</th></tr><tr><td>A</td><td>In</td><td>External</td><td>Internal</td><td>TCP</td><td>25</td><td>Permit</td></tr><tr><td>B</td><td>Out</td><td>Internal</td><td>External</td><td>TCP</td><td>&gt;1023</td><td>Permit</td></tr><tr><td>C</td><td>Out</td><td>Internal</td><td>External</td><td>TCP</td><td>25</td><td>Permit</td></tr><tr><td>D</td><td>In</td><td>External</td><td>Internal</td><td>TCP</td><td>&gt;1023</td><td>Permit</td></tr><tr><td>E</td><td>Either</td><td>Any</td><td>Any</td><td>Any</td><td>Any</td><td>Deny</td></tr></table><p>A lets inbound e-mail in and C lets outbound e-mail out. B and D permit TCP traffic on ports above 1023. E denies everything else. If a packet matches no rule, a default applies:</p><table><tr><th>{defaultdiscard|Default discard}</th><th>{defaultforward|Default forward}</th></tr><tr><td>\"What isn't expressly permitted is prohibited.\" Conservative; preferred by businesses and governments. Users notice it more at first.</td><td>\"What isn't expressly prohibited is permitted.\" Easier for users, less secure: the admin must react to each new threat. Used by open organizations such as universities.</td></tr></table>",
       "cue": {
         "q": "What does a default discard policy say?",
         "a": "That which is not expressly permitted is prohibited."
@@ -171,19 +171,19 @@
       "check": {
         "type": "mc",
         "question": "Which is a weakness of packet filtering firewalls?",
-        "explanation": "They don't look at application data, so they can't block application-specific attacks.",
-        "answer": "They can't block attacks that use application-specific functions",
+        "explanation": "They do not look at application data, so they cannot block application-specific attacks.",
+        "answer": "They can't block application attacks",
         "wrong": [
           {
-            "text": "They are slow",
+            "text": "They are much slower than proxy gateways",
             "why": "Packet filters are very fast."
           },
           {
-            "text": "They are visible to every user",
-            "why": "They're transparent to users."
+            "text": "They are not transparent to users",
+            "why": "They are transparent to users."
           },
           {
-            "text": "They log every application command",
+            "text": "They keep detailed application logs",
             "why": "Their logging is limited."
           }
         ]
@@ -229,20 +229,20 @@
       "check": {
         "type": "mc",
         "question": "A reply arrives on port 50000 for a connection an inside client opened. How does a stateful firewall decide?",
-        "explanation": "It lets it in only if it matches an entry in its connection state table.",
-        "answer": "It checks its table of current connections",
+        "explanation": "It lets the reply in only if it matches an entry in its connection state table.",
+        "answer": "It checks its table of connections",
         "wrong": [
           {
-            "text": "It always blocks ports above 1023",
-            "why": "That would break every reply to inside clients."
+            "text": "It blocks ports above 1023 by default",
+            "why": "That would break replies to inside clients."
           },
           {
-            "text": "It always allows ports above 1023",
-            "why": "That's the unsafe choice a plain packet filter would face."
+            "text": "It allows ports above 1023 by default",
+            "why": "That is the unsafe choice a plain packet filter faces."
           },
           {
-            "text": "It asks the user",
-            "why": "Firewalls decide by rules and state, not by asking."
+            "text": "It checks the source IP address alone",
+            "why": "That is what a plain packet filter does; a stateful one also uses its table."
           }
         ]
       }
@@ -288,15 +288,15 @@
         "type": "mc",
         "question": "Which is an example of a circuit-level gateway implementation?",
         "explanation": "The SOCKS package.",
-        "answer": "SOCKS",
+        "answer": "The SOCKS package",
         "wrong": [
           {
-            "text": "IPsec",
-            "why": "IPsec secures IP traffic; it's not a circuit-level gateway."
+            "text": "The IPsec protocols",
+            "why": "IPsec secures IP traffic; it is not a circuit-level gateway."
           },
           {
             "text": "A screening router",
-            "why": "That's a packet filtering setup."
+            "why": "That is a packet filtering setup."
           },
           {
             "text": "A personal firewall",
@@ -317,7 +317,7 @@
         "type": "mc",
         "question": "Which is a characteristic of a bastion host?",
         "explanation": "Bastion hosts run a hardened OS with only the services the admin considers essential.",
-        "answer": "It runs a hardened OS with only essential services",
+        "answer": "It runs a hardened operating system",
         "wrong": [
           {
             "text": "Its proxies run as the administrator user",
@@ -328,7 +328,7 @@
             "why": "Each proxy is small and independent."
           },
           {
-            "text": "It writes data to disk freely",
+            "text": "Its proxies write to disk whenever needed",
             "why": "A proxy only reads its initial configuration file."
           }
         ]
@@ -395,7 +395,7 @@
     {
       "id": "s12",
       "title": "VPNs and distributed firewalls",
-      "html": "<p>A {vpn} uses encryption and authentication over the public Internet to link sites or users. A firewall is a convenient place to run it, using {ipsec}: the firewall encrypts and authenticates traffic leaving for another site, so the organization's hosts don't each need to.</p><p>A {distributed} combines <strong>stand-alone firewalls</strong> with <strong>host-based firewalls</strong> (on servers, workstations, and local and remote users' PCs), all under <strong>central administrative control</strong>. It protects against <strong>internal attacks</strong> and gives protection tailored to each machine.</p><p>With distributed firewalls it can make sense to have <strong>both an internal and an external DMZ</strong>: less critical web servers go in an external DMZ outside the external firewall, protected by their own host-based firewalls. A key part is <strong>security monitoring</strong>: log aggregation and analysis, firewall statistics, and fine-grained remote monitoring of individual hosts.</p>",
+      "html": "<p>A {vpn} uses encryption and authentication over the public Internet to link sites or users. A firewall is a convenient place to run it, using {ipsec}: the firewall encrypts and authenticates traffic leaving for another site, so the organization's hosts don't each need to. If {ipsec} runs in a separate box behind the firewall instead, the VPN traffic crossing the firewall is encrypted, so the firewall cannot filter it, control access, log it or scan it for viruses.</p><p>A {distributed} combines <strong>stand-alone firewalls</strong> with <strong>host-based firewalls</strong> (on servers, workstations, and local and remote users' PCs), all under <strong>central administrative control</strong>. It protects against <strong>internal attacks</strong> and gives protection tailored to each machine.</p><p>With distributed firewalls it can make sense to have <strong>both an internal and an external DMZ</strong>: less critical web servers go in an external DMZ outside the external firewall, protected by their own host-based firewalls. A key part is <strong>security monitoring</strong>: log aggregation and analysis, firewall statistics, and fine-grained remote monitoring of individual hosts.</p>",
       "cue": {
         "q": "What two kinds of firewalls does a distributed configuration combine?",
         "a": "Stand-alone firewalls and host-based firewalls, under central control."
@@ -403,20 +403,20 @@
       "check": {
         "type": "mc",
         "question": "Who typically uses a distributed firewall configuration?",
-        "explanation": "Large businesses and government organizations.",
-        "answer": "Large businesses and government organizations",
+        "explanation": "Some large businesses and government organizations.",
+        "answer": "Some large businesses and governments",
         "wrong": [
           {
-            "text": "Small office/home office users",
+            "text": "Small office and home office users",
             "why": "They typically use a screening router."
           },
           {
-            "text": "Single home PCs",
+            "text": "Home users with one personal computer",
             "why": "A personal firewall fits that case."
           },
           {
-            "text": "Only universities",
-            "why": "Universities are mentioned for the default forward policy, not this."
+            "text": "Open organizations such as universities",
+            "why": "Universities are linked to default forward, not to this."
           }
         ]
       }
@@ -440,12 +440,12 @@
             "why": "In T, the DMZ is on a separate interface, not between the firewalls."
           },
           {
-            "text": "Single bastion T",
-            "why": "That has only one bastion."
+            "text": "Single bastion inline",
+            "why": "That has one firewall device, not two."
           },
           {
-            "text": "Screening router",
-            "why": "That's a single filtering router."
+            "text": "Single bastion T",
+            "why": "That has only one bastion."
           }
         ]
       }
@@ -502,8 +502,8 @@
       "answer": "SOCKS",
       "wrong": [
         {
-          "text": "SSH",
-          "why": "SSH is a secure shell protocol."
+          "text": "Telnet",
+          "why": "Telnet is an application, not a gateway package."
         },
         {
           "text": "IPsec",
@@ -511,7 +511,7 @@
         },
         {
           "text": "NAT",
-          "why": "NAT translates addresses."
+          "why": "NAT maps local addresses to Internet addresses."
         }
       ]
     },
@@ -523,8 +523,8 @@
       "answer": "router",
       "wrong": [
         {
-          "text": "subnet",
-          "why": "A screened subnet is a larger, multi-firewall setup."
+          "text": "proxy",
+          "why": "A proxy is a gateway function, not a screening device."
         },
         {
           "text": "host",
@@ -586,16 +586,16 @@
       "answer": "Network address translation (NAT)",
       "wrong": [
         {
-          "text": "Antivirus scanning of every laptop",
-          "why": "That's endpoint security, not a firewall platform function."
+          "text": "Scanning each laptop for viruses",
+          "why": "A firewall is not a virus scanner for each laptop."
         },
         {
-          "text": "Kerberos ticket granting",
-          "why": "That's a Kerberos server's job."
+          "text": "Patching software on each host",
+          "why": "That is host security, not a firewall function."
         },
         {
-          "text": "Wireless encryption between laptops",
-          "why": "Firewalls can't even see wireless links across an internal firewall."
+          "text": "Encrypting wireless links between PCs",
+          "why": "Firewalls cannot even see wireless links across an internal firewall."
         }
       ]
     },
@@ -603,19 +603,19 @@
       "id": "q7",
       "type": "mc",
       "question": "Which packet field lets a firewall tell whether traffic is for SNMP or Telnet?",
-      "explanation": "The transport-level address, meaning the TCP or UDP port number.",
-      "answer": "The source and destination port numbers",
+      "explanation": "The transport-level address, meaning the TCP or UDP port numbers.",
+      "answer": "The source and destination ports",
       "wrong": [
         {
-          "text": "The source IP address",
+          "text": "The source IP address of the packet",
           "why": "That says where it came from, not which application."
         },
         {
-          "text": "The interface",
+          "text": "The interface the packet arrived on",
           "why": "That says which firewall port it used."
         },
         {
-          "text": "The IP protocol field",
+          "text": "The IP protocol field of the header",
           "why": "That says TCP or UDP, not the application."
         }
       ]
@@ -670,16 +670,16 @@
       "answer": "Stateful inspection firewall",
       "wrong": [
         {
-          "text": "Plain packet filter",
+          "text": "A plain packet filtering router",
           "why": "It treats each packet alone and keeps no connection state."
         },
         {
-          "text": "Personal firewall",
-          "why": "Its main job is denying remote access to one PC."
+          "text": "A personal firewall on a PC",
+          "why": "Its main job is denying unauthorized remote access to one PC."
         },
         {
-          "text": "Screening router",
-          "why": "That's a simple packet filtering router."
+          "text": "An application-level gateway",
+          "why": "It relays application traffic; sequence numbers are a stateful feature."
         }
       ]
     },
@@ -688,19 +688,19 @@
       "type": "mc",
       "question": "Why are application-level gateways more secure than packet filters?",
       "explanation": "They see application-level traffic, so they can allow only supported applications and approved features.",
-      "answer": "They can allow only specific applications and features",
+      "answer": "They allow only approved applications",
       "wrong": [
         {
-          "text": "They are faster",
-          "why": "They're slower because of processing overhead."
+          "text": "They process each packet more quickly",
+          "why": "They are slower because of processing overhead."
         },
         {
-          "text": "They need no configuration",
+          "text": "They need no per-application setup",
           "why": "Each proxy must be configured."
         },
         {
           "text": "They allow end-to-end TCP connections",
-          "why": "They don't allow end-to-end connections."
+          "why": "They do not allow end-to-end connections."
         }
       ]
     },
@@ -712,16 +712,16 @@
       "answer": "The administrator trusts the internal users",
       "wrong": [
         {
-          "text": "Every application command must be checked",
-          "why": "That's an application-level gateway's job."
+          "text": "Each application command is checked",
+          "why": "That is an application-level gateway's job."
         },
         {
-          "text": "No TCP is used",
+          "text": "UDP traffic is the one relayed",
           "why": "It relays TCP connections."
         },
         {
-          "text": "The firewall must be invisible to the network",
-          "why": "That's not its defining use."
+          "text": "The firewall is invisible to the network",
+          "why": "That is not its defining use."
         }
       ]
     },
@@ -730,18 +730,18 @@
       "type": "mc",
       "question": "On a bastion host, what disk access does a proxy generally perform?",
       "explanation": "None beyond reading its initial configuration file.",
-      "answer": "Only reading its initial configuration file",
+      "answer": "Only reading its configuration file",
       "wrong": [
         {
-          "text": "Writing every packet to disk",
-          "why": "Logs exist, but proxies avoid disk access apart from the config file."
+          "text": "Writing each packet it handles to disk",
+          "why": "Proxies avoid disk access apart from the configuration file."
         },
         {
-          "text": "Full read and write as root",
+          "text": "Full read and write access as root",
           "why": "Proxies run as nonprivileged users."
         },
         {
-          "text": "Installing updates on demand",
+          "text": "Installing new proxies on demand",
           "why": "Bastion hosts keep only essential services."
         }
       ]
@@ -754,7 +754,7 @@
       "answer": "Protection is independent of topology",
       "wrong": [
         {
-          "text": "They protect every host on the network at once",
+          "text": "One module protects the entire network",
           "why": "Each protects only its own host."
         },
         {
@@ -762,8 +762,8 @@
           "why": "They work alongside other firewalls."
         },
         {
-          "text": "They are always hardware devices",
-          "why": "They're software modules."
+          "text": "They are hardware devices on the network",
+          "why": "They are software modules."
         }
       ]
     },
@@ -772,18 +772,18 @@
       "type": "mc",
       "question": "Besides blocking remote access, what else can a personal firewall do?",
       "explanation": "It can monitor outgoing activity to detect and block worms and other malware.",
-      "answer": "Watch outgoing traffic to catch worms and malware",
+      "answer": "Monitor outgoing activity for malware",
       "wrong": [
         {
-          "text": "Issue certificates",
-          "why": "That's a CA's job."
+          "text": "Encrypt the user's outgoing mail",
+          "why": "That is not a personal firewall function in the slides."
         },
         {
-          "text": "Act as the company's DMZ",
+          "text": "Act as the DMZ for a home network",
           "why": "A DMZ is a network, not a PC firewall."
         },
         {
-          "text": "Replace antivirus completely",
+          "text": "Replace antivirus software entirely",
           "why": "It complements other defences."
         }
       ]
@@ -796,16 +796,16 @@
       "answer": "The corporate web server",
       "wrong": [
         {
-          "text": "The payroll database",
-          "why": "That belongs deep inside the protected network."
+          "text": "Internal database servers",
+          "why": "They sit in the internal protected network (Figure 12.3)."
         },
         {
           "text": "Employees' workstations",
-          "why": "They're internal systems."
+          "why": "They are internal systems."
         },
         {
-          "text": "The Kerberos master database",
-          "why": "That must be physically and logically protected inside."
+          "text": "Internal application servers",
+          "why": "They sit in the internal protected network (Figure 12.3)."
         }
       ]
     },
@@ -835,19 +835,19 @@
       "type": "mc",
       "question": "What is a key part of running a distributed firewall configuration?",
       "explanation": "Security monitoring: log aggregation and analysis, firewall statistics, and fine-grained remote monitoring of hosts.",
-      "answer": "Security monitoring across all the firewalls",
+      "answer": "Security monitoring and log analysis",
       "wrong": [
         {
-          "text": "Turning off host-based firewalls",
+          "text": "Turning off the host-based firewalls",
           "why": "Host-based firewalls are part of the design."
         },
         {
-          "text": "Using a single screening router",
-          "why": "That's a SOHO topology."
+          "text": "Using a single screening router instead",
+          "why": "That is a SOHO topology."
         },
         {
-          "text": "Removing all DMZs",
-          "why": "It may even use two DMZs."
+          "text": "Placing all servers in one DMZ",
+          "why": "It may even use an internal and an external DMZ."
         }
       ]
     },
@@ -869,6 +869,27 @@
         {
           "text": "proxy",
           "why": "The proxy runs on the bastion host."
+        }
+      ]
+    },
+    {
+      "id": "q20",
+      "type": "mc",
+      "question": "In Table 12.1, what does the last rule (rule E) do?",
+      "explanation": "Rule E matches any packet and denies it, so everything not permitted by rules A to D is blocked.",
+      "answer": "It denies all other traffic",
+      "wrong": [
+        {
+          "text": "It permits all other traffic",
+          "why": "That would be a default forward policy; rule E denies."
+        },
+        {
+          "text": "It permits only inbound e-mail",
+          "why": "Inbound e-mail is permitted by rule A."
+        },
+        {
+          "text": "It denies only traffic from outside",
+          "why": "Rule E applies to any direction and any address."
         }
       ]
     }
@@ -1123,9 +1144,19 @@
       "full": "Virtual private network",
       "what": "Encrypted, authenticated links over the public Internet between sites or users, acting like a private network.",
       "plain": "A private tunnel under a public road.",
-      "background": "A firewall can implement a VPN using IPsec tunnel mode.",
+      "background": "A firewall can implement a VPN using IPsec tunnel mode. If IPsec runs in a separate box behind the firewall, the firewall cannot filter the encrypted traffic.",
       "related": [
         "ipsec"
+      ]
+    },
+    "smtp": {
+      "name": "SMTP",
+      "full": "Simple Mail Transfer Protocol",
+      "what": "The e-mail protocol in Table 12.1. Its rules use TCP port 25.",
+      "plain": "The postal service for e-mail.",
+      "background": "Table 12.1 permits SMTP in both directions and denies all other traffic.",
+      "related": [
+        "packetfilter"
       ]
     }
   }

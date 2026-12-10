@@ -5,7 +5,7 @@
  "short": "Back-sub & trees",
  "minutes": 35,
  "source": "CS3019 Design and Analysis of Algorithms, Week 6 slides: Solving Recurrences (Dr. Sarah Al-Shareef)",
- "big": "A {recurrence|recurrence} tells you the running time only in terms of itself. <b>Solving</b> it means finding a non-recursive expression, then its Θ. This chapter teaches two methods: {backsub|back-substitution}, which expands the recurrence algebraically (<b>Expand → Pattern → Base case → Simplify</b>), and the {rtree|recursion tree}, which draws the calls and adds up the cost of each {level|level}. Both give the same answer; chapter 6 adds the Master theorem shortcut.",
+ "big": "A {recurrence|recurrence} gives the running time T(n) in terms of T on smaller inputs, plus some extra work. <b>Solving</b> it means finding a non-recursive expression, then its Θ. This chapter teaches two methods: {backsub|back-substitution}, which expands the recurrence algebraically (<b>Expand → Pattern → Base case → Simplify</b>), and the {rtree|recursion tree}, which draws the calls and adds up the cost of each {level|level}. Both give the same answer; chapter 6 adds the Master theorem shortcut.",
  "map": [
   [
    "backsub",
@@ -42,7 +42,7 @@
   {
    "id": "s0",
    "title": "What does solving a recurrence mean?",
-   "html": "<p>For an iterative algorithm we evaluate a summation like Σ<sub>i=1</sub><sup>n</sup> c to see how T(n) grows. For a recursive algorithm the running time is defined in terms of smaller instances of itself, like T(n) = 2T(n/2) + n. <b>Solving a recurrence</b> means finding a non-recursive expression for the function it defines.</p><table><tr><th>Method</th><th>Idea</th></tr><tr><td>1. {backsub|Back-substitution} (iteration)</td><td>Repeatedly expand the recurrence, find a pattern, continue until the base case.</td></tr><tr><td>2. {rtree|Recursion tree}</td><td>Draw the recursive calls as a tree, find the cost of each level, sum all levels.</td></tr><tr><td>3. Master theorem</td><td>A shortcut for certain divide-and-conquer recurrences (chapter 6).</td></tr></table><p>There is also the <b>substitution method</b>: guess an asymptotic bound and prove it by mathematical induction. The slides only mention it.</p>",
+   "html": "<p>For an iterative algorithm we evaluate a summation like Σ<sub>i=1</sub><sup>n</sup> c to see how T(n) grows. For a recursive algorithm the running time is defined in terms of smaller instances of itself, like T(n) = 2T(n/2) + n. <b>Solving a recurrence</b> means finding a non-recursive expression for the function it defines.</p><table><tr><th>Method</th><th>Idea</th></tr><tr><td>1. {backsub|Back-substitution} (iteration)</td><td>Repeatedly expand the recurrence, find a pattern, continue until the base case.</td></tr><tr><td>2. {rtree|Recursion tree}</td><td>Draw the recursive calls as a tree, find the cost of each level, sum all levels.</td></tr><tr><td>3. Master theorem</td><td>A shortcut for certain divide-and-conquer recurrences (chapter 6).</td></tr></table><p>There is also the <b>substitution method</b>: guess an asymptotic bound and prove it by mathematical induction. The slides only mention it.</p><p>Do not mix up the two names: <b>back-substitution</b> expands the recurrence step by step, while the <b>substitution method</b> guesses the answer and proves it.</p>",
    "cue": {
     "q": "What does it mean to solve a recurrence?",
     "a": "Find a non-recursive expression for the function it defines, then its growth."
@@ -54,15 +54,15 @@
     "answer": "The substitution method",
     "wrong": [
      {
-      "text": "Back-substitution",
+      "text": "Back-substitution method",
       "why": "That expands the recurrence step by step; no guessing."
      },
      {
-      "text": "The recursion tree",
+      "text": "The recursion-tree method",
       "why": "That sums costs level by level."
      },
      {
-      "text": "The Master theorem",
+      "text": "The Master theorem method",
       "why": "That's a ready-made formula with three cases."
      }
     ]
@@ -71,7 +71,7 @@
   {
    "id": "s1",
    "title": "Back-substitution: decrease by 1",
-   "html": "<p>Start from T(n) = recursive term + additional work. Then four steps:</p><table><tr><th>Step</th><th>Do this</th></tr><tr><td>1. Expand</td><td>Replace the recursive term using the recurrence itself. Repeat a few times.</td></tr><tr><td>2. Pattern</td><td>Write the result after k expansions.</td></tr><tr><td>3. Base case</td><td>Find the k that makes the recursive argument equal the base case.</td></tr><tr><td>4. Simplify</td><td>Put that k back in and find the asymptotic growth.</td></tr></table><div class=\"note\"><b>Back-substitution = Expand → Pattern → Base case → Simplify.</b></div>",
+   "html": "<p>Start from T(n) = recursive term + additional work. Then four steps:</p><table><tr><th>Step</th><th>Do this</th></tr><tr><td>1. Expand</td><td>Replace the recursive term using the recurrence itself. Repeat a few times.</td></tr><tr><td>2. Pattern</td><td>Write the result after k steps. Here k counts how many times the rule has been used: k = 1 is the recurrence itself, k = 2 is after the first substitution.</td></tr><tr><td>3. Base case</td><td>Find the k that makes the recursive argument equal the base case.</td></tr><tr><td>4. Simplify</td><td>Put that k back in and find the asymptotic growth.</td></tr></table><div class=\"note\"><b>Back-substitution = Expand → Pattern → Base case → Simplify.</b></div>",
    "extras": [
     {
      "kind": "example",
@@ -166,7 +166,7 @@
    },
    "check": {
     "type": "mc",
-    "question": "After k expansions of T(n) = T(n/2) + 1 we have T(n/2ᵏ) + k. Which k reaches T(1)?",
+    "question": "After k steps of T(n) = T(n/2) + 1 we have T(n/2ᵏ) + k. Which k reaches T(1)?",
     "explanation": "n/2ᵏ = 1 ⇒ n = 2ᵏ ⇒ k = log₂ n.",
     "answer": "k = log₂ n",
     "wrong": [
@@ -188,7 +188,7 @@
   {
    "id": "s3",
    "title": "Back-substitution: the merge-sort recurrence",
-   "html": "<p>Now two recursive calls: T(n) = 2T(n/2) + n with T(1) = 1. Expanding multiplies the 2s together, and each level adds another n.</p><div class=\"note\"><b>Useful fact used in step 4:</b> 2<sup>log<sub>2</sub> n</sup> = n.</div><p>The slides' practice T(n) = T(n/2) + n (one call, linear work) solves to <b>Θ(n)</b>: the added terms n + n/2 + n/4 + … shrink, and their total stays below 2n.</p>",
+   "html": "<p>Now two recursive calls: T(n) = 2T(n/2) + n with T(1) = 1. Substituting multiplies the 2s together, and each substitution adds another n.</p><div class=\"note\"><b>Useful fact used in the Simplify step:</b> 2<sup>log<sub>2</sub> n</sup> = n.</div><p>This is also the recurrence of chapter 4's divide-and-conquer maximum subarray. So that algorithm runs in Θ(n log n), faster than the iterative Θ(n<sup>2</sup>).</p><p>The slides' practice, T(n) = T(n/2) + n, is worked below.</p>",
    "extras": [
     {
      "kind": "example",
@@ -197,12 +197,12 @@
      "steps": [
       {
        "ask": "Substitute T(n/2) = 2T(n/4) + n/2 and tidy up.",
-       "do": "<p><b>Expand once.</b> T(n/2) = 2T(n/4) + n/2, so T(n) = 2[2T(n/4) + n/2] + n = 4T(n/4) + n + n = <b>4T(n/4) + 2n</b>.</p>",
+       "do": "<p><b>Substitute once.</b> T(n/2) = 2T(n/4) + n/2, so T(n) = 2[2T(n/4) + n/2] + n = 4T(n/4) + n + n = <b>4T(n/4) + 2n</b>.</p>",
        "why": "The 2 in front multiplies everything inside, including the n/2."
       },
       {
-       "do": "<p><b>Expand twice more.</b> T(n) = 8T(n/8) + 3n, then 16T(n/16) + 4n.</p>",
-       "why": "Every expansion adds exactly one more n."
+       "do": "<p><b>Substitute twice more.</b> T(n) = 8T(n/8) + 3n, then 16T(n/16) + 4n.</p>",
+       "why": "Every substitution adds exactly one more n."
       },
       {
        "ask": "What is the coefficient and the added work after k steps?",
@@ -266,9 +266,9 @@
        "ask": {
         "q": "After 3 steps, the recursive part is?",
         "options": [
-         "6T(n/6)",
+         "8T(n/4)",
          "8T(n/8)",
-         "3T(n/3)"
+         "4T(n/8)"
         ],
         "answer": 1
        }
@@ -298,10 +298,34 @@
        }
       }
      ]
+    },
+    {
+     "kind": "example",
+     "title": "Solve T(n) = T(n/2) + n, with T(1) = 1 (slide practice)",
+     "problem": "<p>Use back-substitution.</p>",
+     "steps": [
+      {
+       "ask": "Substitute T(n/2) = T(n/4) + n/2.",
+       "do": "<p><b>Expand.</b> T(n) = T(n/4) + n/2 + n. Again, T(n/4) = T(n/8) + n/4, so T(n) = T(n/8) + n/4 + n/2 + n.</p>",
+       "why": "Each substitution adds the work of one more call, and that work is half the size of the one before."
+      },
+      {
+       "ask": "Write it after k steps.",
+       "do": "<p><b>Pattern.</b> T(n) = <b>T(n/2<sup>k</sup>) + n + n/2 + … + n/2<sup>k−1</sup></b>.</p>"
+      },
+      {
+       "ask": "Solve n/2<sup>k</sup> = 1 for k.",
+       "do": "<p><b>Base case.</b> n/2<sup>k</sup> = 1, so <b>k = log<sub>2</sub> n</b>.</p>"
+      },
+      {
+       "do": "<p><b>Simplify.</b> T(n) = T(1) + (n + n/2 + n/4 + … + 2). The added terms keep halving, so their total stays below 2n. So T(n) = <b>Θ(n)</b>.</p>",
+       "why": "The first term n dominates. The same total appears in the recursion tree (s5)."
+      }
+     ]
     }
    ],
    "cue": {
-    "q": "What is the pattern after k expansions of T(n) = 2T(n/2) + n?",
+    "q": "What is the pattern after k steps of T(n) = 2T(n/2) + n?",
     "a": "T(n) = 2^k T(n/2^k) + kn."
    },
    "check": {
@@ -316,7 +340,7 @@
      },
      {
       "text": "Θ(log n)",
-      "why": "Too small."
+      "why": "log n is much smaller than n log n."
      },
      {
       "text": "Θ(n²)",
@@ -328,7 +352,7 @@
   {
    "id": "s4",
    "title": "The recursion-tree method",
-   "html": "<p>Back-substitution works algebraically, but it doesn't immediately show <i>where</i> the work comes from. A {rtree|recursion tree} shows the subproblems, the work done by each call, the total work at each level, and the number of levels.</p><table><tr><th>Step</th><th>Do this</th></tr><tr><td>1</td><td>Expand each recursive call into its subproblems. Each node holds its <b>non-recursive</b> cost; it has one child per recursive call.</td></tr><tr><td>2</td><td>Repeat until you reach the base case.</td></tr><tr><td>3</td><td>Calculate the total cost of each level.</td></tr><tr><td>4</td><td>Sum all levels: T(n) = Σ cost of each level.</td></tr></table><p>For T(n) = 2T(n/2) + n every level costs n. The tree's height h is where n/2<sup>h</sup> = 1, so <b>h = log<sub>2</sub> n</b>. The leaf level has 2<sup>h</sup> = 2<sup>log<sub>2</sub> n</sup> = n leaves, each costing 1.</p><div class=\"eq\">T(n) = (cost per level) × (number of levels) + leaf level = n log<sub>2</sub> n + n = Θ(n log n)</div><div class=\"note\">Back-substitution and the recursion tree <b>don't give different answers</b>. They are two ways of seeing the same recurrence.</div>",
+   "html": "<p>Back-substitution works algebraically, but it doesn't immediately show <i>where</i> the work comes from. A {rtree|recursion tree} shows the subproblems, the work done by each call, the total work at each level, and the number of levels.</p><table><tr><th>Step</th><th>Do this</th></tr><tr><td>1</td><td>Expand each recursive call into its subproblems. Each node holds its <b>non-recursive</b> cost; it has one child per recursive call.</td></tr><tr><td>2</td><td>Repeat until you reach the base case.</td></tr><tr><td>3</td><td>Calculate the total cost of each level.</td></tr><tr><td>4</td><td>Sum all levels: T(n) = Σ cost of each level.</td></tr></table><p>For T(n) = 2T(n/2) + n every level costs n. The tree's height h is where n/2<sup>h</sup> = 1, so <b>h = log<sub>2</sub> n</b>. The leaf level has 2<sup>h</sup> = 2<sup>log<sub>2</sub> n</sup> = n leaves, each costing 1.</p><div class=\"eq\">T(n) = (cost per level n) × (log<sub>2</sub> n internal levels) + leaf level n = n log<sub>2</sub> n + n = Θ(n log n)</div><div class=\"note\">Back-substitution and the recursion tree <b>don't give different answers</b>. They are two ways of seeing the same recurrence.</div>",
    "extras": [
     {
      "kind": "trace",
@@ -406,13 +430,13 @@
        ],
        "note": "n/2ʰ = 1 gives h = log₂ n, and 2ʰ = n leaves.",
        "ask": {
-        "q": "How deep is the tree?",
+        "q": "What is the tree's height h?",
         "options": [
-         "n levels",
-         "log₂ n levels",
-         "2 levels"
+         "log₂ n",
+         "n",
+         "2"
         ],
-        "answer": 1
+        "answer": 0
        }
       }
      ],
@@ -426,19 +450,19 @@
    "check": {
     "type": "mc",
     "question": "In a recursion tree, how many children does each node have?",
-    "explanation": "#children = number of recursive subproblems.",
-    "answer": "One per recursive call in the recurrence",
+    "explanation": "The number of children = the number of recursive subproblems.",
+    "answer": "One per recursive call",
     "wrong": [
      {
-      "text": "Always two",
+      "text": "Always exactly two",
       "why": "Only when there are two recursive calls (a = 2)."
      },
      {
-      "text": "One per level",
+      "text": "One for each level",
       "why": "Children are per node, set by the number of calls."
      },
      {
-      "text": "As many as the node's cost",
+      "text": "As many as its own cost",
       "why": "Cost and children are separate."
      }
     ]
@@ -554,7 +578,7 @@
   {
    "id": "s6",
    "title": "The general recursion tree",
-   "html": "<p>For T(n) = a·T(n/b) + f(n), with T(1) = Θ(1), a ≥ 1 and b &gt; 1, at <b>{level|level} i</b>:</p><table><tr><th>At level i</th><th>Value</th></tr><tr><td>number of subproblems</td><td>a<sup>i</sup></td></tr><tr><td>size of each</td><td>n/b<sup>i</sup></td></tr><tr><td>non-recursive cost of each</td><td>f(n/b<sup>i</sup>)</td></tr><tr><td><b>total cost of level i</b></td><td><b>a<sup>i</sup> · f(n/b<sup>i</sup>)</b></td></tr></table><p>Check it on 2T(n/2) + n: level i has 2<sup>i</sup> nodes, each costing n/2<sup>i</sup>, so 2<sup>i</sup> · n/2<sup>i</sup> = n per level, as we found.</p><p>This {general|general structure} is exactly what the Master theorem in chapter 6 is built on: it asks whether the level totals grow, stay the same, or shrink.</p>",
+   "html": "<p>For T(n) = a·T(n/b) + f(n), with T(1) = Θ(1), a ≥ 1 and b &gt; 1, at <b>{level|level} i</b>:</p><table><tr><th>At level i</th><th>Value</th></tr><tr><td>number of subproblems</td><td>a<sup>i</sup></td></tr><tr><td>size of each</td><td>n/b<sup>i</sup></td></tr><tr><td>non-recursive cost of each</td><td>f(n/b<sup>i</sup>)</td></tr><tr><td><b>total cost of level i</b></td><td><b>a<sup>i</sup> · f(n/b<sup>i</sup>)</b></td></tr></table><p>Check it on 2T(n/2) + n: level i has 2<sup>i</sup> nodes, each costing n/2<sup>i</sup>, so 2<sup>i</sup> · n/2<sup>i</sup> = n per level, as we found.</p><p>This {general|general structure} is exactly what the Master theorem in chapter 6 is built on: it asks whether the level totals grow, stay the same, or shrink.</p><p>In this recurrence, a = number of subproblems, n/b = size of each, and f(n) = the cost of dividing and combining.</p><p>The tree stops when n/b<sup>h</sup> = 1, so its height is <b>h = log<sub>b</sub> n</b>. The bottom level has <b>n<sup>log<sub>b</sub> a</sup></b> leaves, each costing Θ(1). Adding all the levels:</p><div class=\"eq\">T(n) = Θ(n<sup>log<sub>b</sub> a</sup>) + Σ<sub>j=0</sub><sup>log<sub>b</sub> n − 1</sup> a<sup>j</sup>·f(n/b<sup>j</sup>)</div><p>Check on 2T(n/2) + n: there are n<sup>log<sub>2</sub> 2</sup> = n leaves, plus log<sub>2</sub> n levels that cost n each. That is n + n log<sub>2</sub> n, as before.</p>",
    "cue": {
     "q": "What is the total cost of level i in the recursion tree of T(n) = aT(n/b) + f(n)?",
     "a": "a^i · f(n/b^i): a^i nodes, each of size n/b^i."
@@ -612,14 +636,14 @@
    "type": "mc",
    "question": "What is the goal of solving a recurrence?",
    "explanation": "Then you can read off its Θ.",
-   "answer": "A non-recursive expression for T(n)",
+   "answer": "A non-recursive form of T(n)",
    "wrong": [
     {
-     "text": "A faster algorithm",
+     "text": "A faster version of the algorithm",
      "why": "Solving analyses an algorithm; it doesn't change it."
     },
     {
-     "text": "The base case",
+     "text": "The value of the base case",
      "why": "The base case is given."
     },
     {
@@ -652,7 +676,7 @@
   {
    "id": "q2",
    "type": "mc",
-   "question": "T(n) = T(n − 1) + 1. After 3 expansions, T(n) = T(n − 3) + ?",
+   "question": "T(n) = T(n − 1) + 1. After 3 steps, T(n) = T(n − 3) + ?",
    "explanation": "Each expansion adds 1.",
    "answer": "3",
    "wrong": [
@@ -694,7 +718,7 @@
   {
    "id": "q4",
    "type": "mc",
-   "question": "T(n) = T(n/2) + 1. After k expansions, the pattern is T(n/2ᵏ) + ?",
+   "question": "T(n) = T(n/2) + 1. After k steps, the pattern is T(n/2ᵏ) + ?",
    "explanation": "One is added per expansion.",
    "answer": "k",
    "wrong": [
@@ -757,7 +781,7 @@
   {
    "id": "q7",
    "type": "mc",
-   "question": "T(n) = 2T(n/2) + n. Expanding once gives:",
+   "question": "T(n) = 2T(n/2) + n. Substituting T(n/2) once gives:",
    "explanation": "2[2T(n/4) + n/2] + n = 4T(n/4) + 2n.",
    "answer": "4T(n/4) + 2n",
    "wrong": [
@@ -780,15 +804,15 @@
    "type": "mc",
    "question": "T(n) = 2T(n/2) + n: what is the pattern after k steps?",
    "explanation": "2ᵏ copies of size n/2ᵏ, plus n added k times.",
-   "answer": "2ᵏ T(n/2ᵏ) + kn",
+   "answer": "2ᵏT(n/2ᵏ) + kn",
    "wrong": [
     {
-     "text": "2T(n/2ᵏ) + kn",
+     "text": "2T(n/2ᵏ) + k·n",
      "why": "The coefficient grows to 2ᵏ."
     },
     {
-     "text": "2ᵏ T(n/2ᵏ) + n",
-     "why": "Each step adds another n."
+     "text": "2ᵏT(n/2ᵏ) + n",
+     "why": "Each step adds another n, so n is added k times."
     },
     {
      "text": "kT(n/k) + 2n",
@@ -809,11 +833,11 @@
     },
     {
      "text": "2n",
-     "why": "Not a product."
+     "why": "2n would be a product. The power and the log undo each other, giving n."
     },
     {
      "text": "n²",
-     "why": "Not a square."
+     "why": "2^(log₂ n) is n, not n squared."
     }
    ]
   },
@@ -834,7 +858,7 @@
     },
     {
      "text": "Θ(n²)",
-     "why": "Far too large."
+     "why": "That needs level costs that grow; here they shrink."
     }
    ]
   },
@@ -946,21 +970,21 @@
   {
    "id": "q16",
    "type": "mc",
-   "question": "What does the recursion tree show that back-substitution doesn't show directly?",
+   "question": "What does the recursion tree show that back-substitution does NOT show directly?",
    "explanation": "It shows subproblems, per-call work, per-level totals and depth.",
-   "answer": "Where the work comes from, level by level",
+   "answer": "Where the work is, level by level",
    "wrong": [
     {
-     "text": "A different final answer",
+     "text": "A different final Θ result",
      "why": "The answer is the same."
     },
     {
-     "text": "The base case",
-     "why": "Both methods use the base case."
+     "text": "A tighter bound than back-substitution",
+     "why": "Both methods give the same answer."
     },
     {
-     "text": "The algorithm's code",
-     "why": "Neither shows code."
+     "text": "The pattern after k steps",
+     "why": "That is what back-substitution writes down."
     }
    ]
   },
@@ -988,21 +1012,21 @@
   {
    "id": "q18",
    "type": "mc",
-   "question": "T(n) = 3T(n/3) + n. What is the total cost of level 1?",
-   "explanation": "3 × n/3 = n.",
-   "answer": "n",
+   "question": "T(n) = 3T(n/3) + n. What does each node cost at level 1?",
+   "explanation": "Level 1 has 3 nodes, each costing f(n/3) = n/3. Together they cost n.",
+   "answer": "n/3",
    "wrong": [
     {
-     "text": "n/3",
-     "why": "That's one node."
+     "text": "n",
+     "why": "That's the level total: 3 nodes × n/3."
     },
     {
      "text": "3n",
-     "why": "3 nodes × n/3 = n."
+     "why": "That's more than the level total n."
     },
     {
-     "text": "n²",
-     "why": "No squaring."
+     "text": "n/9",
+     "why": "That's the cost of each node at level 2."
     }
    ],
    "hints": [
@@ -1027,6 +1051,27 @@
     {
      "text": "2n",
      "why": "The leaves are n nodes × 1."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "General tree for T(n) = aT(n/b) + f(n): how many leaves are there?",
+   "explanation": "The tree has height log_b n, and the bottom level has n^(log_b a) leaves, each costing Θ(1).",
+   "answer": "n^(log_b a)",
+   "wrong": [
+    {
+     "text": "n^(log_a b)",
+     "why": "a and b are swapped."
+    },
+    {
+     "text": "log_b n",
+     "why": "That's the height of the tree."
+    },
+    {
+     "text": "n^(a/b)",
+     "why": "The exponent is log_b a, not a/b."
     }
    ]
   }
@@ -1056,7 +1101,7 @@
   },
   "basecase": {
    "name": "Base case",
-   "full": "T(1) = 1",
+   "full": "for example T(1) = 1",
    "what": "The smallest input, where the recursion stops; used to find k.",
    "plain": "Where the expanding ends.",
    "background": "n − k = 1 or n/2ᵏ = 1 are the usual equations.",
@@ -1109,7 +1154,7 @@
   "general": {
    "name": "General recursion tree",
    "full": "aT(n/b) + f(n)",
-   "what": "Level i has a^i nodes of size n/b^i; its total cost is a^i·f(n/b^i).",
+   "what": "Level i has a^i nodes of size n/b^i; its total cost is a^i·f(n/b^i). The height is log_b n and there are n^(log_b a) leaves.",
    "plain": "The template for any divide-and-conquer tree.",
    "background": "The base of the Master theorem.",
    "related": [

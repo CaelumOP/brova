@@ -9,7 +9,7 @@
  "map": [
   [
    "greedy",
-   "always produces a",
+   "keeps each step within the",
    "feasible"
   ],
   [
@@ -29,7 +29,7 @@
   ],
   [
    "actsel",
-   "uses the earliest",
+   "uses the",
    "finish"
   ],
   [
@@ -42,7 +42,7 @@
   {
    "id": "s0",
    "title": "A day full of activities",
-   "html": "<p>You are planning your day. Each activity a<sub>i</sub> has a start time s<sub>i</sub> and finish time f<sub>i</sub> and occupies [s<sub>i</sub>, f<sub>i</sub>). You want to attend <b>as many as possible</b> without overlaps. Two activities are {compatible|compatible} if f<sub>i</sub> ≤ s<sub>j</sub> or f<sub>j</sub> ≤ s<sub>i</sub>: one ends before the other starts.</p><table><tr><th>Activity</th><th>Time</th></tr><tr><td>A</td><td>9:00 – 12:00</td></tr><tr><td>B</td><td>9:30 – 10:30</td></tr><tr><td>C</td><td>10:30 – 11:30</td></tr><tr><td>D</td><td>11:30 – 12:30</td></tr><tr><td>E</td><td>11:15 – 11:45</td></tr><tr><td>F</td><td>12:30 – 13:30</td></tr></table><p>The slides try three rules. Each one picks the next activity that is compatible with what has already been picked:</p><table><tr><th>Rule</th><th>Picks</th><th>Total</th></tr><tr><td>Earliest start</td><td>A (9:00–12:00), then F</td><td>2</td></tr><tr><td>Shortest duration</td><td>E (30 min), then B, then F</td><td>3</td></tr><tr><td><b>Earliest {finish|finish}</b></td><td>B, C, D, F</td><td><b>4</b></td></tr></table><p>Earliest start grabs A, which blocks the whole morning. Shortest duration grabs E, which overlaps both C and D. Earliest finish leaves the most time for everything after it.</p>",
+   "html": "<p>You are planning your day. Each activity a<sub>i</sub> has a start time s<sub>i</sub> and finish time f<sub>i</sub> and occupies [s<sub>i</sub>, f<sub>i</sub>). You want to attend <b>as many as possible</b> without overlaps. Two activities are {compatible|compatible} if f<sub>i</sub> ≤ s<sub>j</sub> or f<sub>j</sub> ≤ s<sub>i</sub>: one ends at or before the moment the other starts.</p><table><tr><th>Activity</th><th>Time</th></tr><tr><td>A</td><td>9:00 – 12:00</td></tr><tr><td>B</td><td>9:30 – 10:30</td></tr><tr><td>C</td><td>10:30 – 11:30</td></tr><tr><td>D</td><td>11:30 – 12:30</td></tr><tr><td>E</td><td>11:15 – 11:45</td></tr><tr><td>F</td><td>12:30 – 13:30</td></tr></table><p>The slides try three rules. Each one picks the next activity that is compatible with what has already been picked:</p><table><tr><th>Rule</th><th>Picks</th><th>Total</th></tr><tr><td>Earliest start</td><td>A (9:00–12:00), then F</td><td>2</td></tr><tr><td>Shortest duration</td><td>E (30 min), then B, then F</td><td>3</td></tr><tr><td><b>Earliest {finish|finish}</b></td><td>B, C, D, F</td><td><b>4</b></td></tr></table><p>Earliest start grabs A, which blocks the whole morning. Shortest duration grabs E, which overlaps both C and D. Earliest finish leaves the most time for everything after it.</p>",
    "extras": [
     {
      "kind": "trace",
@@ -206,7 +206,7 @@
   {
    "id": "s2",
    "title": "Greedy algorithms and when they are right",
-   "html": "<p>A {greedy|greedy algorithm} solves an optimisation problem by making a <b>locally optimal choice</b> (the greedy choice) at each step, in the hope that it leads to a globally optimal solution. Once a decision is made, it is never changed. The order of processing, set by the selection rule, affects the result.</p><pre>GREEDY(Candidates):\n    Solution = &#123;&#125;                      # what we have selected so far\n    while Candidates is not empty:\n        x = select the best candidate     # the greedy selection rule\n        remove x from Candidates\n        if adding x keeps Solution feasible:   # does x break a constraint?\n            add x to Solution\n    return Solution</pre><p>Greedy succeeds only when <b>two properties</b> hold:</p><table><tr><th>{gcp|Greedy-choice property}</th><th>{optsub|Optimal substructure}</th></tr><tr><td>The greedy choice is <b>safe</b>: some optimal solution contains it, and it never needs reconsidering.</td><td>After a safe choice, the rest can be solved optimally as a smaller subproblem.</td></tr><tr><td>Justifies committing to the local choice.</td><td>Describes how the problem relates to its subproblems.</td></tr></table><p>For activity selection: pick the earliest-finishing a<sub>1</sub>, keep only activities starting at or after f<sub>1</sub>, and solve those optimally. Optimal solution = &#123;a<sub>1</sub>&#125; ∪ optimal remaining schedule.</p><p>If either property fails, greedy can give a suboptimal result, and you need a different approach, such as dynamic programming.</p><div class=\"note\"><b>The hiker in the fog.</b> A hiker wants the highest peak but sees only the ground around her. Her rule: always take the step that climbs the most, and never walk back. On a mountain with one peak, that reaches the summit. On a mountain with two peaks she can stop on a small hilltop, a false summit. The fog is greedy's local view, her rule is the selection rule, never walking back is no backtracking. A safe rule (greedy-choice property + optimal substructure) can never stop on a false summit.</div>",
+   "html": "<p>A {greedy|greedy algorithm} solves an optimisation problem by making a <b>locally optimal choice</b> (the greedy choice) at each step, in the hope that it leads to a globally optimal solution. Once a decision is made, it is never changed. The order of processing, set by the selection rule, affects the result.</p><pre>GREEDY(Candidates):\n    Solution = &#123;&#125;                      # what we have selected so far\n    while Candidates is not empty:\n        x = select the best candidate     # the greedy selection rule\n        remove x from Candidates\n        if adding x keeps Solution feasible:   # does x break a constraint?\n            add x to Solution\n    return Solution</pre><p>Greedy succeeds only when <b>two properties</b> hold:</p><table><tr><th>{gcp|Greedy-choice property}</th><th>{optsub|Optimal substructure}</th></tr><tr><td>The greedy choice is <b>safe</b>: some optimal solution contains it, and it never needs reconsidering.</td><td>After a safe choice, the rest can be solved optimally as a smaller subproblem.</td></tr><tr><td>Justifies committing to the local choice.</td><td>Describes how the problem relates to its subproblems.</td></tr></table><p>For activity selection: pick the earliest-finishing a<sub>1</sub>, keep only activities starting at or after f<sub>1</sub>, and solve those optimally. Optimal solution = &#123;a<sub>1</sub>&#125; ∪ optimal remaining schedule.</p><p>If either property fails, greedy can give a suboptimal result, and you need a different approach, such as dynamic programming.</p><div class=\"note\"><b>The hiker in the fog.</b> A hiker wants the highest peak but sees only the ground around her. Her rule: always take the step that climbs the most, and never walk back. On a mountain with one peak, that reaches the summit. On a mountain with two peaks she can stop on a small hilltop, a false summit. The fog is greedy's local view, her rule is the selection rule, never walking back is no backtracking. A safe rule (greedy-choice property + optimal substructure) can never stop on a false summit. The false summit is a local optimum, not the global one, like the earliest-start rule stopping at 2 activities.</div>",
    "extras": [
     {
      "kind": "example",
@@ -241,11 +241,11 @@
     "answer": "Some optimal solution contains the greedy choice",
     "wrong": [
      {
-      "text": "Every greedy choice is the best-looking one",
+      "text": "The greedy choice looks best, so it is always optimal",
       "why": "Looking best isn't enough; it must be safe."
      },
      {
-      "text": "The greedy algorithm is always fast",
+      "text": "The greedy algorithm runs in O(n log n) time",
       "why": "Speed isn't the property."
      },
      {
@@ -258,7 +258,7 @@
   {
    "id": "s3",
    "title": "Activity selection: algorithm and proof",
-   "html": "<p>Tracing a few inputs shows how an algorithm works but doesn't prove it right for every input. Proofs use an {exchange|exchange argument} (turn an optimal solution into one containing the greedy choice without making it worse) or an inductive proof.</p><pre>GREEDY_ACTIVITY_SELECTOR(activities):\n    sort activities by increasing finish time\n    selected = []\n    lastFinish = -infinity\n    for each activity a:\n        if a.start &gt;= lastFinish:\n            add a to selected\n            lastFinish = a.finish\n    return selected</pre><p><b>Time:</b> sorting O(n log n) + one scan Θ(n) = <b>O(n log n)</b>. <b>Space:</b> O(1) for the selection, O(n) for the selected list, plus whatever sorting needs.</p><p><b>Why it works (exchange argument).</b> Let a<sub>1</sub> finish first. Take any optimal schedule O with first activity x. Since f<sub>1</sub> ≤ f<sub>x</sub>, replacing x by a<sub>1</sub> creates no overlap, so the schedule is still optimal and now contains a<sub>1</sub>: the greedy choice is safe. After choosing a<sub>1</sub>, the rest of the optimal solution is an optimal schedule of the activities starting at or after f<sub>1</sub>: apply the same argument again.</p>",
+   "html": "<p>Tracing a few inputs shows how an algorithm works but doesn't prove it right for every input. Proofs use an {exchange|exchange argument} (turn an optimal solution into one containing the greedy choice without making it worse) or an inductive proof. An inductive proof shows that a safe greedy choice, followed by an optimal solution to the remaining subproblem, gives an optimal solution.</p><pre>GREEDY_ACTIVITY_SELECTOR(activities):\n    sort activities by increasing finish time\n    selected = []\n    lastFinish = -infinity\n    for each activity a:\n        if a.start &gt;= lastFinish:\n            add a to selected\n            lastFinish = a.finish\n    return selected</pre><p><b>Time:</b> sorting O(n log n) + one scan Θ(n) = <b>O(n log n)</b>. <b>Space:</b> O(1) for the selection, O(n) for the selected list, plus whatever sorting needs.</p><p><b>Why it works (exchange argument).</b></p><p><b>Greedy choice is safe:</b> let a<sub>1</sub> finish first. Take any optimal schedule O with first activity x. Since f<sub>1</sub> ≤ f<sub>x</sub>, replacing x by a<sub>1</sub> creates no overlap, so the schedule is still optimal and now contains a<sub>1</sub>.</p><p><b>Optimal substructure:</b> after choosing a<sub>1</sub>, the rest of the optimal solution is an optimal schedule of the activities starting at or after f<sub>1</sub>: apply the same argument again.</p>",
    "extras": [
     {
      "kind": "trace",
@@ -541,7 +541,7 @@
   {
    "id": "s5",
    "title": "Building the Huffman tree",
-   "html": "<p><b>Rule:</b> repeatedly merge the <b>two smallest frequencies</b> until one tree remains. Each merge is one greedy decision.</p><ol><li>Make a leaf node per symbol, weight = its frequency.</li><li>Put all nodes in a {pq|min-priority queue} by frequency.</li><li>While more than one node remains: remove the two smallest, merge them into a new node with weight = their sum, insert it back.</li><li>The last node is the root.</li><li>Label left edges 0 and right edges 1; read each symbol's code from the root down.</li></ol><table><tr><th>Symbol</th><th>Frequency</th><th>Code</th><th>Bits</th></tr><tr><td>A</td><td>3</td><td>001</td><td>3 × 3 = 9</td></tr><tr><td>B</td><td>5</td><td>10</td><td>5 × 2 = 10</td></tr><tr><td>C</td><td>6</td><td>11</td><td>6 × 2 = 12</td></tr><tr><td>D</td><td>4</td><td>01</td><td>4 × 2 = 8</td></tr><tr><td>E</td><td>2</td><td>000</td><td>2 × 3 = 6</td></tr><tr><td><b>Total</b></td><td>20</td><td></td><td><b>45 bits</b></td></tr></table><p>45 bits instead of 160: a reduction of (160 − 45)/160 ≈ <b>71.9%</b>. For example the first 10 letters ABCCABBDDA become 001 10 11 11 001 10 10 01 01 001, which is 23 bits instead of 30 with fixed 3-bit codes.</p><p><b>Time:</b> n leaves O(n); building the heap from all nodes at once O(n) (one by one would be O(n log n)); the loop runs n − 1 times, each with two removals and one insert at O(log n), so O(n log n); reading the codes visits each node once, O(n). <b>Total O(n log n).</b></p><p><b>Why greedy works.</b> Some optimal tree has the two least frequent symbols x and y as sibling leaves at the maximum depth (swapping them deeper never increases the cost Σ f(c)·depth(c)). Then replace x and y by one symbol z with f(z) = f(x) + f(y): an optimal tree for the smaller alphabet gives an optimal tree for the original, as the costs differ by exactly f(x) + f(y).</p>",
+   "html": "<p><b>Rule:</b> repeatedly merge the <b>two smallest frequencies</b> until one tree remains. Each merge is one greedy decision.</p><ol><li>Make a leaf node per symbol, weight = its frequency.</li><li>Put all nodes in a {pq|min-priority queue} by frequency.</li><li>While more than one node remains: remove the two smallest, merge them into a new node with weight = their sum, insert it back.</li><li>The last node is the root.</li><li>Label left edges 0 and right edges 1; read each symbol's code from the root down.</li></ol><table><tr><th>Symbol</th><th>Frequency</th><th>Code</th><th>Bits</th></tr><tr><td>A</td><td>3</td><td>001</td><td>3 × 3 = 9</td></tr><tr><td>B</td><td>5</td><td>10</td><td>5 × 2 = 10</td></tr><tr><td>C</td><td>6</td><td>11</td><td>6 × 2 = 12</td></tr><tr><td>D</td><td>4</td><td>01</td><td>4 × 2 = 8</td></tr><tr><td>E</td><td>2</td><td>000</td><td>2 × 3 = 6</td></tr><tr><td><b>Total</b></td><td>20</td><td></td><td><b>45 bits</b></td></tr></table><p>45 bits instead of 160: a reduction of (160 − 45)/160 ≈ <b>71.9%</b>. For example the first 10 letters ABCCABBDDA become 001 10 11 11 001 10 10 01 01 001, which is 23 bits instead of 30 with fixed 3-bit codes.</p><p><b>Codes are not unique.</b> Swapping 0 and 1 at a node, or breaking a tie the other way, gives another valid code. For example, merging D with B at the tie gives D = 00, B = 01, E = 100, A = 101, C = 11: still 45 bits.</p><p><b>Time:</b> n leaves O(n); building the heap from all nodes at once O(n) (one by one would be O(n log n)); the loop runs n − 1 times, each with two removals and one insert at O(log n), so O(n log n); reading the codes visits each node once, O(n). <b>Total O(n log n).</b></p><p><b>Why greedy works.</b></p><p><b>Greedy choice is safe:</b> some optimal tree has the two least frequent symbols x and y as sibling leaves at the maximum depth (swapping them deeper never increases the cost Σ f(c)·depth(c)).</p><p><b>Optimal substructure:</b> replace x and y by one symbol z with f(z) = f(x) + f(y): an optimal tree for the smaller alphabet gives an optimal tree for the original, as the costs differ by exactly f(x) + f(y).</p>",
    "extras": [
     {
      "kind": "trace",
@@ -736,18 +736,18 @@
    "type": "mc",
    "question": "What does a greedy algorithm do at each step?",
    "explanation": "Locally optimal, irrevocable choices.",
-   "answer": "Takes the choice that looks best right now and never undoes it",
+   "answer": "Takes the best choice now and keeps it",
    "wrong": [
     {
-     "text": "Tries every combination and keeps the best",
+     "text": "Tries every combination, keeps the best",
      "why": "That's brute force."
     },
     {
-     "text": "Makes a choice and backtracks if it fails",
+     "text": "Makes a choice, backtracks if it fails",
      "why": "Greedy never backtracks."
     },
     {
-     "text": "Splits the problem into halves",
+     "text": "Splits the problem into equal halves",
      "why": "That's divide-and-conquer."
     }
    ]
@@ -768,8 +768,8 @@
      "why": "Only 3: E blocks C and D."
     },
     {
-     "text": "Latest start",
-     "why": "Not one of the slides' rules."
+     "text": "All three give the same number",
+     "why": "They give 2, 3 and 4."
     }
    ]
   },
@@ -883,18 +883,18 @@
    "type": "mc",
    "question": "In the hiker story, what is the 'false summit'?",
    "explanation": "A greedy rule that isn't safe can get stuck there.",
-   "answer": "A local optimum that is not the global optimum",
+   "answer": "A local optimum, not the global one",
    "wrong": [
     {
-     "text": "The true highest peak",
+     "text": "The highest peak, the global optimum",
      "why": "That's the global optimum."
     },
     {
-     "text": "A step back down",
+     "text": "A step that goes back down",
      "why": "She never walks back."
     },
     {
-     "text": "The fog",
+     "text": "The fog that hides the view",
      "why": "The fog is the local view."
     }
    ]
@@ -960,8 +960,8 @@
      "why": "They can; the slides do."
     },
     {
-     "text": "It is enough if you trace three inputs",
-     "why": "Correctness for all inputs needs a proof."
+     "text": "A trace tests the speed, not the answer",
+     "why": "A trace shows the answer for that input. It just can't cover all inputs; correctness for all inputs needs a proof."
     }
    ]
   },

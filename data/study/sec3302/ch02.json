@@ -5,7 +5,7 @@
   "short": "Symmetric",
   "minutes": 22,
   "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 2 lecture slides",
-  "big": "How do you keep a message secret when anyone can intercept it? Chapter 2 answers with {symkey}: one shared {key} locks and unlocks the data. You'll meet the vocabulary, how attackers try to break ciphers ({cryptanalysis} and {bruteforce}), the {feistel} that most block ciphers follow, the three standards {des}, {tdes} and {aes}, where good random numbers come from, the stream cipher {rc4}, and the {modes|modes of operation} that let a block cipher encrypt long messages.",
+  "big": "How do you keep a message secret when anyone can intercept it? Chapter 2 answers with {symkey}: one shared {key} locks and unlocks the data. You'll meet the vocabulary, how attackers try to break ciphers ({cryptanalysis} and {bruteforce}), the {feistel} that many block ciphers follow, the three standards {des}, {tdes} and {aes}, where good random numbers come from, the stream cipher {rc4}, and the {modes|modes of operation} that let a block cipher encrypt long messages.",
   "map": [
     [
       "feistel",
@@ -19,7 +19,7 @@
     ],
     [
       "aes",
-      "replaced",
+      "is meant to replace",
       "tdes"
     ],
     [
@@ -76,7 +76,7 @@
     {
       "id": "s1",
       "title": "How symmetric encryption works",
-      "html": "<p>{symkey} uses <strong>one shared key</strong>. The scheme has five ingredients:</p><div class=\"flow\"><span>{plaintext|Plaintext}</span><em>→</em><span>Encryption algorithm + {key|secret key}</span><em>→</em><span>{ciphertext|Ciphertext}</span><em>→</em><span>Decryption algorithm + same key</span><em>→</em><span>Plaintext</span></div><p>Two requirements for using it safely:</p><table><tr><td>1</td><td>A <strong>strong encryption algorithm</strong>: even an opponent who knows the algorithm and has some ciphertext can't recover the plaintext or the key.</td></tr><tr><td>2</td><td>Sender and receiver must <strong>get copies of the key securely</strong> and keep it secure.</td></tr></table><p>The big idea: security depends on the <strong>secrecy of the key, not the secrecy of the algorithm</strong>. That's what made symmetric encryption practical for wide use: makers could publish the algorithm and build cheap encryption chips into many products.</p>",
+      "html": "<p>{symkey} uses <strong>one shared key</strong>. The scheme has five ingredients:</p><div class=\"flow\"><span>{plaintext|Plaintext}</span><em>→</em><span>Encryption algorithm + {key|secret key}</span><em>→</em><span>{ciphertext|Ciphertext}</span><em>→</em><span>Decryption algorithm + same key</span><em>→</em><span>Plaintext</span></div><p>The five ingredients: (1) plaintext, (2) encryption algorithm, (3) secret key, (4) ciphertext, (5) decryption algorithm. The decryption algorithm is the encryption algorithm run in reverse, with the same key.</p><p>Two requirements for using it safely:</p><table><tr><td>1</td><td>A <strong>strong encryption algorithm</strong>: even an opponent who knows the algorithm and has some ciphertext can't recover the plaintext or the key.</td></tr><tr><td>2</td><td>Sender and receiver must <strong>get copies of the key securely</strong> and keep it secure.</td></tr></table><p>The big idea: security depends on the <strong>secrecy of the key, not the secrecy of the algorithm</strong>. That's what made symmetric encryption practical for wide use: makers could publish the algorithm and build cheap encryption chips into many products.</p>",
       "cue": {
         "q": "What does the security of symmetric encryption depend on?",
         "a": "The secrecy of the key, not the secrecy of the algorithm."
@@ -85,7 +85,7 @@
         "type": "mc",
         "question": "Why can encryption algorithms like AES be published openly?",
         "explanation": "Security rests on keeping the key secret. The algorithm can be public, which also allows cheap chips and wide use.",
-        "answer": "Security depends on keeping the key secret, not the algorithm",
+        "answer": "The key must be secret, not the algorithm",
         "wrong": [
           {
             "text": "Published algorithms are automatically unbreakable",
@@ -105,7 +105,7 @@
     {
       "id": "s2",
       "title": "Three ways to classify a cryptosystem",
-      "html": "<p>Every cryptosystem can be described along three independent dimensions:</p><table><tr><th>Dimension</th><th>Options</th></tr><tr><td>Type of operations</td><td>{substitution|Substitution} (replace each element) and {transposition|transposition} (rearrange elements). No information may be lost, so every step must be reversible. Most systems use many stages of both: a {product}.</td></tr><tr><td>Number of keys</td><td>Same key both sides: {symkey|symmetric}, single-key, secret-key or conventional. Different keys: {pubkey|asymmetric}, two-key or public-key.</td></tr><tr><td>How plaintext is processed</td><td>{block|Block cipher}: one block at a time, one output block per input block. {stream|Stream cipher}: continuously, one element at a time.</td></tr></table><p>Memory hook: <strong>what</strong> it does (swap or shuffle), <strong>how many</strong> keys, <strong>how much</strong> at a time.</p>",
+      "html": "<p>Every cryptosystem can be described along three independent dimensions:</p><table><tr><th>Dimension</th><th>Options</th></tr><tr><td>Type of operations</td><td>{substitution|Substitution} (replace each element) and {transposition|transposition} (rearrange elements). No information may be lost, so every step must be reversible. Most systems use many stages of both: a {product}.</td></tr><tr><td>Number of keys</td><td>Same key both sides: {symkey|symmetric}, single-key, secret-key or conventional. Different keys: {pubkey|asymmetric}, two-key or public-key.</td></tr><tr><td>How plaintext is processed</td><td>{block|Block cipher}: one block at a time, one output block per input block. {stream|Stream cipher}: continuously, one element at a time.</td></tr></table><p>Memory hook: <strong>what</strong> it does (replace or rearrange), <strong>how many</strong> keys, <strong>how much</strong> at a time.</p>",
       "cue": {
         "q": "Name the three dimensions used to classify cryptosystems.",
         "a": "Type of operations (substitution/transposition), number of keys (symmetric/asymmetric), and how plaintext is processed (block/stream)."
@@ -134,7 +134,7 @@
     {
       "id": "s3",
       "title": "Attacking a cipher: what the attacker knows",
-      "html": "<p>There are two general ways to attack a cipher: {cryptanalysis} (use knowledge of the algorithm plus some plaintext-ciphertext pairs) and {bruteforce} (try every key). Cryptanalytic attacks are grouped by what the analyst has:</p><table><tr><th>Attack</th><th>Analyst has (besides the ciphertext and algorithm)</th></tr><tr><td>{ciphertextonly|Ciphertext only}</td><td>Nothing else</td></tr><tr><td>{knownplain|Known plaintext}</td><td>One or more plaintext-ciphertext pairs</td></tr><tr><td>Chosen plaintext</td><td>Ciphertext for plaintext the analyst picked</td></tr><tr><td>Chosen ciphertext</td><td>Plaintext for ciphertext the analyst picked</td></tr><tr><td>Chosen text</td><td>Both chosen plaintext and chosen ciphertext</td></tr></table><p>Ciphertext only is the <strong>easiest to defend against</strong>, because the attacker has the least to work with. Known plaintext is common in practice: a PostScript file always starts the same way, and bank transfer messages have standard headers.</p><p>A scheme is {compsecure} if <strong>breaking it costs more than the information is worth</strong>, or <strong>takes longer than the information stays useful</strong>.</p>",
+      "html": "<p>{cryptanalysis} is any attempt to find the plaintext or the key. Attacks are grouped by what the analyst has:</p><table><tr><th>Attack</th><th>Analyst has (besides the ciphertext and algorithm)</th></tr><tr><td>{ciphertextonly|Ciphertext only}</td><td>Nothing else</td></tr><tr><td>{knownplain|Known plaintext}</td><td>One or more plaintext-ciphertext pairs</td></tr><tr><td>Chosen plaintext</td><td>Ciphertext for plaintext the analyst picked</td></tr><tr><td>Chosen ciphertext</td><td>Plaintext for ciphertext the analyst picked</td></tr><tr><td>Chosen text</td><td>Both chosen plaintext and chosen ciphertext</td></tr></table><p>Ciphertext only is the <strong>easiest to defend against</strong>, because the attacker has the least to work with. Known plaintext is common in practice: a PostScript file always starts the same way, and bank transfer messages have standard headers.</p><p>A scheme is {compsecure} if <strong>breaking it costs more than the information is worth</strong>, or <strong>takes longer than the information stays useful</strong>.</p>",
       "cue": {
         "q": "What two conditions make a scheme computationally secure?",
         "a": "Breaking it costs more than the information's value, or takes longer than the information's useful lifetime."
@@ -163,7 +163,7 @@
     {
       "id": "s4",
       "title": "Brute force and key length",
-      "html": "<p>A {bruteforce|brute-force attack} tries every key until the ciphertext turns into something readable. On average, <strong>half of all keys</strong> must be tried. Unless known plaintext is available, the attacker also needs to recognise plaintext automatically, so some knowledge of what the message looks like is needed.</p><p>{keyspace|Key length} is everything here. Each extra bit doubles the number of keys:</p><table><tr><th>Key size</th><th>Possible keys</th><th>Brute force today</th></tr><tr><td>56 bits ({des|DES})</td><td>2<sup>56</sup> ≈ 7.2 × 10<sup>16</sup></td><td>Practical. A single PC takes about a year; a supercomputer about an hour.</td></tr><tr><td>128 bits ({aes|AES})</td><td>2<sup>128</sup></td><td>Effectively impossible: over 100,000 years even with a trillion-fold speed-up.</td></tr></table>",
+      "html": "<p>A {bruteforce|brute-force attack} tries every key until the ciphertext turns into something readable. On average, <strong>half of all keys</strong> must be tried. Brute force is one possible attack even when only the ciphertext is known. Unless known plaintext is available, the attacker also needs to recognise plaintext automatically, so some knowledge of what the message looks like is needed.</p><p>{keyspace|Key length} is everything here. Each extra bit doubles the number of keys:</p><table><tr><th>Key size</th><th>Possible keys</th><th>Brute force today</th></tr><tr><td>56 bits ({des|DES})</td><td>2<sup>56</sup> ≈ 7.2 × 10<sup>16</sup></td><td>Practical. A single PC takes about a year; a supercomputer about an hour.</td></tr><tr><td>128 bits ({aes|AES})</td><td>2<sup>128</sup></td><td>Effectively impossible: over 100,000 years even with a trillion-fold speed-up.</td></tr></table>",
       "cue": {
         "q": "On average, how much of the key space does brute force need to search?",
         "a": "Half of all possible keys."
@@ -172,7 +172,7 @@
         "type": "mc",
         "question": "Why is a 128-bit key considered safe against brute force?",
         "explanation": "2^128 keys is so many that even a trillion-times faster attacker would need over 100,000 years.",
-        "answer": "There are far too many keys to try in any useful time",
+        "answer": "There are far too many keys to try",
         "wrong": [
           {
             "text": "128-bit keys hide the algorithm",
@@ -192,7 +192,7 @@
     {
       "id": "s5",
       "title": "The Feistel cipher structure",
-      "html": "<p>Most symmetric block ciphers, DES included, follow a structure described by Horst Feistel of IBM in 1973: the {feistel}.</p><div class=\"flow\"><span>Split block into left and right halves</span><em>→</em><span>Apply {roundf|F} to the right half using {subkey|subkey} K<sub>i</sub></span><em>→</em><span>{xor|XOR} the result into the left half</span><em>→</em><span>Swap the halves</span><em>→</em><span>Repeat for n {round|rounds}</span></div><p>Each round does a {substitution} (the XOR into the left half) followed by a permutation (swapping the halves). Each subkey is made from the main key and differs from the others.</p><p>The neat part: <strong>decryption is the same process</strong>, using the ciphertext as input and the subkeys in <strong>reverse order</strong>.</p>",
+      "html": "<p>Many symmetric block ciphers, DES included, follow a structure described by Horst Feistel of IBM in 1973: the {feistel}.</p><div class=\"flow\"><span>Split block into left and right halves</span><em>→</em><span>Apply {roundf|F} to the right half using {subkey|subkey} K<sub>i</sub></span><em>→</em><span>{xor|XOR} the result into the left half</span><em>→</em><span>Swap the halves</span><em>→</em><span>Repeat for n {round|rounds}</span></div><p>Each round does a {substitution} (the XOR into the left half) followed by a {transposition|permutation} (another word for transposition): the two halves change places. Each subkey is made from the main key and differs from the others.</p><p>The neat part: <strong>decryption is the same process</strong>, using the ciphertext as input and the subkeys in <strong>reverse order</strong>.</p>",
       "cue": {
         "q": "How does decryption work in a Feistel cipher?",
         "a": "Run the same algorithm on the ciphertext, using the subkeys in reverse order."
@@ -204,12 +204,12 @@
         "answer": "The two halves are swapped",
         "wrong": [
           {
-            "text": "The key is changed to the next main key",
-            "why": "Only the subkey changes per round; the main key stays the same."
+            "text": "F is applied to the left half",
+            "why": "F is applied to the right half, before the XOR."
           },
           {
-            "text": "The block is split into four parts",
-            "why": "Feistel always works with two halves."
+            "text": "The subkeys are put in reverse order",
+            "why": "That is how decryption uses the subkeys."
           },
           {
             "text": "The right half is discarded",
@@ -230,19 +230,19 @@
         "type": "mc",
         "question": "Why is \"ease of analysis\" a design goal for a cipher?",
         "explanation": "If the algorithm is clear and concise, it's easier to analyse for weaknesses and so to gain confidence in its strength.",
-        "answer": "A cipher that is easy to explain is easier to check for weaknesses",
+        "answer": "Clear designs are easier to check",
         "wrong": [
           {
-            "text": "So that attackers can break it quickly",
-            "why": "The goal is confidence in its strength, not weakness."
+            "text": "Simple designs run much faster in software",
+            "why": "Speed is a separate goal (fast software encryption)."
           },
           {
-            "text": "So it can run without a key",
-            "why": "Every cipher needs a key."
+            "text": "It lets the cipher get by with fewer rounds",
+            "why": "The number of rounds is a separate design choice."
           },
           {
-            "text": "So the block size can be smaller",
-            "why": "Block size is a separate trade-off."
+            "text": "It keeps the design hidden from attackers",
+            "why": "The algorithm can be public; the key is the secret."
           }
         ]
       }
@@ -250,7 +250,7 @@
     {
       "id": "s7",
       "title": "DES",
-      "html": "<p>The {des} was issued in <strong>1977</strong> as {fips} 46 by {nist}. The algorithm itself is called the {dea}. For years it was the most widely used encryption scheme.</p><table><tr><td>Block</td><td>64 bits</td></tr><tr><td>Key</td><td>56 bits</td></tr><tr><td>Structure</td><td>A minor variation of the {feistel|Feistel network}</td></tr><tr><td>Rounds</td><td>16, each with its own {subkey} made from the 56-bit key</td></tr><tr><td>Decryption</td><td>Essentially the same as encryption, with subkeys in reverse order (K<sub>16</sub> first)</td></tr></table><p>Concerns about its strength fall into two groups: the <strong>algorithm itself</strong> (no fatal weakness has ever been found, despite DES being the most studied cipher) and the <strong>56-bit key</strong>. The key is the real problem: in <strong>July 1998</strong> the Electronic Frontier Foundation broke DES by brute force with a special-purpose machine.</p>",
+      "html": "<p>The {des} was issued in <strong>1977</strong> as {fips} 46 by {nist}. The algorithm itself is called the {dea}. For years it was the most widely used encryption scheme.</p><table><tr><td>Block</td><td>64 bits</td></tr><tr><td>Key</td><td>56 bits</td></tr><tr><td>Structure</td><td>A minor variation of the {feistel|Feistel network}</td></tr><tr><td>Rounds</td><td>16, each with its own {subkey} made from the 56-bit key</td></tr><tr><td>Decryption</td><td>Essentially the same as encryption, with subkeys in reverse order (K<sub>16</sub> first)</td></tr></table><p>Concerns about its strength fall into two groups: the <strong>algorithm itself</strong> (no fatal weakness has ever been found, despite DES being the most studied cipher) and the <strong>56-bit key</strong>. The key is the real problem: in July 1998 the Electronic Frontier Foundation broke DES by brute force with a special-purpose machine.</p>",
       "cue": {
         "q": "What are DES's block size, key size and number of rounds?",
         "a": "64-bit blocks, a 56-bit key, and 16 rounds."
@@ -259,18 +259,18 @@
         "type": "mc",
         "question": "What finally made DES insecure?",
         "explanation": "Its 56-bit key is short enough to brute-force, as the EFF showed in 1998. No fatal flaw in the algorithm was ever found.",
-        "answer": "Its 56-bit key is short enough to search by brute force",
+        "answer": "Its 56-bit key can be brute-forced",
         "wrong": [
           {
-            "text": "A fatal flaw in its round function",
+            "text": "A fatal flaw found in its round function",
             "why": "Despite huge effort, no fatal weakness in the algorithm was found."
           },
           {
-            "text": "It uses a stream cipher internally",
-            "why": "DES is a block cipher based on the Feistel structure."
+            "text": "Its 64-bit block was too small to use",
+            "why": "The block size is a 3DES drawback, not why DES was broken."
           },
           {
-            "text": "It has only 4 rounds",
+            "text": "It had too few rounds to be secure",
             "why": "DES has 16 rounds."
           }
         ]
@@ -288,18 +288,18 @@
         "type": "mc",
         "question": "Why does 3DES use decryption as its middle step?",
         "explanation": "Encrypt-decrypt-encrypt lets 3DES interoperate with single DES. The middle decryption adds no strength.",
-        "answer": "So 3DES users can decrypt data made with the older single DES",
+        "answer": "So 3DES can decrypt older DES data",
         "wrong": [
           {
             "text": "Because decryption is stronger than encryption",
             "why": "There's no cryptographic significance to using decryption there."
           },
           {
-            "text": "To make the key 56 bits shorter",
+            "text": "To make the key shorter than single DES",
             "why": "It doesn't shorten the key."
           },
           {
-            "text": "Because DES can't encrypt twice in a row",
+            "text": "Because DES cannot encrypt twice in a row",
             "why": "It could; EDE is chosen only for compatibility."
           }
         ]
@@ -308,7 +308,7 @@
     {
       "id": "s9",
       "title": "AES",
-      "html": "<p>3DES was too slow and its block too small for long-term use. So in <strong>1997</strong> {nist} called for proposals for the {aes}. The requirements:</p><table><tr><td>Security</td><td>Equal to or better than 3DES, with much better efficiency</td></tr><tr><td>Type</td><td>Symmetric block cipher</td></tr><tr><td>Block length</td><td><strong>128 bits</strong></td></tr><tr><td>Key lengths</td><td><strong>128, 192 and 256 bits</strong></td></tr><tr><td>Judged on</td><td>Security, computational efficiency, memory requirements, hardware and software suitability, flexibility</td></tr></table><p>Fifteen algorithms entered the first round and five reached the second. NIST chose {rijndael}, by two Belgian cryptographers, <strong>Joan Daemen and Vincent Rijmen</strong>, and published the standard as <strong>FIPS PUB 197</strong> in November 2001.</p>",
+      "html": "<p>3DES was too slow and its block too small for long-term use. So in <strong>1997</strong> {nist} called for proposals for the {aes}. The requirements:</p><table><tr><td>Security</td><td>Equal to or better than 3DES, with much better efficiency</td></tr><tr><td>Type</td><td>Symmetric block cipher</td></tr><tr><td>Block length</td><td><strong>128 bits</strong></td></tr><tr><td>Key lengths</td><td><strong>128, 192 and 256 bits</strong></td></tr><tr><td>Judged on</td><td>Security, computational efficiency, memory requirements, hardware and software suitability, flexibility</td></tr></table><p>NIST chose {rijndael}, by two Belgian cryptographers, <strong>Joan Daemen and Vincent Rijmen</strong>, and published the standard as <strong>FIPS PUB 197</strong> in November 2001.</p><p>Each AES round has <strong>four stages</strong>: one permutation and three substitutions.</p><table><tr><th>Stage</th><th>What it does</th></tr><tr><td>Substitute bytes</td><td>A table called an S-box replaces each byte (a substitution).</td></tr><tr><td>Shift rows</td><td>Bytes move along each row (the permutation).</td></tr><tr><td>Mix columns</td><td>Each byte in a column changes, based on all the bytes in that column (a substitution).</td></tr><tr><td>Add round key</td><td>The block is XORed with part of the expanded key (a substitution).</td></tr></table>",
       "cue": {
         "q": "What block size and key sizes does AES use?",
         "a": "128-bit blocks; keys of 128, 192 or 256 bits."
@@ -337,7 +337,7 @@
     {
       "id": "s10",
       "title": "Why random numbers matter",
-      "html": "<p>Many security algorithms need random numbers:</p><table><tr><td>•</td><td>Generating keys for RSA and other public-key algorithms</td></tr><tr><td>•</td><td>Generating a symmetric <strong>session key</strong> (used in TLS, Wi-Fi, e-mail security, IPsec)</td></tr><tr><td>•</td><td>Handshaking in key distribution such as Kerberos, where a {nonce} prevents replay attacks</td></tr></table><p>Two requirements, which aren't necessarily compatible:</p><table><tr><th>Randomness</th><th>Unpredictability</th></tr><tr><td><strong>Uniform distribution</strong>: ones and zeros appear about equally often.<br><strong>Independence</strong>: no part of the sequence can be inferred from the others.</td><td>An opponent must not be able to predict future numbers from earlier ones. For session keys and mutual authentication this matters more than perfect statistics.</td></tr></table><p>There are tests for uniform distribution, but no test can \"prove\" independence. You apply many tests until you're confident enough.</p>",
+      "html": "<p>Many security algorithms need random numbers:</p><table><tr><td>•</td><td>Generating keys for RSA and other public-key algorithms</td></tr><tr><td>•</td><td>Generating a symmetric <strong>session key</strong> (a temporary key for one session) (used in TLS, Wi-Fi, e-mail security, IPsec)</td></tr><tr><td>•</td><td>Handshaking in key distribution such as Kerberos, where a {nonce} prevents replay attacks (an attacker sends an old message again)</td></tr></table><p>Two requirements, which aren't necessarily compatible:</p><table><tr><th>Randomness</th><th>Unpredictability</th></tr><tr><td><strong>Uniform distribution</strong>: ones and zeros appear about equally often.<br><strong>Independence</strong>: no part of the sequence can be inferred from the others.</td><td>An opponent must not be able to predict future numbers from earlier ones. For session keys and mutual authentication this matters more than perfect statistics.</td></tr></table><p>There are tests for uniform distribution, but no test can \"prove\" independence. You apply many tests until you're confident enough.</p>",
       "cue": {
         "q": "What two criteria show a sequence is statistically random?",
         "a": "Uniform distribution and independence."
@@ -366,7 +366,7 @@
     {
       "id": "s11",
       "title": "TRNG, PRNG and PRF",
-      "html": "<p>Where do random numbers come from?</p><table><tr><th>Type</th><th>How it works</th></tr><tr><td>{trng|TRNG}</td><td>Takes a truly random {entropy} from the physical world (keystroke timing, disk electrical activity, mouse movements, clock values) and turns it into random bits.</td></tr><tr><td>{prng|PRNG}</td><td>An algorithm that takes a fixed {seed} and produces an <strong>open-ended</strong> stream of bits that looks random.</td></tr><tr><td>{prf|PRF}</td><td>Like a PRNG but produces a <strong>fixed-length</strong> pseudorandom string.</td></tr></table><p>PRNG algorithms come in two kinds:</p><table><tr><td>Purpose-built</td><td>Designed only to make pseudorandom streams. The key example for stream ciphers is {rc4}.</td></tr><tr><td>Based on existing crypto algorithms</td><td>Good ciphers randomise their input, so they can drive a PRNG: symmetric block ciphers, asymmetric ciphers, or hash functions and MACs.</td></tr></table>",
+      "html": "<p>Where do random numbers come from?</p><table><tr><th>Type</th><th>How it works</th></tr><tr><td>{trng|TRNG}</td><td>Takes a truly random {entropy} from the physical world (keystroke timing, disk electrical activity, mouse movements, clock values) and turns it into random bits.</td></tr><tr><td>{prng|PRNG}</td><td>An algorithm that takes a fixed {seed} and produces an <strong>open-ended</strong> stream of bits that looks random.</td></tr><tr><td>{prf|PRF}</td><td>Like a PRNG but produces a <strong>fixed-length</strong> pseudorandom string.</td></tr></table><p>PRNG algorithms come in two kinds:</p><table><tr><td>Purpose-built</td><td>Designed only to make pseudorandom streams. The key example for stream ciphers is {rc4}.</td></tr><tr><td>Based on existing crypto algorithms</td><td>Good ciphers randomise their input, so they can drive a PRNG: symmetric block ciphers, asymmetric ciphers, or hash functions and message authentication codes (MACs), both covered in Chapter 3.</td></tr></table>",
       "cue": {
         "q": "What is the difference between a PRNG and a PRF?",
         "a": "A PRNG produces an open-ended stream of bits; a PRF produces a fixed-length string."
@@ -375,7 +375,7 @@
         "type": "mc",
         "question": "Mouse movements and keystroke timings are examples of:",
         "explanation": "They're entropy sources, the physical input a TRNG measures.",
-        "answer": "An entropy source for a TRNG",
+        "answer": "A TRNG entropy source",
         "wrong": [
           {
             "text": "A seed for RC4",
@@ -395,7 +395,7 @@
     {
       "id": "s12",
       "title": "Stream ciphers and RC4",
-      "html": "<p>A {stream} encrypts one byte at a time. A PRNG driven by the key produces a {keystream}, which is {xor|XORed} with the plaintext byte by byte. Decryption XORs the same keystream again.</p><p>Design considerations:</p><table><tr><td>1</td><td>The encryption sequence should have a <strong>large period</strong>: the longer before it repeats, the harder cryptanalysis is.</td></tr><tr><td>2</td><td>The keystream should be <strong>as close to truly random</strong> as possible.</td></tr><tr><td>3</td><td>The key must be long enough to stop brute force: <strong>at least 128 bits</strong> today.</td></tr></table><p>{rc4}: designed in <strong>1987 by Ron Rivest</strong> for RSA Security. A <strong>variable key-size</strong>, <strong>byte-oriented</strong> stream cipher based on a <strong>random permutation</strong>. It's fast in software and was used in <strong>SSL/TLS</strong>, <strong>WEP</strong> and <strong>WPA</strong>.</p>",
+      "html": "<p>A {stream} encrypts a stream of data one element at a time. A typical one uses one byte at a time. A PRNG driven by the key produces a {keystream}, which is {xor|XORed} with the plaintext byte by byte. Decryption XORs the same keystream again.</p><p>Design considerations:</p><table><tr><td>1</td><td>The encryption sequence should have a <strong>large period</strong>: the longer before it repeats, the harder cryptanalysis is.</td></tr><tr><td>2</td><td>The keystream should be <strong>as close to truly random</strong> as possible.</td></tr><tr><td>3</td><td>The key must be long enough to stop brute force: <strong>at least 128 bits</strong> today.</td></tr></table><p>{rc4}: designed in <strong>1987 by Ron Rivest</strong> for RSA Security. A <strong>variable key-size</strong>, <strong>byte-oriented</strong> stream cipher based on a <strong>random permutation</strong>. It's fast in software and was used in <strong>SSL/TLS</strong>, <strong>WEP</strong> and <strong>WPA</strong>.</p>",
       "cue": {
         "q": "Who designed RC4, and where was it used?",
         "a": "Ron Rivest in 1987; used in SSL/TLS, WEP and WPA."
@@ -404,19 +404,19 @@
         "type": "mc",
         "question": "Why should a stream cipher's keystream have a large period?",
         "explanation": "The longer the keystream goes before repeating, the harder cryptanalysis becomes.",
-        "answer": "A repeating keystream helps cryptanalysis, so repeats should be far apart",
+        "answer": "A repeat helps cryptanalysis, so avoid it",
         "wrong": [
           {
-            "text": "So the ciphertext is longer than the plaintext",
+            "text": "So the key can be shorter than 128 bits",
+            "why": "Key length is a separate point: it should be at least 128 bits."
+          },
+          {
+            "text": "So the ciphertext is shorter than the plaintext",
             "why": "Stream ciphers keep ciphertext the same length as plaintext."
           },
           {
-            "text": "So it can be used without a key",
+            "text": "So the keystream can be used without a key",
             "why": "The keystream depends on the key."
-          },
-          {
-            "text": "To make it a block cipher",
-            "why": "Period has nothing to do with being a block cipher."
           }
         ]
       }
@@ -424,7 +424,7 @@
     {
       "id": "s13",
       "title": "Modes of operation: ECB and CBC",
-      "html": "<p>A block cipher handles one block (64 bits for DES and 3DES, 128 for AES). For longer data you split it into blocks, padding the last one, and use a {modes|mode of operation}. NIST SP 800-38A defines <strong>five</strong> modes, usable with any block cipher: ECB, CBC, CFB, OFB and CTR.</p><table><tr><th>Mode</th><th>How</th><th>Watch out</th></tr><tr><td>{ecb|ECB}</td><td>Each block encrypted on its own with the same key. \"Codebook\": one fixed ciphertext for each possible block.</td><td>The same plaintext block always gives the same ciphertext, so patterns show. <strong>Not secure for long, structured messages.</strong></td></tr><tr><td>{cbc|CBC}</td><td>Each plaintext block is XORed with the <strong>previous ciphertext block</strong> before encryption. The first block uses an {iv|IV}.</td><td>Repeating patterns are hidden. The IV must be known to both sides and should be protected: if an attacker changes it, they can flip chosen bits in the first plaintext block.</td></tr></table>",
+      "html": "<p>A block cipher handles one block (64 bits for DES and 3DES, 128 for AES). For longer data you split it into blocks, padding the last one (filling it up to full size), and use a {modes|mode of operation}. NIST (Special Publication 800-38A) defines <strong>five</strong> modes for any block cipher. This chapter covers four of them: ECB, CBC, CFB and CTR.</p><table><tr><th>Mode</th><th>How</th><th>Watch out</th></tr><tr><td>{ecb|ECB}</td><td>Each block encrypted on its own with the same key. \"Codebook\": one fixed ciphertext for each possible block.</td><td>The same plaintext block always gives the same ciphertext, so patterns show. <strong>May not be secure for long, structured messages.</strong></td></tr><tr><td>{cbc|CBC}</td><td>Each plaintext block is XORed with the <strong>previous ciphertext block</strong> before encryption. The first block uses an {iv|IV}.</td><td>Repeating patterns are hidden. The IV must be known to both sides and should be protected: if an attacker changes it, they can flip chosen bits in the first plaintext block.</td></tr></table>",
       "cue": {
         "q": "Why is ECB unsafe for long messages?",
         "a": "Identical plaintext blocks give identical ciphertext blocks, so patterns in the message leak."
@@ -453,14 +453,14 @@
     {
       "id": "s14",
       "title": "Modes of operation: CFB and CTR",
-      "html": "<p>{cfb|CFB} turns a block cipher into a <strong>stream cipher</strong>. It encrypts s bits at a time (often s = 8, one character). Benefits: <strong>no padding</strong>, it can work in <strong>real time</strong>, and the ciphertext is the <strong>same length</strong> as the plaintext. Like CBC, each unit depends on all the plaintext before it.</p><p>{ctr|CTR}: a counter (one per block, usually +1 each time) is encrypted and the result is XORed with the plaintext block. There's <strong>no chaining</strong>. Its advantages:</p><table><tr><td>Hardware efficiency</td><td>Blocks can be done in parallel</td></tr><tr><td>Software efficiency</td><td>Uses parallel processor features</td></tr><tr><td>Preprocessing</td><td>The encrypted counters can be computed before the data arrives</td></tr><tr><td>Random access</td><td>Block i can be processed on its own</td></tr><tr><td>Provable security</td><td>At least as secure as the other modes</td></tr><tr><td>Simplicity</td><td>Only the encryption algorithm is needed, never decryption</td></tr></table>",
+      "html": "<p>{cfb|CFB} turns a block cipher into a <strong>stream cipher</strong>. It encrypts s bits at a time (often s = 8, one character). Benefits: <strong>no padding</strong>, it can work in <strong>real time</strong>, and the ciphertext is the <strong>same length</strong> as the plaintext. Like CBC, each unit depends on all the plaintext before it.</p><p>{ctr|CTR}: a counter (one per block, usually +1 each time) is encrypted and the result is XORed with the plaintext block. There's <strong>no chaining</strong>. Its advantages:</p><table><tr><td>Hardware efficiency</td><td>Blocks can be done in parallel</td></tr><tr><td>Software efficiency</td><td>Uses parallel processor features</td></tr><tr><td>Preprocessing</td><td>The encrypted counters can be computed before the data arrives</td></tr><tr><td>Random access</td><td>Block i can be processed on its own</td></tr><tr><td>Provable security</td><td>At least as secure as the other modes</td></tr><tr><td>Simplicity</td><td>Only the encryption algorithm has to be built. Even to decrypt, CTR encrypts the counters, so the decryption algorithm is never used</td></tr></table>",
       "cue": {
         "q": "List CTR mode's advantages.",
         "a": "Hardware efficiency, software efficiency, preprocessing, random access, provable security, simplicity."
       },
       "check": {
         "type": "mc",
-        "question": "Which mode has no chaining at all, so blocks can be encrypted in parallel and in any order?",
+        "question": "Which mode encrypts a counter for each block, so blocks can be encrypted in parallel and in any order?",
         "explanation": "CTR encrypts a separate counter for each block, so no block depends on another.",
         "answer": "CTR",
         "wrong": [
@@ -473,8 +473,8 @@
             "why": "CFB chains each unit to the ones before it."
           },
           {
-            "text": "3DES",
-            "why": "3DES is an algorithm, not a mode of operation."
+            "text": "RC4",
+            "why": "RC4 is a stream cipher, not a mode of operation."
           }
         ]
       }
@@ -515,7 +515,7 @@
         },
         {
           "text": "10",
-          "why": "10 is AES-128's round count, not DES's."
+          "why": "10 is the low end of the typical range, but DES has 16."
         },
         {
           "text": "64",
@@ -532,15 +532,15 @@
       "wrong": [
         {
           "text": "64",
-          "why": "64 bits is the block size (and the key with parity bits), not the effective key."
+          "why": "64 bits is DES's block size, not its key size."
         },
         {
           "text": "128",
           "why": "128 bits is AES's smallest key."
         },
         {
-          "text": "48",
-          "why": "48 bits is the size of each round subkey."
+          "text": "168",
+          "why": "168 bits is the effective key length of 3DES, not DES."
         }
       ]
     },
@@ -578,7 +578,7 @@
         },
         {
           "text": "Rijndael",
-          "why": "Rijndael is the cipher's name, built from both designers' names."
+          "why": "Rijndael is the name of the cipher, not a person."
         },
         {
           "text": "Hellman",
@@ -636,15 +636,15 @@
       "answer": "Asymmetric (public-key) encryption",
       "wrong": [
         {
-          "text": "Conventional encryption",
+          "text": "Conventional (single-key) encryption",
           "why": "Conventional is another name for symmetric, single-key encryption."
         },
         {
-          "text": "A product system",
+          "text": "A product system of many stages",
           "why": "A product system mixes substitutions and transpositions."
         },
         {
-          "text": "A stream cipher",
+          "text": "A block cipher using a long key",
           "why": "That describes how data is processed, not the number of keys."
         }
       ]
@@ -682,8 +682,8 @@
           "why": "Being breakable eventually doesn't matter if it takes longer than the data stays useful."
         },
         {
-          "text": "Unconditionally secure",
-          "why": "That would mean unbreakable whatever the resources; this is only computationally secure."
+          "text": "Not secure, because only one of the two criteria is met",
+          "why": "Meeting one or both criteria is enough. Here the time criterion is met."
         },
         {
           "text": "A stream cipher",
@@ -695,20 +695,20 @@
       "id": "q10",
       "type": "mc",
       "question": "In the Feistel structure, what are the subkeys Kᵢ?",
-      "explanation": "Different round keys generated from the main key by a subkey generation algorithm.",
-      "answer": "Round keys derived from the main key, generally different from each other",
+      "explanation": "Round keys are generated from the main key by a subkey generation algorithm. They are generally different from each other.",
+      "answer": "Round keys made from the main key",
       "wrong": [
         {
           "text": "Copies of the main key, one per round",
           "why": "Subkeys generally differ from the main key and from each other."
         },
         {
-          "text": "Random keys sent with the ciphertext",
+          "text": "Random keys sent along with the ciphertext",
           "why": "They're computed from the main key, never sent."
         },
         {
-          "text": "Public keys of each round",
-          "why": "Feistel ciphers are symmetric."
+          "text": "The two halves of the main key",
+          "why": "Subkeys come from a subkey generation algorithm, not from splitting the key."
         }
       ]
     },
@@ -728,29 +728,29 @@
           "why": "Too few to be secure."
         },
         {
-          "text": "Over 1,000",
-          "why": "Far more than needed and very slow."
+          "text": "56",
+          "why": "56 is DES's key length in bits, not a number of rounds."
         }
       ]
     },
     {
       "id": "q12",
       "type": "mc",
-      "question": "Which statement about 3DES under FIPS 46-3 is true?",
+      "question": "Which is one of the FIPS 46-3 guidelines?",
       "explanation": "Single DES is allowed for legacy systems only; new procurements should support 3DES.",
-      "answer": "Single DES is allowed only for legacy systems",
+      "answer": "Single DES is for legacy systems only",
       "wrong": [
         {
-          "text": "3DES replaced AES",
-          "why": "AES is meant to replace 3DES over time."
+          "text": "New systems should still buy single DES",
+          "why": "New purchases should support 3DES."
         },
         {
-          "text": "3DES uses a 128-bit block",
-          "why": "It uses DES's 64-bit block, one of its drawbacks."
+          "text": "AES must replace 3DES straight away",
+          "why": "AES and 3DES are expected to coexist, allowing a gradual move."
         },
         {
-          "text": "3DES is fast in software",
-          "why": "It's sluggish in software, the main reason for AES."
+          "text": "Government users should stay with single DES",
+          "why": "Government users are encouraged to move to 3DES."
         }
       ]
     },
@@ -759,19 +759,19 @@
       "type": "mc",
       "question": "Which was a main reason to replace 3DES with AES?",
       "explanation": "3DES is slow in software and uses a 64-bit block.",
-      "answer": "3DES is slow in software and has a small 64-bit block",
+      "answer": "3DES is slow and has a 64-bit block",
       "wrong": [
         {
           "text": "3DES was broken by brute force in 1998",
           "why": "That was single DES. 3DES's 168-bit key resists brute force."
         },
         {
-          "text": "3DES can't decrypt DES data",
+          "text": "3DES cannot decrypt older DES data",
           "why": "EDE was designed exactly to stay compatible with DES."
         },
         {
-          "text": "3DES needs a public key",
-          "why": "3DES is symmetric."
+          "text": "3DES has a 56-bit key, like DES",
+          "why": "That is single DES; 3DES has an effective 168-bit key."
         }
       ]
     },
@@ -779,8 +779,8 @@
       "id": "q14",
       "type": "mc",
       "question": "A TRNG differs from a PRNG because a TRNG:",
-      "explanation": "A TRNG measures a physical entropy source; a PRNG is a deterministic algorithm started from a seed.",
-      "answer": "Uses a physical, nondeterministic entropy source",
+      "explanation": "A TRNG measures a physical, nondeterministic entropy source. A PRNG is a deterministic algorithm started from a seed.",
+      "answer": "Uses a physical entropy source",
       "wrong": [
         {
           "text": "Uses a secret seed and a fixed algorithm",
@@ -792,7 +792,7 @@
         },
         {
           "text": "Can only be used for stream ciphers",
-          "why": "TRNG output is used for many purposes, including seeding PRNGs."
+          "why": "TRNG output is not limited to stream ciphers."
         }
       ]
     },
@@ -801,18 +801,18 @@
       "type": "mc",
       "question": "RC4 operates on:",
       "explanation": "RC4 is a byte-oriented stream cipher with a variable key size.",
-      "answer": "Bytes, as a stream cipher with a variable key size",
+      "answer": "Bytes, with a variable-size key",
       "wrong": [
         {
-          "text": "64-bit blocks with a 56-bit key",
+          "text": "64-bit blocks, with a 56-bit key",
           "why": "That's DES."
         },
         {
-          "text": "128-bit blocks with a fixed key",
+          "text": "128-bit blocks, with a 128-bit key",
           "why": "That sounds like AES; RC4 isn't a block cipher."
         },
         {
-          "text": "Bits, as a public-key cipher",
+          "text": "Single bits, with a public key",
           "why": "RC4 is symmetric."
         }
       ]
@@ -821,7 +821,7 @@
       "id": "q16",
       "type": "mc",
       "question": "How many modes of operation does NIST SP 800-38A define?",
-      "explanation": "Five: ECB, CBC, CFB, OFB and CTR.",
+      "explanation": "Five. This chapter covers four of them: ECB, CBC, CFB and CTR.",
       "answer": "Five",
       "wrong": [
         {
@@ -830,11 +830,11 @@
         },
         {
           "text": "Four",
-          "why": "There are five, including OFB."
+          "why": "The slides describe four, but NIST defines five."
         },
         {
-          "text": "Sixteen",
-          "why": "Sixteen is the number of DES rounds."
+          "text": "Two: block and stream",
+          "why": "Block and stream are cipher types, not modes."
         }
       ]
     },
@@ -843,18 +843,18 @@
       "type": "mc",
       "question": "An attacker tricks the receiver into using a different IV in CBC mode. What can they do?",
       "explanation": "They can invert selected bits in the first block of plaintext, which is why the IV should be protected.",
-      "answer": "Flip chosen bits in the first plaintext block",
+      "answer": "Flip chosen bits in the first block",
       "wrong": [
         {
           "text": "Recover the secret key",
           "why": "Changing the IV doesn't reveal the key."
         },
         {
-          "text": "Decrypt every block",
+          "text": "Decrypt the rest of the message",
           "why": "Only the first block is affected."
         },
         {
-          "text": "Nothing, the IV is public and harmless",
+          "text": "Nothing, the IV is public information",
           "why": "The IV should be protected as well as the key."
         }
       ]
@@ -875,8 +875,8 @@
           "why": "CBC works on whole blocks and needs padding."
         },
         {
-          "text": "3DES",
-          "why": "3DES is an algorithm, not a mode."
+          "text": "RC4",
+          "why": "RC4 is a stream cipher itself, not a mode for a block cipher."
         }
       ]
     },
@@ -900,13 +900,34 @@
           "why": "The key does the encrypting; it is not the value encrypted."
         }
       ]
+    },
+    {
+      "id": "q20",
+      "type": "mc",
+      "question": "Which AES stage is the one permutation among its four stages?",
+      "explanation": "Shift rows is a permutation done row by row. The other three stages are substitutions.",
+      "answer": "Shift rows",
+      "wrong": [
+        {
+          "text": "Substitute bytes",
+          "why": "This replaces each byte using an S-box, so it is a substitution."
+        },
+        {
+          "text": "Mix columns",
+          "why": "This changes each byte using all bytes in its column, so it is a substitution."
+        },
+        {
+          "text": "Add round key",
+          "why": "This XORs the block with part of the expanded key, a substitution."
+        }
+      ]
     }
   ],
   "glossary": {
     "aes": {
       "name": "AES",
       "full": "Advanced Encryption Standard",
-      "what": "The symmetric block cipher that replaced DES: 128-bit blocks, keys of 128, 192 or 256 bits.",
+      "what": "The symmetric block cipher chosen to replace 3DES: 128-bit blocks, keys of 128, 192 or 256 bits.",
       "plain": "The modern standard lock.",
       "background": "Chosen by NIST in an open contest; the winning algorithm was Rijndael. Published as FIPS PUB 197 in 2001.",
       "related": [
@@ -968,7 +989,7 @@
       "full": "Cipher",
       "what": "The algorithm that turns plaintext into ciphertext (and back).",
       "plain": "The recipe for scrambling. Everyone may know the recipe; only the key is secret.",
-      "background": "Modern ciphers are public. Their safety rests on the key alone.",
+      "background": "The algorithm can be public. The key must stay secret, and the algorithm must be strong.",
       "related": [
         "key",
         "plaintext",
@@ -1013,7 +1034,7 @@
       "full": "Cryptanalysis (code breaking)",
       "what": "Studying ways to recover the plaintext or the key without being given the key.",
       "plain": "Lock-picking for messages.",
-      "background": "It uses knowledge of the algorithm and some plaintext or ciphertext. Brute force is the other way to attack.",
+      "background": "What the analyst can use ranges from the ciphertext only to chosen plaintext and ciphertext.",
       "related": [
         "bruteforce",
         "knownplain",
@@ -1034,8 +1055,8 @@
       "name": "CTR",
       "full": "Counter mode",
       "what": "A mode where a counter is encrypted and the result is XORed with each plaintext block. No chaining.",
-      "plain": "Numbered tickets: encrypt ticket 1, 2, 3... and use them as pads.",
-      "background": "Each block is independent, so it can run in parallel and jump to any block. Used in IPsec and ATM security.",
+      "plain": "Numbered tickets: encrypt ticket 1, 2, 3... and XOR each result with a block.",
+      "background": "Each block is independent, so it can run in parallel and jump to any block. Used in IPsec and in ATM (asynchronous transfer mode) network security.",
       "related": [
         "modes",
         "xor"
@@ -1080,7 +1101,7 @@
       "full": "Encrypt-decrypt-encrypt",
       "what": "The sequence 3DES uses: encrypt with K1, decrypt with K2, encrypt with K3.",
       "plain": "Lock, unlock with the wrong key, lock again.",
-      "background": "The middle decryption adds no strength. It only lets 3DES talk to plain DES users (set all keys equal).",
+      "background": "The middle decryption adds no strength. It only lets 3DES users decrypt data from older single-DES users.",
       "related": [
         "tdes"
       ]
@@ -1158,7 +1179,7 @@
       "name": "keystream",
       "full": "Keystream",
       "what": "The pseudorandom byte stream a stream cipher XORs with the plaintext.",
-      "plain": "A one-time pad made by a machine.",
+      "plain": "A long, random-looking stream of key bytes made by a machine.",
       "background": "It should have a long period and look as random as possible.",
       "related": [
         "stream",
@@ -1182,7 +1203,7 @@
       "full": "Block cipher modes of operation",
       "what": "Ways to use a block cipher on data longer than one block.",
       "plain": "Rules for locking a long letter piece by piece.",
-      "background": "NIST SP 800-38A defines five: ECB, CBC, CFB, OFB and CTR. They work with any block cipher.",
+      "background": "NIST Special Publication 800-38A defines five modes for any block cipher. This chapter covers four: ECB, CBC, CFB and CTR.",
       "related": [
         "ecb",
         "cbc",
@@ -1269,10 +1290,10 @@
     },
     "rc4": {
       "name": "RC4",
-      "full": "RC4 (Rivest Cipher 4)",
+      "full": "RC4",
       "what": "A byte-oriented stream cipher with a variable key size, designed by Ron Rivest in 1987 for RSA Security.",
       "plain": "A fast machine that spits out keystream bytes.",
-      "background": "Based on a random permutation. Used in SSL/TLS, WEP and WPA. Its period is overwhelmingly likely to be over 10^100.",
+      "background": "Based on a random permutation. Used in SSL/TLS, WEP and WPA.",
       "related": [
         "stream",
         "keystream"
@@ -1349,7 +1370,7 @@
       "name": "substitution",
       "full": "Substitution",
       "what": "Replacing each element (a bit, a letter, a group) with another element.",
-      "plain": "Swapping every letter for a different one, like A→D.",
+      "plain": "Replacing every letter with a different one, like A→D.",
       "background": "One of the two building blocks of every cipher. The other is transposition.",
       "related": [
         "transposition",
@@ -1371,7 +1392,7 @@
     },
     "tdes": {
       "name": "3DES",
-      "full": "Triple DES (TDEA)",
+      "full": "Triple DES",
       "what": "DES run three times with three keys, in encrypt-decrypt-encrypt order.",
       "plain": "Locking the box, unlocking with a different key, then locking again.",
       "background": "168-bit effective key, so brute force is hopeless. But it's slow in software and still uses 64-bit blocks.",

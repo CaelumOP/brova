@@ -42,7 +42,7 @@
     {
       "id": "s0",
       "title": "Two ways to authenticate a message",
-      "html": "<p>Encryption protects against reading. {msgauth} protects against <strong>changes and fakes</strong>: it lets the receiver check that a message is genuine and came from the claimed sender.</p><table><tr><th>Approach</th><th>How it works</th></tr><tr><td>Using conventional encryption</td><td>Only sender and receiver share the key, so only the real sender could encrypt the message. If it also carries an error-detection code and a sequence number, the receiver knows it wasn't altered and is in order. A timestamp shows it wasn't delayed. But <strong>symmetric encryption alone is not a suitable tool for data authentication</strong>.</td></tr><tr><td>Without message encryption</td><td>An <strong>authentication tag</strong> is made and attached to each message. The message itself is sent in the clear, so it can be read at the destination without the authentication function, but there is <strong>no confidentiality</strong>.</td></tr></table>",
+      "html": "<p>Encryption protects against reading (eavesdropping, a passive attack). {msgauth} protects against falsifying data (an active attack): <strong>changes and fakes</strong>: it lets the receiver check that a message is genuine and came from the claimed sender.</p><table><tr><th>Approach</th><th>How it works</th></tr><tr><td>Using conventional encryption</td><td>Only sender and receiver share the key, so only the real sender could encrypt the message. If it also carries an error-detection code and a sequence number, the receiver knows it wasn't altered and is in order. A timestamp shows it wasn't delayed. But <strong>symmetric encryption alone is not a suitable tool for data authentication</strong>. For example, in ECB mode an attacker can reorder the ciphertext blocks. Each block still decrypts, but the meaning may change.</td></tr><tr><td>Without message encryption</td><td>An <strong>authentication tag</strong> is made and attached to each message. The message itself is sent in the clear, so it can be read at the destination without the authentication function, but there is <strong>no confidentiality</strong>.</td></tr></table>",
       "cue": {
         "q": "What do you lose when you authenticate without encrypting?",
         "a": "Confidentiality: the message itself is readable by anyone."
@@ -71,7 +71,7 @@
     {
       "id": "s1",
       "title": "Message authentication codes (MAC)",
-      "html": "<p>A {mac} is a small block of data made from the message and a shared secret key K<sub>AB</sub>:</p><div class=\"flow\"><span>A computes MAC = F(K<sub>AB</sub>, M)</span><em>→</em><span>sends M + MAC</span><em>→</em><span>B recomputes F(K<sub>AB</sub>, M)</span><em>→</em><span>Match?</span></div><p>If the codes match, and only A and B know the key, B is assured that:</p><table><tr><td>1</td><td>The message <strong>wasn't altered</strong>: the attacker can't fix the code to match their changes without the key.</td></tr><tr><td>2</td><td>The message is <strong>from the alleged sender</strong>: nobody else could make a valid code.</td></tr><tr><td>3</td><td>If it carries a sequence number (as in HDLC and TCP), the <strong>order is right</strong>: the attacker can't change the number.</td></tr></table><p>Making a MAC looks like encryption, with one difference: the MAC <strong>doesn't need to be reversible</strong>. An early standard, the {daa} (FIPS PUB 113), used DES and kept the last 16 or 32 bits of the ciphertext as the code.</p>",
+      "html": "<p>A {mac} is a small block of data made from the message and a shared secret key K<sub>AB</sub>:</p><div class=\"flow\"><span>A computes MAC = F(K<sub>AB</sub>, M)</span><em>→</em><span>sends M + MAC</span><em>→</em><span>B recomputes F(K<sub>AB</sub>, M)</span><em>→</em><span>Match?</span></div><p>If the codes match, and only A and B know the key, B is assured that:</p><table><tr><td>1</td><td>The message <strong>wasn't altered</strong>: the attacker can't fix the code to match their changes without the key.</td></tr><tr><td>2</td><td>The message is <strong>from the alleged sender</strong>: nobody else could make a valid code.</td></tr><tr><td>3</td><td>If it carries a sequence number (as in HDLC and TCP), the <strong>order is right</strong>: the attacker can't change the number.</td></tr></table><p>Making a MAC looks like encryption, with one difference: the MAC <strong>doesn't need to be reversible</strong>. An early example, the {daa|DES-based MAC} from FIPS PUB 113, used DES and kept the last bits of the ciphertext as the code (16 or 32 bits is typical).</p>",
       "cue": {
         "q": "What three things does a matching MAC assure the receiver?",
         "a": "The message wasn't altered, it came from the alleged sender, and (with a sequence number) it's in the right order."
@@ -80,18 +80,18 @@
         "type": "mc",
         "question": "How does a MAC algorithm differ from encryption?",
         "explanation": "A MAC doesn't need to be reversible: the receiver recomputes it rather than decrypting it.",
-        "answer": "It doesn't need to be reversible",
+        "answer": "It need not be reversible",
         "wrong": [
           {
-            "text": "It doesn't use a key",
+            "text": "It works without any key",
             "why": "A MAC uses a shared secret key; a plain hash doesn't."
           },
           {
-            "text": "It uses a public key",
+            "text": "It uses a public key pair",
             "why": "A MAC uses a shared secret key."
           },
           {
-            "text": "It hides the message",
+            "text": "It hides the message from others",
             "why": "A MAC authenticates; it doesn't give confidentiality."
           }
         ]
@@ -129,7 +129,7 @@
     {
       "id": "s3",
       "title": "What makes a hash function secure",
-      "html": "<p>For message authentication, a hash function H needs six properties:</p><table><tr><td>1</td><td>It works on data of <strong>any size</strong>.</td></tr><tr><td>2</td><td>It gives a <strong>fixed-length</strong> output.</td></tr><tr><td>3</td><td>H(x) is <strong>easy to compute</strong>, so hardware and software versions are practical.</td></tr><tr><td>4</td><td>{preimage|One-way (preimage resistant)}: given h, it's infeasible to find x with H(x) = h.</td></tr><tr><td>5</td><td>{secondpre|Second preimage resistant (weak collision resistant)}: given x, it's infeasible to find a different y with H(y) = H(x).</td></tr><tr><td>6</td><td>{collision|Collision resistant (strong collision resistant)}: it's infeasible to find <em>any</em> pair x, y with H(x) = H(y).</td></tr></table><p>A function with the first five is a <strong>weak hash function</strong>. With all six it's a <strong>strong hash function</strong>, which also protects against an attack where one party makes a message and a second party signs it.</p><p>Memory hook: <strong>given h</strong> (one-way) → <strong>given x</strong> (second preimage) → <strong>given nothing</strong> (collision).</p>",
+      "html": "<p>For message authentication, a hash function H needs six properties:</p><table><tr><td>1</td><td>It works on data of <strong>any size</strong>.</td></tr><tr><td>2</td><td>It gives a <strong>fixed-length</strong> output.</td></tr><tr><td>3</td><td>H(x) is <strong>easy to compute</strong>, so hardware and software versions are practical.</td></tr><tr><td>4</td><td>{preimage|One-way (preimage resistant)}: given h, it's infeasible to find x with H(x) = h.</td></tr><tr><td>5</td><td>{secondpre|Second preimage resistant (weak collision resistant)}: given x, it's infeasible to find a different y with H(y) = H(x).</td></tr><tr><td>6</td><td>{collision|Collision resistant (strong collision resistant)}: it's infeasible to find <em>any</em> pair x, y with H(x) = H(y).</td></tr></table><p>A function with the first five is a <strong>weak hash function</strong>. With all six it's a <strong>strong hash function</strong>, and the sixth property protects against the birthday attack.</p><p>Memory hook: <strong>given h</strong> (one-way) → <strong>given x</strong> (second preimage) → <strong>given nothing</strong> (collision).</p>",
       "cue": {
         "q": "What is the difference between second preimage resistance and collision resistance?",
         "a": "Second preimage: given a specific x, you can't find another y with the same hash. Collision: you can't find any pair at all with the same hash."
@@ -158,7 +158,7 @@
     {
       "id": "s4",
       "title": "Attacking hash functions",
-      "html": "<p>Like ciphers, hash functions face two kinds of attack:</p><table><tr><td>{cryptanalysis|Cryptanalysis}</td><td>Exploiting logical weaknesses in the algorithm.</td></tr><tr><td>Brute force</td><td>Strength depends <strong>only on the length of the hash code</strong>. If collision resistance is needed, the strength is about <strong>2<sup>n/2</sup></strong> for an n-bit hash, because of the {birthday}.</td></tr></table><p>Example: a $10 million machine could find a collision for {md5} (128-bit hash) in <strong>24 days</strong>. So a 128-bit hash is inadequate, and 160 bits or more is needed.</p><p>The simplest hash, the {xorhash}, just XORs all the blocks together. It's fine for spotting random errors but useless for security, because anyone can build a message that gives a chosen value.</p>",
+      "html": "<p>Like ciphers, hash functions face two kinds of attack:</p><table><tr><td>{cryptanalysis|Cryptanalysis}</td><td>Exploiting logical weaknesses in the algorithm.</td></tr><tr><td>Brute force</td><td>Strength depends <strong>only on the length of the hash code</strong>. If collision resistance is needed, the strength is about <strong>2<sup>n/2</sup></strong> for an n-bit hash, because of the {birthday}.</td></tr></table><p>Example: a $10 million machine could find a collision for {md5} (128-bit hash) in <strong>24 days</strong>. So a 128-bit hash is inadequate. With 160 bits the same machine would need over 4,000 years, but with today's technology 160 bits also looks suspect.</p><p>The simplest hash, the {xorhash}, just XORs all the blocks together, bit by bit. It gives a simple parity for each bit position (a longitudinal redundancy check).</p>",
       "cue": {
         "q": "Why is a 128-bit hash too short today?",
         "a": "Because of the birthday attack, collisions take only about 2^64 tries. A $10 million machine could find an MD5 collision in 24 days."
@@ -171,7 +171,7 @@
         "wrong": [
           {
             "text": "2^n",
-            "why": "That's the work to find a preimage, not a collision."
+            "why": "That is too many; the birthday attack needs only about 2^(n/2)."
           },
           {
             "text": "n²",
@@ -179,7 +179,7 @@
           },
           {
             "text": "2^(2n)",
-            "why": "That's far more work than a collision really needs."
+            "why": "That is far more than a collision search needs."
           }
         ]
       }
@@ -187,7 +187,7 @@
     {
       "id": "s5",
       "title": "The SHA family",
-      "html": "<p>The {sha} was developed by NIST and published as <strong>FIPS 180 in 1993</strong> (the standard is called the \"Secure Hash Standard\").</p><table><tr><th>Version</th><th>Facts</th></tr><tr><td>{sha1|SHA-1}</td><td>Revised in 1995 as FIPS 180-1. Based on MD4. <strong>160-bit</strong> hash values. In 2005 NIST announced it would phase out SHA-1 and rely on SHA-2 by 2010.</td></tr><tr><td>{sha2|SHA-2}</td><td>FIPS 180-2 (2002) added SHA-256, SHA-384 and SHA-512; FIPS 180-3 (2008) added SHA-224. Same structure as SHA-1. Also in RFC 6234.</td></tr><tr><td>{sha3|SHA-3}</td><td>A new standard from an open NIST competition, with a different design, as a fallback in case SHA-2 is ever broken.</td></tr></table><p>How SHA-512 works: input under 2<sup>128</sup> bits, processed in <strong>1024-bit blocks</strong>, each through a module of <strong>80 rounds</strong>, giving a <strong>512-bit</strong> digest.</p>",
+      "html": "<p>The {sha} was developed by NIST and published as <strong>FIPS 180 in 1993</strong> (the standard is called the \"Secure Hash Standard\").</p><table><tr><th>Version</th><th>Facts</th></tr><tr><td>{sha1|SHA-1}</td><td>Revised in 1995 as FIPS 180-1. Based on MD4. <strong>160-bit</strong> hash values. In 2005 NIST announced it would phase out SHA-1 and rely on SHA-2 by 2010.</td></tr><tr><td>{sha2|SHA-2}</td><td>FIPS 180-2 (2002) added SHA-256, SHA-384 and SHA-512; FIPS 180-3 (2008) added SHA-224. Same structure as SHA-1. Also in RFC 6234.</td></tr><tr><td>{sha3|SHA-3}</td><td>A new standard chosen in an open NIST competition (announced 2007, winner published 2012). SHA-2 shares its structure with earlier versions, which is a cause for concern.</td></tr></table><p>How SHA-512 works: input under 2<sup>128</sup> bits, processed in <strong>1024-bit blocks</strong>, each through a module of <strong>80 rounds</strong>, giving a <strong>512-bit</strong> digest.</p>",
       "cue": {
         "q": "What output size does SHA-1 produce, and what was it based on?",
         "a": "160 bits, based on MD4."
@@ -225,7 +225,7 @@
         "type": "mc",
         "question": "Which is one of HMAC's design objectives?",
         "explanation": "HMAC is built so its hash function can be swapped out easily if a better one appears.",
-        "answer": "Allow the embedded hash function to be replaced easily",
+        "answer": "The embedded hash can be easily replaced",
         "wrong": [
           {
             "text": "Modify the hash function for extra strength",
@@ -254,7 +254,7 @@
         "type": "mc",
         "question": "What does \"authenticated encryption\" mean?",
         "explanation": "It protects both confidentiality and authenticity at the same time, as CCM does.",
-        "answer": "Protecting confidentiality and authenticity at the same time",
+        "answer": "Confidentiality and authenticity together",
         "wrong": [
           {
             "text": "Encrypting the key with a password",
@@ -283,14 +283,14 @@
         "type": "mc",
         "question": "Is public-key encryption more resistant to cryptanalysis than symmetric encryption?",
         "explanation": "No. Resistance depends on key length and the work needed to break the cipher, not on the type.",
-        "answer": "No: it depends on key length and the work needed to break it",
+        "answer": "No: it depends on key length and work to break",
         "wrong": [
           {
-            "text": "Yes, because it uses two keys",
+            "text": "Yes, because it uses two separate keys",
             "why": "Two keys don't automatically mean more resistance."
           },
           {
-            "text": "Yes, because it is based on maths",
+            "text": "Yes, because it is based on hard maths",
             "why": "Both kinds can be strong or weak."
           },
           {
@@ -340,8 +340,8 @@
       "check": {
         "type": "mc",
         "question": "Why is signing the hash better than signing the whole message?",
-        "explanation": "Public-key operations are slow; the hash is short, so signing it needs much less computation.",
-        "answer": "It needs far less computation, since the hash is short",
+        "explanation": "The hash is short, so signing it needs much less computation.",
+        "answer": "It needs far less computation",
         "wrong": [
           {
             "text": "It hides the message from the receiver",
@@ -360,29 +360,29 @@
     },
     {
       "id": "s11",
-      "title": "Requirements for public-key algorithms",
-      "html": "<p>Diffie and Hellman listed the conditions a public-key algorithm must meet:</p><table><tr><td>1</td><td>It's <strong>easy</strong> for B to <strong>generate a key pair</strong>.</td></tr><tr><td>2</td><td>It's <strong>easy</strong> for A, knowing B's public key, to <strong>encrypt</strong>.</td></tr><tr><td>3</td><td>It's <strong>easy</strong> for B to <strong>decrypt</strong> with the private key.</td></tr><tr><td>4</td><td>It's <strong>infeasible</strong> for an opponent who knows the public key to work out the <strong>private key</strong>.</td></tr><tr><td>5</td><td>It's <strong>infeasible</strong> for an opponent who knows the public key and the ciphertext to recover the <strong>message</strong>.</td></tr><tr><td>6</td><td>(Useful, not required) Either key can be used for encryption, the other for decryption.</td></tr></table><p>Memory hook: three things <strong>easy for the owner</strong>, two things <strong>infeasible for the opponent</strong>, plus one bonus.</p>",
+      "title": "Public-key encryption: the ingredients and keys",
+      "html": "<p>A public-key scheme has <strong>six ingredients</strong>:</p><table><tr><td>1</td><td><strong>Plaintext</strong>: the readable message fed into the algorithm.</td></tr><tr><td>2</td><td><strong>Encryption algorithm</strong>: makes transformations on the plaintext.</td></tr><tr><td>3</td><td>A {publickey|public key}, and</td></tr><tr><td>4</td><td>a {privatekey|private key}: a pair chosen so that if one key encrypts, the <strong>other</strong> key decrypts.</td></tr><tr><td>5</td><td><strong>Ciphertext</strong>: the scrambled output. It depends on the plaintext and the key. Two different keys give two different ciphertexts.</td></tr><tr><td>6</td><td><strong>Decryption algorithm</strong>: takes the ciphertext and the matching key and gives back the plaintext.</td></tr></table><p>Symmetric encryption has one <strong>secret key</strong>. Public-key encryption has two keys. The private key is kept secret, but it is called <em>private</em> so it is not confused with the secret key of symmetric encryption.</p><p>Memory hook: <strong>one pair, two keys</strong>: what one locks, only the other unlocks.</p>",
       "cue": {
-        "q": "What must be infeasible for an opponent who knows only the public key?",
-        "a": "Working out the private key, and recovering the message from the public key and the ciphertext."
+        "q": "In a public-key pair, if one key encrypts, which key decrypts?",
+        "a": "The other key of the pair."
       },
       "check": {
         "type": "mc",
-        "question": "Which is NOT a requirement for a public-key algorithm?",
-        "explanation": "The public key is meant to be public. What must be infeasible is deriving the private key or the message.",
-        "answer": "It is infeasible to learn the public key",
+        "question": "In a public-key pair, if one key is used to encrypt, which key decrypts?",
+        "explanation": "The other key of the pair. That is why the scheme is called asymmetric.",
+        "answer": "The other key of the pair",
         "wrong": [
           {
-            "text": "It is easy to generate a key pair",
-            "why": "That's requirement 1."
+            "text": "The same key, used again",
+            "why": "That is symmetric encryption, which uses one secret key."
           },
           {
-            "text": "It is infeasible to find the private key from the public key",
-            "why": "That's requirement 4."
+            "text": "A shared secret key",
+            "why": "Public-key encryption uses the two keys of the pair, not a shared secret."
           },
           {
-            "text": "It is easy to decrypt with the private key",
-            "why": "That's requirement 3."
+            "text": "Always the receiver's private key",
+            "why": "It depends on which key encrypted. For a signature, the sender's public key is used."
           }
         ]
       }
@@ -431,8 +431,8 @@
         "answer": "Computing discrete logarithms",
         "wrong": [
           {
-            "text": "Factoring large numbers into primes",
-            "why": "That's what RSA relies on."
+            "text": "Breaking a MAC's shared secret key",
+            "why": "That is about MACs, not Diffie-Hellman."
           },
           {
             "text": "Finding hash collisions",
@@ -457,10 +457,10 @@
         "type": "mc",
         "question": "Why can't DSS be used to send Bob a secret message?",
         "explanation": "DSS was designed only for digital signatures. It can't encrypt or exchange keys.",
-        "answer": "It only provides the digital signature function",
+        "answer": "It only does digital signatures",
         "wrong": [
           {
-            "text": "It uses no hash function",
+            "text": "It does not use any hash function",
             "why": "DSS uses SHA-1."
           },
           {
@@ -468,8 +468,8 @@
             "why": "DSS is a public-key signature scheme."
           },
           {
-            "text": "It was withdrawn in 1993",
-            "why": "It was revised in 1993, not withdrawn."
+            "text": "It was never approved by NIST",
+            "why": "DSS is NIST's FIPS PUB 186."
           }
         ]
       }
@@ -488,12 +488,12 @@
           "why": "That MAC is a networking address, not message authentication."
         },
         {
-          "text": "Message access check",
-          "why": "Not the term used; the C is code."
+          "text": "Message authentication check",
+          "why": "The C stands for code."
         },
         {
-          "text": "Mandatory access control",
-          "why": "That is an access-control model, not message authentication."
+          "text": "Message authentication cipher",
+          "why": "The C stands for code, not cipher."
         }
       ]
     },
@@ -514,7 +514,7 @@
         },
         {
           "text": "512",
-          "why": "512 bits is SHA-1's block size, not its output."
+          "why": "512 bits is the size of the SHA-512 digest, not SHA-1's."
         }
       ]
     },
@@ -552,7 +552,7 @@
         },
         {
           "text": "Merkle",
-          "why": "Not the name on the 1976 proposal in the slides."
+          "why": "The 1976 proposal was by Diffie and Hellman."
         },
         {
           "text": "Adleman",
@@ -593,8 +593,8 @@
           "why": "CMAC is built from a block cipher, not a hash."
         },
         {
-          "text": "DAA",
-          "why": "DAA is a MAC built on DES in CBC mode."
+          "text": "SHA-1",
+          "why": "SHA-1 is a plain hash with no secret key."
         },
         {
           "text": "CCM",
@@ -652,16 +652,16 @@
       "answer": "SHA-1, moving to SHA-2 by 2010",
       "wrong": [
         {
-          "text": "SHA-2, moving to SHA-1",
+          "text": "SHA-2, moving to SHA-1 by 2010",
           "why": "It's the other way round."
         },
         {
-          "text": "AES, moving to 3DES",
-          "why": "AES replaced 3DES, not the reverse."
+          "text": "AES, moving to 3DES by 2010",
+          "why": "AES is meant to replace 3DES, not the reverse."
         },
         {
-          "text": "HMAC, moving to DAA",
-          "why": "DAA is older than HMAC."
+          "text": "MD5, moving to SHA-1 by 2010",
+          "why": "The 2005 plan was about SHA-1 and SHA-2, not MD5."
         }
       ]
     },
@@ -681,8 +681,8 @@
           "why": "CMAC only authenticates."
         },
         {
-          "text": "DAA",
-          "why": "DAA only authenticates."
+          "text": "HMAC",
+          "why": "HMAC only authenticates."
         }
       ]
     },
@@ -691,18 +691,18 @@
       "type": "mc",
       "question": "What makes HMAC attractive compared with a DES-based MAC?",
       "explanation": "Hash functions run faster in software than DES, and their code is widely available.",
-      "answer": "Hash functions run faster in software and code is widely available",
+      "answer": "Hashes run faster in software",
       "wrong": [
         {
-          "text": "HMAC needs no key",
+          "text": "HMAC works without a secret key",
           "why": "HMAC needs a secret key."
         },
         {
-          "text": "HMAC encrypts the message too",
+          "text": "HMAC encrypts the message as well",
           "why": "HMAC only authenticates."
         },
         {
-          "text": "HMAC uses public keys",
+          "text": "HMAC uses a public and private key",
           "why": "HMAC uses a shared secret key."
         }
       ]
@@ -775,10 +775,10 @@
       "type": "mc",
       "question": "Using RSA with e = 7, n = 187, the message M = 88 encrypts to C = 11. Which key decrypts it?",
       "explanation": "Decryption uses the private key d = 23: 11^23 mod 187 = 88.",
-      "answer": "d = 23 with n = 187",
+      "answer": "d = 23 and n = 187",
       "wrong": [
         {
-          "text": "e = 7 with n = 187",
+          "text": "e = 7 and n = 187",
           "why": "That's the public key, used to encrypt."
         },
         {
@@ -817,7 +817,7 @@
       "type": "mc",
       "question": "What is ECC's main advantage over RSA?",
       "explanation": "ECC seems to give equal security with far smaller keys, so less processing.",
-      "answer": "Equal security with much smaller keys",
+      "answer": "Equal security with smaller keys",
       "wrong": [
         {
           "text": "It has been trusted for longer",
@@ -838,18 +838,18 @@
       "type": "mc",
       "question": "Which statement about public-key and symmetric encryption is true?",
       "explanation": "Public-key is much slower, so symmetric encryption won't be abandoned.",
-      "answer": "Public-key is slower, so symmetric encryption is still needed",
+      "answer": "Public-key is slower, so symmetric is still used",
       "wrong": [
         {
-          "text": "Public-key made symmetric encryption obsolete",
+          "text": "Public-key has made symmetric encryption obsolete",
           "why": "That's one of the misconceptions."
         },
         {
-          "text": "Public-key is always more secure",
+          "text": "Public-key is always more secure than symmetric",
           "why": "That's another misconception."
         },
         {
-          "text": "Public-key makes key distribution trivial",
+          "text": "Public-key makes key distribution a trivial task",
           "why": "Also a misconception: protocols are still needed."
         }
       ]
@@ -859,7 +859,7 @@
       "type": "mc",
       "question": "A message carries a MAC and a sequence number. What extra assurance does the sequence number give?",
       "explanation": "An attacker can't change the sequence number without breaking the MAC, so the receiver knows the order is right.",
-      "answer": "The messages are in the proper order",
+      "answer": "The messages arrive in order",
       "wrong": [
         {
           "text": "The message is confidential",
@@ -912,7 +912,7 @@
       "name": "birthday attack",
       "full": "Birthday attack",
       "what": "A brute-force way to find two messages with the same hash in about 2^(n/2) tries for an n-bit hash.",
-      "plain": "In a room of just 23 people, two probably share a birthday.",
+      "plain": "Matching collisions are found much faster than the hash length suggests: about 2^(n/2) tries.",
       "background": "It's why 128-bit hashes like MD5 are too short: a $10 million machine could find an MD5 collision in 24 days.",
       "related": [
         "collision",
@@ -946,7 +946,7 @@
       "full": "Collision resistant (strong collision resistant)",
       "what": "It's infeasible to find any pair x, y with H(x) = H(y).",
       "plain": "Nobody can find any two people with matching fingerprints.",
-      "background": "Property 6. Harder to achieve: brute force needs only about 2^(n/2) tries (birthday attack).",
+      "background": "Property 6. Brute-force strength is about 2^(n/2) tries (birthday attack). A hash with all six properties is a strong hash function.",
       "related": [
         "birthday",
         "secondpre"
@@ -964,11 +964,11 @@
       ]
     },
     "daa": {
-      "name": "DAA",
-      "full": "Data Authentication Algorithm",
-      "what": "An older MAC defined in FIPS PUB 113 that uses DES and keeps the last bits of the ciphertext as the code.",
+      "name": "FIPS 113 MAC",
+      "full": "DES-based MAC from FIPS PUB 113",
+      "what": "An early MAC that uses DES and keeps the last bits of the ciphertext as the code.",
       "plain": "Encrypting the message with DES and keeping just the tail as a seal.",
-      "background": "A 16- or 32-bit code was typical. Replaced by stronger block-cipher MACs such as CMAC.",
+      "background": "A 16- or 32-bit code was typical.",
       "related": [
         "mac",
         "cmac"
@@ -1171,7 +1171,7 @@
       "name": "RSA",
       "full": "Rivest-Shamir-Adleman",
       "what": "The most widely used public-key algorithm. It works on integers between 0 and n-1.",
-      "plain": "A lock built from a giant number that's easy to make but very hard to split into its two prime factors.",
+      "plain": "A lock built on mathematical functions: one key locks, the other unlocks.",
       "background": "Made in 1977 at MIT, published in 1978. Supports encryption, digital signatures and key exchange.",
       "related": [
         "pubkey",
@@ -1183,7 +1183,7 @@
       "full": "Second preimage resistant (weak collision resistant)",
       "what": "Given x, it's infeasible to find a different y with H(y) = H(x).",
       "plain": "Given your fingerprint, nobody can find another person with the same one.",
-      "background": "Property 5. Stops an attacker swapping in a different message with the same hash.",
+      "background": "Property 5 of a secure hash function.",
       "related": [
         "preimage",
         "collision"
@@ -1226,9 +1226,9 @@
     "sha3": {
       "name": "SHA-3",
       "full": "SHA-3",
-      "what": "A newer hash standard chosen by an open NIST competition, built differently from SHA-1 and SHA-2.",
-      "plain": "A backup fingerprint system built on a different design, in case the old one fails.",
-      "background": "The winner was Keccak (2012). It was meant as an alternative in case SHA-2's shared design were ever broken.",
+      "what": "A newer hash standard chosen by an open NIST competition.",
+      "plain": "A backup fingerprint system, in case the old design is ever broken.",
+      "background": "NIST announced the competition in 2007 and published the winner as SHA-3 in 2012. SHA-2 shares its structure with earlier versions, which is a cause for concern.",
       "related": [
         "sha2"
       ]
@@ -1248,7 +1248,7 @@
       "full": "Simple XOR hash (longitudinal redundancy check)",
       "what": "Splitting the input into blocks and XORing them together bit by bit.",
       "plain": "Adding up the digits of a number as a quick check.",
-      "background": "Fine for catching random errors, useless for security: anyone can build a message that matches a given value.",
+      "background": "The input is viewed as blocks, and every block is XORed in turn to give one n-bit result.",
       "related": [
         "hash"
       ]

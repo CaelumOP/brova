@@ -9,12 +9,12 @@
  "map": [
   [
    "callstack",
-   "holds one",
+   "holds one per active call",
    "frame"
   ],
   [
    "recspace",
-   "follows one root-to-leaf path of the",
+   "is set by the maximum height of the",
    "callstack"
   ],
   [
@@ -114,7 +114,7 @@
        ]
       }
      ],
-     "result": "<p>The most frames alive at once was 4 = log<sub>2</sub> 8 + 1. That maximum, not the total number of calls, decides the space.</p>"
+     "result": "<p>The most frames alive at once was 4 = log<sub>2</sub> 8 + 1. That maximum, not the total number of calls, decides the space. Here the two numbers happen to be equal (4 calls, 4 frames). In the next section, E(8) makes 15 calls in total, but at most 4 frames are alive at once.</p>"
     }
    ],
    "cue": {
@@ -128,16 +128,16 @@
     "answer": "Reduce(8), Reduce(4), Reduce(2) and Reduce(1)",
     "wrong": [
      {
-      "text": "Only Reduce(1)",
+      "text": "Reduce(4), Reduce(2) and Reduce(1)",
+      "why": "Reduce(8) has not returned yet, so its frame remains."
+     },
+     {
+      "text": "Reduce(8) and Reduce(1), the first and the last",
+      "why": "Reduce(4) and Reduce(2) have not returned either."
+     },
+     {
+      "text": "Reduce(1), the call that is running",
       "why": "The callers haven't returned yet, so their frames remain."
-     },
-     {
-      "text": "Only Reduce(8)",
-      "why": "Every unfinished call keeps its own frame."
-     },
-     {
-      "text": "None, frames are freed when a call starts",
-      "why": "Frames are freed when a call returns."
      }
     ]
    }
@@ -198,7 +198,7 @@
   {
    "id": "s2",
    "title": "Two recursive calls: time is not space",
-   "html": "<pre>Algorithm E(n)\n    if n &lt;= 1\n        return\n    E(n / 2)\n    E(n / 2)</pre><p>Is the space recurrence 2S(n/2) + 1? <b>No.</b> The calls run <b>one after the other</b>: the first E(n/2) runs and returns, then the second runs. Only one recursive path is active at a time: E(n) → E(n/2) → E(n/4) → … → E(1). So <b>S(n) = S(n/2) + 1 = Θ(log n)</b>.</p><p>Time counts both calls: T(n) = 2T(n/2) + 1. Back-substitution gives T(n) = 2<sup>k</sup>T(n/2<sup>k</sup>) + (2<sup>k</sup> − 1); with k = log<sub>2</sub> n, T(n) = cn + n − 1 = <b>Θ(n)</b>.</p><table><tr><th>Time complexity</th><th>Space complexity</th></tr><tr><td>counts all work performed</td><td>counts the maximum memory in use at the same time</td></tr><tr><td>both recursive branches contribute: 2T(n/2)</td><td>usually only the deepest active path: S(n/2)</td></tr><tr><td>think: the entire recursion tree</td><td>think: one active root-to-leaf path</td></tr></table><div class=\"note\"><b>Do not count the whole recursion tree as stack space.</b></div>",
+   "html": "<pre>Algorithm E(n)\n    if n &lt;= 1\n        return\n    E(n / 2)\n    E(n / 2)</pre><p>Is the space recurrence 2S(n/2) + 1? <b>No.</b> The calls run <b>one after the other</b>: the first E(n/2) runs and returns, then the second runs. Only one recursive path is active at a time: E(n) → E(n/2) → E(n/4) → … → E(1). So <b>S(n) = S(n/2) + 1 = Θ(log n)</b>.</p><p>Time counts both calls: T(n) = 2T(n/2) + 1. Back-substitution gives T(n) = 2<sup>k</sup>T(n/2<sup>k</sup>) + (2<sup>k</sup> − 1); with k = log<sub>2</sub> n, T(n) = cn + n − 1 = <b>Θ(n)</b>. Here c = T(1) is the cost of one base case.</p><table><tr><th>Time complexity</th><th>Space complexity</th></tr><tr><td>counts all work performed</td><td>counts the maximum memory in use at the same time</td></tr><tr><td>both recursive branches contribute: 2T(n/2)</td><td>usually only the deepest active path: S(n/2)</td></tr><tr><td>think: the entire recursion tree</td><td>think: one active root-to-leaf path</td></tr></table><div class=\"note\"><b>Do not count the whole recursion tree as stack space.</b></div>",
    "cue": {
     "q": "Why is the space of E(n), with two calls E(n/2), only Θ(log n)?",
     "a": "The calls run one after another, so only one root-to-leaf path is active at a time: S(n) = S(n/2) + 1."
@@ -265,10 +265,10 @@
     "type": "mc",
     "question": "In the Master theorem, what does n^(log_b a) represent?",
     "explanation": "a^(log_b n) = n^(log_b a) leaves, each Θ(1).",
-    "answer": "The total work of the leaves",
+    "answer": "The work of all leaves",
     "wrong": [
      {
-      "text": "The work at the root",
+      "text": "The work done at the root",
       "why": "That's f(n)."
      },
      {
@@ -276,7 +276,7 @@
       "why": "The height is log_b n."
      },
      {
-      "text": "The cost of one leaf",
+      "text": "The cost of a single leaf",
       "why": "One leaf costs Θ(1); there are n^(log_b a) of them."
      }
     ]
@@ -285,7 +285,7 @@
   {
    "id": "s5",
    "title": "The Master theorem: the rule",
-   "html": "<p>Let a ≥ 1 and b &gt; 1 be constants, T(n) = aT(n/b) + f(n), and let <b>p = log<sub>b</sub> a</b>.</p><table><tr><th>Case</th><th>Condition</th><th>Result</th></tr><tr><td>1. recursive work dominates</td><td>f(n) = O(n<sup>p − ε</sup>) for some ε &gt; 0</td><td>T(n) = Θ(n<sup>p</sup>)</td></tr><tr><td>2. balanced</td><td>f(n) = Θ(n<sup>p</sup>)</td><td>T(n) = Θ(f(n) log n)</td></tr><tr><td>3. non-recursive work dominates</td><td>f(n) = Ω(n<sup>p + ε</sup>) for some ε &gt; 0, <b>and</b> a·f(n/b) ≤ c·f(n) for some c &lt; 1</td><td>T(n) = Θ(f(n))</td></tr></table><div class=\"note\"><b>The {regularity|regularity rule}</b> in case 3 guarantees that the non-recursive cost on the next level really is shrinking.</div><p><b>Five steps every time:</b> 1. identify a, b, f(n). 2. compute n<sup>log<sub>b</sub> a</sup>. 3. compare f(n) with it. 4. pick the case (check regularity for case 3). 5. state T(n).</p>",
+   "html": "<p>Let a ≥ 1 and b &gt; 1 be constants, T(n) = aT(n/b) + f(n), and let <b>p = log<sub>b</sub> a</b>.</p><table><tr><th>Case</th><th>Condition</th><th>Result</th></tr><tr><td>1. recursive work dominates</td><td>f(n) = O(n<sup>p − ε</sup>) for some ε &gt; 0</td><td>T(n) = Θ(n<sup>p</sup>)</td></tr><tr><td>2. balanced</td><td>f(n) = Θ(n<sup>p</sup>)</td><td>T(n) = Θ(f(n) log n)</td></tr><tr><td>3. non-recursive work dominates</td><td>f(n) = Ω(n<sup>p + ε</sup>) for some ε &gt; 0, <b>and</b> a·f(n/b) ≤ c·f(n) for some constant c &lt; 1 and all sufficiently large n</td><td>T(n) = Θ(f(n))</td></tr></table><p><b>ε</b> (epsilon) is a small positive number. In case 1, f(n) must be smaller than n<sup>p</sup> by a power of n (for example n<sup>2</sup> against n<sup>2.32</sup>). In case 3, f(n) must be bigger by a power of n.</p><div class=\"note\"><b>The {regularity|regularity rule}</b> in case 3 guarantees that the non-recursive cost on the next level really is shrinking.</div><p><b>Five steps every time:</b> 1. identify a, b, f(n). 2. compute n<sup>log<sub>b</sub> a</sup>. 3. compare f(n) with it. 4. pick the case (check regularity for case 3). 5. state T(n).</p>",
    "extras": [
     {
      "kind": "example",
@@ -381,12 +381,12 @@
       "why": "f(n) matches n^(log₂ 2): case 2 adds log n."
      },
      {
-      "text": "Θ(n²)",
-      "why": "Leaves aren't dominating."
+      "text": "Θ(n² log n)",
+      "why": "Case 2 multiplies f(n) = n by log n, giving n log n."
      },
      {
-      "text": "Θ(log n)",
-      "why": "Too small."
+      "text": "Θ(n²)",
+      "why": "Leaves aren't dominating."
      }
     ],
     "hints": [
@@ -558,16 +558,16 @@
     "answer": "No: n − 2 is not of the form n/b",
     "wrong": [
      {
+      "text": "No: a = 4 is too large for the theorem",
+      "why": "The size of a does not matter. The form does."
+     },
+     {
       "text": "Yes, case 3, because n³ dominates",
       "why": "f(n) looks big, but the form doesn't match aT(n/b) + f(n)."
      },
      {
-      "text": "Yes, case 1, because a = 4 is large",
-      "why": "The theorem doesn't apply at all."
-     },
-     {
-      "text": "Yes, case 2, with b = 2",
-      "why": "There's no b to compute log_b a with."
+      "text": "Yes, case 1, with b = 2",
+      "why": "There is no b to compute log_b a with."
      }
     ]
    }
@@ -575,7 +575,7 @@
   {
    "id": "s7",
    "title": "Case study: matrix multiplication",
-   "html": "<p>For 2 × 2 matrices, each entry of C = A × B is a row times a column, for example c<sub>11</sub> = a<sub>11</sub>b<sub>11</sub> + a<sub>12</sub>b<sub>21</sub>. In general c<sub>ij</sub> = Σ<sub>k</sub> a<sub>ik</sub>b<sub>kj</sub>.</p><p><b>Classical (iterative).</b> Three nested loops: T(m, n, l) = Θ(mnl), or <b>Θ(n<sup>3</sup>)</b> for square matrices. Space for C: Θ(ml), or Θ(n<sup>2</sup>).</p><p><b>Recursive (naive D&amp;C).</b> Split each matrix into four n/2 × n/2 blocks and compute 8 block products:</p><pre>C11 = RecMM(A11, B11) + RecMM(A12, B21)\nC12 = RecMM(A11, B12) + RecMM(A12, B22)\nC21 = RecMM(A21, B11) + RecMM(A22, B21)\nC22 = RecMM(A21, B12) + RecMM(A22, B22)</pre><div class=\"eq\">T(n) = 8T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>3</sup>)</div><p>Master theorem: n<sup>log<sub>2</sub> 8</sup> = n<sup>3</sup> &gt; n<sup>2</sup>, case 1. No better than classical. Space: temporary sub-matrices dominate, O(n<sup>2</sup>) (stack depth only log<sub>2</sub> n).</p><p><b>{strassen|Strassen's algorithm}</b> computes the product with <b>7</b> multiplications instead of 8 (M1 to M7, using extra additions and subtractions), then combines them: C11 = M1 + M4 − M5 + M7, C12 = M3 + M5, C21 = M2 + M4, C22 = M1 − M2 + M3 + M6.</p><div class=\"eq\">T(n) = 7T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>log<sub>2</sub> 7</sup>) ≈ Θ(n<sup>2.81</sup>)</div><table><tr><th>Approach</th><th>Recurrence</th><th>Time</th><th>Extra space</th></tr><tr><td>Classical (iterative)</td><td>–</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Recursive (8 products)</td><td>8T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Strassen (7 products)</td><td>7T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>log<sub>2</sub> 7</sup>) ≈ O(n<sup>2.81</sup>)</td><td>O(n<sup>2</sup>)</td></tr></table><p>Strassen improves time but not space, and it has bigger constant factors from the extra additions. It was the first proof that matrix multiplication can be done in less than cubic time; modern algorithms push the exponent below 2.4.</p>",
+   "html": "<p>For 2 × 2 matrices, each entry of C = A × B is a row times a column, for example c<sub>11</sub> = a<sub>11</sub>b<sub>11</sub> + a<sub>12</sub>b<sub>21</sub>. In general c<sub>ij</sub> = Σ<sub>k</sub> a<sub>ik</sub>b<sub>kj</sub>. If A is m × n and B is n × l, then C is m × l.</p><p><b>Classical (iterative).</b> Three nested loops: T(m, n, l) = Θ(mnl), or <b>Θ(n<sup>3</sup>)</b> for square matrices. Space for C: Θ(ml), or Θ(n<sup>2</sup>).</p><p><b>Recursive (naive D&amp;C).</b> Split each matrix into four n/2 × n/2 blocks and compute 8 block products:</p><pre>C11 = RecMM(A11, B11) + RecMM(A12, B21)\nC12 = RecMM(A11, B12) + RecMM(A12, B22)\nC21 = RecMM(A21, B11) + RecMM(A22, B21)\nC22 = RecMM(A21, B12) + RecMM(A22, B22)</pre><div class=\"eq\">T(n) = 8T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>3</sup>)</div><p>Master theorem: n<sup>log<sub>2</sub> 8</sup> = n<sup>3</sup> &gt; n<sup>2</sup>, case 1. No better than classical. Space: temporary sub-matrices dominate, O(n<sup>2</sup>) (stack depth only log<sub>2</sub> n).</p><p><b>{strassen|Strassen's algorithm}</b> computes the product with <b>7</b> multiplications instead of 8 (M1 to M7, using extra additions and subtractions). Each M is one recursive call on n/2 × n/2 blocks:</p><table><tr><th>Product</th><th>Blocks multiplied</th></tr><tr><td>M1</td><td>(A11 + A22)(B11 + B22)</td></tr><tr><td>M2</td><td>(A21 + A22) B11</td></tr><tr><td>M3</td><td>A11 (B12 − B22)</td></tr><tr><td>M4</td><td>A22 (B21 − B11)</td></tr><tr><td>M5</td><td>(A11 + A12) B22</td></tr><tr><td>M6</td><td>(A21 − A11)(B11 + B12)</td></tr><tr><td>M7</td><td>(A12 − A22)(B21 + B22)</td></tr></table><p>Then it combines them: C11 = M1 + M4 − M5 + M7, C12 = M3 + M5, C21 = M2 + M4, C22 = M1 − M2 + M3 + M6.</p><div class=\"eq\">T(n) = 7T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>log<sub>2</sub> 7</sup>) ≈ Θ(n<sup>2.81</sup>)</div><table><tr><th>Approach</th><th>Recurrence</th><th>Time</th><th>Extra space</th></tr><tr><td>Classical (iterative)</td><td>–</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Recursive (8 products)</td><td>8T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Strassen (7 products)</td><td>7T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>log<sub>2</sub> 7</sup>) ≈ O(n<sup>2.81</sup>)</td><td>O(n<sup>2</sup>)</td></tr></table><p>Strassen improves time but not space, and it has bigger constant factors from the extra additions. It was the first proof that matrix multiplication can be done in less than cubic time; modern algorithms push the exponent below 2.4.</p>",
    "cue": {
     "q": "Why is Strassen faster than the recursive 8-product method?",
     "a": "7 recursive multiplications instead of 8: T(n) = 7T(n/2) + Θ(n²) = Θ(n^log2 7) ≈ n^2.81 instead of n³."
@@ -613,7 +613,7 @@
   },
   {
    "t": "Master theorem",
-   "h": "<div class=\"eq\">T(n) = a·T(n/b) + f(n), &nbsp; a ≥ 1, b &gt; 1, &nbsp; p = log<sub>b</sub> a</div><table><tr><th>Case</th><th>If</th><th>Then</th></tr><tr><td>1 leaves</td><td>f(n) = O(n<sup>p−ε</sup>)</td><td>Θ(n<sup>p</sup>)</td></tr><tr><td>2 balanced</td><td>f(n) = Θ(n<sup>p</sup>)</td><td>Θ(f(n) log n)</td></tr><tr><td>3 root</td><td>f(n) = Ω(n<sup>p+ε</sup>) and a·f(n/b) ≤ c·f(n), c &lt; 1</td><td>Θ(f(n))</td></tr></table>"
+   "h": "<div class=\"eq\">T(n) = a·T(n/b) + f(n), &nbsp; a ≥ 1, b &gt; 1, &nbsp; p = log<sub>b</sub> a</div><table><tr><th>Case</th><th>If</th><th>Then</th></tr><tr><td>1 leaves</td><td>f(n) = O(n<sup>p−ε</sup>) for some ε &gt; 0</td><td>Θ(n<sup>p</sup>)</td></tr><tr><td>2 balanced</td><td>f(n) = Θ(n<sup>p</sup>)</td><td>Θ(f(n) log n)</td></tr><tr><td>3 root</td><td>f(n) = Ω(n<sup>p+ε</sup>) for some ε &gt; 0, and a·f(n/b) ≤ c·f(n) for some c &lt; 1 and all large n</td><td>Θ(f(n))</td></tr></table>"
   },
   {
    "t": "Can't use the Master theorem",
@@ -630,18 +630,18 @@
    "type": "mc",
    "question": "What decides recursive space complexity?",
    "explanation": "Space counts memory alive at the same instant.",
-   "answer": "The maximum memory alive at the same time",
+   "answer": "The most memory alive at once",
    "wrong": [
     {
      "text": "The total number of recursive calls",
      "why": "Calls that have returned no longer use memory."
     },
     {
-     "text": "The total work done",
+     "text": "The total work the calls do",
      "why": "That's time complexity."
     },
     {
-     "text": "The size of the input only",
+     "text": "The size of the input alone",
      "why": "Input size alone doesn't say how deep the calls go."
     }
    ]
@@ -675,19 +675,19 @@
    "type": "mc",
    "question": "E(n) makes two sequential calls E(n/2). Why is its space recurrence not 2S(n/2) + 1?",
    "explanation": "Only one root-to-leaf path is ever active.",
-   "answer": "The first call returns before the second starts",
+   "answer": "The calls are never active together",
    "wrong": [
     {
-     "text": "Space recurrences never have a 2",
-     "why": "They can if memory adds up at the same time; here it doesn't."
+     "text": "A space recurrence cannot have a factor 2",
+     "why": "It can if memory adds up at the same time; here it doesn't."
     },
     {
-     "text": "The second call is skipped",
-     "why": "Both calls run."
-    },
-    {
-     "text": "The calls share one frame",
+     "text": "Both calls share one frame",
      "why": "Each call has its own frame, just not at the same time."
+    },
+    {
+     "text": "Only the first call uses memory",
+     "why": "Both calls run and use memory, one after the other."
     }
    ]
   },
@@ -738,19 +738,19 @@
    "type": "mc",
    "question": "When is S(n) = Θ(maximum recursion depth)?",
    "explanation": "Otherwise add the memory each frame allocates.",
-   "answer": "When each stack frame uses Θ(1) extra space",
+   "answer": "When each frame uses Θ(1) space",
    "wrong": [
     {
-     "text": "Always",
+     "text": "For recursive algorithms in general",
      "why": "Not when calls allocate arrays, like Example(n)."
     },
     {
-     "text": "Only for one recursive call",
+     "text": "When there is a single recursive call",
      "why": "E(n) has two calls and still follows depth."
     },
     {
-     "text": "Only for iterative algorithms",
-     "why": "Iterative algorithms have no recursion depth."
+     "text": "When the time is Θ(log n)",
+     "why": "Time does not decide it. The space per frame does."
     }
    ]
   },
@@ -885,18 +885,18 @@
    "type": "mc",
    "question": "What does the regularity rule guarantee in case 3?",
    "explanation": "a·f(n/b) ≤ c·f(n) with c < 1.",
-   "answer": "The non-recursive cost really shrinks at the next level",
+   "answer": "Level costs shrink going down",
    "wrong": [
     {
-     "text": "The leaves dominate",
+     "text": "The leaves do most of the work",
      "why": "That's case 1."
     },
     {
-     "text": "All levels cost the same",
+     "text": "Every level costs the same",
      "why": "That's case 2."
     },
     {
-     "text": "The recurrence has equal subproblems",
+     "text": "The subproblems have equal size",
      "why": "That's about the form, not regularity."
     }
    ]
@@ -993,7 +993,7 @@
    "type": "mc",
    "question": "Strassen's recurrence and running time are:",
    "explanation": "Case 1: Θ(n^(log₂ 7)).",
-   "answer": "7T(n/2) + Θ(n²), Θ(n^(log₂ 7)) ≈ n^2.81",
+   "answer": "7T(n/2) + Θ(n²), Θ(n^(log₂ 7))",
    "wrong": [
     {
      "text": "8T(n/2) + Θ(n²), Θ(n³)",
@@ -1025,7 +1025,7 @@
      "why": "Only time improves."
     },
     {
-     "text": "Neither",
+     "text": "Neither time nor space",
      "why": "Time drops from n³ to about n^2.81."
     }
    ]
@@ -1055,7 +1055,7 @@
  "glossary": {
   "frame": {
    "name": "Stack frame",
-   "full": "Activation record",
+   "full": "Memory of one active call",
    "what": "The memory an active call keeps: parameters, local variables, return address and other call information. Freed when the call returns.",
    "plain": "A sticky note each unfinished call leaves so it can resume.",
    "background": "One per active call.",
@@ -1154,7 +1154,7 @@
    "name": "Strassen's algorithm",
    "full": "Strassen's matrix multiplication",
    "what": "Multiplies n × n matrices with 7 recursive block products instead of 8: T(n) = 7T(n/2) + Θ(n²) = Θ(n^(log₂ 7)) ≈ n^2.81.",
-   "plain": "A clever trick that saves one multiplication per level.",
+   "plain": "A clever trick that does 7 block multiplications instead of 8 in every call.",
    "background": "First algorithm faster than cubic; same O(n²) space.",
    "related": [
     "master"

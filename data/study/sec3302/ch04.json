@@ -3,7 +3,7 @@
   "chapter": 4,
   "title": "Key distribution and user authentication",
   "short": "Keys & Kerberos",
-  "minutes": 15,
+  "minutes": 20,
   "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 4 lecture slides",
   "big": "How do two people get the same secret key safely, and how do servers know who you are? Chapter 4 answers with two tools: {kerberos}, a central login service using only {symkey}, and {cert|certificates}, which use {pubkey} and a trusted {ca}. It ends with managing certificates ({pkix}) and logging in once everywhere ({sso}).",
   "map": [
@@ -14,7 +14,7 @@
     ],
     [
       "tgt",
-      "is swapped at the TGS for",
+      "is shown to the TGS to get a",
       "ticket"
     ],
     [
@@ -36,13 +36,18 @@
       "saml",
       "carries logins for",
       "federation"
+    ],
+    [
+      "authenticator",
+      "proves the owner of a",
+      "ticket"
     ]
   ],
   "sections": [
     {
       "id": "s0",
       "title": "Sharing a secret key",
-      "html": "<p>For {symkey} to work, both sides need the same key and nobody else may see it. Keys should change often, so a stolen key exposes less data. {keydist|Key distribution} is how the key gets delivered. Two parties A and B have four options:</p><table><tr><td>1</td><td>A picks the key and physically delivers it to B.</td></tr><tr><td>2</td><td>A third party picks it and physically delivers it to A and B.</td></tr><tr><td>3</td><td>If they shared a key recently, send the new key encrypted with the old key.</td></tr><tr><td>4</td><td>If both have an encrypted link to a third party C, C sends the key to both over those links.</td></tr></table>",
+      "html": "<p>For {symkey} to work, both sides need the same key and nobody else may see it. Keys should change often, so a stolen key exposes less data. {keydist|Key distribution} is how the key gets delivered. Two parties A and B have four options:</p><table><tr><td>1</td><td>A picks the key and physically delivers it to B.</td></tr><tr><td>2</td><td>A third party picks it and physically delivers it to A and B.</td></tr><tr><td>3</td><td>If they shared a key recently, send the new key encrypted with the old key.</td></tr><tr><td>4</td><td>If both have an encrypted link to a third party C, C sends the key to both over those links.</td></tr></table><p>Options 1 and 2 are done by hand, which is awkward when many hosts must talk to each other. Option 3 is risky: if an attacker ever gets one key, every later key is revealed. <strong>Option 4 is preferred.</strong> It needs a {kdc|key distribution center (KDC)}. Each host shares a {permkey|permanent key} with the KDC. When two hosts want to talk, the KDC makes a one-time {sessionkey|session key} and sends a copy to each host, locked with that host's permanent key. The session key is destroyed when the session ends.</p>",
       "cue": {
         "q": "What are the four ways A and B can get a shared key?",
         "a": "Physical delivery by A, physical delivery by a third party, encrypt the new key with the old one, or a third party C sends it over encrypted links."
@@ -71,7 +76,7 @@
     {
       "id": "s1",
       "title": "What Kerberos is",
-      "html": "<p>{kerberos} was built at {mit}. It is a central authentication server that proves users to servers and servers to users. It uses <strong>only {symkey}</strong>, no {pubkey}. Version 4 uses {des}.</p><p>A Kerberos environment has three parts: a Kerberos server, a number of clients, and a number of application servers.</p>",
+      "html": "<p>{kerberos} was built at {mit}. It is a central authentication server that proves users to servers and servers to users. It uses <strong>only {symkey}</strong>, no {pubkey}. Version 4 uses {des}.</p><p>Kerberos is built for an open network, where a workstation cannot be trusted to identify its users. It stops three threats: (1) a user pretends to be another user at a workstation; (2) a user changes a workstation's network address, so its requests look like they come from another workstation; (3) a user listens in on exchanges and replays them to get into a server.</p><p>A Kerberos environment has three parts: a Kerberos server, a number of clients, and a number of application servers.</p>",
       "cue": {
         "q": "What kind of encryption does Kerberos use?",
         "a": "Only symmetric encryption. No public-key encryption."
@@ -100,7 +105,7 @@
     {
       "id": "s2",
       "title": "How a Kerberos login works",
-      "html": "<div class=\"flow\"><span>You</span><em>→</em><span>{as}</span><em>gives a {tgt} →</em><span>{tgs}</span><em>gives a {ticket|service ticket} →</em><span>Server</span></div><p>You prove who you are once to the {as}, which gives you a {tgt}. Each time you need a service, you show the TGT to the {tgs} and get a ticket for that one service. So you type your password once, not once per server.</p>",
+      "html": "<div class=\"flow\"><span>You</span><em>→</em><span>{as}</span><em>gives a {tgt} →</em><span>{tgs}</span><em>gives a {ticket|service ticket} →</em><span>Server</span></div><p>You prove who you are once to the {as}, which gives you a {tgt}. Each time you need a service, you show the TGT to the {tgs} and get a ticket for that one service. You keep the TGT and reuse it for each new service until it expires. So you type your password once, not once per server.</p>",
       "cue": {
         "q": "What do the AS and the TGS each give you?",
         "a": "The AS gives a TGT. The TGS takes the TGT and gives a service ticket."
@@ -122,6 +127,35 @@
           {
             "text": "Application server",
             "why": "It only receives service tickets."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s9",
+      "title": "The six Kerberos messages",
+      "html": "<p>Kerberos version 4 uses <strong>six messages in three exchanges</strong>. On the slides they are in Table 4.1. C is the client and V is the application server.</p><p><strong>1. AS exchange: get a TGT. Once per user logon session.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(1)</td><td>C to {as|AS}</td><td>The user ID, the TGS ID and a timestamp (the time).</td></tr><tr><td>(2)</td><td>AS to C</td><td>A {tgt|TGT} and a {sessionkey|session key} for C and the TGS. All of it is locked with a key made from the user's password.</td></tr></table><p><strong>2. TGS exchange: get a service ticket. Once per type of service.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(3)</td><td>C to {tgs|TGS}</td><td>The server ID, the TGT and an {authenticator}.</td></tr><tr><td>(4)</td><td>TGS to C</td><td>A service {ticket|ticket} and a new session key for C and V. Locked with the session key from message (2).</td></tr></table><p><strong>3. Client and server exchange: use the service. Once per service session.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(5)</td><td>C to V</td><td>The service ticket and a new authenticator.</td></tr><tr><td>(6)</td><td>V to C</td><td>Optional, for mutual authentication: the timestamp plus 1, locked with the session key.</td></tr></table><p>Why each part is there (from Table 4.2 on the slides):</p><table><tr><th>Part</th><th>Why</th></tr><tr><td>Key made from the password</td><td>It locks message (2) and lets the AS and the client check the password. The workstation asks the user for the password to unlock it. The password is not sent as plain text.</td></tr><tr><td>Session key</td><td>The AS or TGS makes it so that two parties can talk securely without sharing a permanent key.</td></tr><tr><td>Ticket</td><td>It is locked with a key known only to the issuer and the next server (AS and TGS, or TGS and V), so it cannot be changed. It holds the client ID and network address, so it cannot be used from another workstation.</td></tr><tr><td>Timestamp and lifetime</td><td>The timestamp says when the ticket was issued. The lifetime stops replay after the ticket has expired.</td></tr><tr><td>{authenticator|Authenticator}</td><td>The client makes it. It assures the TGS or server that the person showing the ticket is the one it was issued to. It holds the client ID, network address and a timestamp, locked with the session key. It has a <strong>very short lifetime</strong>, to prevent replay.</td></tr><tr><td>Reusable tickets</td><td>The TGT is reusable, so the user does not retype the password. A service ticket is reusable, so the client does not ask the TGS again each time it uses the same server.</td></tr></table><p>Memory hook: the AS gives the TGT, the TGS gives the service ticket, and the server gives the service.</p>",
+      "cue": {
+        "q": "What does the authenticator prove, and why can a copied one not be replayed?",
+        "a": "It proves that the person showing the ticket is the ticket's owner. It has a very short lifetime."
+      },
+      "check": {
+        "type": "mc",
+        "question": "How often does the client run the AS exchange (messages 1 and 2)?",
+        "explanation": "Once per user logon session. The TGS exchange is once per type of service, and the server exchange is once per service session.",
+        "answer": "Once per logon session",
+        "wrong": [
+          {
+            "text": "Once per type of service",
+            "why": "That is the TGS exchange, messages 3 and 4."
+          },
+          {
+            "text": "Once per service session",
+            "why": "That is the client and server exchange, messages 5 and 6."
+          },
+          {
+            "text": "Once for every message sent",
+            "why": "The TGT is reused, so the AS is not asked each time."
           }
         ]
       }
@@ -158,7 +192,7 @@
     {
       "id": "s4",
       "title": "Kerberos v4 vs v5",
-      "html": "<p>Version 5 is {rfc} 4120 and fixes v4's weak points, grouped into two kinds:</p><table><tr><th>Environmental shortcomings</th><th>Technical deficiencies</th></tr><tr><td>Encryption system dependence ({des} only), Internet protocol dependence, message byte ordering, ticket lifetime, authentication forwarding, inter-realm authentication</td><td>Double encryption, {pcbc} encryption, {sessionkey|session keys}, password attacks</td></tr></table><p>Memory hook: environmental = \"v4 doesn't fit the world around it\". Technical = \"v4's crypto itself has flaws\".</p>",
+      "html": "<p>Version 5 is {rfc} 4120 and fixes v4's weak points, grouped into two kinds:</p><table><tr><th>Environmental shortcomings</th><th>Technical deficiencies</th></tr><tr><td>Encryption system dependence ({des} only), Internet protocol dependence, message byte ordering, ticket lifetime, authentication forwarding, inter-realm authentication</td><td>Double encryption, {pcbc} encryption, {sessionkey|session keys}, password attacks</td></tr></table><p>Memory hook: environmental = \"v4 doesn't fit the world around it\". Technical = \"v4's protocol itself has flaws\".</p>",
       "cue": {
         "q": "Name two technical deficiencies of Kerberos v4.",
         "a": "Any two of: double encryption, PCBC, session keys, password attacks."
@@ -166,7 +200,7 @@
       "check": {
         "type": "mc",
         "question": "Double encryption and PCBC are Kerberos v4's:",
-        "explanation": "They are flaws in v4's own cryptography, so they are technical deficiencies.",
+        "explanation": "They are flaws in the v4 protocol itself, so they are technical deficiencies.",
         "answer": "Technical deficiencies",
         "wrong": [
           {
@@ -179,7 +213,7 @@
           },
           {
             "text": "New v5 features",
-            "why": "v5 removed these, it didn't add them."
+            "why": "v5 fixed these; it did not add them."
           }
         ]
       }
@@ -187,7 +221,7 @@
     {
       "id": "s5",
       "title": "Public-key certificates",
-      "html": "<p>{pubkey} helps with {keydist}, but you need to know a public key really belongs to its owner. A {cert} is a public key plus the owner's user ID, with the whole block signed (a {digsig}) by a trusted third party, usually a {ca} such as a government agency or bank.</p><p>The user gets a certificate from the CA, publishes it, and anyone can check it using the CA's public key.</p>",
+      "html": "<p>{pubkey} helps with {keydist}, but you need to know a public key really belongs to its owner. A {cert} is a public key plus the owner's user ID, with the whole block signed (a {digsig}) by a trusted third party, usually a {ca} such as a government agency or bank.</p><p>The user gets a certificate from the CA, publishes it, and anyone can check it using the CA's public key. Here is how the signature is made and checked:</p><div class=\"flow\"><span>CA hashes the unsigned certificate</span><em>→</em><span>CA encrypts the hash with its private key: that is the signature</span><em>→</em><span>Receiver decrypts the signature with the CA's public key to get the hash</span><em>→</em><span>Receiver hashes the certificate and compares: same hash means valid</span></div>",
       "cue": {
         "q": "What is inside a public-key certificate?",
         "a": "A public key plus the owner's user ID, all signed by a trusted third party (CA)."
@@ -216,7 +250,7 @@
     {
       "id": "s6",
       "title": "X.509 certificates",
-      "html": "<p>{x509} is part of the {x500} directory series and was first issued in 1988. It does not require any algorithm but <strong>recommends {rsa}</strong>.</p><p>Because no one but the CA can change a certificate without being detected, certificates can sit in a public directory without special protection. In a hierarchy of CAs, the directory entry for each CA X holds <strong>forward certificates</strong> (certificates of X made by other CAs) and <strong>reverse certificates</strong> (certificates X made for other CAs).</p><p>A certificate has a validity period, but it can be {revoke|revoked} early when: the user's private key is compromised, the user is no longer certified by this CA, or the CA's own certificate is compromised.</p>",
+      "html": "<p>{x509} is part of the {x500} directory series and was first issued in 1988. It does not require any algorithm but <strong>recommends {rsa}</strong>.</p><p>Because no one but the CA can change a certificate without being detected, certificates can sit in a public directory without special protection. In a hierarchy of CAs, the directory entry for each CA X holds <strong>forward certificates</strong> (certificates of X made by other CAs) and <strong>reverse certificates</strong> (certificates X made for other CAs).</p><p>An X.509 certificate holds: version, serial number, signature algorithm, issuer name, validity period (not before, not after), subject name, the subject's public key information, issuer and subject unique identifiers, extensions (added in version 3), and the CA's signature.</p><p>A certificate has a validity period, and a new one is usually issued just before the old one expires. It can also be {revoke|revoked} early when: the user's private key is compromised, the user is no longer certified by this CA, or the CA's own certificate is compromised.</p><p>Each CA keeps a {crl|certificate revocation list (CRL)}: a list of its certificates that were revoked but have not yet expired. The CA signs it and posts it in the directory. It holds the issuer name, the date it was made, the date the next list is due, and one entry per revoked certificate (serial number and revocation date). When a user gets a certificate, the user checks the CRL, often in a local copy, to see if it was revoked.</p>",
       "cue": {
         "q": "Give the three reasons to revoke a certificate early.",
         "a": "User's private key compromised, user no longer certified by the CA, CA's certificate compromised."
@@ -245,14 +279,14 @@
     {
       "id": "s7",
       "title": "X.509 version 3 extensions",
-      "html": "<p>v3 adds optional extensions. Each one has an extension identifier, a {critical}, and a value. They fall into three groups:</p><table><tr><td><strong>Key and policy information</strong></td><td>Authority and subject key identifier, key usage, private-key usage period, {policy|certificate policies}, policy mappings</td></tr><tr><td><strong>Subject and issuer attributes</strong></td><td>Subject and issuer alternative names, subject directory attributes</td></tr><tr><td><strong>Certification path constraints</strong></td><td>Basic constraints, name constraints, policy constraints. These limit what a CA can issue down a chain.</td></tr></table>",
+      "html": "<p>v3 adds optional extensions. Each one has an extension identifier, a {critical}, and a value. They fall into three groups:</p><table><tr><td><strong>Key and policy information</strong></td><td>More facts about the subject's and issuer's keys, and which certificate policy applies. Includes: authority and subject key identifier, key usage, private-key usage period, {policy|certificate policies}, policy mappings</td></tr><tr><td><strong>Subject and issuer attributes</strong></td><td>Other names for the subject or issuer (for example an e-mail address or URL) and extra details, so users can be more sure who the subject is. Includes: subject and issuer alternative names, subject directory attributes</td></tr><tr><td><strong>Certification path constraints</strong></td><td>Basic constraints, name constraints, policy constraints. These limit what a CA can issue down a chain.</td></tr></table>",
       "cue": {
         "q": "What are the three groups of X.509 v3 extensions?",
         "a": "Key and policy information, subject and issuer attributes, certification path constraints."
       },
       "check": {
         "type": "mc",
-        "question": "Basic constraints and name constraints belong to:",
+        "question": "Which group of v3 extensions limits what a CA may certify further down a chain?",
         "explanation": "They restrict what a CA can issue further down a chain.",
         "answer": "Certification path constraints",
         "wrong": [
@@ -273,8 +307,37 @@
     },
     {
       "id": "s8",
-      "title": "PKIX and identity management",
-      "html": "<p>{pkix}, the IETF's model for a {pki}, lists these management functions: registration, initialization, certification, key pair recovery, key pair update, revocation request, and {crosscert}. The two management protocols are {cmp} and {cmc}.</p><p>{idm|Identity management} gives each user one identity with attributes and enforces access across the organization. Its central idea is {sso}. Elements include authentication, authorization, accounting, provisioning, workflow automation, delegated administration, password synchronization, self-service password reset, and {federation}.</p><p>Federation standards: {xml}, {soap}, {wssec}, and {saml}.</p>",
+      "title": "PKIX: managing certificates",
+      "html": "<p>{pkix|PKIX} is the model made by the IETF (Internet Engineering Task Force) for a {pki|PKI}. It has five parts:</p><table><tr><td><strong>End entity</strong></td><td>A user, a device or anything named in a certificate.</td></tr><tr><td><strong>Certification authority (CA)</strong></td><td>Issues certificates and usually CRLs.</td></tr><tr><td><strong>{ra|Registration authority (RA)}</strong></td><td>Optional. Takes over administrative jobs from the CA, such as registering users.</td></tr><tr><td><strong>CRL issuer</strong></td><td>Optional. A CA can give it the job of publishing CRLs.</td></tr><tr><td><strong>Repository</strong></td><td>Any way of storing certificates and CRLs so end entities can fetch them.</td></tr></table><p>PKIX lists these management functions:</p><table><tr><td>Registration</td><td>A user first makes itself known to a CA, directly or through an RA.</td></tr><tr><td>Initialization</td><td>Installing key information in a client, such as the public key of the trusted CA.</td></tr><tr><td>Certification</td><td>A CA issues a certificate for a user's public key and returns it or posts it in a repository.</td></tr><tr><td>Key pair recovery</td><td>Getting back a lost decryption key from a backup, usually at the CA.</td></tr><tr><td>Key pair update</td><td>Replacing key pairs regularly and issuing new certificates.</td></tr><tr><td>Revocation request</td><td>An authorized person tells a CA about a problem that needs revocation.</td></tr><tr><td>{crosscert|Cross certification}</td><td>One CA issues a certificate to another CA. It holds a CA signature key used for issuing certificates.</td></tr></table><p>Two management protocols support these functions: {cmp|CMP} is flexible and fits many technical, operational and business models. {cmc|CMC} is built on earlier work, to reuse existing implementations.</p>",
+      "cue": {
+        "q": "What does a registration authority (RA) do?",
+        "a": "It is optional. It takes over administrative jobs from the CA, such as registering users."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which PKIX part is optional and takes over administrative jobs from the CA?",
+        "explanation": "The registration authority (RA). The CA still issues the certificates.",
+        "answer": "Registration authority (RA)",
+        "wrong": [
+          {
+            "text": "Repository for certificates",
+            "why": "A repository only stores certificates and CRLs."
+          },
+          {
+            "text": "End entity such as a server",
+            "why": "An end entity is a user or device named in a certificate."
+          },
+          {
+            "text": "CRL issuer for the CA",
+            "why": "That publishes CRLs for the CA; it does not do registration."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s10",
+      "title": "Identity management and federation",
+      "html": "<p>{idm|Identity management} is a central, automated way to give employees and other authorized people access to resources. It gives each user (a person or a process) one identity, attaches attributes to it, and lets the user prove who they are. Its central idea is {sso|SSO}: one login, then access to all network resources.</p><table><tr><th>Element</th><th>Meaning</th></tr><tr><td>Authentication</td><td>Confirming that a user is who the user name says.</td></tr><tr><td>Authorization</td><td>Granting access to services, based on the authentication.</td></tr><tr><td>Accounting</td><td>Logging access and authorization.</td></tr><tr><td>Provisioning</td><td>Enrolling users in the system.</td></tr><tr><td>Workflow automation</td><td>Moving data in a business process.</td></tr><tr><td>Delegated administration</td><td>Using role-based access control to grant permissions.</td></tr><tr><td>Password synchronization</td><td>Makes single sign-on, or reduced sign-on (a few logins, but less effort), possible.</td></tr><tr><td>Self-service password reset</td><td>Lets users change their own password.</td></tr><tr><td>{federation|Federation}</td><td>Passing authentication and permission from one system to another, usually across companies, so the user needs fewer logins.</td></tr></table><p>How federation works (Figure 4.9):</p><table><tr><td>1</td><td>The user logs in to the identity provider in their own (source) domain.</td></tr><tr><td>2</td><td>An administrator in that domain may add attributes, such as allowed roles.</td></tr><tr><td>3</td><td>A service provider in another domain gets the user's identity, login information and attributes from the identity provider.</td></tr><tr><td>4</td><td>The service provider opens a session with the user and applies access rules based on those attributes.</td></tr></table><p>Partners can be linked by <strong>account</strong> (Health.com keeps an identity for every Workplace.com employee), by <strong>role</strong> (PartsSupplier.com only knows roles such as engineer or purchaser, not each person), or by <strong>documents</strong> (the user's credentials travel in the header of an XML/SOAP message).</p><p>Federation standards: {xml|XML}, {soap|SOAP}, {wssec|WS-Security}, and {saml|SAML}.</p>",
       "cue": {
         "q": "Which standard exchanges login assertions between partner organizations?",
         "a": "SAML."
@@ -318,29 +381,29 @@
           "why": "That is the TGS, the server that uses the TGT."
         },
         {
-          "text": "Timed group token",
-          "why": "Not a Kerberos term."
+          "text": "Service-granting ticket",
+          "why": "That is the ticket for one service, which the TGS gives you."
         }
       ]
     },
     {
       "id": "q1",
       "type": "mc",
-      "question": "Which Kerberos server swaps your TGT for service tickets? (abbreviation)",
-      "explanation": "The Ticket Granting Server.",
+      "question": "Which Kerberos server checks your TGT and issues service tickets? (abbreviation)",
+      "explanation": "The Ticket Granting Server checks your TGT and issues service tickets.",
       "answer": "TGS",
       "wrong": [
         {
           "text": "AS",
-          "why": "The AS issues the TGT; the TGS swaps it for service tickets."
+          "why": "The AS issues the TGT; the TGS issues service tickets."
         },
         {
-          "text": "TGT",
-          "why": "The TGT is the ticket itself, not a server."
+          "text": "CA",
+          "why": "Kerberos does not use CAs."
         },
         {
-          "text": "KDC",
-          "why": "The KDC holds both servers; the swapping part is the TGS."
+          "text": "Application server",
+          "why": "The application server receives the service ticket; it does not issue it."
         }
       ]
     },
@@ -352,8 +415,8 @@
       "answer": "4120",
       "wrong": [
         {
-          "text": "1510",
-          "why": "Not the number given in the slides for v5."
+          "text": "2818",
+          "why": "RFC 2818 is HTTPS, not Kerberos."
         },
         {
           "text": "4301",
@@ -361,7 +424,7 @@
         },
         {
           "text": "5280",
-          "why": "RFC 5280 is the X.509 profile."
+          "why": "Not the Kerberos RFC."
         }
       ]
     },
@@ -389,21 +452,21 @@
     {
       "id": "q4",
       "type": "mc",
-      "question": "A Kerberos principal name does NOT include:",
-      "explanation": "The three parts are name, instance, realm.",
-      "answer": "An IP address",
+      "question": "Which of these is part of a Kerberos principal name?",
+      "explanation": "The three parts are a service or user name, an instance name and a realm name.",
+      "answer": "An instance name",
       "wrong": [
         {
-          "text": "An instance name",
-          "why": "Instance is one of the three parts."
+          "text": "An IP address",
+          "why": "A principal name has no network address part."
         },
         {
-          "text": "A realm name",
-          "why": "Realm is one of the three parts."
+          "text": "A ticket lifetime",
+          "why": "Lifetime belongs to tickets, not names."
         },
         {
-          "text": "A service or user name",
-          "why": "That is the first part."
+          "text": "A session key",
+          "why": "Keys are separate from names."
         }
       ]
     },
@@ -415,7 +478,7 @@
       "answer": "They are signed and can't be changed undetected",
       "wrong": [
         {
-          "text": "They are encrypted so only the owner can read them",
+          "text": "They are encrypted so the owner alone can read them",
           "why": "Certificates are readable by anyone; that's the point."
         },
         {
@@ -423,8 +486,8 @@
           "why": "That is the Kerberos master, not a certificate directory."
         },
         {
-          "text": "They expire within an hour, so theft is useless",
-          "why": "Validity periods are much longer, and that is not why."
+          "text": "The directory checks each one whenever it is used",
+          "why": "The directory takes no special steps. The CA's signature protects the certificate."
         }
       ]
     },
@@ -432,7 +495,7 @@
       "id": "q6",
       "type": "mc",
       "question": "Which PKIX function lets CAs from two domains trust each other?",
-      "explanation": "Cross certification means two CAs certify each other.",
+      "explanation": "Cross certification means one CA issues a certificate for another CA's signing key.",
       "answer": "Cross certification",
       "wrong": [
         {
@@ -499,16 +562,16 @@
       "answer": "Single sign-on",
       "wrong": [
         {
-          "text": "Certificate revocation",
-          "why": "That belongs to PKI."
+          "text": "Federation",
+          "why": "Federation is one element of identity management, not its central concept."
         },
         {
-          "text": "Port forwarding",
-          "why": "That is SSH (Chapter 6)."
+          "text": "Provisioning",
+          "why": "Provisioning is one element of identity management, not its central concept."
         },
         {
-          "text": "Signal hiding",
-          "why": "That is wireless (Chapter 7)."
+          "text": "Delegated administration",
+          "why": "That is one element of identity management, not its central concept."
         }
       ]
     },
@@ -541,15 +604,15 @@
       "answer": "Share a secret key with each server",
       "wrong": [
         {
-          "text": "Hold a private RSA key for every user",
+          "text": "Hold a private RSA key for each user",
           "why": "Kerberos uses only symmetric keys; it keeps hashed passwords."
         },
         {
-          "text": "Issue an X.509 certificate to every client",
+          "text": "Issue an X.509 certificate to each client",
           "why": "Kerberos doesn't use certificates."
         },
         {
-          "text": "Run a copy of itself on every client",
+          "text": "Run a copy of itself on each client",
           "why": "Clients only talk to it; read-only copies are optional."
         }
       ]
@@ -580,18 +643,18 @@
       "type": "mc",
       "question": "Which threat is Kerberos designed to stop?",
       "explanation": "Kerberos targets three threats in an open network: pretending to be another user at a workstation, faking a workstation's network address, and eavesdropping to replay exchanges.",
-      "answer": "Eavesdropping on a login and replaying it to get into a server",
+      "answer": "Replaying a captured login to a server",
       "wrong": [
         {
-          "text": "A virus deleting files on the user's workstation",
+          "text": "A virus deleting files on the workstation",
           "why": "Kerberos is an authentication service. It does nothing against malware on the machine."
         },
         {
-          "text": "Someone breaking AES by brute force",
+          "text": "Breaking a cipher by trying every key",
           "why": "Kerberos doesn't strengthen ciphers. It decides who gets tickets."
         },
         {
-          "text": "A flood of traffic that takes the server offline",
+          "text": "A flood of traffic that takes a server offline",
           "why": "That's denial of service, which Kerberos doesn't address."
         }
       ]
@@ -600,7 +663,7 @@
       "id": "q14",
       "type": "mc",
       "question": "With a key distribution center, which key does a host use to receive new session keys from the KDC?",
-      "explanation": "Each host shares a permanent (master) key with the KDC. The KDC uses it to send that host the one-time session keys.",
+      "explanation": "Each host shares a permanent key with the KDC. The KDC uses it to send that host the one-time session keys.",
       "answer": "The permanent key it shares with the KDC",
       "wrong": [
         {
@@ -621,19 +684,19 @@
       "id": "q15",
       "type": "mc",
       "question": "Why does Kerberos add a ticket-granting server instead of letting the AS issue every service ticket?",
-      "explanation": "With the TGS, you type your password once per logon session. The TGT then gets you tickets for each new service without sending the password again.",
-      "answer": "So the password is entered once per session but many services can still be used",
+      "explanation": "With the TGS, you type your password once per logon session. The TGT then gets you tickets for each new service without typing the password again. The password itself never crosses the network: the AS reply is locked with a key made from it.",
+      "answer": "So one password entry covers many services",
       "wrong": [
         {
-          "text": "So that public-key encryption can be used for tickets",
+          "text": "So tickets can use public-key encryption instead",
           "why": "Kerberos uses only symmetric encryption."
         },
         {
-          "text": "So each server can check passwords itself",
+          "text": "So each application server can check passwords itself",
           "why": "The point of Kerberos is that servers don't each handle passwords."
         },
         {
-          "text": "So tickets never expire",
+          "text": "So that tickets never need a lifetime",
           "why": "Tickets have lifetimes. The TGS doesn't change that."
         }
       ]
@@ -664,18 +727,18 @@
       "type": "mc",
       "question": "What weakness of simply announcing your public key do certificates fix?",
       "explanation": "Anyone can broadcast a key and claim it is A's. Until A notices, the forger can read messages meant for A. A CA's signature ties the key to its real owner.",
-      "answer": "Anyone could publish a fake key claiming to be someone else",
+      "answer": "Anyone can fake a key in another user's name",
       "wrong": [
         {
-          "text": "Public keys are too long to send by e-mail",
+          "text": "Public keys are too long to send safely by e-mail",
           "why": "Length isn't the problem. Trust in who owns the key is."
         },
         {
-          "text": "Public keys expire after one session",
+          "text": "Public keys stop working after a single session",
           "why": "Public keys are long-lived. Session keys are the short-lived ones."
         },
         {
-          "text": "Public keys must be kept secret",
+          "text": "Public keys must stay secret, so announcing one leaks it",
           "why": "Public keys are meant to be public. The issue is proving whose key it is."
         }
       ]
@@ -685,18 +748,18 @@
       "type": "mc",
       "question": "What is the danger in option 3, sending each new key encrypted under the old key?",
       "explanation": "If an attacker ever gets one key, they can decrypt the next key, and the one after, so every later key is exposed.",
-      "answer": "If one key is ever stolen, every later key is revealed too",
+      "answer": "One stolen key exposes all later keys",
       "wrong": [
         {
-          "text": "It needs a courier to deliver every key",
+          "text": "It needs a courier to carry every new key",
           "why": "That's options 1 and 2, the physical deliveries."
         },
         {
-          "text": "It only works with public-key encryption",
+          "text": "It works only with public-key encryption",
           "why": "Option 3 is purely symmetric."
         },
         {
-          "text": "A third party learns every key",
+          "text": "A third party gets to see every new key",
           "why": "Option 3 has no third party. That's option 4."
         }
       ]
@@ -706,10 +769,10 @@
       "type": "mc",
       "question": "Who can change an X.509 certificate without it being detected?",
       "explanation": "Only the CA, because only the CA has the private key that signs the certificate. That's why certificates can sit in a public directory.",
-      "answer": "Only the certification authority that signed it",
+      "answer": "Only the CA that signed it",
       "wrong": [
         {
-          "text": "Any user who has the certificate",
+          "text": "Any user who holds a copy",
           "why": "A user can read it but any change would break the CA's signature."
         },
         {
@@ -721,6 +784,153 @@
           "why": "The owner doesn't have the CA's private key either."
         }
       ]
+    },
+    {
+      "id": "q20",
+      "type": "mc",
+      "question": "What is the authenticator in Kerberos for?",
+      "explanation": "The authenticator assures the TGS or server that the person showing the ticket is the one it was issued to.",
+      "answer": "Showing the ticket's presenter is its owner",
+      "wrong": [
+        {
+          "text": "Locking the ticket so nobody can change it",
+          "why": "The ticket is locked with a key only the issuer and the next server know."
+        },
+        {
+          "text": "Giving the client a new session key",
+          "why": "Session keys come inside the AS and TGS replies."
+        },
+        {
+          "text": "Listing the services the user may use",
+          "why": "It holds the client ID, address and a timestamp, not a list of services."
+        }
+      ]
+    },
+    {
+      "id": "q21",
+      "type": "mc",
+      "question": "What stops an attacker replaying a copied authenticator?",
+      "explanation": "The authenticator lives only a very short time, so a copy is soon useless.",
+      "answer": "It has a very short lifetime",
+      "wrong": [
+        {
+          "text": "It is locked with the user's password",
+          "why": "It is locked with a session key known only to the client and the TGS or server."
+        },
+        {
+          "text": "It is signed by a CA",
+          "why": "Kerberos does not use CAs."
+        },
+        {
+          "text": "It is sent only once per logon session",
+          "why": "A new authenticator goes with each request to the TGS or a server."
+        }
+      ]
+    },
+    {
+      "id": "q22",
+      "type": "mc",
+      "question": "How is the user's password protected in Kerberos version 4 login?",
+      "explanation": "The workstation asks for the password only to unlock message (2). The password is not sent as plain text.",
+      "answer": "The AS reply is locked with a key made from it",
+      "wrong": [
+        {
+          "text": "The password is sent to the AS in message (1)",
+          "why": "Message (1) holds only the user ID, the TGS ID and a timestamp."
+        },
+        {
+          "text": "The password is stored inside the TGT",
+          "why": "The TGT holds the session key, IDs, address, timestamp and lifetime."
+        },
+        {
+          "text": "The password is signed with the CA's key",
+          "why": "Kerberos does not use CAs."
+        }
+      ]
+    },
+    {
+      "id": "q23",
+      "type": "mc",
+      "question": "What is message (6) in the Kerberos exchange for?",
+      "explanation": "Message (6) is optional. The server sends back the timestamp plus 1, locked with the session key, for mutual authentication.",
+      "answer": "Letting the server prove itself to the client",
+      "wrong": [
+        {
+          "text": "Giving the client its TGT",
+          "why": "That is message (2), from the AS."
+        },
+        {
+          "text": "Asking the TGS for a service ticket",
+          "why": "That is message (3), from the client."
+        },
+        {
+          "text": "Sending the service ticket to the server",
+          "why": "That is message (5), from the client."
+        }
+      ]
+    },
+    {
+      "id": "q24",
+      "type": "mc",
+      "question": "What does a certificate revocation list (CRL) hold?",
+      "explanation": "Each entry has a certificate serial number and the revocation date.",
+      "answer": "Certificates revoked before they expired",
+      "wrong": [
+        {
+          "text": "A full list of the certificates a CA has issued",
+          "why": "It lists only certificates that were revoked but have not yet expired."
+        },
+        {
+          "text": "The public keys of the trusted CAs",
+          "why": "Those are installed in clients (initialization), not in a CRL."
+        },
+        {
+          "text": "Users who forgot their passwords",
+          "why": "A CRL is about certificates, not passwords."
+        }
+      ]
+    },
+    {
+      "id": "q25",
+      "type": "mc",
+      "question": "A user first makes itself known to a CA, directly or through an RA. This PKIX function is:",
+      "explanation": "Registration is the first step in enrolling in a PKI. The RA often handles it for the CA.",
+      "answer": "Registration",
+      "wrong": [
+        {
+          "text": "Certification",
+          "why": "That is the CA issuing a certificate for the user's public key."
+        },
+        {
+          "text": "Initialization",
+          "why": "That is installing key information, such as the trusted CA's public key, in a client."
+        },
+        {
+          "text": "Key pair update",
+          "why": "That is regularly replacing key pairs and issuing new certificates."
+        }
+      ]
+    },
+    {
+      "id": "q26",
+      "type": "mc",
+      "question": "In identity federation, who gives the service provider the user's identity and attributes?",
+      "explanation": "In step 3 of Figure 4.9, the service provider gets the identity, login information and attributes from the identity provider.",
+      "answer": "The identity provider in the user's domain",
+      "wrong": [
+        {
+          "text": "The administrator of the service provider",
+          "why": "The administrator in the source domain may only add attributes."
+        },
+        {
+          "text": "The user's own workstation",
+          "why": "The service provider gets it from the identity provider."
+        },
+        {
+          "text": "A certification authority",
+          "why": "Federation here does not use a CA."
+        }
+      ]
     }
   ],
   "glossary": {
@@ -729,7 +939,7 @@
       "full": "Authentication Server",
       "what": "The Kerberos server that checks who you are and gives you a TGT.",
       "plain": "The front desk that checks your ID.",
-      "background": "It holds every user's ID and hashed password, so it is the root of trust in Kerberos.",
+      "background": "It holds the user IDs and passwords of all users in its database.",
       "related": [
         "tgt",
         "tgs",
@@ -741,7 +951,7 @@
       "full": "Certificate Authority",
       "what": "A trusted organization that signs certificates.",
       "plain": "The passport office.",
-      "background": "Examples: government agencies, banks, companies like DigiCert. If the CA's key is stolen, every certificate it signed is in doubt.",
+      "background": "If the CA's key is stolen, every certificate it signed is in doubt.",
       "related": [
         "cert",
         "x509",
@@ -796,8 +1006,8 @@
     "crosscert": {
       "name": "cross certification",
       "full": "Cross certification",
-      "what": "Two CAs sign each other's keys so their users can trust each other.",
-      "plain": "Two countries agreeing to accept each other's passports.",
+      "what": "One CA issues a certificate (a cross-certificate) for another CA's signing key, so users of one CA can trust certificates from the other.",
+      "plain": "One country agreeing to accept another country's passports.",
       "background": "Lets separate PKIs work together.",
       "related": [
         "pkix",
@@ -856,7 +1066,7 @@
       "full": "Kerberos",
       "what": "An authentication service with a central trusted server that proves users to servers and servers to users.",
       "plain": "A school front desk: you show ID once, get a day pass, and use it to enter every classroom.",
-      "background": "Built at MIT. Named after the three-headed guard dog of Greek myth. Uses only symmetric encryption.",
+      "background": "Built at MIT. Uses only symmetric encryption.",
       "related": [
         "as",
         "tgs",
@@ -882,7 +1092,7 @@
       "full": "Massachusetts Institute of Technology",
       "what": "US university where Kerberos was developed.",
       "plain": "The school that invented it.",
-      "background": "Kerberos came out of MIT's Project Athena in the 1980s.",
+      "background": "Kerberos was developed there.",
       "related": [
         "kerberos"
       ]
@@ -890,9 +1100,9 @@
     "pcbc": {
       "name": "PCBC",
       "full": "Propagating Cipher Block Chaining",
-      "what": "A non-standard chaining mode used by Kerberos v4.",
-      "plain": "A chain where one bad link quietly ruins the rest.",
-      "background": "Listed as a v4 technical deficiency because it is vulnerable to attacks that swap ciphertext blocks. v5 uses standard CBC.",
+      "what": "The encryption method of Kerberos v4 that the slides list as a technical deficiency.",
+      "plain": "A way of chaining encrypted blocks together.",
+      "background": "The slides list PCBC encryption as one of v4's technical deficiencies.",
       "related": [
         "kerberos"
       ]
@@ -975,7 +1185,8 @@
       "background": "Reasons: user's private key compromised, user no longer certified by the CA, or the CA's own certificate compromised.",
       "related": [
         "cert",
-        "ca"
+        "ca",
+        "crl"
       ]
     },
     "rfc": {
@@ -1003,7 +1214,7 @@
       "full": "Security Assertion Markup Language",
       "what": "An XML language for exchanging security info (assertions) about a user between partners.",
       "plain": "A signed note from your university saying \"this person is one of our students\".",
-      "background": "Powers many \"log in with your company account\" systems.",
+      "background": "It conveys authentication information in the form of assertions about subjects.",
       "related": [
         "xml",
         "federation",
@@ -1061,8 +1272,8 @@
       "name": "TGS",
       "full": "Ticket Granting Server",
       "what": "The Kerberos server that takes your TGT and gives you a ticket for a specific service.",
-      "plain": "The desk that swaps your day pass for a ticket to a specific room.",
-      "background": "Separating it from the AS means you type your password only once per day, not once per service.",
+      "plain": "The desk that checks your day pass and gives you a ticket for one room. You keep the day pass.",
+      "background": "Separating it from the AS means you type your password only once per logon session, not once per service.",
       "related": [
         "tgt",
         "as",
@@ -1074,7 +1285,7 @@
       "full": "Ticket-Granting Ticket",
       "what": "A ticket from the AS that you show the TGS to get service tickets.",
       "plain": "Your day pass.",
-      "background": "It can't be forged because it is encrypted with a key only the AS and TGS know.",
+      "background": "It cannot be changed because it is locked with a key only the AS and TGS know.",
       "related": [
         "as",
         "tgs",
@@ -1086,7 +1297,7 @@
       "full": "Kerberos ticket",
       "what": "An encrypted credential that proves to a server that the TGS vouches for you.",
       "plain": "A ticket to one specific room.",
-      "background": "Has a lifetime. v4's short fixed lifetimes are one of its environmental shortcomings; v5 made them flexible.",
+      "background": "Each ticket has a lifetime. After it ends, the ticket cannot be reused, which stops replay.",
       "related": [
         "tgt",
         "tgs"
@@ -1134,6 +1345,64 @@
       "related": [
         "soap",
         "saml"
+      ]
+    },
+    "authenticator": {
+      "name": "authenticator",
+      "full": "Authenticator",
+      "what": "A short-lived proof the client makes. It shows that the person presenting a ticket is the person it was issued to.",
+      "plain": "A signed-in-the-moment note: \"it is me, right now\".",
+      "background": "It holds the client ID, network address and a timestamp, locked with a session key. Its very short lifetime prevents replay.",
+      "related": [
+        "ticket",
+        "sessionkey",
+        "tgs"
+      ]
+    },
+    "kdc": {
+      "name": "KDC",
+      "full": "Key distribution center (KDC)",
+      "what": "A trusted center that decides which systems may talk and gives them a one-time session key.",
+      "plain": "The office that hands out a fresh key for each conversation.",
+      "background": "Each host shares a permanent key with the KDC.",
+      "related": [
+        "permkey",
+        "sessionkey",
+        "keydist"
+      ]
+    },
+    "permkey": {
+      "name": "permanent key",
+      "full": "Permanent key",
+      "what": "A key used between two parties only to distribute session keys.",
+      "plain": "The master key that is used only to deliver short-lived keys.",
+      "background": "The KDC uses each host's permanent key to send it session keys.",
+      "related": [
+        "kdc",
+        "sessionkey"
+      ]
+    },
+    "crl": {
+      "name": "CRL",
+      "full": "Certificate revocation list (CRL)",
+      "what": "A list, signed by a CA, of its certificates that were revoked but have not yet expired.",
+      "plain": "A list of cancelled cards.",
+      "background": "Each entry has a certificate serial number and a revocation date. Users check it, often from a local copy.",
+      "related": [
+        "revoke",
+        "cert",
+        "ca"
+      ]
+    },
+    "ra": {
+      "name": "RA",
+      "full": "Registration authority (RA)",
+      "what": "An optional PKIX part that takes over administrative jobs from the CA, such as registering users.",
+      "plain": "A helper desk that does the paperwork for the passport office.",
+      "background": "The CA still issues the certificates.",
+      "related": [
+        "ca",
+        "pkix"
       ]
     }
   }

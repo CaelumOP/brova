@@ -47,7 +47,7 @@
   {
    "id": "s0",
    "title": "Secure SDLC: security in every phase",
-   "html": "<p>A {ssdlc5|secure SDLC} keeps the normal phases and adds a security activity to each, so security is <b>built in, not bolted on</b>.</p><table><thead><tr><th>Phase</th><th>Security activity</th><th>Example output</th></tr></thead><tbody><tr><td>Requirements</td><td>Security and privacy requirements, abuse and misuse cases</td><td>Lock login for a while after 5 failed attempts</td></tr><tr><td>Design</td><td>Threat modeling, architecture review</td><td>DFD with trust boundaries</td></tr><tr><td>Implementation</td><td>Secure coding standard, parameterized queries, peer review</td><td>Prepared statements</td></tr><tr><td>Testing</td><td>SAST, DAST, fuzzing, penetration testing</td><td>Static scan on every build, ZAP scan of staging</td></tr><tr><td>Release</td><td>Hardening, secure config, HTTPS, secrets management</td><td>No default passwords, keys in a vault</td></tr><tr><td>Maintenance</td><td>Patching dependencies, monitoring, incident response</td><td>Alert on repeated failed logins</td></tr></tbody></table><p><b>{shiftleft|Shift left}:</b> the SDLC drawn as a timeline runs left to right; moving security work earlier is moving it left, where fixes are cheapest.</p><p><b>Who is responsible?</b> Everyone: developers (requirements, abuse cases, secure coding, reviews), testers (turn requirements into tests, SAST/DAST, fuzzing) and operators (hardening, HTTPS, vault, patching, monitoring, incident response).</p>",
+   "html": "<p>A {ssdlc5|secure SDLC} keeps the normal phases and adds a security activity to each, so security is <b>built in, not bolted on</b>.</p><table><thead><tr><th>Phase</th><th>Security activity</th><th>Example output</th></tr></thead><tbody><tr><td>Requirements</td><td>Security and privacy requirements, abuse and misuse cases</td><td>Lock login for a while after 5 failed attempts</td></tr><tr><td>Design</td><td>Threat modeling, architecture review</td><td>Data flow diagram (DFD) with trust boundaries</td></tr><tr><td>Implementation</td><td>Secure coding standard, parameterized queries, peer review</td><td>Prepared statements</td></tr><tr><td>Testing</td><td>SAST, DAST, fuzzing, penetration testing</td><td>Static scan on every build, ZAP scan of staging</td></tr><tr><td>Release</td><td>Hardening, secure config, HTTPS, secrets management</td><td>No default passwords, keys in a vault</td></tr><tr><td>Maintenance</td><td>Patching dependencies, monitoring, incident response</td><td>Alert on repeated failed logins</td></tr></tbody></table><p><b>{shiftleft|Shift left}:</b> the SDLC drawn as a timeline runs left to right; moving security work earlier is moving it left, where fixes are cheapest.</p><p><b>Who is responsible?</b> Everyone: developers (requirements, abuse cases, secure coding, reviews), testers (turn requirements into tests, SAST/DAST, fuzzing) and operators (hardening, HTTPS, vault, patching, monitoring, incident response).</p>",
    "cue": {
     "q": "Where does the term “shift left” come from?",
     "a": "From drawing the SDLC as a left-to-right timeline: earlier work sits further left."
@@ -91,7 +91,7 @@
        "why": "States what the system must do."
       },
       {
-       "t": "Draw a DFD and list threats with STRIDE",
+       "t": "Draw a data flow diagram (DFD) and list threats with STRIDE",
        "bin": 1,
        "why": "Threat modeling is design-time work."
       },
@@ -152,16 +152,16 @@
    "check": {
     "type": "mc",
     "question": "What is DAST?",
-    "explanation": "Dynamic Application Security Testing.",
-    "answer": "Testing the running application from outside, like an attacker",
+    "explanation": "Dynamic Application Security Testing (DAST) attacks the running app like an outsider.",
+    "answer": "Testing the running app from the outside",
     "wrong": [
      {
-      "text": "Analyzing source code without running it",
+      "text": "Reading the source code without running it",
       "why": "That is SAST."
      },
      {
-      "text": "Scanning libraries for known CVEs",
-      "why": "That is software composition analysis."
+      "text": "Checking third-party libraries for known CVEs",
+      "why": "That is software composition analysis (SCA)."
      },
      {
       "text": "Reviewing the design diagram for threats",
@@ -301,7 +301,7 @@
   {
    "id": "s3",
    "title": "Threat modeling with STRIDE",
-   "html": "<p>{threatmodel|Threat modeling} finds problems on paper before they exist in code. Four questions:</p><ol><li><b>What are we building?</b> List parts and data flows; mark {trustboundary|trust boundaries}.</li><li><b>What can go wrong?</b> Walk each arrow and part with {stride|STRIDE}.</li><li><b>What will we do about it?</b> A mitigation and an owner for every threat.</li><li><b>Did we do a good job?</b> Review with the team, write a test per mitigation, update the model when the design changes.</li></ol><table><thead><tr><th>Threat</th><th>Property violated</th><th>Hotel booking app example</th></tr></thead><tbody><tr><td>Spoofing</td><td>Authentication</td><td>Someone uses another customer's account</td></tr><tr><td>Tampering</td><td>Integrity</td><td>Changing the room price or booking number</td></tr><tr><td>{repudiation|Repudiation}</td><td>Non-repudiation</td><td>A user denies cancelling a booking</td></tr><tr><td>Information disclosure</td><td>Confidentiality</td><td>Booking or card details shown to another customer</td></tr><tr><td>Denial of service</td><td>Availability</td><td>So many requests the site stops working</td></tr><tr><td>Elevation of privilege</td><td>Authorization</td><td>A customer opens the admin page and changes prices</td></tr></tbody></table><p><b>Mitigations (hotel):</b> slow salted hashes + second factor + lockout (S); server looks up the price itself and checks booking ownership (T); audit log + email confirmation (R); ownership check, hosted payment form, TLS (I); rate limits, CDN or WAF (D); server-side role checks, least-privilege DB account (E). Other approaches: DREAD (risk scoring), PASTA (risk-centric), attack trees.</p>",
+   "html": "<p>{threatmodel|Threat modeling} finds problems on paper before they exist in code. Four questions:</p><ol><li><b>What are we building?</b> List parts and data flows; mark {trustboundary|trust boundaries}.</li><li><b>What can go wrong?</b> Walk each arrow and part with {stride|STRIDE}.</li><li><b>What will we do about it?</b> A mitigation and an owner for every threat.</li><li><b>Did we do a good job?</b> Review with the team, write a test per mitigation, update the model when the design changes.</li></ol><table><thead><tr><th>Threat</th><th>Property violated</th><th>Hotel booking app example</th></tr></thead><tbody><tr><td>Spoofing</td><td>Authentication</td><td>Someone uses another customer's account</td></tr><tr><td>Tampering</td><td>Integrity</td><td>Changing the room price or booking number</td></tr><tr><td>{repudiation|Repudiation}</td><td>Non-repudiation</td><td>A user denies cancelling a booking</td></tr><tr><td>Information disclosure</td><td>Confidentiality</td><td>Booking or card details shown to another customer</td></tr><tr><td>Denial of service</td><td>Availability</td><td>So many requests the site stops working</td></tr><tr><td>Elevation of privilege</td><td>Authorization</td><td>A customer opens the admin page and changes prices</td></tr></tbody></table><p><b>Mitigations (hotel):</b> slow salted hashes + second factor + lockout (S); server looks up the price itself and checks booking ownership (T); audit log + email confirmation (R); ownership check, hosted payment form, TLS (I); rate limits, a content delivery network (CDN) or web application firewall (WAF) (D); server-side role checks, least-privilege DB account (E). Other approaches: DREAD (risk scoring), PASTA (risk-centric), attack trees.</p>",
    "cue": {
     "q": "Give the four threat-modeling questions.",
     "a": "What are we building? What can go wrong? What will we do about it? Did we do a good job?"
@@ -394,15 +394,15 @@
    "check": {
     "type": "mc",
     "question": "Which defense removes the root cause of SQL injection?",
-    "explanation": "Input can never change the query's structure.",
-    "answer": "Parameterized queries (PreparedStatement)",
+    "explanation": "The query text is fixed, so input can never change its structure.",
+    "answer": "Parameterized queries with PreparedStatement",
     "wrong": [
      {
-      "text": "Replacing every ' with '' in the input",
+      "text": "Doubling every quote in the input",
       "why": "Escaping is fragile."
      },
      {
-      "text": "Validating the form in JavaScript only",
+      "text": "Checking the form with JavaScript in the browser",
       "why": "Client-side checks are easy to bypass."
      },
      {
@@ -487,7 +487,7 @@
   {
    "id": "s5",
    "title": "Authentication and sessions",
-   "html": "<p>Assume the password table will leak one day, and store passwords so a leak isn't a disaster:</p><ul><li><b>Hash with a {slowhash|slow, salted function}:</b> bcrypt, scrypt, Argon2 or PBKDF2. Never MD5, SHA-1 or plaintext. A unique {salt|salt} means equal passwords get different hashes and precomputed tables fail.</li><li><b>One message for every failure:</b> “Invalid username or password” doesn't reveal which accounts exist.</li><li><b>MFA, rate limiting and lockout</b> with backoff, so guessing is slow.</li><li><b>Protect the {session|session}:</b> random session IDs, a new ID after login, the {cookieflags|HttpOnly, Secure and SameSite} cookie flags, and a timeout.</li></ul><p>Demo from the lecture: hash the same password twice. Unsalted SHA-256 gives the same hash both times; PBKDF2 with a fresh 16-byte salt gives different hashes. (PBKDF2-HMAC-SHA256 with 600,000 iterations, OWASP's figure.)</p>",
+   "html": "<p>Assume the password table will leak one day, and store passwords so a leak isn't a disaster:</p><ul><li><b>Hash with a {slowhash|slow, salted function}:</b> bcrypt, scrypt, Argon2 or PBKDF2. Never MD5, SHA-1 or plaintext. A unique {salt|salt} means equal passwords get different hashes and precomputed tables fail.</li><li><b>One message for every failure:</b> “Invalid username or password” doesn't reveal which accounts exist.</li><li><b>Multi-factor authentication (MFA), rate limiting and lockout</b> with backoff, so guessing is slow.</li><li><b>Protect the {session|session}:</b> random session IDs, a new ID after login, the {cookieflags|HttpOnly, Secure and SameSite} cookie flags, and a timeout.</li></ul><p>Demo from the lecture: hash the same password twice. Unsalted SHA-256 gives the same hash both times; PBKDF2 with a fresh 16-byte salt gives different hashes. (PBKDF2-HMAC-SHA256 with 600,000 iterations, OWASP's figure.)</p>",
    "cue": {
     "q": "Why does every password get its own random salt?",
     "a": "So identical passwords produce different hashes and precomputed tables fail."
@@ -577,19 +577,19 @@
    "check": {
     "type": "mc",
     "question": "A user changes /invoices/1002 to /invoices/2001 and sees another customer's invoice. What is the fix?",
-    "explanation": "Only a server-side ownership check fixes IDOR.",
-    "answer": "Check on the server, on every request, that the signed-in user owns the invoice",
+    "explanation": "Only a server-side ownership check, on every request, fixes IDOR.",
+    "answer": "Check on the server that the user owns the invoice",
     "wrong": [
      {
-      "text": "Hide the invoice number in the page",
+      "text": "Hide the invoice numbers from the page source",
       "why": "Hiding only makes guessing harder."
      },
      {
-      "text": "Make invoice numbers longer",
-      "why": "Still guessable; no ownership check."
+      "text": "Make invoice numbers longer and harder to guess",
+      "why": "Still guessable; there is no ownership check."
      },
      {
-      "text": "Encode the output as HTML",
+      "text": "Encode the invoice data as HTML before showing it",
       "why": "Encoding fixes XSS, not authorization."
      }
     ]
@@ -677,19 +677,19 @@
     "type": "mc",
     "question": "A payment API secret sits in app.js, which the browser downloads. Who can read it?",
     "explanation": "Client-side code is public; minifying hides nothing.",
-    "answer": "Anyone who opens the page source or DevTools",
+    "answer": "Any visitor, using the page source or DevTools",
     "wrong": [
      {
-      "text": "Only the server administrator",
-      "why": "The file goes to every visitor."
+      "text": "The server administrator and the developers",
+      "why": "The file goes to every visitor, not only staff."
      },
      {
       "text": "Nobody, because the file is minified",
       "why": "Minifying does not hide anything."
      },
      {
-      "text": "Only signed-in users",
-      "why": "Any visitor downloads it."
+      "text": "Users who are signed in to the site",
+      "why": "Any visitor downloads it, signed in or not."
      }
     ]
    },
@@ -762,20 +762,20 @@
    "check": {
     "type": "mc",
     "question": "Which value must never be written to application logs?",
-    "explanation": "Logs are widely readable and long-lived.",
-    "answer": "Passwords and session tokens",
+    "explanation": "Logs are widely readable and long-lived, so secrets must stay out.",
+    "answer": "User passwords and session tokens",
     "wrong": [
      {
-      "text": "Request timestamps",
-      "why": "Useful and harmless."
+      "text": "Failed login events with their timestamps",
+      "why": "Security events like these should be logged."
      },
      {
-      "text": "Event names",
+      "text": "Permission denial events and request IDs",
+      "why": "Useful for monitoring and support."
+     },
+     {
+      "text": "Names of events such as login or logout",
       "why": "Useful for monitoring."
-     },
-     {
-      "text": "Request IDs",
-      "why": "Useful for support."
      }
     ]
    },
@@ -852,7 +852,7 @@
   {
    "id": "s9",
    "title": "Verification and testing",
-   "html": "<table><thead><tr><th>Technique</th><th>Examines</th><th>Good at</th><th>Examples</th></tr></thead><tbody><tr><td>SAST</td><td>Source code, not running</td><td>Injection patterns, unsafe APIs, hard-coded secrets</td><td>SpotBugs + Find Security Bugs, SonarQube, Semgrep</td></tr><tr><td>DAST</td><td>Running app from outside</td><td>Misconfiguration, missing headers, reflected XSS</td><td>OWASP ZAP, Burp Suite</td></tr><tr><td>IAST / RASP</td><td>The app from inside, while it runs</td><td>Tracing tainted input to a dangerous call</td><td>Runtime agents</td></tr><tr><td>Fuzzing</td><td>Behavior on malformed input</td><td>Crashes, parser bugs, memory errors</td><td>Jazzer (Java), AFL++ (C)</td></tr><tr><td>{sca|SCA}</td><td>Third-party libraries</td><td>Known CVEs in dependencies</td><td>OWASP Dependency-Check, npm audit</td></tr><tr><td>Code review</td><td>Logic, by a human</td><td>Business-logic and access-control flaws tools miss</td><td>Pull request checklist</td></tr><tr><td>Penetration test</td><td>Whole system, like an attacker</td><td>Chained weaknesses, real impact</td><td>Scoped engagement</td></tr></tbody></table><p>No single technique finds everything: combine them and run the cheap ones on every commit. Track your supply chain with an {sbom|SBOM}, and write a test for each bug you fix so it can't return.</p>",
+   "html": "<table><thead><tr><th>Technique</th><th>Examines</th><th>Good at</th><th>Examples</th></tr></thead><tbody><tr><td>SAST</td><td>Source code, not running</td><td>Injection patterns, unsafe APIs, hard-coded secrets</td><td>SpotBugs + Find Security Bugs, SonarQube, Semgrep</td></tr><tr><td>DAST</td><td>Running app from outside</td><td>Misconfiguration, missing headers, reflected XSS</td><td>OWASP ZAP, Burp Suite</td></tr><tr><td>{iast|IAST / RASP}</td><td>The app from inside, while it runs</td><td>Tracing tainted input to a dangerous call</td><td>Runtime agents</td></tr><tr><td>{fuzzing|Fuzzing}</td><td>Behavior on malformed input</td><td>Crashes, parser bugs, memory errors</td><td>Jazzer (Java), AFL++ (C)</td></tr><tr><td>{sca|SCA}</td><td>Third-party libraries</td><td>Known {cve|CVEs} in dependencies</td><td>OWASP Dependency-Check, npm audit</td></tr><tr><td>Code review</td><td>Logic, by a human</td><td>Business-logic and access-control flaws tools miss</td><td>Pull request checklist</td></tr><tr><td>Penetration test</td><td>Whole system, like an attacker</td><td>Chained weaknesses, real impact</td><td>Scoped engagement</td></tr></tbody></table><p>No single technique finds everything: combine them and run the cheap ones on every commit. Track your supply chain with an {sbom|SBOM}, and write a test for each bug you fix so it can't return.</p>",
    "cue": {
     "q": "Which technique is best at business-logic flaws tools miss?",
     "a": "Manual security code review by a human reader."
@@ -860,20 +860,20 @@
    "check": {
     "type": "mc",
     "question": "Your project depends on a library with a known CVE. Which kind of tool finds it?",
-    "explanation": "SCA matches dependencies against vulnerability databases.",
-    "answer": "Software composition analysis (Dependency-Check, npm audit)",
+    "explanation": "SCA (for example OWASP Dependency-Check or npm audit) matches your libraries against lists of known CVEs.",
+    "answer": "Software composition analysis, such as npm audit",
     "wrong": [
      {
-      "text": "A fuzzer",
+      "text": "Static analysis (SAST) of your own source code",
+      "why": "SAST reads your own code, not library versions."
+     },
+     {
+      "text": "Dynamic scanning (DAST) of the running app",
+      "why": "DAST tests the running app from outside, not library versions."
+     },
+     {
+      "text": "Fuzzing the program with malformed input",
       "why": "Fuzzers find crashes on malformed input."
-     },
-     {
-      "text": "A load tester",
-      "why": "Not a security tool for CVEs."
-     },
-     {
-      "text": "A code formatter",
-      "why": "Formats code only."
      }
     ]
    },
@@ -929,20 +929,20 @@
    "check": {
     "type": "mc",
     "question": "Insecure deserialization falls under which OWASP 2021 category?",
-    "explanation": "As mapped in the lecture.",
+    "explanation": "The lecture maps insecure deserialization to A08.",
     "answer": "A08 Software and Data Integrity Failures",
     "wrong": [
      {
-      "text": "A03 Injection",
-      "why": "Injection covers SQL injection and XSS."
+      "text": "A06 Vulnerable and Outdated Components",
+      "why": "That covers SCA and SBOM."
      },
      {
-      "text": "A01 Broken Access Control",
-      "why": "That covers IDOR and path traversal."
+      "text": "A09 Security Logging and Monitoring Failures",
+      "why": "That covers logging and errors."
      },
      {
-      "text": "A10 SSRF",
-      "why": "That's about server-fetched URLs."
+      "text": "A07 Identification and Authentication Failures",
+      "why": "That covers password storage and sessions."
      }
     ]
    },
@@ -999,20 +999,20 @@
    "id": "q0",
    "type": "mc",
    "question": "What does a secure SDLC do?",
-   "explanation": "Built in, not bolted on.",
-   "answer": "Keeps the same phases and adds a security activity to each",
+   "explanation": "It keeps the same phases and adds a security activity to each: built in, not bolted on.",
+   "answer": "Adds a security activity to every phase",
    "wrong": [
     {
-     "text": "Adds one security phase at the end",
-     "why": "That's bolting on."
+     "text": "Adds one security phase after release",
+     "why": "That is bolting security on at the end."
     },
     {
      "text": "Replaces testing with threat modeling",
-     "why": "Both are kept."
+     "why": "Both are kept; testing still uses SAST, DAST and fuzzing."
     },
     {
-     "text": "Only applies to the release phase",
-     "why": "Every phase."
+     "text": "Applies security work to design only",
+     "why": "Every phase gets a security activity."
     }
    ]
   },
@@ -1020,20 +1020,20 @@
    "id": "q1",
    "type": "mc",
    "question": "Who is responsible for security in a secure SDLC?",
-   "explanation": "A security team can advise but can't add security to a finished product alone.",
-   "answer": "Developers, testers and operators, each in their own phase",
+   "explanation": "Developers, testers and operators each carry security tasks in their own phase.",
+   "answer": "Developers, testers and operators together",
    "wrong": [
     {
-     "text": "Only the security team at the end",
+     "text": "The security team, in a final review",
      "why": "Too late and too narrow."
     },
     {
-     "text": "Only developers",
-     "why": "Testers and operators have tasks too."
+     "text": "Developers, because they write the code",
+     "why": "Testers and operators have security tasks too."
     },
     {
-     "text": "Only operators",
-     "why": "Too narrow."
+     "text": "Operators, because they run the live system",
+     "why": "Developers and testers have security tasks too."
     }
    ]
   },
@@ -1041,20 +1041,20 @@
    "id": "q2",
    "type": "mc",
    "question": "What is SAST?",
-   "explanation": "Static Application Security Testing.",
-   "answer": "Analyzing source code for weaknesses without running the program",
+   "explanation": "Static Application Security Testing (SAST) looks at source code without running it.",
+   "answer": "Reading the source code without running it",
    "wrong": [
     {
-     "text": "Testing the running app from outside",
-     "why": "That's DAST."
+     "text": "Testing the running app from the outside",
+     "why": "That is DAST."
     },
     {
-     "text": "Scanning libraries for known CVEs",
-     "why": "That's SCA."
+     "text": "Checking third-party libraries for known CVEs",
+     "why": "That is SCA."
     },
     {
-     "text": "Sending random input to crash a program",
-     "why": "That's fuzzing."
+     "text": "Sending random input to try to crash it",
+     "why": "That is fuzzing."
     }
    ]
   },
@@ -1125,20 +1125,20 @@
    "id": "q6",
    "type": "mc",
    "question": "A trust boundary is…",
-   "explanation": "Every arrow crossing one is a place to ask what can go wrong.",
-   "answer": "A place where data passes between parties you trust differently",
+   "explanation": "It is a place where data passes between parties you trust differently. Every arrow crossing one is a place to ask what can go wrong.",
+   "answer": "A line where trust changes between two parties",
    "wrong": [
     {
-     "text": "The edge of the screen",
-     "why": "No."
+     "text": "The step where a user signs in with a password",
+     "why": "That is authentication, not a trust boundary."
     },
     {
-     "text": "A firewall rule",
-     "why": "Not the definition."
+     "text": "The point where the server writes its audit log",
+     "why": "That is a repudiation mitigation."
     },
     {
-     "text": "The last line of code",
-     "why": "No."
+     "text": "A rule that gives each user the least access",
+     "why": "That is least privilege."
     }
    ]
   },
@@ -1188,20 +1188,20 @@
    "id": "q9",
    "type": "mc",
    "question": "In the hotel app, how is price tampering mitigated?",
-   "explanation": "From the mitigations list.",
-   "answer": "The server looks up the room price in its own database and ignores any price from the browser",
+   "explanation": "The server looks up the room price in its own database and ignores any price sent by the browser.",
+   "answer": "The server looks up the price itself",
    "wrong": [
     {
-     "text": "Hide the price field",
+     "text": "The price field is hidden in the form",
      "why": "Hidden fields can still be changed."
     },
     {
-     "text": "Encrypt the price in the URL",
+     "text": "The price is encrypted inside the URL",
      "why": "Not the lecture's mitigation."
     },
     {
-     "text": "Add a CAPTCHA",
-     "why": "That's for repeated failures."
+     "text": "A CAPTCHA appears before each booking",
+     "why": "A CAPTCHA is for repeated failures, not price changes."
     }
    ]
   },
@@ -1230,20 +1230,20 @@
    "id": "q11",
    "type": "mc",
    "question": "Why prefer allow-lists over deny-lists for validation?",
-   "explanation": "The lecture says prefer allow-lists.",
-   "answer": "You accept only what is known to be valid instead of guessing everything bad",
+   "explanation": "An allow-list accepts only what is valid, instead of trying to list everything that is bad. Validate on the server.",
+   "answer": "You accept only what is known to be valid",
    "wrong": [
     {
-     "text": "Deny-lists are faster",
-     "why": "Not the reason."
+     "text": "They run faster than deny-lists on every request",
+     "why": "Speed is not the reason."
     },
     {
-     "text": "Allow-lists run in the browser only",
-     "why": "Validate on the server."
-    },
-    {
-     "text": "Allow-lists remove the need for parameterized queries",
+     "text": "They make parameterized queries unnecessary",
      "why": "Both are needed."
+    },
+    {
+     "text": "They list every bad input an attacker might try",
+     "why": "That describes a deny-list."
     }
    ]
   },
@@ -1272,20 +1272,20 @@
    "id": "q13",
    "type": "mc",
    "question": "Which is a slow, salted password hash recommended in the lecture?",
-   "explanation": "Never MD5, SHA-1 or plaintext.",
-   "answer": "Argon2 (or bcrypt, scrypt, PBKDF2)",
+   "explanation": "Use bcrypt, scrypt, Argon2 or PBKDF2. Never MD5, SHA-1 or plaintext.",
+   "answer": "Argon2, a slow salted function",
    "wrong": [
     {
-     "text": "MD5",
-     "why": "Fast and unsalted."
+     "text": "MD5, a fast and widely used hash",
+     "why": "Fast and unsalted; the lecture says never MD5."
     },
     {
-     "text": "SHA-1",
-     "why": "Explicitly listed as never."
+     "text": "SHA-1, an older and faster hash",
+     "why": "The lecture says never SHA-1."
     },
     {
-     "text": "Plaintext",
-     "why": "Never."
+     "text": "Plaintext, stored so users can recover it",
+     "why": "The lecture says never plaintext."
     }
    ]
   },
@@ -1301,8 +1301,8 @@
      "why": "A10 is SSRF."
     },
     {
-     "text": "Not in the list",
-     "why": "It's A01."
+     "text": "Number five",
+     "why": "A05 is Security Misconfiguration."
     },
     {
      "text": "Number three",
@@ -1335,20 +1335,20 @@
    "id": "q16",
    "type": "mc",
    "question": "A desktop app opens project files with ObjectInputStream.readObject(). What is the main risk?",
-   "explanation": "Insecure deserialization.",
-   "answer": "A crafted file can trigger attacker-chosen code paths",
+   "explanation": "This is insecure deserialization: the file decides which classes get built.",
+   "answer": "A crafted file can trigger dangerous code paths",
    "wrong": [
     {
-     "text": "Cross-site scripting",
-     "why": "No browser here."
+     "text": "A script injected into a web page that runs there",
+     "why": "That is XSS; there is no browser here."
     },
     {
-     "text": "SQL injection",
-     "why": "No SQL here."
+     "text": "User text pasted into an SQL query that changes it",
+     "why": "That is SQL injection; there is no SQL here."
     },
     {
-     "text": "A buffer overflow inside the JVM",
-     "why": "Not the risk named."
+     "text": "A key written in the code that anyone can read",
+     "why": "That is a hard-coded key; this code reads a file."
     }
    ]
   },
@@ -1356,20 +1356,20 @@
    "id": "q17",
    "type": "mc",
    "question": "Which C functions does the lecture say to avoid?",
-   "explanation": "From the memory safety bullet.",
+   "explanation": "From the memory safety bullet: in C and C++ avoid strcpy, gets and sprintf.",
    "answer": "strcpy, gets and sprintf",
    "wrong": [
     {
-     "text": "printf and scanf only",
-     "why": "Not the list."
+     "text": "malloc, free and sizeof",
+     "why": "Those are C memory functions, not the lecture's avoid list."
     },
     {
-     "text": "malloc and free",
-     "why": "Not the list."
+     "text": "eval, innerHTML and document.write",
+     "why": "Those are JavaScript."
     },
     {
-     "text": "JSON.parse",
-     "why": "That's JavaScript and safe."
+     "text": "Argon2, bcrypt and PBKDF2",
+     "why": "Those are good password hashes."
     }
    ]
   },
@@ -1398,20 +1398,20 @@
    "id": "q19",
    "type": "mc",
    "question": "IAST / RASP examines…",
-   "explanation": "Good at tracing tainted input to a dangerous call.",
-   "answer": "The app from inside, while it runs",
+   "explanation": "IAST and RASP watch the app from inside as it runs, which is good at tracing tainted input to a dangerous call.",
+   "answer": "The app from the inside, while it is running",
    "wrong": [
     {
-     "text": "Only third-party libraries",
-     "why": "That's SCA."
+     "text": "Third-party libraries, for known CVEs",
+     "why": "That is SCA."
     },
     {
-     "text": "Only design documents",
-     "why": "That's threat modeling."
+     "text": "Design diagrams, for threats on paper",
+     "why": "That is threat modeling."
     },
     {
-     "text": "Only the source code at rest",
-     "why": "That's SAST."
+     "text": "Source code at rest, without running it",
+     "why": "That is SAST."
     }
    ]
   },
@@ -1419,7 +1419,7 @@
    "id": "q20",
    "type": "mc",
    "question": "What is OWASP's primary focus?",
-   "explanation": "A nonprofit publishing free tools and guidance like the Top 10.",
+   "explanation": "OWASP is the Open Worldwide Application Security Project, a nonprofit that publishes free tools and guidance such as the Top 10.",
    "answer": "Application security",
    "wrong": [
     {
@@ -1428,11 +1428,11 @@
     },
     {
      "text": "Hardware security",
-     "why": "No."
+     "why": "Not its primary focus."
     },
     {
-     "text": "All of the above equally",
-     "why": "Its focus is application security."
+     "text": "Operating system security",
+     "why": "Not its primary focus."
     }
    ]
   },
@@ -1440,19 +1440,19 @@
    "id": "q21",
    "type": "mc",
    "question": "Which take-away is from the lecture?",
-   "explanation": "One of the five take-aways.",
-   "answer": "Most real breaches use known, preventable mistakes",
+   "explanation": "This is one of the five take-aways.",
+   "answer": "Most breaches use known, preventable mistakes",
    "wrong": [
     {
-     "text": "Security is a feature added at the end",
-     "why": "The opposite: a design property."
+     "text": "Security is a feature you can add after release",
+     "why": "The opposite: security is a design property."
     },
     {
-     "text": "Trust input from logged-in users",
+     "text": "Trust input from users who are logged in",
      "why": "Never trust input."
     },
     {
-     "text": "Patch slowly to avoid bugs",
+     "text": "Patch slowly, to avoid adding new bugs",
      "why": "Patch quickly."
     }
    ]
@@ -1760,6 +1760,38 @@
    "background": "Lecture 5 maps each example to a CWE number.",
    "related": [
     "owasp"
+   ]
+  },
+  "iast": {
+   "name": "IAST / RASP",
+   "full": "Interactive Application Security Testing / Runtime Application Self-Protection",
+   "what": "Watches the app from the inside while it runs.",
+   "plain": "A watcher inside the running app.",
+   "background": "Lecture 5. Good at tracing tainted input to a dangerous call. Examples in the lecture: runtime agents.",
+   "related": [
+    "sast",
+    "dast"
+   ]
+  },
+  "fuzzing": {
+   "name": "Fuzzing",
+   "full": "Fuzzing",
+   "what": "Sending random, malformed input to a program to see if it crashes.",
+   "plain": "Throwing odd input at the program to break it.",
+   "background": "Lecture 5. Good at crashes, parser bugs and memory errors. Tools: Jazzer (Java), AFL++ (C).",
+   "related": [
+    "sast",
+    "dast"
+   ]
+  },
+  "cve": {
+   "name": "CVE",
+   "full": "Common Vulnerabilities and Exposures",
+   "what": "A publicly listed, known weakness in a piece of software.",
+   "plain": "A known hole with an ID number.",
+   "background": "Lecture 5. SCA matches your libraries against known CVEs. Patch known CVEs quickly.",
+   "related": [
+    "sca"
    ]
   }
  },

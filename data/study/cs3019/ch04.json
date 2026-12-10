@@ -78,29 +78,32 @@
    },
    "check": {
     "type": "mc",
-    "question": "Which recurrence means \"reduce the size by half, with constant extra work\"?",
-    "explanation": "One subproblem of size n/2, plus constant work c.",
-    "answer": "T(n) = T(n/2) + c",
+    "question": "In T(n) = T(n/2) + c, what does the n/2 tell you?",
+    "explanation": "n/2 inside T is the size of the one smaller problem; c is the extra work.",
+    "answer": "Each call works on half the size",
     "wrong": [
      {
-      "text": "T(n) = 2T(n/2) + n",
-      "why": "That's two half-size problems plus linear work."
+      "text": "Each call does n/2 extra work",
+      "why": "The extra work is c, a constant. The n/2 is inside T."
      },
      {
-      "text": "T(n) = T(n − 2) + c",
-      "why": "That shrinks by 2, not by half."
+      "text": "There are n/2 recursive calls",
+      "why": "There is one call. The number of calls is the number in front of T."
      },
      {
-      "text": "T(n) = T(n − 1) + c",
-      "why": "That shrinks by 1."
+      "text": "The base case has size n/2",
+      "why": "The base case is the smallest size, solved directly."
      }
+    ],
+    "hints": [
+     "The part inside T is the size of the smaller problem."
     ]
    }
   },
   {
    "id": "s2",
    "title": "Reading and writing recurrences",
-   "html": "<p>The slides' three examples: write the recurrence and list the problem sizes.</p><table><tr><th>Algorithm</th><th>What it does</th><th>Recurrence</th><th>Sizes</th></tr><tr><td>Solve(n)</td><td>if n = 1 return; Solve(n − 1); constant work</td><td>T(n) = T(n − 1) + c</td><td>n, n−1, n−2, …, 1</td></tr><tr><td>Search(A, n)</td><td>inspect the middle; if not found, search one half</td><td>T(n) = T(n/2) + c</td><td>n, n/2, n/4, n/8, …</td></tr><tr><td>DivideMerge(A, n)</td><td>split into L and R, recurse on both halves, merge</td><td>T(n) = 2T(n/2) + n</td><td>n, n/2, n/4, n/8, …</td></tr></table><p><b>Recipe:</b> count the recursive calls (that's the number in front of T), see how big each one is (inside the T), and add the non-recursive work done in this call.</p>",
+   "html": "<p>The slides' three examples: write the recurrence and list the problem sizes.</p><table><tr><th>Algorithm</th><th>What it does</th><th>Recurrence</th><th>Sizes</th></tr><tr><td>Solve(n)</td><td>if n = 1 return; Solve(n − 1); constant work</td><td>T(n) = T(n − 1) + c</td><td>n, n−1, n−2, …, 1</td></tr><tr><td>Search(A, n)</td><td>inspect the middle; if not found, search one half</td><td>T(n) = T(n/2) + c</td><td>n, n/2, n/4, n/8, …</td></tr><tr><td>DivideMerge(A, n)</td><td>split into L and R, recurse on both halves, merge</td><td>T(n) = 2T(n/2) + n</td><td>n, n/2, n/4, n/8, …</td></tr></table><p><b>Recipe:</b> count the recursive calls (that's the number in front of T), see how big each one is (inside the T), and add the non-recursive work done in this call.</p><p><b>Reading it the other way:</b> the slides also ask you to read the algorithm from a recurrence. T(n) = T(n − 1) + c is one problem of size n − 1. T(n) = T(n/2) + c is one problem of half the size. T(n) = 3T(n/3) + n is three problems of size n/3 plus linear work. (The slide's note for this last one says \"two half-sized\", which does not match the formula; the formula is the one to trust.)</p>",
    "extras": [
     {
      "kind": "example",
@@ -169,14 +172,14 @@
     "type": "mc",
     "question": "In T(n) = a·T(n/b) + f(n), what does f(n) stand for?",
     "explanation": "f(n) is all the work done in this call outside the recursive calls.",
-    "answer": "The cost of dividing and combining",
+    "answer": "Cost of dividing and combining",
     "wrong": [
      {
-      "text": "The number of subproblems",
+      "text": "How many subproblems there are",
       "why": "That's a."
      },
      {
-      "text": "The size of each subproblem",
+      "text": "How big each subproblem is",
       "why": "That's n/b."
      },
      {
@@ -189,7 +192,7 @@
   {
    "id": "s4",
    "title": "Examples: quicksort and binary search",
-   "html": "<pre>ALG QuickSort(A, low, high)\nif low &lt; high:\n    pivotIndex = Partition(A, low, high)\n    QuickSort(A, low, pivotIndex-1)\n    QuickSort(A, pivotIndex+1, high)\n\nALG Partition(A, low, high)\npivot = A[high];  i = low - 1\nfor j = low to high-1:\n    if A[j] &lt;= pivot:\n        i = i + 1\n        swap A[i] and A[j]\nswap A[i+1] and A[high]\nreturn i+1</pre><table><tr><th>Phase</th><th>{quicksort|Quicksort}</th></tr><tr><td>Divide</td><td>Partition the array into \"less than pivot\" and \"greater than pivot\"</td></tr><tr><td>Conquer</td><td>Recursively sort the left and right subarrays</td></tr><tr><td>Combine</td><td>None</td></tr></table><table><tr><th>Quicksort case</th><th>Recurrence</th></tr><tr><td>Best: pivot lands in the middle</td><td>T(n) = 2T(n/2) + O(n)</td></tr><tr><td>Worst: pivot is the largest or smallest</td><td>T(n) = T(n − 1) + O(n)</td></tr></table><p>Overall T(n) = Ω(n log n) and O(n<sup>2</sup>). Space S(n) = Ω(log n) and O(n).</p><p><b>Binary search</b> as divide-and-conquer (the slides' practice):</p><pre>ALG BinarySearch(A, key, low, high):\nif low &gt; high: return -1\nmid = (low + high) / 2\nif A[mid] == key: return mid\nelse if key &lt; A[mid]: return BinarySearch(A, key, low, mid-1)\nelse: return BinarySearch(A, key, mid+1, high)</pre>",
+   "html": "<pre>ALG QuickSort(A, low, high)\nif low &lt; high:\n    pivotIndex = Partition(A, low, high)\n    QuickSort(A, low, pivotIndex-1)\n    QuickSort(A, pivotIndex+1, high)\n\nALG Partition(A, low, high)\npivot = A[high];  i = low - 1\nfor j = low to high-1:\n    if A[j] &lt;= pivot:\n        i = i + 1\n        swap A[i] and A[j]\nswap A[i+1] and A[high]\nreturn i+1</pre><p>The {pivot|pivot} is the element the array is partitioned around. In the slides' code it is A[high].</p><table><tr><th>Phase</th><th>{quicksort|Quicksort}</th></tr><tr><td>Divide</td><td>Partition the array into \"less than pivot\" and \"greater than pivot\"</td></tr><tr><td>Conquer</td><td>Recursively sort the left and right subarrays</td></tr><tr><td>Combine</td><td>None</td></tr></table><table><tr><th>Quicksort case</th><th>Recurrence</th></tr><tr><td>Best: pivot lands in the middle</td><td>T(n) = 2T(n/2) + O(n)</td></tr><tr><td>Worst: pivot is the largest or smallest</td><td>T(n) = T(n − 1) + O(n)</td></tr></table><p>Overall T(n) = Ω(n log n) and O(n<sup>2</sup>). Space S(n) = Ω(log n) and O(n).</p><p><b>Binary search</b> as divide-and-conquer (the slides' practice):</p><pre>ALG BinarySearch(A, key, low, high):\nif low &gt; high: return -1\nmid = (low + high) / 2\nif A[mid] == key: return mid\nelse if key &lt; A[mid]: return BinarySearch(A, key, low, mid-1)\nelse: return BinarySearch(A, key, mid+1, high)</pre>",
    "extras": [
     {
      "kind": "example",
@@ -223,8 +226,8 @@
    "check": {
     "type": "mc",
     "question": "What is quicksort's combine step?",
-    "explanation": "After partitioning and sorting both sides, nothing remains to combine.",
-    "answer": "None: the subarrays are already in place",
+    "explanation": "After partitioning and sorting both sides, nothing remains to combine. The subarrays are already in place.",
+    "answer": "No combine work is needed",
     "wrong": [
      {
       "text": "Merge the two sorted halves",
@@ -244,7 +247,7 @@
   {
    "id": "s5",
    "title": "The maximum-subarray problem, by brute force",
-   "html": "<p><b>Problem:</b> in an array of integers (positive, negative or mixed), find the <b>consecutive</b> subarray A[i..j] with the largest sum.</p><p>Example: A = [−2, 1, −3, 4, −1, 2, 1, −5, 4]. The {maxsub|maximum-sum subarray} is [4, −1, 2, 1], with sum 6.</p><p><b>Security reading:</b> give each time interval a score, positive for suspicious activity above expectation and negative below. The contiguous interval with the largest total suspicious score is exactly the maximum-subarray problem.</p><pre>MaxSumIterative(A, n):\n    best = -infinity\n    for i = 1 to n:\n        sum = 0\n        for j = i to n:\n            sum += A[j]\n            best = max(best, sum)</pre><p>It tries every start i and every end j. Two nested loops: T(n) = Θ(n<sup>2</sup>). It only keeps a few variables: S(n) = Θ(1).</p>",
+   "html": "<p><b>Problem:</b> in an array of integers (positive, negative or mixed), find the <b>consecutive</b> {subarray|subarray} A[i..j] with the largest sum. Consecutive means the elements sit next to each other, in order, with none skipped.</p><p>Example: A = [−2, 1, −3, 4, −1, 2, 1, −5, 4]. The {maxsub|maximum-sum subarray} is [4, −1, 2, 1], with sum 6.</p><p><b>Security reading:</b> give each time interval a score, positive for suspicious activity above expectation and negative below. The contiguous interval with the largest total suspicious score is exactly the maximum-subarray problem.</p><pre>MaxSumIterative(A, n):\n    best = -infinity\n    for i = 1 to n:\n        sum = 0\n        for j = i to n:\n            sum += A[j]\n            best = max(best, sum)</pre><p>This is the straightforward {bruteforce|brute-force} way: it tries every start i and every end j. Two nested loops: T(n) = Θ(n<sup>2</sup>). It only keeps a few variables: S(n) = Θ(1).</p>",
    "extras": [
     {
      "kind": "trace",
@@ -361,18 +364,18 @@
     "type": "mc",
     "question": "Why is the brute-force maximum-subarray algorithm Θ(n²)?",
     "explanation": "Two nested loops over i and j.",
-    "answer": "It tries every start i and, for each, every end j",
+    "answer": "It tries each start i with each end j",
     "wrong": [
      {
-      "text": "It sorts the array first",
-      "why": "It doesn't sort; sorting would break the 'consecutive' requirement."
+      "text": "It sorts the array before it starts",
+      "why": "There is no sorting in the code."
      },
      {
-      "text": "It recurses on two halves",
+      "text": "It makes two recursive calls on halves",
       "why": "That's the divide-and-conquer version."
      },
      {
-      "text": "It only scans the array once",
+      "text": "It scans the array only once",
       "why": "One scan would be linear; this has two nested loops."
      }
     ]
@@ -509,19 +512,19 @@
     "type": "mc",
     "question": "Why does MAX-CROSSING cost Θ(n) and not more?",
     "explanation": "One loop leftward from mid and one rightward: linear work, the f(n) in the recurrence.",
-    "answer": "It walks outward from the middle once on each side",
+    "answer": "One pass outward from the middle each way",
     "wrong": [
      {
-      "text": "It tries every pair of start and end",
+      "text": "It checks every possible start and end pair",
       "why": "That would be the Θ(n²) brute force."
      },
      {
-      "text": "It calls itself on both halves",
+      "text": "It calls itself on both halves of the array",
       "why": "MAX-SUBARRAY recurses; MAX-CROSSING is a plain loop."
      },
      {
-      "text": "It sorts the subarray",
-      "why": "No sorting is involved."
+      "text": "It sorts the subarray and then adds it up",
+      "why": "The code does no sorting."
      }
     ]
    }
@@ -559,10 +562,10 @@
    "type": "mc",
    "question": "What must happen to the problem in every recursive call?",
    "explanation": "A problem must shrink to reach the base case.",
-   "answer": "It must shrink toward the base case",
+   "answer": "It must get smaller each call",
    "wrong": [
     {
-     "text": "It must double",
+     "text": "It must double in size",
      "why": "Then it would never reach the base case."
     },
     {
@@ -570,7 +573,7 @@
      "why": "Then the recursion would never end."
     },
     {
-     "text": "It must be sorted",
+     "text": "It must be sorted first",
      "why": "Sorting has nothing to do with it."
     }
    ]
@@ -667,16 +670,16 @@
    "answer": "Unequal recursive branches",
    "wrong": [
     {
-     "text": "Halving the problem",
+     "text": "Halving the size at each step",
      "why": "That would be T(n/2)."
     },
     {
-     "text": "Two equal halves",
+     "text": "Two equal-size subproblems",
      "why": "That would be 2T(n/2)."
     },
     {
-     "text": "A loop",
-     "why": "Loops are counted, not written as recurrences."
+     "text": "Shrinking the size by one only",
+     "why": "That would be T(n − 1) + c, one call."
     }
    ]
   },
@@ -746,21 +749,21 @@
   {
    "id": "q9",
    "type": "mc",
-   "question": "Which algorithm is NOT listed in the slides as divide-and-conquer?",
-   "explanation": "Merge sort, quicksort, binary search, Strassen's and FFT are listed. Linear search is iterative.",
-   "answer": "Linear search",
+   "question": "Which of these does the slides' divide-and-conquer list include?",
+   "explanation": "The slides list merge sort, quicksort, binary search, Strassen's and FFT as divide-and-conquer algorithms.",
+   "answer": "Merge sort",
    "wrong": [
     {
-     "text": "Merge sort",
-     "why": "Listed."
+     "text": "MaxSumIterative",
+     "why": "It is the brute-force loop version, not on the list."
     },
     {
-     "text": "Strassen's",
-     "why": "Listed."
+     "text": "RecursiveWelcome",
+     "why": "It is the slides' simple recursion example, not on the list."
     },
     {
-     "text": "Binary search",
-     "why": "Listed."
+     "text": "Partition",
+     "why": "It is a loop used inside quicksort, not on the list."
     }
    ]
   },
@@ -811,19 +814,19 @@
    "type": "mc",
    "question": "Quicksort's worst case happens when the pivot is:",
    "explanation": "Then one side has n − 1 elements: T(n) = T(n − 1) + O(n).",
-   "answer": "The largest or smallest element",
+   "answer": "The largest or smallest value",
    "wrong": [
     {
-     "text": "Exactly in the middle",
+     "text": "Exactly in the middle position",
      "why": "That's the best case."
     },
     {
-     "text": "The first element",
-     "why": "Position doesn't matter; its value does."
+     "text": "Close to the middle position",
+     "why": "A near-even split is close to the best case, not the worst."
     },
     {
-     "text": "Equal to the mean",
-     "why": "Not mentioned; what matters is a lopsided split."
+     "text": "Equal to the average value",
+     "why": "What matters is a lopsided split, not the average."
     }
    ]
   },
@@ -844,7 +847,7 @@
     },
     {
      "text": "T(n) = 2T(n − 1) + O(1)",
-     "why": "Not in the slides."
+     "why": "That is not quicksort. With the pivot in the middle there are two calls of size n/2."
     }
    ]
   },
@@ -893,21 +896,21 @@
   {
    "id": "q16",
    "type": "mc",
-   "question": "Why can't the maximum subarray be found by sorting first?",
-   "explanation": "Consecutive means positions matter.",
-   "answer": "Sorting destroys the original order",
+   "question": "Which choice is a subarray of [−2, 1, −3, 4]?",
+   "explanation": "A subarray A[i..j] is consecutive: elements next to each other, in the original order.",
+   "answer": "[1, −3, 4]",
    "wrong": [
     {
-     "text": "Sorting is too slow",
-     "why": "Speed isn't the issue."
+     "text": "[−2, −3, 4]",
+     "why": "It skips the 1, so the elements are not next to each other."
     },
     {
-     "text": "Sorting removes negatives",
-     "why": "It doesn't remove anything."
+     "text": "[4, −3, 1]",
+     "why": "The order is reversed; a subarray keeps the original order."
     },
     {
-     "text": "It can; that's the brute force",
-     "why": "The brute force tries all i and j without sorting."
+     "text": "[1, 4]",
+     "why": "It skips the −3, so it is not consecutive."
     }
    ]
   },
@@ -916,18 +919,18 @@
    "type": "mc",
    "question": "After splitting at the midpoint, where can the maximum subarray be?",
    "explanation": "That's why the algorithm returns max(left, right, cross).",
-   "answer": "Left half, right half, or crossing the middle",
+   "answer": "In either half, or across the middle",
    "wrong": [
     {
-     "text": "Only in the half with the larger sum",
+     "text": "In the half with the larger sum",
      "why": "It can be anywhere, including across the middle."
     },
     {
-     "text": "Only crossing the midpoint",
+     "text": "Across the midpoint of the array",
      "why": "It may lie entirely in one half."
     },
     {
-     "text": "Only in the left half",
+     "text": "In the left half of the array",
      "why": "Right and crossing are also possible."
     }
    ]
@@ -1025,7 +1028,7 @@
    "full": "T(n) = aT(n/b) + f(n)",
    "what": "a subproblems of size n/b each, plus f(n) for dividing and combining.",
    "plain": "How many pieces, how big, and how much glue.",
-   "background": "Chapter 6's Master theorem solves this form.",
+   "background": "In the slides: a = #subproblems, n/b = subproblem size.",
    "related": [
     "dc",
     "recurrence"
@@ -1061,6 +1064,36 @@
    "related": [
     "maxsub"
    ]
+  },
+  "pivot": {
+   "name": "Pivot",
+   "what": "The element quicksort partitions the array around. In the slides' code, pivot = A[high].",
+   "plain": "The element the others are compared with.",
+   "background": "Small values go to its left, big values to its right.",
+   "related": [
+    "quicksort"
+   ],
+   "full": "Pivot"
+  },
+  "bruteforce": {
+   "name": "Brute force",
+   "what": "The straightforward solution that tries every possibility. For maximum subarray: every start i and every end j.",
+   "plain": "Try everything.",
+   "background": "Divide-and-conquer often improves on it.",
+   "related": [
+    "maxsub"
+   ],
+   "full": "Brute-force method"
+  },
+  "subarray": {
+   "name": "Subarray",
+   "what": "A consecutive part A[i..j] of an array: the elements next to each other, in order.",
+   "plain": "A slice of the array with no gaps.",
+   "background": "The maximum-subarray problem asks for the slice with the largest sum.",
+   "related": [
+    "maxsub"
+   ],
+   "full": "Subarray A[i..j]"
   }
  }
 }
