@@ -1,1283 +1,1283 @@
 {
-  "course": "CS3019",
-  "chapter": 8,
-  "title": "Matroids and greedy methods",
-  "short": "Greedy part 2",
-  "minutes": 40,
-  "source": "CS3019 Design and Analysis of Algorithms, Week 9 slides: Matroids and Greedy Methods (Dr. Sarah Al-Shareef)",
-  "big": "Chapter 7 proved each greedy algorithm right by hand. A {matroid|matroid} is a structure that proves it <b>in advance</b>: if the feasible sets satisfy the {hered|hereditary} and {exchprop|exchange} properties, the {wgreedy|weighted greedy algorithm} (take elements in decreasing weight, keep each one that stays {indep|independent}) is guaranteed to be optimal. Examples: the {mst|maximum spanning tree} and {jobsched|task scheduling with deadlines}.",
-  "map": [
-    [
-      "matroid",
-      "needs the",
-      "hered"
-    ],
-    [
-      "matroid",
-      "also needs the",
-      "exchprop"
-    ],
-    [
-      "indep",
-      "is a member of the family of a",
-      "matroid"
-    ],
-    [
-      "wgreedy",
-      "is optimal on every weighted",
-      "matroid"
-    ],
-    [
-      "mst",
-      "uses edges with no cycle as",
-      "indep"
-    ],
-    [
-      "jobsched",
-      "uses schedulable job sets as",
-      "indep"
+ "course": "CS3019",
+ "chapter": 8,
+ "title": "Matroids and greedy methods",
+ "short": "Greedy part 2",
+ "minutes": 40,
+ "source": "CS3019 Design and Analysis of Algorithms, Week 9 slides: Matroids and Greedy Methods (Dr. Sarah Al-Shareef)",
+ "big": "Chapter 7 proved each greedy algorithm right by hand. A {matroid|matroid} is a structure that proves it <b>in advance</b>: if the feasible sets satisfy the {hered|hereditary} and {exchprop|exchange} properties, the {wgreedy|weighted greedy algorithm} (take elements in decreasing weight, keep each one that stays {indep|independent}) is guaranteed to be optimal. Examples: the {mst|maximum spanning tree} and {jobsched|task scheduling with deadlines}.",
+ "map": [
+  [
+   "matroid",
+   "needs the",
+   "hered"
+  ],
+  [
+   "matroid",
+   "also needs the",
+   "exchprop"
+  ],
+  [
+   "indep",
+   "is a member of the family of a",
+   "matroid"
+  ],
+  [
+   "wgreedy",
+   "is optimal on every weighted",
+   "matroid"
+  ],
+  [
+   "mst",
+   "uses edges with no cycle as",
+   "indep"
+  ],
+  [
+   "jobsched",
+   "uses schedulable job sets as",
+   "indep"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "Why matroids?",
+   "html": "<p>Back to the hiker in the fog: a greedy algorithm makes the locally best choice, and a locally best choice isn't always globally optimal. In chapter 7 we checked each mountain by hand: one exchange argument for activity selection, another for Huffman codes.</p><p>New question: <b>can we know, before climbing, that a greedy rule has no false summit?</b> Answer: if the feasible solutions form a {matroid|matroid}, the weight-ordered greedy algorithm that preserves independence is <b>guaranteed</b> to reach the summit.</p><div class=\"note\"><b>A matroid is a certificate that greedy has no false summit.</b> It is sufficient, not necessary: some greedy algorithms (activity selection, Huffman) are optimal without one.</div>",
+   "cue": {
+    "q": "What does a matroid guarantee, and is it required for greedy to be optimal?",
+    "a": "That weight-ordered greedy is optimal. It's sufficient, not necessary: activity selection and Huffman are optimal without one."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Activity selection's greedy rule is optimal. Does that mean its feasible sets form a matroid?",
+    "explanation": "Matroid ⇒ greedy optimal, but not the other way round.",
+    "answer": "No: matroid is sufficient, not necessary",
+    "wrong": [
+     {
+      "text": "Yes: every optimal greedy problem is a matroid",
+      "why": "Greedy optimality ⇏ matroid structure."
+     },
+     {
+      "text": "Yes: it sorts the activities first",
+      "why": "Sorting has nothing to do with it."
+     },
+     {
+      "text": "No: activity selection is not greedy",
+      "why": "It is greedy (earliest finish)."
+     }
     ]
-  ],
-  "sections": [
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Families of feasible sets and the hereditary property",
+   "html": "<p>Take objects S = &#123;a, b, c&#125; with the constraint <i>select at most two</i>. The set of all feasible solutions is</p><div class=\"eq\">ℐ = &#123;∅, &#123;a&#125;, &#123;b&#125;, &#123;c&#125;, &#123;a, b&#125;, &#123;a, c&#125;, &#123;b, c&#125;&#125;</div><p>ℐ is a <b>family</b> of feasible subsets; each member of ℐ is one feasible solution.</p><p>Start with A = &#123;a, b&#125; and remove things: removing a leaves &#123;b&#125; ∈ ℐ, removing b leaves &#123;a&#125; ∈ ℐ, removing both leaves ∅ ∈ ℐ. Removing elements can never break the \"at most two\" constraint.</p><p>That is the <b>{hered|hereditary property}</b>: <b>if a selection is feasible, all its subsets are feasible too.</b></p><div class=\"eq\">∀A ∈ ℐ, &nbsp; B ⊆ A ⟹ B ∈ ℐ</div>",
+   "cue": {
+    "q": "State the hereditary property in words and symbols.",
+    "a": "Every subset of a feasible set is feasible: for all A in I, B ⊆ A implies B ∈ I."
+   },
+   "check": {
+    "type": "mc",
+    "question": "ℐ contains {a, b} but not {b}. What does that break?",
+    "explanation": "{b} ⊆ {a, b} ∈ ℐ, so {b} must be in ℐ.",
+    "answer": "The hereditary property",
+    "wrong": [
+     {
+      "text": "The exchange property",
+      "why": "Exchange is about growing a smaller set; this is about a missing subset."
+     },
+     {
+      "text": "Nothing, {b} is optional",
+      "why": "Every subset of a member must be a member."
+     },
+     {
+      "text": "The weight order",
+      "why": "Weights aren't involved."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "The exchange property",
+   "html": "<p>Take two feasible solutions A = &#123;a&#125; and B = &#123;b, c&#125;. B is larger: |A| = 1 &lt; 2 = |B|. Can we add an element of B to A? Yes: &#123;a, b&#125; ∈ ℐ and &#123;a, c&#125; ∈ ℐ both stay feasible.</p><p>If both sets already had two elements, adding one from the other would break the constraint. That's fine: the property only talks about sets of <b>different sizes</b>.</p><p>The <b>{exchprop|exchange property}</b>: a smaller feasible set can always be expanded with some element of a larger one, for <b>every</b> pair with different sizes.</p><div class=\"eq\">∀A, B ∈ ℐ, if |A| &lt; |B|, then ∃x ∈ B − A: A ∪ &#123;x&#125; ∈ ℐ</div><div class=\"note\"><b>To prove</b> the exchange property, show it holds for every eligible pair. <b>To disprove</b> it, find just one pair where no element can be added.</div>",
+   "extras": [
     {
-      "id": "s0",
-      "title": "Why matroids?",
-      "html": "<p>Back to the hiker in the fog: a greedy algorithm makes the locally best choice, and a locally best choice isn't always globally optimal. In chapter 7 we checked each mountain by hand: one exchange argument for activity selection, another for Huffman codes.</p><p>New question: <b>can we know, before climbing, that a greedy rule has no false summit?</b> Answer: if the feasible solutions form a {matroid|matroid}, the weight-ordered greedy algorithm that preserves independence is <b>guaranteed</b> to reach the summit.</p><div class=\"note\"><b>A matroid is a certificate that greedy has no false summit.</b> It is sufficient, not necessary: some greedy algorithms (activity selection, Huffman) are optimal without one.</div>",
-      "cue": {
-        "q": "What does a matroid guarantee, and is it required for greedy to be optimal?",
-        "a": "That weight-ordered greedy is optimal. It's sufficient, not necessary: activity selection and Huffman are optimal without one."
+     "kind": "trace",
+     "title": "Slide practice: does exchange apply? ℐ = at most two of a, b, c",
+     "cols": [
+      "Case",
+      "Set A",
+      "Set B",
+      "Answer"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "&#123;a&#125;",
+        "&#123;b, c&#125;",
+        "|A| &lt; |B|: add b (or c) → &#123;a, b&#125; ∈ ℐ"
+       ],
+       "ask": {
+        "q": "A = {a}, B = {b, c}. Can A be augmented from B?",
+        "options": [
+         "Yes, add b or c",
+         "No",
+         "Not applicable"
+        ],
+        "answer": 0
+       }
       },
-      "check": {
-        "type": "mc",
-        "question": "Activity selection's greedy rule is optimal. Does that mean its feasible sets form a matroid?",
-        "explanation": "Matroid ⇒ greedy optimal, but not the other way round.",
-        "answer": "No: matroid is sufficient, not necessary",
-        "wrong": [
-          {
-            "text": "Yes: every optimal greedy problem is a matroid",
-            "why": "Greedy optimality ⇏ matroid structure."
-          },
-          {
-            "text": "Yes: it sorts the activities first",
-            "why": "Sorting has nothing to do with it."
-          },
-          {
-            "text": "No: activity selection is not greedy",
-            "why": "It is greedy (earliest finish)."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s1",
-      "title": "Families of feasible sets and the hereditary property",
-      "html": "<p>Take objects S = &#123;a, b, c&#125; with the constraint <i>select at most two</i>. The set of all feasible solutions is</p><div class=\"eq\">ℐ = &#123;∅, &#123;a&#125;, &#123;b&#125;, &#123;c&#125;, &#123;a, b&#125;, &#123;a, c&#125;, &#123;b, c&#125;&#125;</div><p>ℐ is a <b>family</b> of feasible subsets; each member of ℐ is one feasible solution.</p><p>Start with A = &#123;a, b&#125; and remove things: removing a leaves &#123;b&#125; ∈ ℐ, removing b leaves &#123;a&#125; ∈ ℐ, removing both leaves ∅ ∈ ℐ. Removing elements can never break the \"at most two\" constraint.</p><p>That is the <b>{hered|hereditary property}</b>: <b>if a selection is feasible, all its subsets are feasible too.</b></p><div class=\"eq\">∀A ∈ ℐ, &nbsp; B ⊆ A ⟹ B ∈ ℐ</div>",
-      "cue": {
-        "q": "State the hereditary property in words and symbols.",
-        "a": "Every subset of a feasible set is feasible: for all A in I, B ⊆ A implies B ∈ I."
+      {
+       "cells": [
+        "2",
+        "&#123;b&#125;",
+        "&#123;a, b&#125;",
+        "|A| &lt; |B|: B − A = &#123;a&#125;; add a → &#123;a, b&#125; ∈ ℐ"
+       ],
+       "ask": {
+        "q": "A = {b}, B = {a, b}. Which element can be added?",
+        "options": [
+         "a",
+         "b",
+         "None"
+        ],
+        "answer": 0
+       }
       },
-      "check": {
-        "type": "mc",
-        "question": "ℐ contains {a, b} but not {b}. What does that break?",
-        "explanation": "{b} ⊆ {a, b} ∈ ℐ, so {b} must be in ℐ.",
-        "answer": "The hereditary property",
-        "wrong": [
-          {
-            "text": "The exchange property",
-            "why": "Exchange is about growing a smaller set; this is about a missing subset."
-          },
-          {
-            "text": "Nothing, {b} is optional",
-            "why": "Every subset of a member must be a member."
-          },
-          {
-            "text": "The weight order",
-            "why": "Weights aren't involved."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s2",
-      "title": "The exchange property",
-      "html": "<p>Take two feasible solutions A = &#123;a&#125; and B = &#123;b, c&#125;. B is larger: |A| = 1 &lt; 2 = |B|. Can we add an element of B to A? Yes: &#123;a, b&#125; ∈ ℐ and &#123;a, c&#125; ∈ ℐ both stay feasible.</p><p>If both sets already had two elements, adding one from the other would break the constraint. That's fine: the property only talks about sets of <b>different sizes</b>.</p><p>The <b>{exchprop|exchange property}</b>: a smaller feasible set can always be expanded with some element of a larger one, for <b>every</b> pair with different sizes.</p><div class=\"eq\">∀A, B ∈ ℐ, if |A| &lt; |B|, then ∃x ∈ B − A: A ∪ &#123;x&#125; ∈ ℐ</div><div class=\"note\"><b>To prove</b> the exchange property, show it holds for every eligible pair. <b>To disprove</b> it, find just one pair where no element can be added.</div>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Slide practice: does exchange apply? ℐ = at most two of a, b, c",
-          "cols": [
-            "Case",
-            "Set A",
-            "Set B",
-            "Answer"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "1",
-                "&#123;a&#125;",
-                "&#123;b, c&#125;",
-                "|A| &lt; |B|: add b (or c) → &#123;a, b&#125; ∈ ℐ"
-              ],
-              "ask": {
-                "q": "A = {a}, B = {b, c}. Can A be augmented from B?",
-                "options": [
-                  "Yes, add b or c",
-                  "No",
-                  "Not applicable"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "2",
-                "&#123;b&#125;",
-                "&#123;a, b&#125;",
-                "|A| &lt; |B|: B − A = &#123;a&#125;; add a → &#123;a, b&#125; ∈ ℐ"
-              ],
-              "ask": {
-                "q": "A = {b}, B = {a, b}. Which element can be added?",
-                "options": [
-                  "a",
-                  "b",
-                  "None"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "3",
-                "&#123;b, c&#125;",
-                "&#123;a, b&#125;",
-                "Same size (2 = 2): the property doesn't apply"
-              ],
-              "ask": {
-                "q": "A = {b, c}, B = {a, b}?",
-                "options": [
-                  "Add a",
-                  "Not applicable: same size",
-                  "Add c"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "4",
-                "&#123;a, b&#125;",
-                "&#123;c&#125;",
-                "Here B is the smaller one: add a (or b) to &#123;c&#125; → &#123;a, c&#125; ∈ ℐ"
-              ],
-              "note": "The property is about the smaller set, whichever letter it has.",
-              "ask": {
-                "q": "A = {a, b}, B = {c}. What happens?",
-                "options": [
-                  "Not applicable",
-                  "Augment {c} with a or b",
-                  "Augment {a, b} with c"
-                ],
-                "answer": 1
-              }
-            }
-          ]
-        }
-      ],
-      "cue": {
-        "q": "State the exchange property.",
-        "a": "If A and B are independent and |A| < |B|, some x in B − A can be added to A with A ∪ {x} still independent."
+      {
+       "cells": [
+        "3",
+        "&#123;b, c&#125;",
+        "&#123;a, b&#125;",
+        "Same size (2 = 2): the property doesn't apply"
+       ],
+       "ask": {
+        "q": "A = {b, c}, B = {a, b}?",
+        "options": [
+         "Add a",
+         "Not applicable: same size",
+         "Add c"
+        ],
+        "answer": 1
+       }
       },
-      "check": {
-        "type": "mc",
-        "question": "In the exchange property, where does the added element x come from?",
-        "explanation": "∃x ∈ B − A with A ∪ {x} ∈ ℐ.",
-        "answer": "From B − A",
-        "wrong": [
-          {
-            "text": "From A − B",
-            "why": "x is added to A, so it can't already be in A."
-          },
-          {
-            "text": "From anywhere in S",
-            "why": "It must come from the larger set B."
-          },
-          {
-            "text": "From A ∩ B",
-            "why": "Those are already in A."
-          }
-        ]
+      {
+       "cells": [
+        "4",
+        "&#123;a, b&#125;",
+        "&#123;c&#125;",
+        "Here B is the smaller one: add a (or b) to &#123;c&#125; → &#123;a, c&#125; ∈ ℐ"
+       ],
+       "note": "The property is about the smaller set, whichever letter it has.",
+       "ask": {
+        "q": "A = {a, b}, B = {c}. What happens?",
+        "options": [
+         "Not applicable",
+         "Augment {c} with a or b",
+         "Augment {a, b} with c"
+        ],
+        "answer": 1
+       }
       }
-    },
-    {
-      "id": "s3",
-      "title": "Matroids",
-      "html": "<p>A <b>{matroid|matroid}</b> is a pair M = (S, ℐ): S is a finite {ground|ground set}, and ℐ is a non-empty family of subsets of S that satisfies <b>both</b> the hereditary and the exchange properties. The members of ℐ are called <b>{indep|independent sets}</b>.</p><div class=\"note\"><b>Feasible sets ≠ independent sets.</b> A subset that meets the problem's constraints is feasible. It's an <i>independent set</i> only when the family it belongs to satisfies both matroid properties.</div><table><tr><th>Set idea</th><th>Symbol</th><th>Role in matroids</th></tr><tr><td>Subset</td><td>B ⊆ A</td><td>hereditary property</td></tr><tr><td>Set difference</td><td>B − A</td><td>candidates in the exchange property</td></tr><tr><td>Union</td><td>A ∪ &#123;x&#125;</td><td>adding an element and testing independence</td></tr><tr><td>Power set</td><td>P(S)</td><td>all possible subsets</td></tr><tr><td>Family of sets</td><td>ℐ ⊆ P(S)</td><td>the independent sets</td></tr><tr><td>Cardinality</td><td>|A| &lt; |B|</td><td>compares sets in the exchange property</td></tr></table>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Slide practice: three families on S = {a, b, c}",
-          "cols": [
-            "Family ℐ",
-            "Hereditary?",
-            "Exchange?",
-            "Matroid?"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "ℐ = &#123;∅, &#123;a&#125;, &#123;c&#125;, &#123;a, b&#125;, &#123;a, c&#125;&#125;",
-                "No: &#123;a, b&#125; ∈ ℐ but &#123;b&#125; ∉ ℐ",
-                "Yes",
-                "No"
-              ],
-              "ask": {
-                "q": "ℐ = {∅, {a}, {c}, {a, b}, {a, c}}. Does the hereditary property hold?",
-                "options": [
-                  "Yes",
-                  "No"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "ℐ = &#123;∅, &#123;a&#125;, &#123;b&#125;, &#123;c&#125;, &#123;a, b&#125;&#125;",
-                "Yes",
-                "No: A = &#123;c&#125;, B = &#123;a, b&#125;; &#123;a, c&#125; ∉ ℐ and &#123;b, c&#125; ∉ ℐ",
-                "No"
-              ],
-              "note": "One failing pair is enough to disprove exchange.",
-              "ask": {
-                "q": "ℐ = {∅, {a}, {b}, {c}, {a, b}}. Can A = {c} be augmented from B = {a, b}?",
-                "options": [
-                  "Yes, with a",
-                  "Yes, with b",
-                  "No"
-                ],
-                "answer": 2
-              }
-            },
-            {
-              "cells": [
-                "ℐ = &#123;∅, &#123;a&#125;, &#123;b&#125;, &#123;c&#125;, &#123;a, b&#125;, &#123;a, c&#125;&#125;",
-                "Yes",
-                "Yes",
-                "<b>Yes</b>"
-              ],
-              "note": "Every pair of different sizes can be augmented: &#123;b&#125; gets a, &#123;c&#125; gets a.",
-              "ask": {
-                "q": "ℐ = {∅, {a}, {b}, {c}, {a, b}, {a, c}}. Is it a matroid?",
-                "options": [
-                  "Yes",
-                  "No"
-                ],
-                "answer": 0
-              }
-            }
-          ]
-        }
-      ],
-      "cue": {
-        "q": "What makes (S, I) a matroid?",
-        "a": "S finite, I a non-empty family of subsets that satisfies both the hereditary and exchange properties."
-      },
-      "check": {
-        "type": "mc",
-        "question": "A family satisfies the exchange property but not the hereditary property. Is it a matroid?",
-        "explanation": "Hereditary and exchange, together.",
-        "answer": "No, it needs both properties",
-        "wrong": [
-          {
-            "text": "Yes, exchange is enough",
-            "why": "Both properties are required."
-          },
-          {
-            "text": "Yes, if it is non-empty",
-            "why": "Non-empty is needed but not enough."
-          },
-          {
-            "text": "Only if the ground set is small",
-            "why": "Size doesn't matter."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s4",
-      "title": "Different forms of independence",
-      "html": "<p>Matroids generalise the idea of independence across problems:</p><table><tr><th>Problem</th><th>Ground set S</th><th>Independent set</th></tr><tr><td>Selecting k objects</td><td>available objects</td><td>a subset with at most k objects</td></tr><tr><td>Graphs</td><td>edges</td><td>a set of edges with no cycle</td></tr><tr><td>Linear algebra</td><td>vectors</td><td>no vector is a linear combination of the others</td></tr><tr><td>Task scheduling</td><td>unit-duration tasks with deadlines</td><td>tasks that can all meet their deadlines</td></tr></table><p><b>Activity selection is not a matroid.</b> Call a set independent if its intervals don't overlap. A = &#123;[1, 4)&#125; and B = &#123;[0, 2), [3, 5)&#125; are both feasible, |A| &lt; |B|, but both intervals of B overlap [1, 4). The exchange property fails. Yet earliest-finish greedy is still optimal, which is why a matroid is sufficient, not necessary.</p><p><b>Edges with no cycle are hereditary:</b> removing edges can't create a cycle.</p>",
-      "cue": {
-        "q": "Why don't activity-selection feasible sets form a matroid?",
-        "a": "Exchange fails: A = {[1,4)}, B = {[0,2), [3,5)}; both of B's intervals overlap [1,4)."
-      },
-      "check": {
-        "type": "mc",
-        "question": "Why does a set of edges with no cycle satisfy the hereditary property?",
-        "explanation": "Any subset of a cycle-free edge set is cycle-free.",
-        "answer": "Removing edges can't make a cycle",
-        "wrong": [
-          {
-            "text": "Adding edges can't create a cycle",
-            "why": "Adding edges can create one."
-          },
-          {
-            "text": "Adding a vertex can't create a cycle",
-            "why": "Not about vertices; the question is about removing edges."
-          },
-          {
-            "text": "The edge weights are positive",
-            "why": "Weights are not part of independence."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s5",
-      "title": "Weighted matroids and the greedy theorem",
-      "html": "<p>Give every element x ∈ S a positive weight w(x). We want the independent set A with the largest total weight:</p><div class=\"eq\">w(A) = Σ<sub>x ∈ A</sub> w(x), &nbsp;&nbsp; maximise w(A) over A ∈ ℐ</div><p><b>{wgreedy|Matroid greedy theorem.}</b> For a weighted matroid with non-negative weights, processing elements in <b>decreasing weight</b> and accepting each one <b>whenever independence is preserved</b> gives a maximum-weight independent set.</p><pre>WEIGHTED_MATROID_GREEDY(S, w):\n    sort elements by decreasing weight\n    A = &#123;&#125;\n    for each element x in sorted order:\n        if A ∪ &#123;x&#125; is independent:\n            A = A ∪ &#123;x&#125;\n    return A</pre><div class=\"eq\">Matroid structure ⇒ greedy optimal, &nbsp; but &nbsp; greedy optimal ⇏ matroid structure</div><p><b>Example: {mst|maximum spanning tree}.</b> In a graphic matroid the ground set is the graph's edges and a subset is independent if it has no cycle. A maximum-weight spanning tree connects all vertices without cycles and has the largest total edge weight.</p><p>The slides' graph: vertices A, B, C, D with edges AB = 9, BC = 8, AC = 7, CD = 6, AD = 5.</p>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Maximum spanning tree, heaviest edge first",
-          "cols": [
-            "Edge",
-            "Weight",
-            "Decision",
-            "Reason"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "AB",
-                "9",
-                "select",
-                "no cycle"
-              ]
-            },
-            {
-              "cells": [
-                "BC",
-                "8",
-                "select",
-                "no cycle"
-              ],
-              "ask": {
-                "q": "Selected so far: AB. Add BC (8)?",
-                "options": [
-                  "Select",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "AC",
-                "7",
-                "reject",
-                "creates the cycle A–B–C–A"
-              ],
-              "ask": {
-                "q": "Selected: AB, BC. Add AC (7)?",
-                "options": [
-                  "Select",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "CD",
-                "6",
-                "select",
-                "no cycle"
-              ],
-              "ask": {
-                "q": "Add CD (6)?",
-                "options": [
-                  "Select",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "AD",
-                "5",
-                "reject",
-                "creates a cycle"
-              ],
-              "ask": {
-                "q": "Selected: AB, BC, CD. Add AD (5)?",
-                "options": [
-                  "Select",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            }
-          ],
-          "result": "<p>A = &#123;AB, BC, CD&#125;, total weight 9 + 8 + 6 = <b>23</b>.</p>"
-        }
-      ],
-      "cue": {
-        "q": "State the matroid greedy theorem.",
-        "a": "On a weighted matroid with non-negative weights, taking elements in decreasing weight and keeping each that preserves independence gives a maximum-weight independent set."
-      },
-      "check": {
-        "type": "mc",
-        "question": "In the maximum spanning tree, when is an edge rejected?",
-        "explanation": "Independent = no cycle.",
-        "answer": "When adding it would create a cycle",
-        "wrong": [
-          {
-            "text": "When its weight is below average",
-            "why": "Weight only sets the order; rejection is about independence."
-          },
-          {
-            "text": "When it touches a vertex already used",
-            "why": "Trees reuse vertices; only cycles are forbidden."
-          },
-          {
-            "text": "Never, all edges are taken",
-            "why": "Then it wouldn't be a tree."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s6",
-      "title": "Task scheduling with deadlines",
-      "html": "<p>A security team runs automated jobs on one machine. Each job has a positive integer <b>deadline</b> d<sub>i</sub> (in unit time slots), a positive <b>profit</b> w<sub>i</sub>, and takes exactly <b>one</b> time unit. Only one job runs per slot, and a selected job must finish by its deadline. Goal: maximise total profit Σ w<sub>i</sub>.</p><p><b>Rule:</b> consider tasks in <b>decreasing profit</b>. Put each in the <b>latest free slot no later than its deadline</b>. If there is none, reject it. Why the latest slot? It keeps earlier slots free for tasks with tighter deadlines.</p><table><tr><th>Activity selection</th><th>{jobsched|Task scheduling with deadlines}</th></tr><tr><td>fixed start and finish times</td><td>jobs can go in any free slot</td></tr><tr><td>maximise the number of activities</td><td>maximise total profit</td></tr><tr><td>choose the earliest finish</td><td>consider jobs in decreasing profit</td></tr><tr><td>reject overlapping intervals</td><td>reject jobs that can't meet their deadline</td></tr></table><p><b>As a matroid:</b> S = all tasks; ℐ = &#123;A ⊆ S : A can be scheduled within its deadlines&#125;. Independence means the schedule is feasible.</p><p><b>{feastest|Feasibility test}:</b> N<sub>t</sub>(A) = the number of selected tasks with deadline ≤ t. A machine can finish at most t unit jobs by time t, so we need <b>N<sub>t</sub>(A) ≤ t for every t</b>. Example: three tasks all with deadline 2 give N<sub>2</sub> = 3 &gt; 2, so they can't all be scheduled.</p><p><b>Hereditary:</b> removing tasks from a schedulable set keeps it schedulable. <b>Exchange:</b> a larger schedulable set can always supply a task that fits into a smaller one. So schedulable sets form a matroid, and with positive profits the weighted greedy algorithm is optimal.</p><pre>GREEDY_JOB_SCHEDULING(tasks):\n    sort tasks by decreasing profit\n    D = min(number of tasks, maximum deadline)\n    slots[1 .. D] = EMPTY\n    for each task t in sorted order:\n        for s = min(t.deadline, D) down to 1:\n            if slots[s] is EMPTY:\n                slots[s] = t\n                break\n    return slots</pre><p>D is the number of slots we need: no more than the number of tasks, and no later than the latest deadline.</p><p><b>Time:</b> sorting O(n log n), scanning up to D slots per task O(nD): total <b>O(n log n + nD)</b>.</p>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Slides' example: tasks A to E",
-          "intro": "<p>Tasks (deadline, profit): A (2, 100), B (1, 19), C (2, 27), D (1, 25), E (3, 15). Sorted by profit: A, C, D, B, E.</p>",
-          "cols": [
-            "Task (by profit)",
-            "Deadline",
-            "Profit",
-            "Decision",
-            "Slots 1 | 2 | 3"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "A",
-                "2",
-                "100",
-                "accept, slot 2",
-                "– | A | –"
-              ],
-              "note": "Latest slot ≤ deadline 2 is slot 2.",
-              "ask": {
-                "q": "A has deadline 2. Which slot?",
-                "options": [
-                  "Slot 1",
-                  "Slot 2",
-                  "Slot 3"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "C",
-                "2",
-                "27",
-                "accept, slot 1",
-                "C | A | –"
-              ],
-              "ask": {
-                "q": "C has deadline 2, slot 2 is taken.",
-                "options": [
-                  "Slot 1",
-                  "Reject",
-                  "Slot 3"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "D",
-                "1",
-                "25",
-                "reject",
-                "C | A | –"
-              ],
-              "note": "Deadline 1, and slot 1 is taken.",
-              "ask": {
-                "q": "D has deadline 1.",
-                "options": [
-                  "Slot 1",
-                  "Reject",
-                  "Slot 3"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "B",
-                "1",
-                "19",
-                "reject",
-                "C | A | –"
-              ],
-              "ask": {
-                "q": "B has deadline 1.",
-                "options": [
-                  "Slot 1",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "E",
-                "3",
-                "15",
-                "accept, slot 3",
-                "C | A | E"
-              ],
-              "ask": {
-                "q": "E has deadline 3.",
-                "options": [
-                  "Slot 3",
-                  "Reject",
-                  "Slot 1"
-                ],
-                "answer": 0
-              }
-            }
-          ],
-          "result": "<p>Schedule [C, A, E], total profit 27 + 100 + 15 = <b>142</b>.</p>"
-        },
-        {
-          "kind": "trace",
-          "title": "Slide practice: T1 to T5",
-          "intro": "<p>Already sorted by decreasing profit, so sorting changes nothing.</p>",
-          "cols": [
-            "Task",
-            "Deadline",
-            "Profit",
-            "Decision",
-            "Slots 1 | 2 | 3"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "T1",
-                "1",
-                "40",
-                "slot 1",
-                "T1 | – | –"
-              ],
-              "ask": {
-                "q": "T1, deadline 1?",
-                "options": [
-                  "Slot 1",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "T2",
-                "2",
-                "30",
-                "slot 2",
-                "T1 | T2 | –"
-              ],
-              "ask": {
-                "q": "T2, deadline 2?",
-                "options": [
-                  "Slot 2",
-                  "Slot 1",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "T3",
-                "2",
-                "25",
-                "reject",
-                "T1 | T2 | –"
-              ],
-              "note": "Slots 2 and 1 are both taken.",
-              "ask": {
-                "q": "T3, deadline 2?",
-                "options": [
-                  "Slot 2",
-                  "Slot 3",
-                  "Reject"
-                ],
-                "answer": 2
-              }
-            },
-            {
-              "cells": [
-                "T4",
-                "3",
-                "20",
-                "slot 3",
-                "T1 | T2 | T4"
-              ],
-              "ask": {
-                "q": "T4, deadline 3?",
-                "options": [
-                  "Slot 3",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "T5",
-                "3",
-                "10",
-                "reject",
-                "T1 | T2 | T4"
-              ],
-              "note": "Slot 3 is taken, and so are 2 and 1.",
-              "ask": {
-                "q": "T5, deadline 3?",
-                "options": [
-                  "Slot 3",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            }
-          ],
-          "result": "<p>[T1, T2, T4], rejected T3 and T5, total profit 40 + 30 + 20 = <b>90</b>.</p>"
-        }
-      ],
-      "cue": {
-        "q": "What is the greedy rule for scheduling unit jobs with deadlines, and why the latest slot?",
-        "a": "Decreasing profit; put each job in the latest free slot ≤ its deadline (keeps earlier slots for tighter deadlines); reject if none."
-      },
-      "check": {
-        "type": "mc",
-        "question": "Three tasks all have deadline 2. Can all three be scheduled?",
-        "explanation": "At most t unit jobs can finish by time t.",
-        "answer": "No, N₂ = 3 > 2",
-        "wrong": [
-          {
-            "text": "Yes, in slots 1, 2 and 3",
-            "why": "Slot 3 is after the deadline 2."
-          },
-          {
-            "text": "Yes, if their profits are high",
-            "why": "Profit doesn't create time slots."
-          },
-          {
-            "text": "Only if they are sorted",
-            "why": "Sorting doesn't add slots."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s7",
-      "title": "When feasibility is not a matroid: knapsack",
-      "html": "<p>The slides' last exercise: in the general <b>0/1 {knapsack|knapsack}</b>, a subset is feasible if its total weight is at most W. That family is <b>not necessarily a matroid</b>.</p><p>Example: W = 10, A = &#123;x (weight 6)&#125;, B = &#123;y (5), z (5)&#125;. Both are feasible and |A| &lt; |B|. But adding y or z to A gives weight 11 &gt; 10. Exchange fails.</p><p><b>Takeaway:</b> not every greedy algorithm is correct. But when a weighted selection problem has matroid structure, there is a general mathematical guarantee that the standard greedy strategy works.</p>",
-      "cue": {
-        "q": "Why isn't 0/1 knapsack feasibility a matroid in general?",
-        "a": "Exchange can fail: W = 10, A = {x(6)}, B = {y(5), z(5)}; adding y or z to A gives 11 > 10."
-      },
-      "check": {
-        "type": "mc",
-        "question": "In the knapsack example, which property fails?",
-        "explanation": "A = {x} can't be augmented from B = {y, z}.",
-        "answer": "The exchange property",
-        "wrong": [
-          {
-            "text": "The hereditary property",
-            "why": "Removing items only lowers the weight, so hereditary holds."
-          },
-          {
-            "text": "Non-emptiness",
-            "why": "∅ is feasible."
-          },
-          {
-            "text": "Both",
-            "why": "Only exchange fails."
-          }
-        ]
-      }
+     ]
     }
-  ],
-  "rules": [
+   ],
+   "cue": {
+    "q": "State the exchange property.",
+    "a": "If A and B are independent and |A| < |B|, some x in B − A can be added to A with A ∪ {x} still independent."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the exchange property, where does the added element x come from?",
+    "explanation": "∃x ∈ B − A with A ∪ {x} ∈ ℐ.",
+    "answer": "From B − A",
+    "wrong": [
+     {
+      "text": "From A − B",
+      "why": "x is added to A, so it can't already be in A."
+     },
+     {
+      "text": "From anywhere in S",
+      "why": "It must come from the larger set B."
+     },
+     {
+      "text": "From A ∩ B",
+      "why": "Those are already in A."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Matroids",
+   "html": "<p>A <b>{matroid|matroid}</b> is a pair M = (S, ℐ): S is a finite {ground|ground set}, and ℐ is a non-empty family of subsets of S that satisfies <b>both</b> the hereditary and the exchange properties. The members of ℐ are called <b>{indep|independent sets}</b>.</p><div class=\"note\"><b>Feasible sets ≠ independent sets.</b> A subset that meets the problem's constraints is feasible. It's an <i>independent set</i> only when the family it belongs to satisfies both matroid properties.</div><table><tr><th>Set idea</th><th>Symbol</th><th>Role in matroids</th></tr><tr><td>Subset</td><td>B ⊆ A</td><td>hereditary property</td></tr><tr><td>Set difference</td><td>B − A</td><td>candidates in the exchange property</td></tr><tr><td>Union</td><td>A ∪ &#123;x&#125;</td><td>adding an element and testing independence</td></tr><tr><td>Power set</td><td>P(S)</td><td>all possible subsets</td></tr><tr><td>Family of sets</td><td>ℐ ⊆ P(S)</td><td>the independent sets</td></tr><tr><td>Cardinality</td><td>|A| &lt; |B|</td><td>compares sets in the exchange property</td></tr></table>",
+   "extras": [
     {
-      "t": "Hereditary property",
-      "h": "<div class=\"eq\">∀A ∈ ℐ, B ⊆ A ⟹ B ∈ ℐ</div><p>Subsets of feasible sets are feasible.</p>"
-    },
-    {
-      "t": "Exchange property",
-      "h": "<div class=\"eq\">|A| &lt; |B| ⟹ ∃x ∈ B − A: A ∪ &#123;x&#125; ∈ ℐ</div><p>Prove: every pair. Disprove: one pair.</p>"
-    },
-    {
-      "t": "Matroid",
-      "h": "<p>M = (S, ℐ): finite S, non-empty ℐ with both properties. Members of ℐ = independent sets. Matroid ⇒ greedy optimal; greedy optimal ⇏ matroid.</p>"
-    },
-    {
-      "t": "Weighted matroid greedy",
-      "h": "<p>Sort by decreasing weight; add x if A ∪ &#123;x&#125; stays independent.</p>"
-    },
-    {
-      "t": "Examples",
-      "h": "<p>Matroids: at most k objects; edges with no cycle (max spanning tree); linearly independent vectors; schedulable unit jobs. Not matroids: activity selection, 0/1 knapsack.</p>"
-    },
-    {
-      "t": "Job scheduling",
-      "h": "<p>Decreasing profit; latest free slot ≤ deadline; else reject. Feasible iff N<sub>t</sub>(A) ≤ t for all t. Time O(n log n + nD).</p>"
+     "kind": "trace",
+     "title": "Slide practice: three families on S = {a, b, c}",
+     "cols": [
+      "Family ℐ",
+      "Hereditary?",
+      "Exchange?",
+      "Matroid?"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "ℐ = &#123;∅, &#123;a&#125;, &#123;c&#125;, &#123;a, b&#125;, &#123;a, c&#125;&#125;",
+        "No: &#123;a, b&#125; ∈ ℐ but &#123;b&#125; ∉ ℐ",
+        "Yes",
+        "No"
+       ],
+       "ask": {
+        "q": "ℐ = {∅, {a}, {c}, {a, b}, {a, c}}. Does the hereditary property hold?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "ℐ = &#123;∅, &#123;a&#125;, &#123;b&#125;, &#123;c&#125;, &#123;a, b&#125;&#125;",
+        "Yes",
+        "No: A = &#123;c&#125;, B = &#123;a, b&#125;; &#123;a, c&#125; ∉ ℐ and &#123;b, c&#125; ∉ ℐ",
+        "No"
+       ],
+       "note": "One failing pair is enough to disprove exchange.",
+       "ask": {
+        "q": "ℐ = {∅, {a}, {b}, {c}, {a, b}}. Can A = {c} be augmented from B = {a, b}?",
+        "options": [
+         "Yes, with a",
+         "Yes, with b",
+         "No"
+        ],
+        "answer": 2
+       }
+      },
+      {
+       "cells": [
+        "ℐ = &#123;∅, &#123;a&#125;, &#123;b&#125;, &#123;c&#125;, &#123;a, b&#125;, &#123;a, c&#125;&#125;",
+        "Yes",
+        "Yes",
+        "<b>Yes</b>"
+       ],
+       "note": "Every pair of different sizes can be augmented: &#123;b&#125; gets a, &#123;c&#125; gets a.",
+       "ask": {
+        "q": "ℐ = {∅, {a}, {b}, {c}, {a, b}, {a, c}}. Is it a matroid?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 0
+       }
+      }
+     ]
     }
-  ],
-  "quiz": [
+   ],
+   "cue": {
+    "q": "What makes (S, I) a matroid?",
+    "a": "S finite, I a non-empty family of subsets that satisfies both the hereditary and exchange properties."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A family satisfies the exchange property but not the hereditary property. Is it a matroid?",
+    "explanation": "Hereditary and exchange, together.",
+    "answer": "No, it needs both properties",
+    "wrong": [
+     {
+      "text": "Yes, exchange is enough",
+      "why": "Both properties are required."
+     },
+     {
+      "text": "Yes, if it is non-empty",
+      "why": "Non-empty is needed but not enough."
+     },
+     {
+      "text": "Only if the ground set is small",
+      "why": "Size doesn't matter."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Different forms of independence",
+   "html": "<p>Matroids generalise the idea of independence across problems:</p><table><tr><th>Problem</th><th>Ground set S</th><th>Independent set</th></tr><tr><td>Selecting k objects</td><td>available objects</td><td>a subset with at most k objects</td></tr><tr><td>Graphs</td><td>edges</td><td>a set of edges with no cycle</td></tr><tr><td>Linear algebra</td><td>vectors</td><td>no vector is a linear combination of the others</td></tr><tr><td>Task scheduling</td><td>unit-duration tasks with deadlines</td><td>tasks that can all meet their deadlines</td></tr></table><p><b>Activity selection is not a matroid.</b> Call a set independent if its intervals don't overlap. A = &#123;[1, 4)&#125; and B = &#123;[0, 2), [3, 5)&#125; are both feasible, |A| &lt; |B|, but both intervals of B overlap [1, 4). The exchange property fails. Yet earliest-finish greedy is still optimal, which is why a matroid is sufficient, not necessary.</p><p><b>Edges with no cycle are hereditary:</b> removing edges can't create a cycle.</p>",
+   "cue": {
+    "q": "Why don't activity-selection feasible sets form a matroid?",
+    "a": "Exchange fails: A = {[1,4)}, B = {[0,2), [3,5)}; both of B's intervals overlap [1,4)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why does a set of edges with no cycle satisfy the hereditary property?",
+    "explanation": "Any subset of a cycle-free edge set is cycle-free.",
+    "answer": "Removing edges can't make a cycle",
+    "wrong": [
+     {
+      "text": "Adding edges can't create a cycle",
+      "why": "Adding edges can create one."
+     },
+     {
+      "text": "Adding a vertex can't create a cycle",
+      "why": "Not about vertices; the question is about removing edges."
+     },
+     {
+      "text": "The edge weights are positive",
+      "why": "Weights are not part of independence."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Weighted matroids and the greedy theorem",
+   "html": "<p>Give every element x ∈ S a positive weight w(x). We want the independent set A with the largest total weight:</p><div class=\"eq\">w(A) = Σ<sub>x ∈ A</sub> w(x), &nbsp;&nbsp; maximise w(A) over A ∈ ℐ</div><p><b>{wgreedy|Matroid greedy theorem.}</b> For a weighted matroid with non-negative weights, processing elements in <b>decreasing weight</b> and accepting each one <b>whenever independence is preserved</b> gives a maximum-weight independent set.</p><pre>WEIGHTED_MATROID_GREEDY(S, w):\n    sort elements by decreasing weight\n    A = &#123;&#125;\n    for each element x in sorted order:\n        if A ∪ &#123;x&#125; is independent:\n            A = A ∪ &#123;x&#125;\n    return A</pre><div class=\"eq\">Matroid structure ⇒ greedy optimal, &nbsp; but &nbsp; greedy optimal ⇏ matroid structure</div><p><b>Example: {mst|maximum spanning tree}.</b> In a graphic matroid the ground set is the graph's edges and a subset is independent if it has no cycle. A maximum-weight spanning tree connects all vertices without cycles and has the largest total edge weight.</p><p>The slides' graph: vertices A, B, C, D with edges AB = 9, BC = 8, AC = 7, CD = 6, AD = 5.</p>",
+   "extras": [
     {
-      "id": "q0",
-      "type": "mc",
-      "question": "What does a matroid tell you about a greedy algorithm?",
-      "explanation": "A certificate of no false summit.",
-      "answer": "Weight-ordered greedy is optimal",
-      "wrong": [
-        {
-          "text": "Greedy will run in linear time",
-          "why": "It's about correctness, not speed."
-        },
-        {
-          "text": "Greedy gets stuck on a false summit",
-          "why": "It's the opposite: a guarantee."
-        },
-        {
-          "text": "Greedy must backtrack to stay correct",
-          "why": "Greedy never backtracks."
-        }
-      ]
-    },
-    {
-      "id": "q1",
-      "type": "mc",
-      "question": "S = {a, b, c}, constraint 'at most two'. How many feasible sets are in ℐ?",
-      "explanation": "∅, three singletons, three pairs.",
-      "answer": "7",
-      "wrong": [
-        {
-          "text": "8",
-          "why": "{a, b, c} has three elements, so it's not feasible."
-        },
-        {
-          "text": "6",
-          "why": "Don't forget ∅."
-        },
-        {
-          "text": "3",
-          "why": "That counts only single elements."
-        }
-      ]
-    },
-    {
-      "id": "q2",
-      "type": "mc",
-      "question": "Which property says every subset of a feasible set is feasible?",
-      "explanation": "∀A ∈ ℐ, B ⊆ A ⟹ B ∈ ℐ.",
-      "answer": "Hereditary",
-      "wrong": [
-        {
-          "text": "Exchange",
-          "why": "Exchange grows a smaller set from a larger one."
-        },
-        {
-          "text": "Optimal substructure",
-          "why": "That's a greedy property from chapter 7."
-        },
-        {
-          "text": "Greedy-choice",
-          "why": "Also chapter 7."
-        }
-      ]
-    },
-    {
-      "id": "q3",
-      "type": "mc",
-      "question": "To DISPROVE the exchange property, you need:",
-      "explanation": "To prove: all pairs. To disprove: one pair.",
-      "answer": "One pair that cannot be extended",
-      "wrong": [
-        {
-          "text": "Every eligible pair must fail",
-          "why": "One failure is enough."
-        },
-        {
-          "text": "Two pairs that have the same size",
-          "why": "Same-size pairs aren't eligible."
-        },
-        {
-          "text": "A missing subset of a member of ℐ",
-          "why": "That disproves hereditary."
-        }
-      ]
-    },
-    {
-      "id": "q4",
-      "type": "mc",
-      "question": "ℐ = {∅, {a}, {b}, {c}, {a, b}}. Which property fails?",
-      "explanation": "Neither {a, c} nor {b, c} is in ℐ.",
-      "answer": "Exchange",
-      "wrong": [
-        {
-          "text": "Hereditary",
-          "why": "Every subset of {a, b} is present."
-        },
-        {
-          "text": "Both",
-          "why": "Hereditary holds."
-        },
-        {
-          "text": "Neither, it's a matroid",
-          "why": "A = {c}, B = {a, b} can't be augmented."
-        }
-      ]
-    },
-    {
-      "id": "q5",
-      "type": "mc",
-      "question": "ℐ = {∅, {a}, {c}, {a, b}, {a, c}}. Which property fails?",
-      "explanation": "{b} ⊆ {a, b} but {b} ∉ ℐ.",
-      "answer": "Hereditary property",
-      "wrong": [
-        {
-          "text": "Exchange property",
-          "why": "The slides say exchange holds here."
-        },
-        {
-          "text": "Both properties fail",
-          "why": "Only hereditary fails."
-        },
-        {
-          "text": "Neither property fails",
-          "why": "{b} is missing."
-        }
-      ]
-    },
-    {
-      "id": "q6",
-      "type": "mc",
-      "question": "ℐ = {∅, {a}, {b}, {c}, {a, b}, {a, c}}. Is it a matroid?",
-      "explanation": "Both properties hold.",
-      "answer": "Yes",
-      "wrong": [
-        {
-          "text": "No, hereditary fails",
-          "why": "All subsets of {a, b} and {a, c} are present."
-        },
-        {
-          "text": "No, exchange fails",
-          "why": "{b} and {c} can each be augmented with a."
-        },
-        {
-          "text": "Only if weights are added",
-          "why": "Weights aren't part of the definition."
-        }
-      ]
-    },
-    {
-      "id": "q7",
-      "type": "mc",
-      "question": "Feasible set vs independent set: which is right?",
-      "explanation": "Feasible sets ≠ independent sets.",
-      "answer": "Independent means feasible in a matroid",
-      "wrong": [
-        {
-          "text": "A feasible set is already independent",
-          "why": "Only when the family is a matroid. The slides stress feasible ≠ independent."
-        },
-        {
-          "text": "Independent sets may break the constraints",
-          "why": "They satisfy them."
-        },
-        {
-          "text": "An independent set is the best one",
-          "why": "Independent just means allowed in the matroid."
-        }
-      ]
-    },
-    {
-      "id": "q8",
-      "type": "mc",
-      "question": "In a graphic matroid, what is the ground set?",
-      "explanation": "Independent = edge sets with no cycle.",
-      "answer": "The edges",
-      "wrong": [
-        {
-          "text": "The vertices",
-          "why": "Independence is about edge sets with no cycle."
-        },
-        {
-          "text": "The cycles",
-          "why": "Cycles are what's forbidden."
-        },
-        {
-          "text": "The weights",
-          "why": "Weights are added later."
-        }
-      ]
-    },
-    {
-      "id": "q9",
-      "type": "mc",
-      "question": "In linear algebra, a set of vectors is independent when:",
-      "explanation": "From the slides' table.",
-      "answer": "None is a combination of the others",
-      "wrong": [
-        {
-          "text": "All vectors have the same length",
-          "why": "Not the definition."
-        },
-        {
-          "text": "There are at most k vectors in the set",
-          "why": "That's the 'select k objects' example."
-        },
-        {
-          "text": "The vectors form a cycle",
-          "why": "Cycles are for graphs."
-        }
-      ]
-    },
-    {
-      "id": "q10",
-      "type": "mc",
-      "question": "Maximum spanning tree on AB 9, BC 8, AC 7, CD 6, AD 5. What is the total weight?",
-      "explanation": "AB + BC + CD = 9 + 8 + 6.",
-      "answer": "23",
-      "wrong": [
-        {
-          "text": "24",
-          "why": "That takes AC instead of CD, which makes a cycle."
-        },
-        {
-          "text": "35",
-          "why": "That's all edges."
-        },
-        {
-          "text": "17",
-          "why": "That's AB + BC only; CD is still needed."
-        }
-      ],
-      "hints": [
-        "Take edges heaviest first; skip any that makes a cycle."
-      ]
-    },
-    {
-      "id": "q11",
-      "type": "mc",
-      "question": "Why is AC (7) rejected in the maximum spanning tree?",
-      "explanation": "Independence = no cycle.",
-      "answer": "It closes the cycle A–B–C–A",
-      "wrong": [
-        {
-          "text": "It is the lightest edge",
-          "why": "AD (5) is lighter."
-        },
-        {
-          "text": "C is already in the tree",
-          "why": "Reusing a vertex is fine; a cycle is not."
-        },
-        {
-          "text": "AB and BC are heavier edges",
-          "why": "Weights only set the order."
-        }
-      ]
-    },
-    {
-      "id": "q12",
-      "type": "mc",
-      "question": "In weighted matroid greedy, elements are processed in which order?",
-      "explanation": "Then accept whenever independence is preserved.",
-      "answer": "Decreasing weight, heaviest first",
-      "wrong": [
-        {
-          "text": "Increasing weight, lightest first",
-          "why": "We maximise total weight, so heaviest first."
-        },
-        {
-          "text": "In a random order each time",
-          "why": "Order matters."
-        },
-        {
-          "text": "In alphabetical order of names",
-          "why": "Order is by weight."
-        }
-      ]
-    },
-    {
-      "id": "q13",
-      "type": "mc",
-      "question": "Tasks A(2, 100), B(1, 19), C(2, 27), D(1, 25), E(3, 15) as (deadline, profit). What is the maximum total profit?",
-      "explanation": "C, A, E: 27 + 100 + 15.",
-      "answer": "142",
-      "wrong": [
-        {
-          "text": "152",
-          "why": "That takes A, C and D, but all three have deadlines of 2 or less and only 2 slots end by time 2."
-        },
-        {
-          "text": "186",
-          "why": "All tasks can't fit; only 3 slots."
-        },
-        {
-          "text": "127",
-          "why": "That forgets E in slot 3."
-        }
-      ]
-    },
-    {
-      "id": "q14",
-      "type": "mc",
-      "question": "Why place a scheduled task in the LATEST free slot before its deadline?",
-      "explanation": "From the slides.",
-      "answer": "It leaves earlier slots for tight deadlines",
-      "wrong": [
-        {
-          "text": "Later slots pay a higher profit per job",
-          "why": "Profit doesn't depend on the slot."
-        },
-        {
-          "text": "It makes every job finish sooner overall",
-          "why": "Every job takes one unit."
-        },
-        {
-          "text": "The algorithm sorts the jobs by deadline first",
-          "why": "It sorts by profit."
-        }
-      ]
-    },
-    {
-      "id": "q15",
-      "type": "mc",
-      "question": "Tasks T1(1, 40), T2(2, 30), T3(2, 25), T4(3, 20), T5(3, 10). What is the greedy schedule's profit?",
-      "explanation": "T1, T2, T4: 40 + 30 + 20.",
-      "answer": "90",
-      "wrong": [
-        {
-          "text": "95",
-          "why": "T3 can't fit: slots 1 and 2 are taken."
-        },
-        {
-          "text": "125",
-          "why": "Only 3 slots exist."
-        },
-        {
-          "text": "80",
-          "why": "T4 still fits in slot 3."
-        }
-      ]
-    },
-    {
-      "id": "q16",
-      "type": "mc",
-      "question": "In that practice, which tasks are rejected?",
-      "explanation": "T3: slots 1, 2 taken. T5: slots 1 to 3 taken.",
-      "answer": "T3 and T5",
-      "wrong": [
-        {
-          "text": "T4 and T5",
-          "why": "T4 gets slot 3."
-        },
-        {
-          "text": "T5, but not T3",
-          "why": "T3 also has no free slot ≤ 2."
-        },
-        {
-          "text": "T2 and T3",
-          "why": "T2 gets slot 2."
-        }
-      ]
-    },
-    {
-      "id": "q17",
-      "type": "mc",
-      "question": "N_t(A) counts selected tasks with deadline ≤ t. For a feasible schedule, N_t(A) must be at most:",
-      "explanation": "At most t unit jobs can finish by time t.",
-      "answer": "t",
-      "wrong": [
-        {
-          "text": "t − 1",
-          "why": "t slots fit t unit jobs."
-        },
-        {
-          "text": "1",
-          "why": "Many jobs can share a deadline if slots allow."
-        },
-        {
-          "text": "n",
-          "why": "The limit depends on t."
-        }
-      ]
-    },
-    {
-      "id": "q18",
-      "type": "mc",
-      "question": "What is the running time of greedy job scheduling?",
-      "explanation": "Sort, then scan up to D slots per task.",
-      "answer": "O(n log n + nD)",
-      "wrong": [
-        {
-          "text": "O(n log n + D)",
-          "why": "Each task scans up to D slots, so the scan costs nD."
-        },
-        {
-          "text": "O(n log n)",
-          "why": "Each task also scans up to D slots."
-        },
-        {
-          "text": "O(nD)",
-          "why": "Sorting adds n log n."
-        }
-      ]
-    },
-    {
-      "id": "q19",
-      "type": "mc",
-      "question": "Is 0/1 knapsack feasibility (total weight ≤ W) always a matroid?",
-      "explanation": "Example: W = 10, A = {x(6)}, B = {y(5), z(5)}. Adding y or z to A gives 11 > 10.",
-      "answer": "No: the exchange property can fail",
-      "wrong": [
-        {
-          "text": "Yes, because it is hereditary",
-          "why": "Hereditary holds, but exchange can fail."
-        },
-        {
-          "text": "Yes, greedy always works for it",
-          "why": "Not in general."
-        },
-        {
-          "text": "No, because it isn't hereditary",
-          "why": "Removing items keeps the weight ≤ W, so hereditary holds."
-        }
-      ]
+     "kind": "trace",
+     "title": "Maximum spanning tree, heaviest edge first",
+     "cols": [
+      "Edge",
+      "Weight",
+      "Decision",
+      "Reason"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "AB",
+        "9",
+        "select",
+        "no cycle"
+       ]
+      },
+      {
+       "cells": [
+        "BC",
+        "8",
+        "select",
+        "no cycle"
+       ],
+       "ask": {
+        "q": "Selected so far: AB. Add BC (8)?",
+        "options": [
+         "Select",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "AC",
+        "7",
+        "reject",
+        "creates the cycle A–B–C–A"
+       ],
+       "ask": {
+        "q": "Selected: AB, BC. Add AC (7)?",
+        "options": [
+         "Select",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "CD",
+        "6",
+        "select",
+        "no cycle"
+       ],
+       "ask": {
+        "q": "Add CD (6)?",
+        "options": [
+         "Select",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "AD",
+        "5",
+        "reject",
+        "creates a cycle"
+       ],
+       "ask": {
+        "q": "Selected: AB, BC, CD. Add AD (5)?",
+        "options": [
+         "Select",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      }
+     ],
+     "result": "<p>A = &#123;AB, BC, CD&#125;, total weight 9 + 8 + 6 = <b>23</b>.</p>"
     }
-  ],
-  "glossary": {
-    "matroid": {
-      "name": "Matroid",
-      "full": "M = (S, ℐ)",
-      "what": "A finite ground set S with a non-empty family ℐ of subsets that satisfies the hereditary and exchange properties.",
-      "plain": "A structure where greedy can't get stuck on a false summit.",
-      "background": "Sufficient, not necessary, for greedy optimality.",
-      "related": [
-        "hered",
-        "exchprop",
-        "indep",
-        "ground"
-      ]
+   ],
+   "cue": {
+    "q": "State the matroid greedy theorem.",
+    "a": "On a weighted matroid with non-negative weights, taking elements in decreasing weight and keeping each that preserves independence gives a maximum-weight independent set."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the maximum spanning tree, when is an edge rejected?",
+    "explanation": "Independent = no cycle.",
+    "answer": "When adding it would create a cycle",
+    "wrong": [
+     {
+      "text": "When its weight is below average",
+      "why": "Weight only sets the order; rejection is about independence."
+     },
+     {
+      "text": "When it touches a vertex already used",
+      "why": "Trees reuse vertices; only cycles are forbidden."
+     },
+     {
+      "text": "Never, all edges are taken",
+      "why": "Then it wouldn't be a tree."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Task scheduling with deadlines",
+   "html": "<p>A security team runs automated jobs on one machine. Each job has a positive integer <b>deadline</b> d<sub>i</sub> (in unit time slots), a positive <b>profit</b> w<sub>i</sub>, and takes exactly <b>one</b> time unit. Only one job runs per slot, and a selected job must finish by its deadline. Goal: maximise total profit Σ w<sub>i</sub>.</p><p><b>Rule:</b> consider tasks in <b>decreasing profit</b>. Put each in the <b>latest free slot no later than its deadline</b>. If there is none, reject it. Why the latest slot? It keeps earlier slots free for tasks with tighter deadlines.</p><table><tr><th>Activity selection</th><th>{jobsched|Task scheduling with deadlines}</th></tr><tr><td>fixed start and finish times</td><td>jobs can go in any free slot</td></tr><tr><td>maximise the number of activities</td><td>maximise total profit</td></tr><tr><td>choose the earliest finish</td><td>consider jobs in decreasing profit</td></tr><tr><td>reject overlapping intervals</td><td>reject jobs that can't meet their deadline</td></tr></table><p><b>As a matroid:</b> S = all tasks; ℐ = &#123;A ⊆ S : A can be scheduled within its deadlines&#125;. Independence means the schedule is feasible.</p><p><b>{feastest|Feasibility test}:</b> N<sub>t</sub>(A) = the number of selected tasks with deadline ≤ t. A machine can finish at most t unit jobs by time t, so we need <b>N<sub>t</sub>(A) ≤ t for every t</b>. Example: three tasks all with deadline 2 give N<sub>2</sub> = 3 &gt; 2, so they can't all be scheduled.</p><p><b>Hereditary:</b> removing tasks from a schedulable set keeps it schedulable. <b>Exchange:</b> a larger schedulable set can always supply a task that fits into a smaller one. So schedulable sets form a matroid, and with positive profits the weighted greedy algorithm is optimal.</p><pre>GREEDY_JOB_SCHEDULING(tasks):\n    sort tasks by decreasing profit\n    D = min(number of tasks, maximum deadline)\n    slots[1 .. D] = EMPTY\n    for each task t in sorted order:\n        for s = min(t.deadline, D) down to 1:\n            if slots[s] is EMPTY:\n                slots[s] = t\n                break\n    return slots</pre><p>D is the number of slots we need: no more than the number of tasks, and no later than the latest deadline.</p><p><b>Time:</b> sorting O(n log n), scanning up to D slots per task O(nD): total <b>O(n log n + nD)</b>.</p>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Slides' example: tasks A to E",
+     "intro": "<p>Tasks (deadline, profit): A (2, 100), B (1, 19), C (2, 27), D (1, 25), E (3, 15). Sorted by profit: A, C, D, B, E.</p>",
+     "cols": [
+      "Task (by profit)",
+      "Deadline",
+      "Profit",
+      "Decision",
+      "Slots 1 | 2 | 3"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "A",
+        "2",
+        "100",
+        "accept, slot 2",
+        "– | A | –"
+       ],
+       "note": "Latest slot ≤ deadline 2 is slot 2.",
+       "ask": {
+        "q": "A has deadline 2. Which slot?",
+        "options": [
+         "Slot 1",
+         "Slot 2",
+         "Slot 3"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "C",
+        "2",
+        "27",
+        "accept, slot 1",
+        "C | A | –"
+       ],
+       "ask": {
+        "q": "C has deadline 2, slot 2 is taken.",
+        "options": [
+         "Slot 1",
+         "Reject",
+         "Slot 3"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "D",
+        "1",
+        "25",
+        "reject",
+        "C | A | –"
+       ],
+       "note": "Deadline 1, and slot 1 is taken.",
+       "ask": {
+        "q": "D has deadline 1.",
+        "options": [
+         "Slot 1",
+         "Reject",
+         "Slot 3"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "B",
+        "1",
+        "19",
+        "reject",
+        "C | A | –"
+       ],
+       "ask": {
+        "q": "B has deadline 1.",
+        "options": [
+         "Slot 1",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "E",
+        "3",
+        "15",
+        "accept, slot 3",
+        "C | A | E"
+       ],
+       "ask": {
+        "q": "E has deadline 3.",
+        "options": [
+         "Slot 3",
+         "Reject",
+         "Slot 1"
+        ],
+        "answer": 0
+       }
+      }
+     ],
+     "result": "<p>Schedule [C, A, E], total profit 27 + 100 + 15 = <b>142</b>.</p>"
     },
-    "indep": {
-      "name": "Independent set",
-      "full": "Member of ℐ",
-      "what": "A member of the family ℐ of a matroid.",
-      "plain": "An allowed selection in a matroid.",
-      "background": "Feasible sets are only called independent when the family is a matroid.",
-      "related": [
-        "matroid"
-      ]
-    },
-    "hered": {
-      "name": "Hereditary property",
-      "full": "B ⊆ A ∈ ℐ ⟹ B ∈ ℐ",
-      "what": "Every subset of a feasible (independent) set is also feasible.",
-      "plain": "Removing items never breaks the rules.",
-      "background": "Edges with no cycle: removing edges can't make a cycle.",
-      "related": [
-        "exchprop",
-        "matroid"
-      ]
-    },
-    "exchprop": {
-      "name": "Exchange property",
-      "full": "Augmentation",
-      "what": "If |A| < |B| for A, B ∈ ℐ, some x ∈ B − A can be added to A with A ∪ {x} ∈ ℐ.",
-      "plain": "A smaller allowed set can always borrow something from a bigger one.",
-      "background": "Fails for activity selection and knapsack.",
-      "related": [
-        "hered",
-        "matroid"
-      ]
-    },
-    "wgreedy": {
-      "name": "Weighted matroid greedy",
-      "full": "Matroid greedy theorem",
-      "what": "Sort elements by decreasing weight and add each one that keeps the set independent; on a matroid this gives a maximum-weight independent set.",
-      "plain": "Grab the heaviest pieces that still fit the rules.",
-      "background": "Used for maximum spanning trees and job scheduling.",
-      "related": [
-        "matroid",
-        "mst",
-        "jobsched"
-      ]
-    },
-    "mst": {
-      "name": "Maximum spanning tree",
-      "full": "Maximum-weight spanning tree",
-      "what": "A cycle-free set of edges connecting all vertices with the largest total weight.",
-      "plain": "The heaviest way to connect everything without loops.",
-      "background": "Slides' graph: AB, BC, CD, weight 23.",
-      "related": [
-        "wgreedy"
-      ]
-    },
-    "jobsched": {
-      "name": "Task scheduling with deadlines",
-      "full": "Unit-job scheduling",
-      "what": "Choose unit-time jobs with deadlines and profits to maximise profit; schedulable sets form a matroid.",
-      "plain": "Fit the most valuable jobs before their deadlines.",
-      "background": "Decreasing profit, latest free slot ≤ deadline. O(n log n + nD).",
-      "related": [
-        "feastest",
-        "wgreedy"
-      ]
-    },
-    "feastest": {
-      "name": "Feasibility test",
-      "full": "N_t(A) ≤ t",
-      "what": "A set of unit jobs can be scheduled if, for every t, at most t of them have deadline ≤ t.",
-      "plain": "You can't fit more than t one-hour jobs into t hours.",
-      "background": "Three jobs with deadline 2 fail: 3 > 2.",
-      "related": [
-        "jobsched"
-      ]
-    },
-    "knapsack": {
-      "name": "0/1 knapsack feasibility",
-      "full": "Total weight ≤ W",
-      "what": "Subsets whose total weight fits a capacity W.",
-      "plain": "What fits in the bag.",
-      "background": "Not a matroid in general: exchange can fail.",
-      "related": [
-        "exchprop"
-      ]
-    },
-    "ground": {
-      "name": "Ground set",
-      "full": "S",
-      "what": "The finite set S that the sets in a matroid are made from.",
-      "plain": "The pool of objects you choose from.",
-      "background": "Graphs: the edges. Task scheduling: the tasks.",
-      "related": [
-        "matroid"
-      ]
+    {
+     "kind": "trace",
+     "title": "Slide practice: T1 to T5",
+     "intro": "<p>Already sorted by decreasing profit, so sorting changes nothing.</p>",
+     "cols": [
+      "Task",
+      "Deadline",
+      "Profit",
+      "Decision",
+      "Slots 1 | 2 | 3"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "T1",
+        "1",
+        "40",
+        "slot 1",
+        "T1 | – | –"
+       ],
+       "ask": {
+        "q": "T1, deadline 1?",
+        "options": [
+         "Slot 1",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "T2",
+        "2",
+        "30",
+        "slot 2",
+        "T1 | T2 | –"
+       ],
+       "ask": {
+        "q": "T2, deadline 2?",
+        "options": [
+         "Slot 2",
+         "Slot 1",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "T3",
+        "2",
+        "25",
+        "reject",
+        "T1 | T2 | –"
+       ],
+       "note": "Slots 2 and 1 are both taken.",
+       "ask": {
+        "q": "T3, deadline 2?",
+        "options": [
+         "Slot 2",
+         "Slot 3",
+         "Reject"
+        ],
+        "answer": 2
+       }
+      },
+      {
+       "cells": [
+        "T4",
+        "3",
+        "20",
+        "slot 3",
+        "T1 | T2 | T4"
+       ],
+       "ask": {
+        "q": "T4, deadline 3?",
+        "options": [
+         "Slot 3",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "T5",
+        "3",
+        "10",
+        "reject",
+        "T1 | T2 | T4"
+       ],
+       "note": "Slot 3 is taken, and so are 2 and 1.",
+       "ask": {
+        "q": "T5, deadline 3?",
+        "options": [
+         "Slot 3",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      }
+     ],
+     "result": "<p>[T1, T2, T4], rejected T3 and T5, total profit 40 + 30 + 20 = <b>90</b>.</p>"
     }
+   ],
+   "cue": {
+    "q": "What is the greedy rule for scheduling unit jobs with deadlines, and why the latest slot?",
+    "a": "Decreasing profit; put each job in the latest free slot ≤ its deadline (keeps earlier slots for tighter deadlines); reject if none."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Three tasks all have deadline 2. Can all three be scheduled?",
+    "explanation": "At most t unit jobs can finish by time t.",
+    "answer": "No, N₂ = 3 > 2",
+    "wrong": [
+     {
+      "text": "Yes, in slots 1, 2 and 3",
+      "why": "Slot 3 is after the deadline 2."
+     },
+     {
+      "text": "Yes, if their profits are high",
+      "why": "Profit doesn't create time slots."
+     },
+     {
+      "text": "Only if they are sorted",
+      "why": "Sorting doesn't add slots."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "When feasibility is not a matroid: knapsack",
+   "html": "<p>The slides' last exercise: in the general <b>0/1 {knapsack|knapsack}</b>, a subset is feasible if its total weight is at most W. That family is <b>not necessarily a matroid</b>.</p><p>Example: W = 10, A = &#123;x (weight 6)&#125;, B = &#123;y (5), z (5)&#125;. Both are feasible and |A| &lt; |B|. But adding y or z to A gives weight 11 &gt; 10. Exchange fails.</p><p><b>Takeaway:</b> not every greedy algorithm is correct. But when a weighted selection problem has matroid structure, there is a general mathematical guarantee that the standard greedy strategy works.</p>",
+   "cue": {
+    "q": "Why isn't 0/1 knapsack feasibility a matroid in general?",
+    "a": "Exchange can fail: W = 10, A = {x(6)}, B = {y(5), z(5)}; adding y or z to A gives 11 > 10."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the knapsack example, which property fails?",
+    "explanation": "A = {x} can't be augmented from B = {y, z}.",
+    "answer": "The exchange property",
+    "wrong": [
+     {
+      "text": "The hereditary property",
+      "why": "Removing items only lowers the weight, so hereditary holds."
+     },
+     {
+      "text": "Non-emptiness",
+      "why": "∅ is feasible."
+     },
+     {
+      "text": "Both",
+      "why": "Only exchange fails."
+     }
+    ]
+   }
   }
+ ],
+ "rules": [
+  {
+   "t": "Hereditary property",
+   "h": "<div class=\"eq\">∀A ∈ ℐ, B ⊆ A ⟹ B ∈ ℐ</div><p>Subsets of feasible sets are feasible.</p>"
+  },
+  {
+   "t": "Exchange property",
+   "h": "<div class=\"eq\">|A| &lt; |B| ⟹ ∃x ∈ B − A: A ∪ &#123;x&#125; ∈ ℐ</div><p>Prove: every pair. Disprove: one pair.</p>"
+  },
+  {
+   "t": "Matroid",
+   "h": "<p>M = (S, ℐ): finite S, non-empty ℐ with both properties. Members of ℐ = independent sets. Matroid ⇒ greedy optimal; greedy optimal ⇏ matroid.</p>"
+  },
+  {
+   "t": "Weighted matroid greedy",
+   "h": "<p>Sort by decreasing weight; add x if A ∪ &#123;x&#125; stays independent.</p>"
+  },
+  {
+   "t": "Examples",
+   "h": "<p>Matroids: at most k objects; edges with no cycle (max spanning tree); linearly independent vectors; schedulable unit jobs. Not matroids: activity selection, 0/1 knapsack.</p>"
+  },
+  {
+   "t": "Job scheduling",
+   "h": "<p>Decreasing profit; latest free slot ≤ deadline; else reject. Feasible iff N<sub>t</sub>(A) ≤ t for all t. Time O(n log n + nD).</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "What does a matroid tell you about a greedy algorithm?",
+   "explanation": "A certificate of no false summit.",
+   "answer": "Weight-ordered greedy is optimal",
+   "wrong": [
+    {
+     "text": "Greedy will run in linear time",
+     "why": "It's about correctness, not speed."
+    },
+    {
+     "text": "Greedy gets stuck on a false summit",
+     "why": "It's the opposite: a guarantee."
+    },
+    {
+     "text": "Greedy must backtrack to stay correct",
+     "why": "Greedy never backtracks."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "S = {a, b, c}, constraint 'at most two'. How many feasible sets are in ℐ?",
+   "explanation": "∅, three singletons, three pairs.",
+   "answer": "7",
+   "wrong": [
+    {
+     "text": "8",
+     "why": "{a, b, c} has three elements, so it's not feasible."
+    },
+    {
+     "text": "6",
+     "why": "Don't forget ∅."
+    },
+    {
+     "text": "3",
+     "why": "That counts only single elements."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Which property says every subset of a feasible set is feasible?",
+   "explanation": "∀A ∈ ℐ, B ⊆ A ⟹ B ∈ ℐ.",
+   "answer": "Hereditary",
+   "wrong": [
+    {
+     "text": "Exchange",
+     "why": "Exchange grows a smaller set from a larger one."
+    },
+    {
+     "text": "Optimal substructure",
+     "why": "That's a greedy property from chapter 7."
+    },
+    {
+     "text": "Greedy-choice",
+     "why": "Also chapter 7."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "To DISPROVE the exchange property, you need:",
+   "explanation": "To prove: all pairs. To disprove: one pair.",
+   "answer": "One pair that cannot be extended",
+   "wrong": [
+    {
+     "text": "Every eligible pair must fail",
+     "why": "One failure is enough."
+    },
+    {
+     "text": "Two pairs that have the same size",
+     "why": "Same-size pairs aren't eligible."
+    },
+    {
+     "text": "A missing subset of a member of ℐ",
+     "why": "That disproves hereditary."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "ℐ = {∅, {a}, {b}, {c}, {a, b}}. Which property fails?",
+   "explanation": "Neither {a, c} nor {b, c} is in ℐ.",
+   "answer": "Exchange",
+   "wrong": [
+    {
+     "text": "Hereditary",
+     "why": "Every subset of {a, b} is present."
+    },
+    {
+     "text": "Both",
+     "why": "Hereditary holds."
+    },
+    {
+     "text": "Neither, it's a matroid",
+     "why": "A = {c}, B = {a, b} can't be augmented."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "ℐ = {∅, {a}, {c}, {a, b}, {a, c}}. Which property fails?",
+   "explanation": "{b} ⊆ {a, b} but {b} ∉ ℐ.",
+   "answer": "Hereditary property",
+   "wrong": [
+    {
+     "text": "Exchange property",
+     "why": "The slides say exchange holds here."
+    },
+    {
+     "text": "Both properties fail",
+     "why": "Only hereditary fails."
+    },
+    {
+     "text": "Neither property fails",
+     "why": "{b} is missing."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "ℐ = {∅, {a}, {b}, {c}, {a, b}, {a, c}}. Is it a matroid?",
+   "explanation": "Both properties hold.",
+   "answer": "Yes",
+   "wrong": [
+    {
+     "text": "No, hereditary fails",
+     "why": "All subsets of {a, b} and {a, c} are present."
+    },
+    {
+     "text": "No, exchange fails",
+     "why": "{b} and {c} can each be augmented with a."
+    },
+    {
+     "text": "Only if weights are added",
+     "why": "Weights aren't part of the definition."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Feasible set vs independent set: which is right?",
+   "explanation": "Feasible sets ≠ independent sets.",
+   "answer": "Independent means feasible in a matroid",
+   "wrong": [
+    {
+     "text": "A feasible set is already independent",
+     "why": "Only when the family is a matroid. The slides stress feasible ≠ independent."
+    },
+    {
+     "text": "Independent sets may break the constraints",
+     "why": "They satisfy them."
+    },
+    {
+     "text": "An independent set is the best one",
+     "why": "Independent just means allowed in the matroid."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "In a graphic matroid, what is the ground set?",
+   "explanation": "Independent = edge sets with no cycle.",
+   "answer": "The edges",
+   "wrong": [
+    {
+     "text": "The vertices",
+     "why": "Independence is about edge sets with no cycle."
+    },
+    {
+     "text": "The cycles",
+     "why": "Cycles are what's forbidden."
+    },
+    {
+     "text": "The weights",
+     "why": "Weights are added later."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "In linear algebra, a set of vectors is independent when:",
+   "explanation": "From the slides' table.",
+   "answer": "None is a combination of the others",
+   "wrong": [
+    {
+     "text": "All vectors have the same length",
+     "why": "Not the definition."
+    },
+    {
+     "text": "There are at most k vectors in the set",
+     "why": "That's the 'select k objects' example."
+    },
+    {
+     "text": "The vectors form a cycle",
+     "why": "Cycles are for graphs."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Maximum spanning tree on AB 9, BC 8, AC 7, CD 6, AD 5. What is the total weight?",
+   "explanation": "AB + BC + CD = 9 + 8 + 6.",
+   "answer": "23",
+   "wrong": [
+    {
+     "text": "24",
+     "why": "That takes AC instead of CD, which makes a cycle."
+    },
+    {
+     "text": "35",
+     "why": "That's all edges."
+    },
+    {
+     "text": "17",
+     "why": "That's AB + BC only; CD is still needed."
+    }
+   ],
+   "hints": [
+    "Take edges heaviest first; skip any that makes a cycle."
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Why is AC (7) rejected in the maximum spanning tree?",
+   "explanation": "Independence = no cycle.",
+   "answer": "It closes the cycle A–B–C–A",
+   "wrong": [
+    {
+     "text": "It is the lightest edge",
+     "why": "AD (5) is lighter."
+    },
+    {
+     "text": "C is already in the tree",
+     "why": "Reusing a vertex is fine; a cycle is not."
+    },
+    {
+     "text": "AB and BC are heavier edges",
+     "why": "Weights only set the order."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "In weighted matroid greedy, elements are processed in which order?",
+   "explanation": "Then accept whenever independence is preserved.",
+   "answer": "Decreasing weight, heaviest first",
+   "wrong": [
+    {
+     "text": "Increasing weight, lightest first",
+     "why": "We maximise total weight, so heaviest first."
+    },
+    {
+     "text": "In a random order each time",
+     "why": "Order matters."
+    },
+    {
+     "text": "In alphabetical order of names",
+     "why": "Order is by weight."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "Tasks A(2, 100), B(1, 19), C(2, 27), D(1, 25), E(3, 15) as (deadline, profit). What is the maximum total profit?",
+   "explanation": "C, A, E: 27 + 100 + 15.",
+   "answer": "142",
+   "wrong": [
+    {
+     "text": "152",
+     "why": "That takes A, C and D, but all three have deadlines of 2 or less and only 2 slots end by time 2."
+    },
+    {
+     "text": "186",
+     "why": "All tasks can't fit; only 3 slots."
+    },
+    {
+     "text": "127",
+     "why": "That forgets E in slot 3."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Why place a scheduled task in the LATEST free slot before its deadline?",
+   "explanation": "From the slides.",
+   "answer": "It leaves earlier slots for tight deadlines",
+   "wrong": [
+    {
+     "text": "Later slots pay a higher profit per job",
+     "why": "Profit doesn't depend on the slot."
+    },
+    {
+     "text": "It makes every job finish sooner overall",
+     "why": "Every job takes one unit."
+    },
+    {
+     "text": "The algorithm sorts the jobs by deadline first",
+     "why": "It sorts by profit."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Tasks T1(1, 40), T2(2, 30), T3(2, 25), T4(3, 20), T5(3, 10). What is the greedy schedule's profit?",
+   "explanation": "T1, T2, T4: 40 + 30 + 20.",
+   "answer": "90",
+   "wrong": [
+    {
+     "text": "95",
+     "why": "T3 can't fit: slots 1 and 2 are taken."
+    },
+    {
+     "text": "125",
+     "why": "Only 3 slots exist."
+    },
+    {
+     "text": "80",
+     "why": "T4 still fits in slot 3."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "In that practice, which tasks are rejected?",
+   "explanation": "T3: slots 1, 2 taken. T5: slots 1 to 3 taken.",
+   "answer": "T3 and T5",
+   "wrong": [
+    {
+     "text": "T4 and T5",
+     "why": "T4 gets slot 3."
+    },
+    {
+     "text": "T5, but not T3",
+     "why": "T3 also has no free slot ≤ 2."
+    },
+    {
+     "text": "T2 and T3",
+     "why": "T2 gets slot 2."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "N_t(A) counts selected tasks with deadline ≤ t. For a feasible schedule, N_t(A) must be at most:",
+   "explanation": "At most t unit jobs can finish by time t.",
+   "answer": "t",
+   "wrong": [
+    {
+     "text": "t − 1",
+     "why": "t slots fit t unit jobs."
+    },
+    {
+     "text": "1",
+     "why": "Many jobs can share a deadline if slots allow."
+    },
+    {
+     "text": "n",
+     "why": "The limit depends on t."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "What is the running time of greedy job scheduling?",
+   "explanation": "Sort, then scan up to D slots per task.",
+   "answer": "O(n log n + nD)",
+   "wrong": [
+    {
+     "text": "O(n log n + D)",
+     "why": "Each task scans up to D slots, so the scan costs nD."
+    },
+    {
+     "text": "O(n log n)",
+     "why": "Each task also scans up to D slots."
+    },
+    {
+     "text": "O(nD)",
+     "why": "Sorting adds n log n."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "Is 0/1 knapsack feasibility (total weight ≤ W) always a matroid?",
+   "explanation": "Example: W = 10, A = {x(6)}, B = {y(5), z(5)}. Adding y or z to A gives 11 > 10.",
+   "answer": "No: the exchange property can fail",
+   "wrong": [
+    {
+     "text": "Yes, because it is hereditary",
+     "why": "Hereditary holds, but exchange can fail."
+    },
+    {
+     "text": "Yes, greedy always works for it",
+     "why": "Not in general."
+    },
+    {
+     "text": "No, because it isn't hereditary",
+     "why": "Removing items keeps the weight ≤ W, so hereditary holds."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "matroid": {
+   "name": "Matroid",
+   "full": "M = (S, ℐ)",
+   "what": "A finite ground set S with a non-empty family ℐ of subsets that satisfies the hereditary and exchange properties.",
+   "plain": "A structure where greedy can't get stuck on a false summit.",
+   "background": "Sufficient, not necessary, for greedy optimality.",
+   "related": [
+    "hered",
+    "exchprop",
+    "indep",
+    "ground"
+   ]
+  },
+  "indep": {
+   "name": "Independent set",
+   "full": "Member of ℐ",
+   "what": "A member of the family ℐ of a matroid.",
+   "plain": "An allowed selection in a matroid.",
+   "background": "Feasible sets are only called independent when the family is a matroid.",
+   "related": [
+    "matroid"
+   ]
+  },
+  "hered": {
+   "name": "Hereditary property",
+   "full": "B ⊆ A ∈ ℐ ⟹ B ∈ ℐ",
+   "what": "Every subset of a feasible (independent) set is also feasible.",
+   "plain": "Removing items never breaks the rules.",
+   "background": "Edges with no cycle: removing edges can't make a cycle.",
+   "related": [
+    "exchprop",
+    "matroid"
+   ]
+  },
+  "exchprop": {
+   "name": "Exchange property",
+   "full": "Augmentation",
+   "what": "If |A| < |B| for A, B ∈ ℐ, some x ∈ B − A can be added to A with A ∪ {x} ∈ ℐ.",
+   "plain": "A smaller allowed set can always borrow something from a bigger one.",
+   "background": "Fails for activity selection and knapsack.",
+   "related": [
+    "hered",
+    "matroid"
+   ]
+  },
+  "wgreedy": {
+   "name": "Weighted matroid greedy",
+   "full": "Matroid greedy theorem",
+   "what": "Sort elements by decreasing weight and add each one that keeps the set independent; on a matroid this gives a maximum-weight independent set.",
+   "plain": "Grab the heaviest pieces that still fit the rules.",
+   "background": "Used for maximum spanning trees and job scheduling.",
+   "related": [
+    "matroid",
+    "mst",
+    "jobsched"
+   ]
+  },
+  "mst": {
+   "name": "Maximum spanning tree",
+   "full": "Maximum-weight spanning tree",
+   "what": "A cycle-free set of edges connecting all vertices with the largest total weight.",
+   "plain": "The heaviest way to connect everything without loops.",
+   "background": "Slides' graph: AB, BC, CD, weight 23.",
+   "related": [
+    "wgreedy"
+   ]
+  },
+  "jobsched": {
+   "name": "Task scheduling with deadlines",
+   "full": "Unit-job scheduling",
+   "what": "Choose unit-time jobs with deadlines and profits to maximise profit; schedulable sets form a matroid.",
+   "plain": "Fit the most valuable jobs before their deadlines.",
+   "background": "Decreasing profit, latest free slot ≤ deadline. O(n log n + nD).",
+   "related": [
+    "feastest",
+    "wgreedy"
+   ]
+  },
+  "feastest": {
+   "name": "Feasibility test",
+   "full": "N_t(A) ≤ t",
+   "what": "A set of unit jobs can be scheduled if, for every t, at most t of them have deadline ≤ t.",
+   "plain": "You can't fit more than t one-hour jobs into t hours.",
+   "background": "Three jobs with deadline 2 fail: 3 > 2.",
+   "related": [
+    "jobsched"
+   ]
+  },
+  "knapsack": {
+   "name": "0/1 knapsack feasibility",
+   "full": "Total weight ≤ W",
+   "what": "Subsets whose total weight fits a capacity W.",
+   "plain": "What fits in the bag.",
+   "background": "Not a matroid in general: exchange can fail.",
+   "related": [
+    "exchprop"
+   ]
+  },
+  "ground": {
+   "name": "Ground set",
+   "full": "S",
+   "what": "The finite set S that the sets in a matroid are made from.",
+   "plain": "The pool of objects you choose from.",
+   "background": "Graphs: the edges. Task scheduling: the tasks.",
+   "related": [
+    "matroid"
+   ]
+  }
+ }
 }

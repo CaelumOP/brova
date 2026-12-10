@@ -1,1310 +1,1310 @@
 {
-  "course": "CS3019",
-  "chapter": 7,
-  "title": "The greedy strategy",
-  "short": "Greedy part 1",
-  "minutes": 40,
-  "source": "CS3019 Design and Analysis of Algorithms, Week 8 slides: The Greedy Strategy (Dr. Sarah Al-Shareef)",
-  "big": "A {greedy|greedy algorithm} builds a solution one step at a time, always taking the choice that looks best <b>right now</b>, and never going back. It's fast and simple, but it is only guaranteed to be {optimal|optimal} when the problem has the {gcp|greedy-choice property} and {optsub|optimal substructure}. Two case studies where greedy is provably right: {actsel|activity selection} (pick the earliest finish) and {huffman|Huffman coding} (merge the two least frequent).",
-  "map": [
-    [
-      "greedy",
-      "keeps each step within the",
-      "feasible"
-    ],
-    [
-      "feasible",
-      "is not always",
-      "optimal"
-    ],
-    [
-      "gcp",
-      "together with optimal substructure justifies",
-      "greedy"
-    ],
-    [
-      "exchange",
-      "proves the",
-      "gcp"
-    ],
-    [
-      "actsel",
-      "uses the",
-      "finish"
-    ],
-    [
-      "huffman",
-      "builds a",
-      "prefixfree"
-    ]
+ "course": "CS3019",
+ "chapter": 7,
+ "title": "The greedy strategy",
+ "short": "Greedy part 1",
+ "minutes": 40,
+ "source": "CS3019 Design and Analysis of Algorithms, Week 8 slides: The Greedy Strategy (Dr. Sarah Al-Shareef)",
+ "big": "A {greedy|greedy algorithm} builds a solution one step at a time, always taking the choice that looks best <b>right now</b>, and never going back. It's fast and simple, but it is only guaranteed to be {optimal|optimal} when the problem has the {gcp|greedy-choice property} and {optsub|optimal substructure}. Two case studies where greedy is provably right: {actsel|activity selection} (pick the earliest finish) and {huffman|Huffman coding} (merge the two least frequent).",
+ "map": [
+  [
+   "greedy",
+   "keeps each step within the",
+   "feasible"
   ],
-  "sections": [
+  [
+   "feasible",
+   "is not always",
+   "optimal"
+  ],
+  [
+   "gcp",
+   "together with optimal substructure justifies",
+   "greedy"
+  ],
+  [
+   "exchange",
+   "proves the",
+   "gcp"
+  ],
+  [
+   "actsel",
+   "uses the",
+   "finish"
+  ],
+  [
+   "huffman",
+   "builds a",
+   "prefixfree"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "A day full of activities",
+   "html": "<p>You are planning your day. Each activity a<sub>i</sub> has a start time s<sub>i</sub> and finish time f<sub>i</sub> and occupies [s<sub>i</sub>, f<sub>i</sub>). You want to attend <b>as many as possible</b> without overlaps. Two activities are {compatible|compatible} if f<sub>i</sub> ≤ s<sub>j</sub> or f<sub>j</sub> ≤ s<sub>i</sub>: one ends at or before the moment the other starts.</p><table><tr><th>Activity</th><th>Time</th></tr><tr><td>A</td><td>9:00 – 12:00</td></tr><tr><td>B</td><td>9:30 – 10:30</td></tr><tr><td>C</td><td>10:30 – 11:30</td></tr><tr><td>D</td><td>11:30 – 12:30</td></tr><tr><td>E</td><td>11:15 – 11:45</td></tr><tr><td>F</td><td>12:30 – 13:30</td></tr></table><p>The slides try three rules. Each one picks the next activity that is compatible with what has already been picked:</p><table><tr><th>Rule</th><th>Picks</th><th>Total</th></tr><tr><td>Earliest start</td><td>A (9:00–12:00), then F</td><td>2</td></tr><tr><td>Shortest duration</td><td>E (30 min), then B, then F</td><td>3</td></tr><tr><td><b>Earliest {finish|finish}</b></td><td>B, C, D, F</td><td><b>4</b></td></tr></table><p>Earliest start grabs A, which blocks the whole morning. Shortest duration grabs E, which overlaps both C and D. Earliest finish leaves the most time for everything after it.</p>",
+   "extras": [
     {
-      "id": "s0",
-      "title": "A day full of activities",
-      "html": "<p>You are planning your day. Each activity a<sub>i</sub> has a start time s<sub>i</sub> and finish time f<sub>i</sub> and occupies [s<sub>i</sub>, f<sub>i</sub>). You want to attend <b>as many as possible</b> without overlaps. Two activities are {compatible|compatible} if f<sub>i</sub> ≤ s<sub>j</sub> or f<sub>j</sub> ≤ s<sub>i</sub>: one ends at or before the moment the other starts.</p><table><tr><th>Activity</th><th>Time</th></tr><tr><td>A</td><td>9:00 – 12:00</td></tr><tr><td>B</td><td>9:30 – 10:30</td></tr><tr><td>C</td><td>10:30 – 11:30</td></tr><tr><td>D</td><td>11:30 – 12:30</td></tr><tr><td>E</td><td>11:15 – 11:45</td></tr><tr><td>F</td><td>12:30 – 13:30</td></tr></table><p>The slides try three rules. Each one picks the next activity that is compatible with what has already been picked:</p><table><tr><th>Rule</th><th>Picks</th><th>Total</th></tr><tr><td>Earliest start</td><td>A (9:00–12:00), then F</td><td>2</td></tr><tr><td>Shortest duration</td><td>E (30 min), then B, then F</td><td>3</td></tr><tr><td><b>Earliest {finish|finish}</b></td><td>B, C, D, F</td><td><b>4</b></td></tr></table><p>Earliest start grabs A, which blocks the whole morning. Shortest duration grabs E, which overlaps both C and D. Earliest finish leaves the most time for everything after it.</p>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Earliest-finish rule on the day's activities",
-          "intro": "<p>Sorted by finish time: B, C, E, A, D, F. Accept an activity if it starts at or after the last accepted finish.</p>",
-          "cols": [
-            "Activity (by finish time)",
-            "Start – finish",
-            "Decision",
-            "lastFinish"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "B",
-                "9:30 – 10:30",
-                "accept",
-                "10:30"
-              ],
-              "note": "B finishes first of all."
-            },
-            {
-              "cells": [
-                "C",
-                "10:30 – 11:30",
-                "accept",
-                "11:30"
-              ],
-              "ask": {
-                "q": "C starts at 10:30; lastFinish is 10:30. Accept or reject?",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "E",
-                "11:15 – 11:45",
-                "reject",
-                "11:30"
-              ],
-              "note": "11:15 &lt; 11:30: overlaps C.",
-              "ask": {
-                "q": "E starts at 11:15; lastFinish is 11:30.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "A",
-                "9:00 – 12:00",
-                "reject",
-                "11:30"
-              ],
-              "ask": {
-                "q": "A starts at 9:00.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "D",
-                "11:30 – 12:30",
-                "accept",
-                "12:30"
-              ],
-              "ask": {
-                "q": "D starts at 11:30.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "F",
-                "12:30 – 13:30",
-                "accept",
-                "13:30"
-              ],
-              "ask": {
-                "q": "F starts at 12:30.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            }
-          ],
-          "result": "<p>Selected: B, C, D, F. <b>4 activities</b>, the best possible.</p>"
-        }
-      ],
-      "cue": {
-        "q": "Which of the three activity rules wins, and how many activities does each pick?",
-        "a": "Earliest start: 2. Shortest duration: 3. Earliest finish: 4, the best."
+     "kind": "trace",
+     "title": "Earliest-finish rule on the day's activities",
+     "intro": "<p>Sorted by finish time: B, C, E, A, D, F. Accept an activity if it starts at or after the last accepted finish.</p>",
+     "cols": [
+      "Activity (by finish time)",
+      "Start – finish",
+      "Decision",
+      "lastFinish"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "B",
+        "9:30 – 10:30",
+        "accept",
+        "10:30"
+       ],
+       "note": "B finishes first of all."
       },
-      "check": {
-        "type": "mc",
-        "question": "Activities [1, 4) and [4, 6). Are they compatible?",
-        "explanation": "f_i ≤ s_j: 4 ≤ 4 holds.",
-        "answer": "Yes, since 4 ≤ 4",
-        "wrong": [
-          {
-            "text": "No, they share the time 4",
-            "why": "[1, 4) excludes 4, so f₁ = 4 ≤ s₂ = 4."
-          },
-          {
-            "text": "No, they are adjacent",
-            "why": "Adjacent is fine; only overlap is a problem."
-          },
-          {
-            "text": "Only if they have the same length",
-            "why": "Length doesn't matter."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s1",
-      "title": "Optimisation: feasible vs optimal",
-      "html": "<p>Many problems ask for the <b>best</b> solution among many. From candidates I = &#123;o<sub>1</sub>, o<sub>2</sub>, …, o<sub>n</sub>&#125;, select S ⊆ I that satisfies the problem's constraints and optimises an objective (maximise a benefit or minimise a cost).</p><ul><li>{feasible|Feasible solution}: satisfies all the constraints.</li><li>{optimal|Optimal solution}: a feasible solution with the best possible objective value.</li></ul><div class=\"eq\">Optimal ⇒ Feasible, &nbsp; but &nbsp; Feasible ⇏ Optimal</div><table><tr><th>Strategy</th><th>Total</th><th>Feasible?</th><th>Optimal?</th></tr><tr><td>Earliest start</td><td>2</td><td>Yes</td><td>No</td></tr><tr><td>Shortest duration</td><td>3</td><td>Yes</td><td>No</td></tr><tr><td>Earliest finish</td><td>4</td><td>Yes</td><td>Yes: the correct greedy algorithm</td></tr></table><p>What the three have in common: each makes a <b>locally optimal choice</b> by a selection rule, each decision is <b>final</b> (no backtracking), and all give feasible answers, but not necessarily optimal ones.</p><div class=\"note\"><b>Greedy is a design strategy, not a guarantee of optimality.</b> The selection rule decides whether it always gives the optimum.</div>",
-      "cue": {
-        "q": "What is the difference between feasible and optimal?",
-        "a": "Feasible satisfies all constraints; optimal is a feasible solution with the best objective value. Optimal ⇒ feasible, not the reverse."
-      },
-      "check": {
-        "type": "mc",
-        "question": "The shortest-duration rule picks 3 activities when 4 are possible. Its answer is:",
-        "explanation": "Feasible ⇏ optimal.",
-        "answer": "Feasible but not optimal",
-        "wrong": [
-          {
-            "text": "Optimal but not feasible",
-            "why": "It has no overlaps, so it's feasible; it's not the best."
-          },
-          {
-            "text": "Neither feasible nor optimal",
-            "why": "No overlaps means feasible."
-          },
-          {
-            "text": "Both feasible and optimal",
-            "why": "4 is possible, so 3 is not optimal."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s2",
-      "title": "Greedy algorithms and when they are right",
-      "html": "<p>A {greedy|greedy algorithm} solves an optimisation problem by making a <b>locally optimal choice</b> (the greedy choice) at each step, in the hope that it leads to a globally optimal solution. Once a decision is made, it is never changed. The order of processing, set by the selection rule, affects the result.</p><pre>GREEDY(Candidates):\n    Solution = &#123;&#125;                      # what we have selected so far\n    while Candidates is not empty:\n        x = select the best candidate     # the greedy selection rule\n        remove x from Candidates\n        if adding x keeps Solution feasible:   # does x break a constraint?\n            add x to Solution\n    return Solution</pre><p>Greedy succeeds only when <b>two properties</b> hold:</p><table><tr><th>{gcp|Greedy-choice property}</th><th>{optsub|Optimal substructure}</th></tr><tr><td>The greedy choice is <b>safe</b>: some optimal solution contains it, and it never needs reconsidering.</td><td>After a safe choice, the rest can be solved optimally as a smaller subproblem.</td></tr><tr><td>Justifies committing to the local choice.</td><td>Describes how the problem relates to its subproblems.</td></tr></table><p>For activity selection: pick the earliest-finishing a<sub>1</sub>, keep only activities starting at or after f<sub>1</sub>, and solve those optimally. Optimal solution = &#123;a<sub>1</sub>&#125; ∪ optimal remaining schedule.</p><p>If either property fails, greedy can give a suboptimal result, and you need a different approach, such as dynamic programming.</p><div class=\"note\"><b>The hiker in the fog.</b> A hiker wants the highest peak but sees only the ground around her. Her rule: always take the step that climbs the most, and never walk back. On a mountain with one peak, that reaches the summit. On a mountain with two peaks she can stop on a small hilltop, a false summit. The fog is greedy's local view, her rule is the selection rule, never walking back is no backtracking. A safe rule (greedy-choice property + optimal substructure) can never stop on a false summit. The false summit is a local optimum, not the global one, like the earliest-start rule stopping at 2 activities.</div>",
-      "extras": [
-        {
-          "kind": "example",
-          "title": "Greedy coins: is it optimal?",
-          "problem": "<p>Coins &#123;1, 3, 4&#125;, unlimited. Make 6 with the fewest coins. Greedy rule: always take the largest coin that fits the remaining amount.</p>",
-          "steps": [
-            {
-              "ask": "Apply the rule: which coin first?",
-              "do": "<p>Remaining 6: the largest coin ≤ 6 is <b>4</b>. Remaining 2.</p>"
-            },
-            {
-              "ask": "What does greedy take for the remaining 2?",
-              "do": "<p>Remaining 2: 4 and 3 don't fit, take <b>1</b>, then <b>1</b> again. Greedy gives 4 + 1 + 1 = <b>3 coins</b>.</p>"
-            },
-            {
-              "ask": "Can you make 6 with fewer coins?",
-              "do": "<p>Is it optimal? No: <b>3 + 3 = 2 coins</b>.</p>",
-              "why": "The first locally best choice (4) was not safe: no optimal solution contains it."
-            }
-          ],
-          "answer": "<p>Greedy: 4 + 1 + 1 (3 coins). Optimal: 3 + 3 (2 coins). A false summit.</p>"
-        }
-      ],
-      "cue": {
-        "q": "Name the two properties that make greedy correct.",
-        "a": "Greedy-choice property (the local choice is safe: some optimal solution contains it) and optimal substructure (the rest is an optimal smaller subproblem)."
-      },
-      "check": {
-        "type": "mc",
-        "question": "What does the greedy-choice property say?",
-        "explanation": "A safe choice preserves at least one optimal solution.",
-        "answer": "Some optimal solution contains the greedy choice",
-        "wrong": [
-          {
-            "text": "The greedy choice looks best, so it is always optimal",
-            "why": "Looking best isn't enough; it must be safe."
-          },
-          {
-            "text": "The greedy algorithm runs in O(n log n) time",
-            "why": "Speed isn't the property."
-          },
-          {
-            "text": "The remaining subproblem can be solved optimally",
-            "why": "That's optimal substructure."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s3",
-      "title": "Activity selection: algorithm and proof",
-      "html": "<p>Tracing a few inputs shows how an algorithm works but doesn't prove it right for every input. Proofs use an {exchange|exchange argument} (turn an optimal solution into one containing the greedy choice without making it worse) or an inductive proof. An inductive proof shows that a safe greedy choice, followed by an optimal solution to the remaining subproblem, gives an optimal solution.</p><pre>GREEDY_ACTIVITY_SELECTOR(activities):\n    sort activities by increasing finish time\n    selected = []\n    lastFinish = -infinity\n    for each activity a:\n        if a.start &gt;= lastFinish:\n            add a to selected\n            lastFinish = a.finish\n    return selected</pre><p><b>Time:</b> sorting O(n log n) + one scan Θ(n) = <b>O(n log n)</b>. <b>Space:</b> O(1) for the selection, O(n) for the selected list, plus whatever sorting needs.</p><p><b>Why it works (exchange argument).</b></p><p><b>Greedy choice is safe:</b> let a<sub>1</sub> finish first. Take any optimal schedule O with first activity x. Since f<sub>1</sub> ≤ f<sub>x</sub>, replacing x by a<sub>1</sub> creates no overlap, so the schedule is still optimal and now contains a<sub>1</sub>.</p><p><b>Optimal substructure:</b> after choosing a<sub>1</sub>, the rest of the optimal solution is an optimal schedule of the activities starting at or after f<sub>1</sub>: apply the same argument again.</p>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Slide practice: earliest finish on 11 activities",
-          "intro": "<p>The activities are already listed by finish time.</p>",
-          "cols": [
-            "Activity",
-            "[start, finish)",
-            "Decision",
-            "lastFinish"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "A",
-                "[1, 4)",
-                "accept",
-                "4"
-              ]
-            },
-            {
-              "cells": [
-                "B",
-                "[3, 5)",
-                "reject",
-                "4"
-              ],
-              "ask": {
-                "q": "B starts at 3, lastFinish = 4.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "C",
-                "[0, 6)",
-                "reject",
-                "4"
-              ]
-            },
-            {
-              "cells": [
-                "D",
-                "[5, 7)",
-                "accept",
-                "7"
-              ],
-              "ask": {
-                "q": "D starts at 5, lastFinish = 4.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "E",
-                "[3, 9)",
-                "reject",
-                "7"
-              ]
-            },
-            {
-              "cells": [
-                "F",
-                "[5, 9)",
-                "reject",
-                "7"
-              ]
-            },
-            {
-              "cells": [
-                "G",
-                "[6, 10)",
-                "reject",
-                "7"
-              ],
-              "ask": {
-                "q": "G starts at 6, lastFinish = 7.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "H",
-                "[8, 11)",
-                "accept",
-                "11"
-              ],
-              "ask": {
-                "q": "H starts at 8, lastFinish = 7.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "I",
-                "[8, 12)",
-                "reject",
-                "11"
-              ]
-            },
-            {
-              "cells": [
-                "J",
-                "[2, 14)",
-                "reject",
-                "11"
-              ]
-            },
-            {
-              "cells": [
-                "K",
-                "[12, 16)",
-                "accept",
-                "16"
-              ],
-              "ask": {
-                "q": "K starts at 12, lastFinish = 11.",
-                "options": [
-                  "Accept",
-                  "Reject"
-                ],
-                "answer": 0
-              }
-            }
-          ],
-          "result": "<p>Selected in order: A, D, H, K. <b>4 activities</b>, the slides' answer.</p>"
-        }
-      ],
-      "cue": {
-        "q": "What is the running time of greedy activity selection, and why?",
-        "a": "O(n log n): sorting by finish time dominates; the scan is Θ(n)."
-      },
-      "check": {
-        "type": "mc",
-        "question": "In the exchange argument, why can x be swapped for a₁?",
-        "explanation": "f₁ ≤ fₓ means everything after x still fits after a₁.",
-        "answer": "a₁ finishes no later than x",
-        "wrong": [
-          {
-            "text": "a₁ starts earlier than x",
-            "why": "Start time isn't what matters; finish time is."
-          },
-          {
-            "text": "a₁ is shorter than x",
-            "why": "Duration isn't the argument."
-          },
-          {
-            "text": "x is not in any optimal solution",
-            "why": "x is in O by assumption."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s4",
-      "title": "Prefix-free codes",
-      "html": "<p>{huffman|Huffman coding} is a lossless compression algorithm: it reduces file storage and network transmission cost by giving <b>frequent characters short codes</b> and <b>rare ones longer codes</b>.</p><p>The slides' message: <b>ABCCABBDDAEDDCCBBCCE</b> (20 letters, only A to E).</p><table><tr><th>Symbol</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>Total</th></tr><tr><td>Frequency</td><td>3</td><td>5</td><td>6</td><td>4</td><td>2</td><td>20</td></tr></table><ul><li>8-bit ASCII: 20 × 8 = <b>160 bits</b>.</li><li>Only 5 symbols, so 3 bits each are enough (2<sup>2</sup> &lt; 5 &lt; 2<sup>3</sup>): 20 × 3 = <b>60 bits</b>, a reduction of (160 − 60)/160 = 62.5%.</li></ul><p>Fixed length is simple but ignores frequency. Variable length needs care: codes must be {prefixfree|prefix-free}, meaning <b>no code is a prefix of another</b>. That guarantees unambiguous decoding.</p><table><tr><th>System 1 (bad)</th><th>System 2 (prefix-free)</th></tr><tr><td>A = 0, B = 01, C = 10</td><td>A = 0, B = 10, C = 11</td></tr><tr><td>0 is a prefix of 01. The bits 010 could be A C (0|10) or B A (01|0): ambiguous.</td><td>Decode 011011 bit by bit: 0 → A, 11 → C, 0 → A, 11 → C.</td></tr></table>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Decode 0110111 with A = 0, B = 10, C = 110, D = 111",
-          "cols": [
-            "Bits read",
-            "Matches a codeword?",
-            "Output so far"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "0",
-                "yes: A",
-                "A"
-              ]
-            },
-            {
-              "cells": [
-                "1",
-                "no",
-                "A"
-              ]
-            },
-            {
-              "cells": [
-                "11",
-                "no",
-                "A"
-              ]
-            },
-            {
-              "cells": [
-                "110",
-                "yes: C",
-                "AC"
-              ],
-              "ask": {
-                "q": "You have read 110. Does it match a codeword?",
-                "options": [
-                  "No, keep reading",
-                  "Yes: C",
-                  "Yes: B"
-                ],
-                "answer": 1
-              }
-            },
-            {
-              "cells": [
-                "1",
-                "no",
-                "AC"
-              ]
-            },
-            {
-              "cells": [
-                "11",
-                "no",
-                "AC"
-              ]
-            },
-            {
-              "cells": [
-                "111",
-                "yes: D",
-                "ACD"
-              ],
-              "ask": {
-                "q": "You have read 111.",
-                "options": [
-                  "D",
-                  "C",
-                  "No match"
-                ],
-                "answer": 0
-              }
-            }
-          ],
-          "result": "<p><b>ACD</b>. Decoding is unambiguous because no codeword is a prefix of another: the first match is always the right one.</p>"
-        }
-      ],
-      "cue": {
-        "q": "What is a prefix-free code, and why does it matter?",
-        "a": "No codeword is a prefix of another; it makes decoding unambiguous."
-      },
-      "check": {
-        "type": "mc",
-        "question": "Which code is prefix-free?",
-        "explanation": "No codeword starts with another codeword.",
-        "answer": "A = 0, B = 10, C = 11",
-        "wrong": [
-          {
-            "text": "A = 0, B = 01, C = 10",
-            "why": "0 is a prefix of 01."
-          },
-          {
-            "text": "A = 1, B = 10, C = 11",
-            "why": "1 is a prefix of both 10 and 11."
-          },
-          {
-            "text": "A = 00, B = 0, C = 1",
-            "why": "0 is a prefix of 00."
-          }
-        ]
-      }
-    },
-    {
-      "id": "s5",
-      "title": "Building the Huffman tree",
-      "html": "<p><b>Rule:</b> repeatedly merge the <b>two smallest frequencies</b> until one tree remains. Each merge is one greedy decision.</p><ol><li>Make a leaf node per symbol, weight = its frequency.</li><li>Put all nodes in a {pq|min-priority queue} by frequency.</li><li>While more than one node remains: remove the two smallest, merge them into a new node with weight = their sum, insert it back.</li><li>The last node is the root.</li><li>Label left edges 0 and right edges 1; read each symbol's code from the root down.</li></ol><table><tr><th>Symbol</th><th>Frequency</th><th>Code</th><th>Bits</th></tr><tr><td>A</td><td>3</td><td>001</td><td>3 × 3 = 9</td></tr><tr><td>B</td><td>5</td><td>10</td><td>5 × 2 = 10</td></tr><tr><td>C</td><td>6</td><td>11</td><td>6 × 2 = 12</td></tr><tr><td>D</td><td>4</td><td>01</td><td>4 × 2 = 8</td></tr><tr><td>E</td><td>2</td><td>000</td><td>2 × 3 = 6</td></tr><tr><td><b>Total</b></td><td>20</td><td></td><td><b>45 bits</b></td></tr></table><p>45 bits instead of 160: a reduction of (160 − 45)/160 ≈ <b>71.9%</b>. For example the first 10 letters ABCCABBDDA become 001 10 11 11 001 10 10 01 01 001, which is 23 bits instead of 30 with fixed 3-bit codes.</p><p><b>Codes are not unique.</b> Swapping 0 and 1 at a node, or breaking a tie the other way, gives another valid code. For example, merging D with B at the tie gives D = 00, B = 01, E = 100, A = 101, C = 11: still 45 bits.</p><p><b>Time:</b> n leaves O(n); building the heap from all nodes at once O(n) (one by one would be O(n log n)); the loop runs n − 1 times, each with two removals and one insert at O(log n), so O(n log n); reading the codes visits each node once, O(n). <b>Total O(n log n).</b></p><p><b>Why greedy works.</b></p><p><b>Greedy choice is safe:</b> some optimal tree has the two least frequent symbols x and y as sibling leaves at the maximum depth (swapping them deeper never increases the cost Σ f(c)·depth(c)).</p><p><b>Optimal substructure:</b> replace x and y by one symbol z with f(z) = f(x) + f(y): an optimal tree for the smaller alphabet gives an optimal tree for the original, as the costs differ by exactly f(x) + f(y).</p>",
-      "extras": [
-        {
-          "kind": "trace",
-          "title": "Merge the two smallest, step by step",
-          "cols": [
-            "Merge",
-            "Queue before",
-            "Two smallest",
-            "New node"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "1",
-                "E2, A3, D4, B5, C6",
-                "E2 + A3",
-                "5"
-              ],
-              "ask": {
-                "q": "Which two are merged first?",
-                "options": [
-                  "E2 and A3",
-                  "C6 and B5",
-                  "E2 and D4"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "2",
-                "D4, (EA)5, B5, C6",
-                "D4 + (EA)5",
-                "9"
-              ],
-              "note": "There is a tie at 5: merging D with B instead is also correct (the slides show both trees).",
-              "ask": {
-                "q": "Now the queue is D4, (EA)5, B5, C6. The new node's weight?",
-                "options": [
-                  "9",
-                  "11",
-                  "10"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "3",
-                "B5, C6, (DEA)9",
-                "B5 + C6",
-                "11"
-              ],
-              "ask": {
-                "q": "Which two now?",
-                "options": [
-                  "B5 and C6",
-                  "C6 and 9",
-                  "B5 and 9"
-                ],
-                "answer": 0
-              }
-            },
-            {
-              "cells": [
-                "4",
-                "(DEA)9, (BC)11",
-                "9 + 11",
-                "20 = root"
-              ],
-              "note": "One node left: the root, weight 20 = the message length."
-            }
-          ],
-          "result": "<p>Label left 0 and right 1: E = 000, A = 001, D = 01, B = 10, C = 11. Rare E and A get 3 bits; frequent B, C, D get 2.</p>"
-        },
-        {
-          "kind": "example",
-          "title": "Slide practice: P 5, Q 7, R 10, S 15",
-          "problem": "<p>Build the Huffman tree, give a code for each symbol, compute the weighted cost, and compare with fixed-length codes.</p>",
-          "steps": [
-            {
-              "ask": "Which two first?",
-              "do": "<p>Merge the two smallest: P5 + Q7 = <b>12</b>. Queue: R10, (PQ)12, S15.</p>"
-            },
-            {
-              "ask": "Which two next?",
-              "do": "<p>Merge R10 + (PQ)12 = <b>22</b>. Queue: S15, 22.</p>"
-            },
-            {
-              "do": "<p>Merge S15 + 22 = <b>37</b>, the root.</p>"
-            },
-            {
-              "do": "<p>Codes (left 0, right 1): S = 0, R = 10, P = 110, Q = 111.</p>",
-              "why": "Depth = code length: S is nearest the root because it's most frequent."
-            },
-            {
-              "do": "<p>Cost = 15×1 + 10×2 + 5×3 + 7×3 = 15 + 20 + 15 + 21 = <b>71 bits</b>. Fixed length needs 2 bits for 4 symbols: 37 × 2 = <b>74 bits</b>.</p>",
-              "why": "Cost = Σ frequency × code length."
-            }
-          ],
-          "answer": "<p>71 bits with Huffman vs 74 with fixed-length codes.</p>"
-        }
-      ],
-      "cue": {
-        "q": "What is Huffman's greedy rule and its running time?",
-        "a": "Repeatedly merge the two least frequent nodes (min-priority queue); O(n log n)."
-      },
-      "check": {
-        "type": "mc",
-        "question": "Code table A = 001, B = 10, C = 11, D = 01, E = 000 with frequencies 3, 5, 6, 4, 2. How many bits does the message take?",
-        "explanation": "9 + 10 + 12 + 8 + 6 = 45.",
-        "answer": "45",
-        "wrong": [
-          {
-            "text": "60",
-            "why": "That's fixed 3-bit codes."
-          },
-          {
-            "text": "40",
-            "why": "Recount: 9 + 10 + 12 + 8 + 6."
-          },
-          {
-            "text": "12",
-            "why": "That's the total code length, not weighted by frequency."
-          }
+      {
+       "cells": [
+        "C",
+        "10:30 – 11:30",
+        "accept",
+        "11:30"
+       ],
+       "ask": {
+        "q": "C starts at 10:30; lastFinish is 10:30. Accept or reject?",
+        "options": [
+         "Accept",
+         "Reject"
         ],
-        "hints": [
-          "Multiply each frequency by its code length.",
-          "A: 3 × 3, B: 5 × 2, C: 6 × 2, D: 4 × 2, E: 2 × 3."
-        ]
-      }
-    },
-    {
-      "id": "s6",
-      "title": "Summary of the case studies",
-      "html": "<table><tr><th>Problem</th><th>Greedy rule</th><th>Optimal?</th><th>Reason</th><th>Time</th></tr><tr><td>Activity selection</td><td>Earliest start</td><td>No</td><td>May block several compatible activities</td><td>O(n log n)</td></tr><tr><td>Activity selection</td><td>Shortest duration</td><td>No</td><td>May block a better combination</td><td>O(n log n)</td></tr><tr><td>Activity selection</td><td>Earliest finish</td><td>Yes</td><td>Safe choice, exchange argument</td><td>O(n log n)</td></tr><tr><td>Huffman coding</td><td>Merge the two least frequent</td><td>Yes</td><td>Safe merge + optimal substructure</td><td>O(n log n)</td></tr></table><div class=\"note\"><b>The challenge in greedy design is not making a local choice. It is proving that the chosen rule always leads to a global optimum.</b></div><p>Slide practice: activities A [0, 3), B [2, 4), C [3, 6). Shortest duration picks B (length 2), which overlaps both A and C: just <b>1</b> activity. But &#123;A, C&#125; is feasible with <b>2</b>.</p>",
-      "cue": {
-        "q": "Which activity rules are optimal, and which proof backs the right one?",
-        "a": "Only earliest finish; backed by the exchange argument. Earliest start and shortest duration can fail."
+        "answer": 0
+       }
       },
-      "check": {
-        "type": "mc",
-        "question": "Activities A [0, 3), B [2, 4), C [3, 6). What does the shortest-duration rule select?",
-        "explanation": "B is shortest; then A and C both overlap it. One activity, while {A, C} gives two.",
-        "answer": "Only B",
-        "wrong": [
-          {
-            "text": "A and C",
-            "why": "That's a better schedule, but shortest duration takes B first, which blocks both."
-          },
-          {
-            "text": "A, B and C",
-            "why": "B overlaps A and C."
-          },
-          {
-            "text": "Only C",
-            "why": "B is the shortest (2)."
-          }
-        ]
+      {
+       "cells": [
+        "E",
+        "11:15 – 11:45",
+        "reject",
+        "11:30"
+       ],
+       "note": "11:15 &lt; 11:30: overlaps C.",
+       "ask": {
+        "q": "E starts at 11:15; lastFinish is 11:30.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "A",
+        "9:00 – 12:00",
+        "reject",
+        "11:30"
+       ],
+       "ask": {
+        "q": "A starts at 9:00.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "D",
+        "11:30 – 12:30",
+        "accept",
+        "12:30"
+       ],
+       "ask": {
+        "q": "D starts at 11:30.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "F",
+        "12:30 – 13:30",
+        "accept",
+        "13:30"
+       ],
+       "ask": {
+        "q": "F starts at 12:30.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 0
+       }
       }
+     ],
+     "result": "<p>Selected: B, C, D, F. <b>4 activities</b>, the best possible.</p>"
     }
-  ],
-  "rules": [
+   ],
+   "cue": {
+    "q": "Which of the three activity rules wins, and how many activities does each pick?",
+    "a": "Earliest start: 2. Shortest duration: 3. Earliest finish: 4, the best."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Activities [1, 4) and [4, 6). Are they compatible?",
+    "explanation": "f_i ≤ s_j: 4 ≤ 4 holds.",
+    "answer": "Yes, since 4 ≤ 4",
+    "wrong": [
+     {
+      "text": "No, they share the time 4",
+      "why": "[1, 4) excludes 4, so f₁ = 4 ≤ s₂ = 4."
+     },
+     {
+      "text": "No, they are adjacent",
+      "why": "Adjacent is fine; only overlap is a problem."
+     },
+     {
+      "text": "Only if they have the same length",
+      "why": "Length doesn't matter."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Optimisation: feasible vs optimal",
+   "html": "<p>Many problems ask for the <b>best</b> solution among many. From candidates I = &#123;o<sub>1</sub>, o<sub>2</sub>, …, o<sub>n</sub>&#125;, select S ⊆ I that satisfies the problem's constraints and optimises an objective (maximise a benefit or minimise a cost).</p><ul><li>{feasible|Feasible solution}: satisfies all the constraints.</li><li>{optimal|Optimal solution}: a feasible solution with the best possible objective value.</li></ul><div class=\"eq\">Optimal ⇒ Feasible, &nbsp; but &nbsp; Feasible ⇏ Optimal</div><table><tr><th>Strategy</th><th>Total</th><th>Feasible?</th><th>Optimal?</th></tr><tr><td>Earliest start</td><td>2</td><td>Yes</td><td>No</td></tr><tr><td>Shortest duration</td><td>3</td><td>Yes</td><td>No</td></tr><tr><td>Earliest finish</td><td>4</td><td>Yes</td><td>Yes: the correct greedy algorithm</td></tr></table><p>What the three have in common: each makes a <b>locally optimal choice</b> by a selection rule, each decision is <b>final</b> (no backtracking), and all give feasible answers, but not necessarily optimal ones.</p><div class=\"note\"><b>Greedy is a design strategy, not a guarantee of optimality.</b> The selection rule decides whether it always gives the optimum.</div>",
+   "cue": {
+    "q": "What is the difference between feasible and optimal?",
+    "a": "Feasible satisfies all constraints; optimal is a feasible solution with the best objective value. Optimal ⇒ feasible, not the reverse."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The shortest-duration rule picks 3 activities when 4 are possible. Its answer is:",
+    "explanation": "Feasible ⇏ optimal.",
+    "answer": "Feasible but not optimal",
+    "wrong": [
+     {
+      "text": "Optimal but not feasible",
+      "why": "It has no overlaps, so it's feasible; it's not the best."
+     },
+     {
+      "text": "Neither feasible nor optimal",
+      "why": "No overlaps means feasible."
+     },
+     {
+      "text": "Both feasible and optimal",
+      "why": "4 is possible, so 3 is not optimal."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Greedy algorithms and when they are right",
+   "html": "<p>A {greedy|greedy algorithm} solves an optimisation problem by making a <b>locally optimal choice</b> (the greedy choice) at each step, in the hope that it leads to a globally optimal solution. Once a decision is made, it is never changed. The order of processing, set by the selection rule, affects the result.</p><pre>GREEDY(Candidates):\n    Solution = &#123;&#125;                      # what we have selected so far\n    while Candidates is not empty:\n        x = select the best candidate     # the greedy selection rule\n        remove x from Candidates\n        if adding x keeps Solution feasible:   # does x break a constraint?\n            add x to Solution\n    return Solution</pre><p>Greedy succeeds only when <b>two properties</b> hold:</p><table><tr><th>{gcp|Greedy-choice property}</th><th>{optsub|Optimal substructure}</th></tr><tr><td>The greedy choice is <b>safe</b>: some optimal solution contains it, and it never needs reconsidering.</td><td>After a safe choice, the rest can be solved optimally as a smaller subproblem.</td></tr><tr><td>Justifies committing to the local choice.</td><td>Describes how the problem relates to its subproblems.</td></tr></table><p>For activity selection: pick the earliest-finishing a<sub>1</sub>, keep only activities starting at or after f<sub>1</sub>, and solve those optimally. Optimal solution = &#123;a<sub>1</sub>&#125; ∪ optimal remaining schedule.</p><p>If either property fails, greedy can give a suboptimal result, and you need a different approach, such as dynamic programming.</p><div class=\"note\"><b>The hiker in the fog.</b> A hiker wants the highest peak but sees only the ground around her. Her rule: always take the step that climbs the most, and never walk back. On a mountain with one peak, that reaches the summit. On a mountain with two peaks she can stop on a small hilltop, a false summit. The fog is greedy's local view, her rule is the selection rule, never walking back is no backtracking. A safe rule (greedy-choice property + optimal substructure) can never stop on a false summit. The false summit is a local optimum, not the global one, like the earliest-start rule stopping at 2 activities.</div>",
+   "extras": [
     {
-      "t": "Compatible activities",
-      "h": "<p>[s<sub>i</sub>, f<sub>i</sub>) and [s<sub>j</sub>, f<sub>j</sub>) are compatible if f<sub>i</sub> ≤ s<sub>j</sub> or f<sub>j</sub> ≤ s<sub>i</sub>.</p>"
-    },
-    {
-      "t": "Feasible vs optimal",
-      "h": "<div class=\"eq\">Optimal ⇒ Feasible, &nbsp; Feasible ⇏ Optimal</div>"
-    },
-    {
-      "t": "Greedy is correct when",
-      "h": "<p><b>Greedy-choice property</b>: some optimal solution contains the greedy choice. <b>Optimal substructure</b>: the rest is an optimal smaller subproblem. Proof tools: exchange argument, induction.</p>"
-    },
-    {
-      "t": "Activity selection",
-      "h": "<p>Sort by finish time, accept if start ≥ lastFinish. O(n log n) time, O(n) space for the list. Earliest start (2) and shortest duration (3) fail; earliest finish (4) is optimal.</p>"
-    },
-    {
-      "t": "Prefix-free codes",
-      "h": "<p>No codeword is a prefix of another ⇒ unambiguous decoding.</p>"
-    },
-    {
-      "t": "Huffman coding",
-      "h": "<p>Min-priority queue; merge the two smallest; left 0, right 1. Cost = Σ frequency × code length. O(n log n).</p><p>ABCCABBDDAEDDCCBBCCE: 160 (ASCII) → 60 (3-bit) → 45 bits (Huffman, 71.9% smaller).</p>"
+     "kind": "example",
+     "title": "Greedy coins: is it optimal?",
+     "problem": "<p>Coins &#123;1, 3, 4&#125;, unlimited. Make 6 with the fewest coins. Greedy rule: always take the largest coin that fits the remaining amount.</p>",
+     "steps": [
+      {
+       "ask": "Apply the rule: which coin first?",
+       "do": "<p>Remaining 6: the largest coin ≤ 6 is <b>4</b>. Remaining 2.</p>"
+      },
+      {
+       "ask": "What does greedy take for the remaining 2?",
+       "do": "<p>Remaining 2: 4 and 3 don't fit, take <b>1</b>, then <b>1</b> again. Greedy gives 4 + 1 + 1 = <b>3 coins</b>.</p>"
+      },
+      {
+       "ask": "Can you make 6 with fewer coins?",
+       "do": "<p>Is it optimal? No: <b>3 + 3 = 2 coins</b>.</p>",
+       "why": "The first locally best choice (4) was not safe: no optimal solution contains it."
+      }
+     ],
+     "answer": "<p>Greedy: 4 + 1 + 1 (3 coins). Optimal: 3 + 3 (2 coins). A false summit.</p>"
     }
-  ],
-  "quiz": [
+   ],
+   "cue": {
+    "q": "Name the two properties that make greedy correct.",
+    "a": "Greedy-choice property (the local choice is safe: some optimal solution contains it) and optimal substructure (the rest is an optimal smaller subproblem)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What does the greedy-choice property say?",
+    "explanation": "A safe choice preserves at least one optimal solution.",
+    "answer": "Some optimal solution contains the greedy choice",
+    "wrong": [
+     {
+      "text": "The greedy choice looks best, so it is always optimal",
+      "why": "Looking best isn't enough; it must be safe."
+     },
+     {
+      "text": "The greedy algorithm runs in O(n log n) time",
+      "why": "Speed isn't the property."
+     },
+     {
+      "text": "The remaining subproblem can be solved optimally",
+      "why": "That's optimal substructure."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Activity selection: algorithm and proof",
+   "html": "<p>Tracing a few inputs shows how an algorithm works but doesn't prove it right for every input. Proofs use an {exchange|exchange argument} (turn an optimal solution into one containing the greedy choice without making it worse) or an inductive proof. An inductive proof shows that a safe greedy choice, followed by an optimal solution to the remaining subproblem, gives an optimal solution.</p><pre>GREEDY_ACTIVITY_SELECTOR(activities):\n    sort activities by increasing finish time\n    selected = []\n    lastFinish = -infinity\n    for each activity a:\n        if a.start &gt;= lastFinish:\n            add a to selected\n            lastFinish = a.finish\n    return selected</pre><p><b>Time:</b> sorting O(n log n) + one scan Θ(n) = <b>O(n log n)</b>. <b>Space:</b> O(1) for the selection, O(n) for the selected list, plus whatever sorting needs.</p><p><b>Why it works (exchange argument).</b></p><p><b>Greedy choice is safe:</b> let a<sub>1</sub> finish first. Take any optimal schedule O with first activity x. Since f<sub>1</sub> ≤ f<sub>x</sub>, replacing x by a<sub>1</sub> creates no overlap, so the schedule is still optimal and now contains a<sub>1</sub>.</p><p><b>Optimal substructure:</b> after choosing a<sub>1</sub>, the rest of the optimal solution is an optimal schedule of the activities starting at or after f<sub>1</sub>: apply the same argument again.</p>",
+   "extras": [
     {
-      "id": "q0",
-      "type": "mc",
-      "question": "What does a greedy algorithm do at each step?",
-      "explanation": "Locally optimal, irrevocable choices.",
-      "answer": "Takes the best choice now and keeps it",
-      "wrong": [
-        {
-          "text": "Tries every combination, keeps the best",
-          "why": "That's brute force."
-        },
-        {
-          "text": "Makes a choice, backtracks if it fails",
-          "why": "Greedy never backtracks."
-        },
-        {
-          "text": "Splits the problem into equal halves",
-          "why": "That's divide-and-conquer."
-        }
-      ]
-    },
-    {
-      "id": "q1",
-      "type": "mc",
-      "question": "Which rule gives the most activities for the day's schedule A–F?",
-      "explanation": "Earliest finish picks B, C, D, F: 4.",
-      "answer": "Earliest finish",
-      "wrong": [
-        {
-          "text": "Earliest start",
-          "why": "Only 2: A blocks the morning."
-        },
-        {
-          "text": "Shortest duration",
-          "why": "Only 3: E blocks C and D."
-        },
-        {
-          "text": "All three give the same number",
-          "why": "They give 2, 3 and 4."
-        }
-      ]
-    },
-    {
-      "id": "q2",
-      "type": "mc",
-      "question": "How many activities does the earliest-start rule pick from A–F?",
-      "explanation": "A (9:00–12:00) then F (12:30–13:30).",
-      "answer": "2",
-      "wrong": [
-        {
-          "text": "3",
-          "why": "That's shortest duration."
-        },
-        {
-          "text": "4",
-          "why": "That's earliest finish."
-        },
-        {
-          "text": "1",
-          "why": "After A it can still add F."
-        }
-      ]
-    },
-    {
-      "id": "q3",
-      "type": "mc",
-      "question": "How many activities does the shortest-duration rule pick from A–F?",
-      "explanation": "E, then B, then F.",
-      "answer": "3",
-      "wrong": [
-        {
-          "text": "2",
-          "why": "That's earliest start."
-        },
-        {
-          "text": "4",
-          "why": "That's earliest finish."
-        },
-        {
-          "text": "1",
-          "why": "After E it adds B and F."
-        }
-      ]
-    },
-    {
-      "id": "q4",
-      "type": "mc",
-      "question": "A solution satisfies all constraints but isn't the best. It is:",
-      "explanation": "Feasible ⇏ optimal.",
-      "answer": "Feasible but not optimal",
-      "wrong": [
-        {
-          "text": "Optimal but not feasible",
-          "why": "Optimal solutions are always feasible."
-        },
-        {
-          "text": "Neither",
-          "why": "Meeting the constraints makes it feasible."
-        },
-        {
-          "text": "Both",
-          "why": "Not the best means not optimal."
-        }
-      ]
-    },
-    {
-      "id": "q5",
-      "type": "mc",
-      "question": "Which statement is true?",
-      "explanation": "Optimal ⇒ feasible.",
-      "answer": "Every optimal solution is feasible",
-      "wrong": [
-        {
-          "text": "Every feasible solution is optimal",
-          "why": "Feasible ⇏ optimal."
-        },
-        {
-          "text": "Greedy always gives the optimum",
-          "why": "Only when the two properties hold."
-        },
-        {
-          "text": "A greedy choice can be undone later",
-          "why": "Greedy decisions are final."
-        }
-      ]
-    },
-    {
-      "id": "q6",
-      "type": "mc",
-      "question": "What does optimal substructure mean for activity selection?",
-      "explanation": "Optimal = {a₁} ∪ optimal remaining schedule.",
-      "answer": "What's left after a₁ is itself solved optimally",
-      "wrong": [
-        {
-          "text": "a₁ must appear in every optimal schedule",
-          "why": "Only some optimal solution must contain it; that's the greedy-choice property anyway."
-        },
-        {
-          "text": "Each activity can be split into smaller parts",
-          "why": "Activities aren't split."
-        },
-        {
-          "text": "The schedule has no overlaps",
-          "why": "That's feasibility."
-        }
-      ]
-    },
-    {
-      "id": "q7",
-      "type": "mc",
-      "question": "In the hiker story, what is the 'false summit'?",
-      "explanation": "A greedy rule that isn't safe can get stuck there.",
-      "answer": "A local optimum, not the global one",
-      "wrong": [
-        {
-          "text": "The highest peak, the global optimum",
-          "why": "That's the global optimum."
-        },
-        {
-          "text": "A step that goes back down",
-          "why": "She never walks back."
-        },
-        {
-          "text": "The fog that hides the view",
-          "why": "The fog is the local view."
-        }
-      ]
-    },
-    {
-      "id": "q8",
-      "type": "mc",
-      "question": "Coins {1, 3, 4}, amount 6. How many coins does the largest-coin greedy rule use?",
-      "explanation": "4 + 1 + 1.",
-      "answer": "3",
-      "wrong": [
-        {
-          "text": "2",
-          "why": "That's the optimum (3 + 3), not greedy's answer."
-        },
-        {
-          "text": "6",
-          "why": "It takes 4 first."
-        },
-        {
-          "text": "1",
-          "why": "No coin is 6."
-        }
-      ],
-      "hints": [
-        "Take 4 first, then what fits in 2?"
-      ]
-    },
-    {
-      "id": "q9",
-      "type": "mc",
-      "question": "Coins {1, 3, 4}, amount 6. What is the minimum number of coins?",
-      "explanation": "3 + 3.",
-      "answer": "2",
-      "wrong": [
-        {
-          "text": "3",
-          "why": "That's greedy's 4 + 1 + 1."
-        },
-        {
-          "text": "1",
-          "why": "No coin is 6."
-        },
-        {
-          "text": "6",
-          "why": "Six 1s is the worst."
-        }
-      ]
-    },
-    {
-      "id": "q10",
-      "type": "mc",
-      "question": "Why isn't tracing a greedy algorithm on several inputs enough to show it's correct?",
-      "explanation": "Proofs: exchange argument or induction.",
-      "answer": "It doesn't cover every valid input",
-      "wrong": [
-        {
-          "text": "Traces always contain arithmetic mistakes",
-          "why": "They're fine for showing behaviour."
-        },
-        {
-          "text": "Greedy algorithms can't be traced",
-          "why": "They can; the slides do."
-        },
-        {
-          "text": "A trace tests the speed, not the answer",
-          "why": "A trace shows the answer for that input. It just can't cover all inputs; correctness for all inputs needs a proof."
-        }
-      ]
-    },
-    {
-      "id": "q11",
-      "type": "mc",
-      "question": "What is the time complexity of greedy activity selection?",
-      "explanation": "Sorting O(n log n) dominates the Θ(n) scan.",
-      "answer": "O(n log n)",
-      "wrong": [
-        {
-          "text": "O(n)",
-          "why": "Sorting costs n log n."
-        },
-        {
-          "text": "O(n²)",
-          "why": "No nested comparison of all pairs."
-        },
-        {
-          "text": "O(log n)",
-          "why": "It looks at every activity."
-        }
-      ]
-    },
-    {
-      "id": "q12",
-      "type": "mc",
-      "question": "Earliest-finish selection: lastFinish = 7. Activity G = [6, 10). Accept or reject?",
-      "explanation": "Accept only if start ≥ lastFinish.",
-      "answer": "Reject",
-      "wrong": [
-        {
-          "text": "Accept",
-          "why": "It starts at 6, before 7: overlap."
-        },
-        {
-          "text": "Accept and replace the last one",
-          "why": "Greedy never undoes a decision."
-        },
-        {
-          "text": "Accept only if it's shorter",
-          "why": "Length doesn't matter in this rule."
-        }
-      ]
-    },
-    {
-      "id": "q13",
-      "type": "mc",
-      "question": "How many bits does the 20-letter message take in 8-bit ASCII?",
-      "explanation": "20 × 8.",
-      "answer": "160",
-      "wrong": [
-        {
-          "text": "60",
-          "why": "That's 3-bit codes."
-        },
-        {
-          "text": "45",
-          "why": "That's Huffman."
-        },
-        {
-          "text": "20",
-          "why": "Each letter is 8 bits."
-        }
-      ]
-    },
-    {
-      "id": "q14",
-      "type": "mc",
-      "question": "How many bits with fixed 3-bit codes?",
-      "explanation": "20 × 3.",
-      "answer": "60",
-      "wrong": [
-        {
-          "text": "160",
-          "why": "That's ASCII."
-        },
-        {
-          "text": "45",
-          "why": "That's Huffman."
-        },
-        {
-          "text": "15",
-          "why": "5 symbols × 3; but there are 20 letters."
-        }
-      ]
-    },
-    {
-      "id": "q15",
-      "type": "mc",
-      "question": "Decode 0110111 with A = 0, B = 10, C = 110, D = 111.",
-      "explanation": "0 | 110 | 111.",
-      "answer": "ACD",
-      "wrong": [
-        {
-          "text": "ABD",
-          "why": "After 0, the next codeword is 110 (C)."
-        },
-        {
-          "text": "ACB",
-          "why": "The last three bits 111 are D."
-        },
-        {
-          "text": "BCD",
-          "why": "It starts with 0, which is A."
-        }
-      ]
-    },
-    {
-      "id": "q16",
-      "type": "mc",
-      "question": "Why is A = 0, B = 01, C = 10 a bad code?",
-      "explanation": "010 could be A C or B A.",
-      "answer": "0 is a prefix of 01",
-      "wrong": [
-        {
-          "text": "It uses too many bits",
-          "why": "The lengths are fine; the prefix is the problem."
-        },
-        {
-          "text": "C should be 11",
-          "why": "Changing C doesn't fix A being a prefix of B."
-        },
-        {
-          "text": "Codes must all be the same length",
-          "why": "Huffman codes have different lengths."
-        }
-      ]
-    },
-    {
-      "id": "q17",
-      "type": "mc",
-      "question": "Huffman merges which nodes at each step?",
-      "explanation": "Using a min-priority queue.",
-      "answer": "The two with the smallest frequencies",
-      "wrong": [
-        {
-          "text": "The two with the largest frequencies",
-          "why": "Big frequencies should end up near the root, merged last."
-        },
-        {
-          "text": "The first two in alphabetical order",
-          "why": "Order is by frequency."
-        },
-        {
-          "text": "The smallest with the largest",
-          "why": "Always the two smallest."
-        }
-      ]
-    },
-    {
-      "id": "q18",
-      "type": "mc",
-      "question": "Huffman on n symbols: how many times does the merge loop run?",
-      "explanation": "Each merge reduces the node count by 1, from n to 1.",
-      "answer": "n − 1",
-      "wrong": [
-        {
-          "text": "n",
-          "why": "Each merge removes one node: n → 1 takes n − 1."
-        },
-        {
-          "text": "log n",
-          "why": "It merges until one node is left."
-        },
-        {
-          "text": "2n",
-          "why": "Far too many."
-        }
-      ]
-    },
-    {
-      "id": "q19",
-      "type": "mc",
-      "question": "Symbols P5, Q7, R10, S15. What is the weight of the first merged node?",
-      "explanation": "P5 + Q7.",
-      "answer": "12",
-      "wrong": [
-        {
-          "text": "15",
-          "why": "Merge the two smallest: 5 and 7."
-        },
-        {
-          "text": "17",
-          "why": "That's Q7 + R10."
-        },
-        {
-          "text": "37",
-          "why": "That's the root."
-        }
-      ],
-      "hints": [
-        "Merge the two smallest frequencies."
-      ]
-    },
-    {
-      "id": "q20",
-      "type": "mc",
-      "question": "What is the overall time of building a Huffman code with a min-priority queue?",
-      "explanation": "n − 1 iterations × O(log n).",
-      "answer": "O(n log n)",
-      "wrong": [
-        {
-          "text": "O(n)",
-          "why": "The n − 1 merges each cost O(log n)."
-        },
-        {
-          "text": "O(n²)",
-          "why": "A heap avoids scanning for the minimum."
-        },
-        {
-          "text": "O(log n)",
-          "why": "There are n − 1 merges."
-        }
-      ]
+     "kind": "trace",
+     "title": "Slide practice: earliest finish on 11 activities",
+     "intro": "<p>The activities are already listed by finish time.</p>",
+     "cols": [
+      "Activity",
+      "[start, finish)",
+      "Decision",
+      "lastFinish"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "A",
+        "[1, 4)",
+        "accept",
+        "4"
+       ]
+      },
+      {
+       "cells": [
+        "B",
+        "[3, 5)",
+        "reject",
+        "4"
+       ],
+       "ask": {
+        "q": "B starts at 3, lastFinish = 4.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "C",
+        "[0, 6)",
+        "reject",
+        "4"
+       ]
+      },
+      {
+       "cells": [
+        "D",
+        "[5, 7)",
+        "accept",
+        "7"
+       ],
+       "ask": {
+        "q": "D starts at 5, lastFinish = 4.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "E",
+        "[3, 9)",
+        "reject",
+        "7"
+       ]
+      },
+      {
+       "cells": [
+        "F",
+        "[5, 9)",
+        "reject",
+        "7"
+       ]
+      },
+      {
+       "cells": [
+        "G",
+        "[6, 10)",
+        "reject",
+        "7"
+       ],
+       "ask": {
+        "q": "G starts at 6, lastFinish = 7.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "H",
+        "[8, 11)",
+        "accept",
+        "11"
+       ],
+       "ask": {
+        "q": "H starts at 8, lastFinish = 7.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "I",
+        "[8, 12)",
+        "reject",
+        "11"
+       ]
+      },
+      {
+       "cells": [
+        "J",
+        "[2, 14)",
+        "reject",
+        "11"
+       ]
+      },
+      {
+       "cells": [
+        "K",
+        "[12, 16)",
+        "accept",
+        "16"
+       ],
+       "ask": {
+        "q": "K starts at 12, lastFinish = 11.",
+        "options": [
+         "Accept",
+         "Reject"
+        ],
+        "answer": 0
+       }
+      }
+     ],
+     "result": "<p>Selected in order: A, D, H, K. <b>4 activities</b>, the slides' answer.</p>"
     }
-  ],
-  "glossary": {
-    "greedy": {
-      "name": "Greedy algorithm",
-      "full": "Greedy strategy",
-      "what": "Solves an optimisation problem by repeatedly making the locally best choice by a selection rule, never undoing a choice.",
-      "plain": "Grab what looks best now and keep going.",
-      "background": "Only optimal when the greedy-choice property and optimal substructure hold.",
-      "related": [
-        "gcp",
-        "optsub",
-        "feasible"
-      ]
-    },
-    "compatible": {
-      "name": "Compatible activities",
-      "full": "f_i ≤ s_j or f_j ≤ s_i",
-      "what": "Two activities that don't overlap: one finishes before (or exactly when) the other starts.",
-      "plain": "They fit in the same day.",
-      "background": "Intervals are [s, f), so touching ends are fine.",
-      "related": [
-        "actsel"
-      ]
-    },
-    "finish": {
-      "name": "Earliest finish",
-      "full": "Earliest finishing time rule",
-      "what": "Pick the compatible activity that finishes first.",
-      "plain": "Free up the rest of the day as early as possible.",
-      "background": "The optimal rule for activity selection.",
-      "related": [
-        "actsel",
-        "exchange"
-      ]
-    },
-    "feasible": {
-      "name": "Feasible solution",
-      "full": "Feasible",
-      "what": "Any solution that satisfies all the problem's constraints.",
-      "plain": "Allowed, but maybe not the best.",
-      "background": "Feasible ⇏ optimal.",
-      "related": [
-        "optimal"
-      ]
-    },
-    "optimal": {
-      "name": "Optimal solution",
-      "full": "Optimal",
-      "what": "A feasible solution with the best possible objective value.",
-      "plain": "The best allowed answer.",
-      "background": "Optimal ⇒ feasible.",
-      "related": [
-        "feasible"
-      ]
-    },
-    "gcp": {
-      "name": "Greedy-choice property",
-      "full": "Safe choice",
-      "what": "A locally greedy choice is safe: there is an optimal solution that includes it, so it never needs reconsidering.",
-      "plain": "Taking the best-looking option never ruins your chance of the best answer.",
-      "background": "Must be proved, not assumed (e.g. by an exchange argument).",
-      "related": [
-        "optsub",
-        "exchange"
-      ]
-    },
-    "optsub": {
-      "name": "Optimal substructure",
-      "full": "Optimal substructure",
-      "what": "An optimal solution is built from an optimal solution to the smaller subproblem left after a choice.",
-      "plain": "The rest of the best answer is the best answer to what's left.",
-      "background": "Activity selection: {a₁} ∪ optimal remaining schedule.",
-      "related": [
-        "gcp"
-      ]
-    },
-    "exchange": {
-      "name": "Exchange argument",
-      "full": "Exchange argument",
-      "what": "A proof that turns any optimal solution into one containing the greedy choice without making it worse.",
-      "plain": "Swap in the greedy pick and show nothing breaks.",
-      "background": "Used for activity selection and Huffman coding.",
-      "related": [
-        "gcp"
-      ]
-    },
-    "actsel": {
-      "name": "Activity selection",
-      "full": "Activity-selection problem",
-      "what": "Choose the most mutually compatible activities; solved by sorting by finish time and taking each that starts at or after the last finish.",
-      "plain": "Fit as many meetings as possible into a day.",
-      "background": "O(n log n).",
-      "related": [
-        "finish",
-        "compatible"
-      ]
-    },
-    "huffman": {
-      "name": "Huffman coding",
-      "full": "Huffman code",
-      "what": "Lossless compression that builds an optimal prefix-free code by repeatedly merging the two least frequent nodes.",
-      "plain": "Common letters get short codes, rare ones long codes.",
-      "background": "O(n log n) with a min-priority queue.",
-      "related": [
-        "prefixfree",
-        "pq"
-      ]
-    },
-    "prefixfree": {
-      "name": "Prefix-free code",
-      "full": "Prefix property",
-      "what": "A code in which no codeword is a prefix of another.",
-      "plain": "You always know where one letter ends and the next begins.",
-      "background": "Guarantees unambiguous decoding.",
-      "related": [
-        "huffman"
-      ]
-    },
-    "pq": {
-      "name": "Min-priority queue",
-      "full": "Min-priority queue (heap)",
-      "what": "A structure that returns the smallest item; insert and remove-min cost O(log n).",
-      "plain": "A line that always serves the smallest first.",
-      "background": "Huffman keeps its nodes ordered by frequency in one.",
-      "related": [
-        "huffman"
-      ]
+   ],
+   "cue": {
+    "q": "What is the running time of greedy activity selection, and why?",
+    "a": "O(n log n): sorting by finish time dominates; the scan is Θ(n)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the exchange argument, why can x be swapped for a₁?",
+    "explanation": "f₁ ≤ fₓ means everything after x still fits after a₁.",
+    "answer": "a₁ finishes no later than x",
+    "wrong": [
+     {
+      "text": "a₁ starts earlier than x",
+      "why": "Start time isn't what matters; finish time is."
+     },
+     {
+      "text": "a₁ is shorter than x",
+      "why": "Duration isn't the argument."
+     },
+     {
+      "text": "x is not in any optimal solution",
+      "why": "x is in O by assumption."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Prefix-free codes",
+   "html": "<p>{huffman|Huffman coding} is a lossless compression algorithm: it reduces file storage and network transmission cost by giving <b>frequent characters short codes</b> and <b>rare ones longer codes</b>.</p><p>The slides' message: <b>ABCCABBDDAEDDCCBBCCE</b> (20 letters, only A to E).</p><table><tr><th>Symbol</th><th>A</th><th>B</th><th>C</th><th>D</th><th>E</th><th>Total</th></tr><tr><td>Frequency</td><td>3</td><td>5</td><td>6</td><td>4</td><td>2</td><td>20</td></tr></table><ul><li>8-bit ASCII: 20 × 8 = <b>160 bits</b>.</li><li>Only 5 symbols, so 3 bits each are enough (2<sup>2</sup> &lt; 5 &lt; 2<sup>3</sup>): 20 × 3 = <b>60 bits</b>, a reduction of (160 − 60)/160 = 62.5%.</li></ul><p>Fixed length is simple but ignores frequency. Variable length needs care: codes must be {prefixfree|prefix-free}, meaning <b>no code is a prefix of another</b>. That guarantees unambiguous decoding.</p><table><tr><th>System 1 (bad)</th><th>System 2 (prefix-free)</th></tr><tr><td>A = 0, B = 01, C = 10</td><td>A = 0, B = 10, C = 11</td></tr><tr><td>0 is a prefix of 01. The bits 010 could be A C (0|10) or B A (01|0): ambiguous.</td><td>Decode 011011 bit by bit: 0 → A, 11 → C, 0 → A, 11 → C.</td></tr></table>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Decode 0110111 with A = 0, B = 10, C = 110, D = 111",
+     "cols": [
+      "Bits read",
+      "Matches a codeword?",
+      "Output so far"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "0",
+        "yes: A",
+        "A"
+       ]
+      },
+      {
+       "cells": [
+        "1",
+        "no",
+        "A"
+       ]
+      },
+      {
+       "cells": [
+        "11",
+        "no",
+        "A"
+       ]
+      },
+      {
+       "cells": [
+        "110",
+        "yes: C",
+        "AC"
+       ],
+       "ask": {
+        "q": "You have read 110. Does it match a codeword?",
+        "options": [
+         "No, keep reading",
+         "Yes: C",
+         "Yes: B"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "1",
+        "no",
+        "AC"
+       ]
+      },
+      {
+       "cells": [
+        "11",
+        "no",
+        "AC"
+       ]
+      },
+      {
+       "cells": [
+        "111",
+        "yes: D",
+        "ACD"
+       ],
+       "ask": {
+        "q": "You have read 111.",
+        "options": [
+         "D",
+         "C",
+         "No match"
+        ],
+        "answer": 0
+       }
+      }
+     ],
+     "result": "<p><b>ACD</b>. Decoding is unambiguous because no codeword is a prefix of another: the first match is always the right one.</p>"
     }
+   ],
+   "cue": {
+    "q": "What is a prefix-free code, and why does it matter?",
+    "a": "No codeword is a prefix of another; it makes decoding unambiguous."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which code is prefix-free?",
+    "explanation": "No codeword starts with another codeword.",
+    "answer": "A = 0, B = 10, C = 11",
+    "wrong": [
+     {
+      "text": "A = 0, B = 01, C = 10",
+      "why": "0 is a prefix of 01."
+     },
+     {
+      "text": "A = 1, B = 10, C = 11",
+      "why": "1 is a prefix of both 10 and 11."
+     },
+     {
+      "text": "A = 00, B = 0, C = 1",
+      "why": "0 is a prefix of 00."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Building the Huffman tree",
+   "html": "<p><b>Rule:</b> repeatedly merge the <b>two smallest frequencies</b> until one tree remains. Each merge is one greedy decision.</p><ol><li>Make a leaf node per symbol, weight = its frequency.</li><li>Put all nodes in a {pq|min-priority queue} by frequency.</li><li>While more than one node remains: remove the two smallest, merge them into a new node with weight = their sum, insert it back.</li><li>The last node is the root.</li><li>Label left edges 0 and right edges 1; read each symbol's code from the root down.</li></ol><table><tr><th>Symbol</th><th>Frequency</th><th>Code</th><th>Bits</th></tr><tr><td>A</td><td>3</td><td>001</td><td>3 × 3 = 9</td></tr><tr><td>B</td><td>5</td><td>10</td><td>5 × 2 = 10</td></tr><tr><td>C</td><td>6</td><td>11</td><td>6 × 2 = 12</td></tr><tr><td>D</td><td>4</td><td>01</td><td>4 × 2 = 8</td></tr><tr><td>E</td><td>2</td><td>000</td><td>2 × 3 = 6</td></tr><tr><td><b>Total</b></td><td>20</td><td></td><td><b>45 bits</b></td></tr></table><p>45 bits instead of 160: a reduction of (160 − 45)/160 ≈ <b>71.9%</b>. For example the first 10 letters ABCCABBDDA become 001 10 11 11 001 10 10 01 01 001, which is 23 bits instead of 30 with fixed 3-bit codes.</p><p><b>Codes are not unique.</b> Swapping 0 and 1 at a node, or breaking a tie the other way, gives another valid code. For example, merging D with B at the tie gives D = 00, B = 01, E = 100, A = 101, C = 11: still 45 bits.</p><p><b>Time:</b> n leaves O(n); building the heap from all nodes at once O(n) (one by one would be O(n log n)); the loop runs n − 1 times, each with two removals and one insert at O(log n), so O(n log n); reading the codes visits each node once, O(n). <b>Total O(n log n).</b></p><p><b>Why greedy works.</b></p><p><b>Greedy choice is safe:</b> some optimal tree has the two least frequent symbols x and y as sibling leaves at the maximum depth (swapping them deeper never increases the cost Σ f(c)·depth(c)).</p><p><b>Optimal substructure:</b> replace x and y by one symbol z with f(z) = f(x) + f(y): an optimal tree for the smaller alphabet gives an optimal tree for the original, as the costs differ by exactly f(x) + f(y).</p>",
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Merge the two smallest, step by step",
+     "cols": [
+      "Merge",
+      "Queue before",
+      "Two smallest",
+      "New node"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "E2, A3, D4, B5, C6",
+        "E2 + A3",
+        "5"
+       ],
+       "ask": {
+        "q": "Which two are merged first?",
+        "options": [
+         "E2 and A3",
+         "C6 and B5",
+         "E2 and D4"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "2",
+        "D4, (EA)5, B5, C6",
+        "D4 + (EA)5",
+        "9"
+       ],
+       "note": "There is a tie at 5: merging D with B instead is also correct (the slides show both trees).",
+       "ask": {
+        "q": "Now the queue is D4, (EA)5, B5, C6. The new node's weight?",
+        "options": [
+         "9",
+         "11",
+         "10"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "3",
+        "B5, C6, (DEA)9",
+        "B5 + C6",
+        "11"
+       ],
+       "ask": {
+        "q": "Which two now?",
+        "options": [
+         "B5 and C6",
+         "C6 and 9",
+         "B5 and 9"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "4",
+        "(DEA)9, (BC)11",
+        "9 + 11",
+        "20 = root"
+       ],
+       "note": "One node left: the root, weight 20 = the message length."
+      }
+     ],
+     "result": "<p>Label left 0 and right 1: E = 000, A = 001, D = 01, B = 10, C = 11. Rare E and A get 3 bits; frequent B, C, D get 2.</p>"
+    },
+    {
+     "kind": "example",
+     "title": "Slide practice: P 5, Q 7, R 10, S 15",
+     "problem": "<p>Build the Huffman tree, give a code for each symbol, compute the weighted cost, and compare with fixed-length codes.</p>",
+     "steps": [
+      {
+       "ask": "Which two first?",
+       "do": "<p>Merge the two smallest: P5 + Q7 = <b>12</b>. Queue: R10, (PQ)12, S15.</p>"
+      },
+      {
+       "ask": "Which two next?",
+       "do": "<p>Merge R10 + (PQ)12 = <b>22</b>. Queue: S15, 22.</p>"
+      },
+      {
+       "do": "<p>Merge S15 + 22 = <b>37</b>, the root.</p>"
+      },
+      {
+       "do": "<p>Codes (left 0, right 1): S = 0, R = 10, P = 110, Q = 111.</p>",
+       "why": "Depth = code length: S is nearest the root because it's most frequent."
+      },
+      {
+       "do": "<p>Cost = 15×1 + 10×2 + 5×3 + 7×3 = 15 + 20 + 15 + 21 = <b>71 bits</b>. Fixed length needs 2 bits for 4 symbols: 37 × 2 = <b>74 bits</b>.</p>",
+       "why": "Cost = Σ frequency × code length."
+      }
+     ],
+     "answer": "<p>71 bits with Huffman vs 74 with fixed-length codes.</p>"
+    }
+   ],
+   "cue": {
+    "q": "What is Huffman's greedy rule and its running time?",
+    "a": "Repeatedly merge the two least frequent nodes (min-priority queue); O(n log n)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Code table A = 001, B = 10, C = 11, D = 01, E = 000 with frequencies 3, 5, 6, 4, 2. How many bits does the message take?",
+    "explanation": "9 + 10 + 12 + 8 + 6 = 45.",
+    "answer": "45",
+    "wrong": [
+     {
+      "text": "60",
+      "why": "That's fixed 3-bit codes."
+     },
+     {
+      "text": "40",
+      "why": "Recount: 9 + 10 + 12 + 8 + 6."
+     },
+     {
+      "text": "12",
+      "why": "That's the total code length, not weighted by frequency."
+     }
+    ],
+    "hints": [
+     "Multiply each frequency by its code length.",
+     "A: 3 × 3, B: 5 × 2, C: 6 × 2, D: 4 × 2, E: 2 × 3."
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Summary of the case studies",
+   "html": "<table><tr><th>Problem</th><th>Greedy rule</th><th>Optimal?</th><th>Reason</th><th>Time</th></tr><tr><td>Activity selection</td><td>Earliest start</td><td>No</td><td>May block several compatible activities</td><td>O(n log n)</td></tr><tr><td>Activity selection</td><td>Shortest duration</td><td>No</td><td>May block a better combination</td><td>O(n log n)</td></tr><tr><td>Activity selection</td><td>Earliest finish</td><td>Yes</td><td>Safe choice, exchange argument</td><td>O(n log n)</td></tr><tr><td>Huffman coding</td><td>Merge the two least frequent</td><td>Yes</td><td>Safe merge + optimal substructure</td><td>O(n log n)</td></tr></table><div class=\"note\"><b>The challenge in greedy design is not making a local choice. It is proving that the chosen rule always leads to a global optimum.</b></div><p>Slide practice: activities A [0, 3), B [2, 4), C [3, 6). Shortest duration picks B (length 2), which overlaps both A and C: just <b>1</b> activity. But &#123;A, C&#125; is feasible with <b>2</b>.</p>",
+   "cue": {
+    "q": "Which activity rules are optimal, and which proof backs the right one?",
+    "a": "Only earliest finish; backed by the exchange argument. Earliest start and shortest duration can fail."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Activities A [0, 3), B [2, 4), C [3, 6). What does the shortest-duration rule select?",
+    "explanation": "B is shortest; then A and C both overlap it. One activity, while {A, C} gives two.",
+    "answer": "Only B",
+    "wrong": [
+     {
+      "text": "A and C",
+      "why": "That's a better schedule, but shortest duration takes B first, which blocks both."
+     },
+     {
+      "text": "A, B and C",
+      "why": "B overlaps A and C."
+     },
+     {
+      "text": "Only C",
+      "why": "B is the shortest (2)."
+     }
+    ]
+   }
   }
+ ],
+ "rules": [
+  {
+   "t": "Compatible activities",
+   "h": "<p>[s<sub>i</sub>, f<sub>i</sub>) and [s<sub>j</sub>, f<sub>j</sub>) are compatible if f<sub>i</sub> ≤ s<sub>j</sub> or f<sub>j</sub> ≤ s<sub>i</sub>.</p>"
+  },
+  {
+   "t": "Feasible vs optimal",
+   "h": "<div class=\"eq\">Optimal ⇒ Feasible, &nbsp; Feasible ⇏ Optimal</div>"
+  },
+  {
+   "t": "Greedy is correct when",
+   "h": "<p><b>Greedy-choice property</b>: some optimal solution contains the greedy choice. <b>Optimal substructure</b>: the rest is an optimal smaller subproblem. Proof tools: exchange argument, induction.</p>"
+  },
+  {
+   "t": "Activity selection",
+   "h": "<p>Sort by finish time, accept if start ≥ lastFinish. O(n log n) time, O(n) space for the list. Earliest start (2) and shortest duration (3) fail; earliest finish (4) is optimal.</p>"
+  },
+  {
+   "t": "Prefix-free codes",
+   "h": "<p>No codeword is a prefix of another ⇒ unambiguous decoding.</p>"
+  },
+  {
+   "t": "Huffman coding",
+   "h": "<p>Min-priority queue; merge the two smallest; left 0, right 1. Cost = Σ frequency × code length. O(n log n).</p><p>ABCCABBDDAEDDCCBBCCE: 160 (ASCII) → 60 (3-bit) → 45 bits (Huffman, 71.9% smaller).</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "What does a greedy algorithm do at each step?",
+   "explanation": "Locally optimal, irrevocable choices.",
+   "answer": "Takes the best choice now and keeps it",
+   "wrong": [
+    {
+     "text": "Tries every combination, keeps the best",
+     "why": "That's brute force."
+    },
+    {
+     "text": "Makes a choice, backtracks if it fails",
+     "why": "Greedy never backtracks."
+    },
+    {
+     "text": "Splits the problem into equal halves",
+     "why": "That's divide-and-conquer."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Which rule gives the most activities for the day's schedule A–F?",
+   "explanation": "Earliest finish picks B, C, D, F: 4.",
+   "answer": "Earliest finish",
+   "wrong": [
+    {
+     "text": "Earliest start",
+     "why": "Only 2: A blocks the morning."
+    },
+    {
+     "text": "Shortest duration",
+     "why": "Only 3: E blocks C and D."
+    },
+    {
+     "text": "All three give the same number",
+     "why": "They give 2, 3 and 4."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "How many activities does the earliest-start rule pick from A–F?",
+   "explanation": "A (9:00–12:00) then F (12:30–13:30).",
+   "answer": "2",
+   "wrong": [
+    {
+     "text": "3",
+     "why": "That's shortest duration."
+    },
+    {
+     "text": "4",
+     "why": "That's earliest finish."
+    },
+    {
+     "text": "1",
+     "why": "After A it can still add F."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "How many activities does the shortest-duration rule pick from A–F?",
+   "explanation": "E, then B, then F.",
+   "answer": "3",
+   "wrong": [
+    {
+     "text": "2",
+     "why": "That's earliest start."
+    },
+    {
+     "text": "4",
+     "why": "That's earliest finish."
+    },
+    {
+     "text": "1",
+     "why": "After E it adds B and F."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "A solution satisfies all constraints but isn't the best. It is:",
+   "explanation": "Feasible ⇏ optimal.",
+   "answer": "Feasible but not optimal",
+   "wrong": [
+    {
+     "text": "Optimal but not feasible",
+     "why": "Optimal solutions are always feasible."
+    },
+    {
+     "text": "Neither",
+     "why": "Meeting the constraints makes it feasible."
+    },
+    {
+     "text": "Both",
+     "why": "Not the best means not optimal."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Which statement is true?",
+   "explanation": "Optimal ⇒ feasible.",
+   "answer": "Every optimal solution is feasible",
+   "wrong": [
+    {
+     "text": "Every feasible solution is optimal",
+     "why": "Feasible ⇏ optimal."
+    },
+    {
+     "text": "Greedy always gives the optimum",
+     "why": "Only when the two properties hold."
+    },
+    {
+     "text": "A greedy choice can be undone later",
+     "why": "Greedy decisions are final."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "What does optimal substructure mean for activity selection?",
+   "explanation": "Optimal = {a₁} ∪ optimal remaining schedule.",
+   "answer": "What's left after a₁ is itself solved optimally",
+   "wrong": [
+    {
+     "text": "a₁ must appear in every optimal schedule",
+     "why": "Only some optimal solution must contain it; that's the greedy-choice property anyway."
+    },
+    {
+     "text": "Each activity can be split into smaller parts",
+     "why": "Activities aren't split."
+    },
+    {
+     "text": "The schedule has no overlaps",
+     "why": "That's feasibility."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "In the hiker story, what is the 'false summit'?",
+   "explanation": "A greedy rule that isn't safe can get stuck there.",
+   "answer": "A local optimum, not the global one",
+   "wrong": [
+    {
+     "text": "The highest peak, the global optimum",
+     "why": "That's the global optimum."
+    },
+    {
+     "text": "A step that goes back down",
+     "why": "She never walks back."
+    },
+    {
+     "text": "The fog that hides the view",
+     "why": "The fog is the local view."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Coins {1, 3, 4}, amount 6. How many coins does the largest-coin greedy rule use?",
+   "explanation": "4 + 1 + 1.",
+   "answer": "3",
+   "wrong": [
+    {
+     "text": "2",
+     "why": "That's the optimum (3 + 3), not greedy's answer."
+    },
+    {
+     "text": "6",
+     "why": "It takes 4 first."
+    },
+    {
+     "text": "1",
+     "why": "No coin is 6."
+    }
+   ],
+   "hints": [
+    "Take 4 first, then what fits in 2?"
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Coins {1, 3, 4}, amount 6. What is the minimum number of coins?",
+   "explanation": "3 + 3.",
+   "answer": "2",
+   "wrong": [
+    {
+     "text": "3",
+     "why": "That's greedy's 4 + 1 + 1."
+    },
+    {
+     "text": "1",
+     "why": "No coin is 6."
+    },
+    {
+     "text": "6",
+     "why": "Six 1s is the worst."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Why isn't tracing a greedy algorithm on several inputs enough to show it's correct?",
+   "explanation": "Proofs: exchange argument or induction.",
+   "answer": "It doesn't cover every valid input",
+   "wrong": [
+    {
+     "text": "Traces always contain arithmetic mistakes",
+     "why": "They're fine for showing behaviour."
+    },
+    {
+     "text": "Greedy algorithms can't be traced",
+     "why": "They can; the slides do."
+    },
+    {
+     "text": "A trace tests the speed, not the answer",
+     "why": "A trace shows the answer for that input. It just can't cover all inputs; correctness for all inputs needs a proof."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "What is the time complexity of greedy activity selection?",
+   "explanation": "Sorting O(n log n) dominates the Θ(n) scan.",
+   "answer": "O(n log n)",
+   "wrong": [
+    {
+     "text": "O(n)",
+     "why": "Sorting costs n log n."
+    },
+    {
+     "text": "O(n²)",
+     "why": "No nested comparison of all pairs."
+    },
+    {
+     "text": "O(log n)",
+     "why": "It looks at every activity."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Earliest-finish selection: lastFinish = 7. Activity G = [6, 10). Accept or reject?",
+   "explanation": "Accept only if start ≥ lastFinish.",
+   "answer": "Reject",
+   "wrong": [
+    {
+     "text": "Accept",
+     "why": "It starts at 6, before 7: overlap."
+    },
+    {
+     "text": "Accept and replace the last one",
+     "why": "Greedy never undoes a decision."
+    },
+    {
+     "text": "Accept only if it's shorter",
+     "why": "Length doesn't matter in this rule."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "How many bits does the 20-letter message take in 8-bit ASCII?",
+   "explanation": "20 × 8.",
+   "answer": "160",
+   "wrong": [
+    {
+     "text": "60",
+     "why": "That's 3-bit codes."
+    },
+    {
+     "text": "45",
+     "why": "That's Huffman."
+    },
+    {
+     "text": "20",
+     "why": "Each letter is 8 bits."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "How many bits with fixed 3-bit codes?",
+   "explanation": "20 × 3.",
+   "answer": "60",
+   "wrong": [
+    {
+     "text": "160",
+     "why": "That's ASCII."
+    },
+    {
+     "text": "45",
+     "why": "That's Huffman."
+    },
+    {
+     "text": "15",
+     "why": "5 symbols × 3; but there are 20 letters."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Decode 0110111 with A = 0, B = 10, C = 110, D = 111.",
+   "explanation": "0 | 110 | 111.",
+   "answer": "ACD",
+   "wrong": [
+    {
+     "text": "ABD",
+     "why": "After 0, the next codeword is 110 (C)."
+    },
+    {
+     "text": "ACB",
+     "why": "The last three bits 111 are D."
+    },
+    {
+     "text": "BCD",
+     "why": "It starts with 0, which is A."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "Why is A = 0, B = 01, C = 10 a bad code?",
+   "explanation": "010 could be A C or B A.",
+   "answer": "0 is a prefix of 01",
+   "wrong": [
+    {
+     "text": "It uses too many bits",
+     "why": "The lengths are fine; the prefix is the problem."
+    },
+    {
+     "text": "C should be 11",
+     "why": "Changing C doesn't fix A being a prefix of B."
+    },
+    {
+     "text": "Codes must all be the same length",
+     "why": "Huffman codes have different lengths."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Huffman merges which nodes at each step?",
+   "explanation": "Using a min-priority queue.",
+   "answer": "The two with the smallest frequencies",
+   "wrong": [
+    {
+     "text": "The two with the largest frequencies",
+     "why": "Big frequencies should end up near the root, merged last."
+    },
+    {
+     "text": "The first two in alphabetical order",
+     "why": "Order is by frequency."
+    },
+    {
+     "text": "The smallest with the largest",
+     "why": "Always the two smallest."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "Huffman on n symbols: how many times does the merge loop run?",
+   "explanation": "Each merge reduces the node count by 1, from n to 1.",
+   "answer": "n − 1",
+   "wrong": [
+    {
+     "text": "n",
+     "why": "Each merge removes one node: n → 1 takes n − 1."
+    },
+    {
+     "text": "log n",
+     "why": "It merges until one node is left."
+    },
+    {
+     "text": "2n",
+     "why": "Far too many."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "Symbols P5, Q7, R10, S15. What is the weight of the first merged node?",
+   "explanation": "P5 + Q7.",
+   "answer": "12",
+   "wrong": [
+    {
+     "text": "15",
+     "why": "Merge the two smallest: 5 and 7."
+    },
+    {
+     "text": "17",
+     "why": "That's Q7 + R10."
+    },
+    {
+     "text": "37",
+     "why": "That's the root."
+    }
+   ],
+   "hints": [
+    "Merge the two smallest frequencies."
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "What is the overall time of building a Huffman code with a min-priority queue?",
+   "explanation": "n − 1 iterations × O(log n).",
+   "answer": "O(n log n)",
+   "wrong": [
+    {
+     "text": "O(n)",
+     "why": "The n − 1 merges each cost O(log n)."
+    },
+    {
+     "text": "O(n²)",
+     "why": "A heap avoids scanning for the minimum."
+    },
+    {
+     "text": "O(log n)",
+     "why": "There are n − 1 merges."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "greedy": {
+   "name": "Greedy algorithm",
+   "full": "Greedy strategy",
+   "what": "Solves an optimisation problem by repeatedly making the locally best choice by a selection rule, never undoing a choice.",
+   "plain": "Grab what looks best now and keep going.",
+   "background": "Only optimal when the greedy-choice property and optimal substructure hold.",
+   "related": [
+    "gcp",
+    "optsub",
+    "feasible"
+   ]
+  },
+  "compatible": {
+   "name": "Compatible activities",
+   "full": "f_i ≤ s_j or f_j ≤ s_i",
+   "what": "Two activities that don't overlap: one finishes before (or exactly when) the other starts.",
+   "plain": "They fit in the same day.",
+   "background": "Intervals are [s, f), so touching ends are fine.",
+   "related": [
+    "actsel"
+   ]
+  },
+  "finish": {
+   "name": "Earliest finish",
+   "full": "Earliest finishing time rule",
+   "what": "Pick the compatible activity that finishes first.",
+   "plain": "Free up the rest of the day as early as possible.",
+   "background": "The optimal rule for activity selection.",
+   "related": [
+    "actsel",
+    "exchange"
+   ]
+  },
+  "feasible": {
+   "name": "Feasible solution",
+   "full": "Feasible",
+   "what": "Any solution that satisfies all the problem's constraints.",
+   "plain": "Allowed, but maybe not the best.",
+   "background": "Feasible ⇏ optimal.",
+   "related": [
+    "optimal"
+   ]
+  },
+  "optimal": {
+   "name": "Optimal solution",
+   "full": "Optimal",
+   "what": "A feasible solution with the best possible objective value.",
+   "plain": "The best allowed answer.",
+   "background": "Optimal ⇒ feasible.",
+   "related": [
+    "feasible"
+   ]
+  },
+  "gcp": {
+   "name": "Greedy-choice property",
+   "full": "Safe choice",
+   "what": "A locally greedy choice is safe: there is an optimal solution that includes it, so it never needs reconsidering.",
+   "plain": "Taking the best-looking option never ruins your chance of the best answer.",
+   "background": "Must be proved, not assumed (e.g. by an exchange argument).",
+   "related": [
+    "optsub",
+    "exchange"
+   ]
+  },
+  "optsub": {
+   "name": "Optimal substructure",
+   "full": "Optimal substructure",
+   "what": "An optimal solution is built from an optimal solution to the smaller subproblem left after a choice.",
+   "plain": "The rest of the best answer is the best answer to what's left.",
+   "background": "Activity selection: {a₁} ∪ optimal remaining schedule.",
+   "related": [
+    "gcp"
+   ]
+  },
+  "exchange": {
+   "name": "Exchange argument",
+   "full": "Exchange argument",
+   "what": "A proof that turns any optimal solution into one containing the greedy choice without making it worse.",
+   "plain": "Swap in the greedy pick and show nothing breaks.",
+   "background": "Used for activity selection and Huffman coding.",
+   "related": [
+    "gcp"
+   ]
+  },
+  "actsel": {
+   "name": "Activity selection",
+   "full": "Activity-selection problem",
+   "what": "Choose the most mutually compatible activities; solved by sorting by finish time and taking each that starts at or after the last finish.",
+   "plain": "Fit as many meetings as possible into a day.",
+   "background": "O(n log n).",
+   "related": [
+    "finish",
+    "compatible"
+   ]
+  },
+  "huffman": {
+   "name": "Huffman coding",
+   "full": "Huffman code",
+   "what": "Lossless compression that builds an optimal prefix-free code by repeatedly merging the two least frequent nodes.",
+   "plain": "Common letters get short codes, rare ones long codes.",
+   "background": "O(n log n) with a min-priority queue.",
+   "related": [
+    "prefixfree",
+    "pq"
+   ]
+  },
+  "prefixfree": {
+   "name": "Prefix-free code",
+   "full": "Prefix property",
+   "what": "A code in which no codeword is a prefix of another.",
+   "plain": "You always know where one letter ends and the next begins.",
+   "background": "Guarantees unambiguous decoding.",
+   "related": [
+    "huffman"
+   ]
+  },
+  "pq": {
+   "name": "Min-priority queue",
+   "full": "Min-priority queue (heap)",
+   "what": "A structure that returns the smallest item; insert and remove-min cost O(log n).",
+   "plain": "A line that always serves the smallest first.",
+   "background": "Huffman keeps its nodes ordered by frequency in one.",
+   "related": [
+    "huffman"
+   ]
+  }
+ }
 }
