@@ -41,6 +41,8 @@ summary, quick checks, term explanations, a glossary and a quiz, and a practice 
 that mixes the questions of any chapters you pick into one shuffled round.
 Maths-heavy chapters (CS3019) also have step-by-step worked examples, algorithm traces where you
 predict each step, a Master theorem calculator, hints, and a Rules tab with every formula.
+List-heavy chapters (SEC3104) have sort-it and put-in-order drills, case studies, a risk matrix and a
+summary sheet instead.
 Each chapter is one file, `data/study/<course>/chNN.json` (for example
 `data/study/sec3302/ch04.json`). The build checks every chapter file the same way it checks
 exams. The format and the reasons the study pages look and work differently from the exam

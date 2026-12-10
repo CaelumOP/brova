@@ -113,6 +113,19 @@ export async function validateStudy({ root, config }) {
             checkHtml(`${w} problem`, x.problem);
             if (x.answer) checkHtml(`${w} answer`, x.answer);
             x.steps.forEach((st, k) => checkHtml(`${w} step ${k + 1}`, st.do));
+          } else if (x.kind === "sort") {
+            if (x.intro) checkHtml(`${w} intro`, x.intro);
+            if (new Set(x.bins.map((b) => b.trim().toLowerCase())).size !== x.bins.length) problem(file, `${w}: two groups have the same name`, "study-sort");
+            x.items.forEach((it, k) => {
+              checkHtml(`${w} item ${k + 1}`, it.t);
+              checkHtml(`${w} item ${k + 1} why`, it.why);
+              if (it.bin >= x.bins.length) problem(file, `${w} item ${k + 1}: bin ${it.bin} is out of range`, "study-sort");
+            });
+          } else if (x.kind === "order") {
+            if (x.intro) checkHtml(`${w} intro`, x.intro);
+            if (x.result) checkHtml(`${w} result`, x.result);
+            if (new Set(x.steps.map((t) => t.trim().toLowerCase())).size !== x.steps.length) problem(file, `${w}: two steps have the same text`, "study-order");
+            x.steps.forEach((t, k) => checkHtml(`${w} step ${k + 1}`, t));
           } else if (x.kind === "trace") {
             if (x.intro) checkHtml(`${w} intro`, x.intro);
             if (x.result) checkHtml(`${w} result`, x.result);

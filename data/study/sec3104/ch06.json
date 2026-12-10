@@ -1,0 +1,1371 @@
+{
+ "course": "SEC3104",
+ "chapter": 6,
+ "title": "Response and recovery",
+ "short": "Respond & recover",
+ "minutes": 35,
+ "source": "SEC3104 Security Risk Management, Lecture 6: Cybersecurity Response & Recovery: From Incident to Resilience (Prof. Sultan Almotiri)",
+ "big": "Once an incident is found, {respond|Respond} contains it and {recover|Recover} brings the business back. This chapter walks the four response phases (preparation with an {irp|IRP}, analysis, {containment|containment} and {eradication|eradication}, communication), recovery planning ({bia|BIA}, {rto|RTO}, {rpo|RPO}, the {rule321|3-2-1 rule}), three real cases, {dfir|DFIR} tools, metrics, pitfalls and building {resilience|resilience}.",
+ "map": [
+  [
+   "irp",
+   "prepares the team for",
+   "containment"
+  ],
+  [
+   "containment",
+   "must be followed by",
+   "eradication"
+  ],
+  [
+   "bia",
+   "defines the",
+   "rto"
+  ],
+  [
+   "rule321",
+   "keeps one copy behind an",
+   "airgap"
+  ],
+  [
+   "respond",
+   "contains the incident, then hands over to",
+   "recover"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "RESPOND and RECOVER",
+   "html": "<p>The last two NIST CSF functions: <b>4. {respond|Respond}</b> takes action regarding a detected incident; <b>5. {recover|Recover}</b> maintains plans for resilience and restores capabilities.</p><p><b>Respond (RS)</b> supports the ability to <b>contain</b> the impact of a potential incident. Key categories: response planning, communications, analysis, mitigation, improvements.</p><p><b>Recover (RC)</b> supports timely recovery to normal operations. Key categories: recovery planning, improvements, communications.</p>",
+   "cue": {
+    "q": "Name the five Respond categories and the three Recover categories.",
+    "a": "Respond: response planning, communications, analysis, mitigation, improvements. Recover: recovery planning, improvements, communications."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which category is in Respond but NOT in Recover?",
+    "explanation": "Respond has analysis and mitigation; Recover has recovery planning, improvements, communications.",
+    "answer": "Analysis",
+    "wrong": [
+     {
+      "text": "Communications",
+      "why": "Both have communications."
+     },
+     {
+      "text": "Improvements",
+      "why": "Both have improvements."
+     },
+     {
+      "text": "Recovery planning",
+      "why": "That's only in Recover."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Respond or Recover?",
+     "bins": [
+      "Respond",
+      "Recover"
+     ],
+     "items": [
+      {
+       "t": "Take action regarding a detected incident",
+       "bin": 0,
+       "why": "Respond."
+      },
+      {
+       "t": "Restore capabilities or services that were impaired",
+       "bin": 1,
+       "why": "Recover."
+      },
+      {
+       "t": "Contain the impact of a potential incident",
+       "bin": 0,
+       "why": "Respond supports containment."
+      },
+      {
+       "t": "Timely recovery to normal operations",
+       "bin": 1,
+       "why": "Recover."
+      },
+      {
+       "t": "Category: recovery planning",
+       "bin": 1,
+       "why": "Only in Recover."
+      },
+      {
+       "t": "Category: analysis",
+       "bin": 0,
+       "why": "Only in Respond."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "title": "Response phase 1: preparation",
+   "html": "<p><i>\"The time to prepare for a cyber incident is not during the incident.\"</i></p><ul><li><b>{irp|Incident Response Plan (IRP)}:</b> a documented, approved set of procedures.</li><li><b>Incident response team:</b> clearly defined roles ({ciso|CISO}, lead, legal, PR, IT).</li><li><b>Communication plan:</b> contact lists and templates for stakeholders, regulators and law enforcement.</li><li><b>Toolkit preparation:</b> tools available, licensed, and teams trained. Example tools: PagerDuty, OpsGenie (for alerting and mobilizing the team).</li></ul>",
+   "cue": {
+    "q": "What are the four parts of preparation?",
+    "a": "The IRP, the incident response team with roles, a communication plan, and toolkit preparation."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What are PagerDuty and OpsGenie used for, per the slide?",
+    "explanation": "Named as preparation tools for alerting and mobilizing.",
+    "answer": "Alerting and mobilizing the team",
+    "wrong": [
+     {
+      "text": "Memory forensics",
+      "why": "That's Volatility."
+     },
+     {
+      "text": "Vulnerability scanning",
+      "why": "That's Nessus/Qualys."
+     },
+     {
+      "text": "Cloud disaster recovery",
+      "why": "That's AWS DR or Azure Site Recovery."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Response phase 2: detection and analysis",
+   "html": "<ul><li><b>{triage|Triage} alerts:</b> correlate data from multiple sources (SIEM, EDR, network).</li><li><b>Determine scope and impact:</b> what systems are affected? What data was accessed?</li><li><b>{forensics|Forensic analysis}:</b> gather evidence for root-cause analysis and possible legal action.</li></ul><p>Key tools: SIEM (Splunk, IBM QRadar) for centralized log analysis; EDR/XDR (CrowdStrike, SentinelOne, Microsoft Defender) for endpoint visibility and threat hunting; forensic tools (FTK, Autopsy, Volatility) for memory and disk analysis.</p>",
+   "cue": {
+    "q": "What two questions define scope and impact?",
+    "a": "What systems are affected? What data was accessed?"
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why gather forensic evidence?",
+    "explanation": "Stated on the phase 2 slide.",
+    "answer": "For root-cause analysis and potential legal action",
+    "wrong": [
+     {
+      "text": "To speed up the network",
+      "why": "Not the slide's reason."
+     },
+     {
+      "text": "To replace backups",
+      "why": "Not the slide's reason."
+     },
+     {
+      "text": "To train new staff only",
+      "why": "Not the slide's reason."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Response phase 3: containment, eradication and mitigation",
+   "html": "<table><tbody><tr><td><b>Short-term {containment|containment}</b></td><td>Isolate the immediate threat (e.g. disconnect an infected machine from the network).</td></tr><tr><td><b>Long-term containment</b></td><td>Remove attacker access while preserving evidence (e.g. rebuild systems in parallel).</td></tr><tr><td><b>{eradication|Eradication}</b></td><td>Remove all components of the attack (malware, backdoors, attacker accounts).</td></tr><tr><td><b>Mitigation</b></td><td>Apply patches, change credentials and modify firewall rules to prevent re-entry.</td></tr></tbody></table><p>Tool example: {nac|Network Access Control (NAC)} can automatically quarantine compromised devices.</p>",
+   "cue": {
+    "q": "What is the difference between short-term and long-term containment?",
+    "a": "Short-term isolates the immediate threat; long-term removes attacker access while preserving evidence."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Changing credentials and modifying firewall rules to prevent re-entry is…",
+    "explanation": "Mitigation: patches, credentials, firewall rules.",
+    "answer": "Mitigation",
+    "wrong": [
+     {
+      "text": "Eradication",
+      "why": "Eradication removes malware, backdoors and attacker accounts."
+     },
+     {
+      "text": "Short-term containment",
+      "why": "That isolates the immediate threat."
+     },
+     {
+      "text": "Preparation",
+      "why": "That's phase 1."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which step of phase 3?",
+     "bins": [
+      "Short-term containment",
+      "Long-term containment",
+      "Eradication",
+      "Mitigation"
+     ],
+     "items": [
+      {
+       "t": "Disconnect the infected machine from the network",
+       "bin": 0,
+       "why": "Isolating the immediate threat."
+      },
+      {
+       "t": "Rebuild systems in parallel while keeping evidence",
+       "bin": 1,
+       "why": "Long-term containment preserves evidence."
+      },
+      {
+       "t": "Delete the backdoor and the attacker's accounts",
+       "bin": 2,
+       "why": "Removing all attack components is eradication."
+      },
+      {
+       "t": "Apply the missing patch and change passwords",
+       "bin": 3,
+       "why": "Preventing re-entry is mitigation."
+      },
+      {
+       "t": "Remove the malware completely",
+       "bin": 2,
+       "why": "Eradication."
+      },
+      {
+       "t": "Modify firewall rules so they can't come back",
+       "bin": 3,
+       "why": "Mitigation."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "Response phase 4: post-incident activity and communication",
+   "html": "<ul><li><b>Internal communication:</b> keep leadership and employees informed as appropriate.</li><li><b>External communication:</b> customers (be transparent about what happened and what data was affected); regulators (comply with breach notification laws such as GDPR, PDPL); media (a designated spokesperson with prepared statements).</li><li><b>Legal counsel:</b> essential for guiding communications to maintain attorney-client privilege.</li></ul>",
+   "cue": {
+    "q": "Who should speak to the media during an incident?",
+    "a": "A designated spokesperson with prepared statements."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why involve legal counsel in communications?",
+    "explanation": "Stated on the slide.",
+    "answer": "To maintain attorney-client privilege",
+    "wrong": [
+     {
+      "text": "To write the malware report",
+      "why": "Not the slide's reason."
+     },
+     {
+      "text": "To restore backups",
+      "why": "Not the slide's reason."
+     },
+     {
+      "text": "To scan for vulnerabilities",
+      "why": "Not the slide's reason."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "The response lifecycle",
+     "steps": [
+      "Phase 1: Preparation",
+      "Phase 2: Detection and analysis",
+      "Phase 3: Containment, eradication and mitigation",
+      "Phase 4: Post-incident activity and communication"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "Recovery planning and strategies",
+   "html": "<p><b>Recovery planning.</b> Goal: restore systems and operations to a trusted state.</p><ul><li><b>{bia|Business Impact Analysis (BIA)}:</b> identify mission-critical systems and define {rto|RTO} and {rpo|RPO}.</li><li><b>{drp|Disaster Recovery (DR) plan}:</b> a subset of the overall recovery strategy, focused on IT systems.</li><li><b>Data restoration:</b> restore from clean backups, fail over to a hot site, or rebuild from scratch.</li></ul><p><b>Recovery strategies and tools:</b></p><ul><li><b>Backups, the {rule321|3-2-1 rule}:</b> 3 copies of data, 2 different media types, 1 copy off-site and {airgap|air-gapped}.</li><li><b>Cloud recovery:</b> AWS Disaster Recovery, Azure Site Recovery.</li><li><b>System rebuilding:</b> {goldenimage|golden images} and automated deployment tools (Ansible, Terraform) drastically reduce recovery time.</li></ul>",
+   "cue": {
+    "q": "What is the 3-2-1 rule?",
+    "a": "3 copies of data, on 2 different media types, with 1 copy off-site and air-gapped."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What does a BIA define?",
+    "explanation": "BIA identifies mission-critical systems and defines RTO and RPO.",
+    "answer": "Mission-critical systems and the RTO and RPO",
+    "wrong": [
+     {
+      "text": "The firewall rule list",
+      "why": "Not on the slide."
+     },
+     {
+      "text": "The attacker's identity",
+      "why": "Not on the slide."
+     },
+     {
+      "text": "The media statement",
+      "why": "Not on the slide."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "Case studies: NotPetya, a hospital, SolarWinds",
+   "html": "<p>Three cases from the slides, each with a lesson.</p>",
+   "cue": {
+    "q": "What was the lesson of each case?",
+    "a": "NotPetya: tested recovery and air-gapped backups. Hospital: a pre-defined ransom policy and manual fallbacks. SolarWinds: supply chain risk, zero trust, and sharing threat intelligence."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the hospital ransomware case, what did the hospital choose?",
+    "explanation": "It chose not to pay and restored from offline backups in 3 days.",
+    "answer": "Not to pay, and to recover from offline backups",
+    "wrong": [
+     {
+      "text": "To pay the ransom immediately",
+      "why": "It chose not to pay."
+     },
+     {
+      "text": "To shut down permanently",
+      "why": "It restored critical systems in 3 days."
+     },
+     {
+      "text": "To ignore the attack",
+      "why": "It activated the IRP and isolated the network."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "NotPetya at Maersk (2017)",
+     "problem": "<p>State-sponsored wiper malware disguised as ransomware spread globally. 1,500 applications, 4,500 servers and 50,000 PCs were destroyed; domain controllers were wiped.</p>",
+     "steps": [
+      {
+       "ask": "How did recovery even start?",
+       "do": "<p>A powered-off domain controller in Ghana survived and became the \"patient zero\" for recovery.</p>"
+      },
+      {
+       "ask": "How was the network rebuilt?",
+       "do": "<p>A massive manual rebuilding effort, in 10-day sprints, rebuilding the whole infrastructure from scratch. It was largely operational within 10 days.</p>"
+      },
+      {
+       "ask": "Lesson?",
+       "do": "<p>A robust, tested recovery process is as important as the response. Air-gapped backups are critical.</p>"
+      }
+     ]
+    },
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Ransomware at a regional hospital",
+     "problem": "<p>Patient records and scheduling systems were encrypted. The dilemma: pay to restore fast, or recover from backups with longer downtime and patient-safety risk.</p>",
+     "steps": [
+      {
+       "ask": "First moves?",
+       "do": "<p>Activated the IRP and isolated the network; engaged a third-party incident response firm.</p>"
+      },
+      {
+       "ask": "Pay or not?",
+       "do": "<p>Chose not to pay; recovered from offline backups.</p>"
+      },
+      {
+       "ask": "How long, and what in the meantime?",
+       "do": "<p>3 days to restore critical systems, using paper-based processes and regular communication with staff and patients.</p>"
+      },
+      {
+       "ask": "Lesson?",
+       "do": "<p>Have a pre-defined policy on ransom payments, and practise manual fallback procedures.</p>"
+      }
+     ]
+    },
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "SolarWinds supply chain attack",
+     "problem": "<p>Nation-state actors compromised SolarWinds' Orion software update mechanism and sent a trojanized update to about 18,000 customers. The trusted distribution channel was the attack vector, so detection was extremely hard.</p>",
+     "steps": [
+      {
+       "ask": "How was it detected (e.g. FireEye)?",
+       "do": "<p>FireEye found it through its own internal threat intelligence.</p>"
+      },
+      {
+       "ask": "What did FireEye share?",
+       "do": "<p>It publicly disclosed the breach and gave detailed {ioc|IOCs}, helping the whole community respond.</p>"
+      },
+      {
+       "ask": "Containment?",
+       "do": "<p>Immediate isolation and removal of the compromised SolarWinds software.</p>"
+      },
+      {
+       "ask": "Lesson?",
+       "do": "<p>Supply chain risk is real; zero trust (\"never trust, always verify\") is essential; sharing threat intelligence is a force multiplier.</p>"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "DFIR tools and the crisis communication team",
+   "html": "<p><b>{dfir|DFIR}</b> (Digital Forensics and Incident Response): specialized tools for deep-dive investigation.</p><table><tbody><tr><td><b>Memory forensics</b></td><td>Volatility, to find malware that only exists in RAM.</td></tr><tr><td><b>Disk forensics</b></td><td>FTK Imager or Autopsy, to analyse drives for timelines, file recovery and evidence.</td></tr><tr><td><b>Network forensics</b></td><td>Wireshark or Zeek, to analyse packet captures (pcaps) and C2 communication.</td></tr></tbody></table><p><b>Crisis communication team:</b></p><ul><li><b>Legal counsel:</b> disclosure requirements and legal risks.</li><li><b>PR / communications:</b> manages the narrative and protects brand reputation.</li><li><b>Executive leadership:</b> provides authority and resources; final decision-maker.</li><li><b>Human resources:</b> internal staff communications and concerns.</li></ul>",
+   "cue": {
+    "q": "Which tool finds malware that only exists in RAM?",
+    "a": "Volatility (memory forensics)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Who is the final decision-maker on the crisis communication team?",
+    "explanation": "Executive leadership provides authority and resources and makes final decisions.",
+    "answer": "Executive leadership",
+    "wrong": [
+     {
+      "text": "Public relations",
+      "why": "PR manages the narrative."
+     },
+     {
+      "text": "Human resources",
+      "why": "HR handles staff communications."
+     },
+     {
+      "text": "Legal counsel",
+      "why": "Legal guides on disclosure and legal risk."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which forensics area?",
+     "bins": [
+      "Memory",
+      "Disk",
+      "Network"
+     ],
+     "items": [
+      {
+       "t": "Volatility",
+       "bin": 0,
+       "why": "Memory forensics."
+      },
+      {
+       "t": "FTK Imager",
+       "bin": 1,
+       "why": "Disk forensics."
+      },
+      {
+       "t": "Wireshark",
+       "bin": 2,
+       "why": "Network forensics."
+      },
+      {
+       "t": "Autopsy",
+       "bin": 1,
+       "why": "Disk forensics."
+      },
+      {
+       "t": "Zeek",
+       "bin": 2,
+       "why": "Network forensics."
+      },
+      {
+       "t": "Finding malware that only lives in RAM",
+       "bin": 0,
+       "why": "Memory forensics."
+      },
+      {
+       "t": "Analysing packet captures to understand C2",
+       "bin": 2,
+       "why": "Network forensics."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Who on the crisis team?",
+     "bins": [
+      "Legal counsel",
+      "PR / comms",
+      "Executive leadership",
+      "Human resources"
+     ],
+     "items": [
+      {
+       "t": "Guides on disclosure requirements and legal risks",
+       "bin": 0,
+       "why": "Legal counsel."
+      },
+      {
+       "t": "Manages the narrative and protects brand reputation",
+       "bin": 1,
+       "why": "PR / communications."
+      },
+      {
+       "t": "Provides authority and resources; makes the final decision",
+       "bin": 2,
+       "why": "Executive leadership."
+      },
+      {
+       "t": "Handles internal staff communications and concerns",
+       "bin": 3,
+       "why": "Human resources."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "Learning, metrics and pitfalls",
+   "html": "<p><b>Mandatory \"lessons learned\" meeting:</b> What did we do well? Where did our plan fail? What tools were ineffective? How can we improve? Update IRP, DRP and communication plans as living documents. Track progress with MTTD, MTTR and incident cost.</p><table><thead><tr><th>Metric</th><th>Meaning</th></tr></thead><tbody><tr><td>{mttd|MTTD}</td><td>How long to find a threat.</td></tr><tr><td>{mttr|MTTR}</td><td>How long to contain a threat.</td></tr><tr><td>{rto|RTO}</td><td>Target time to restore a business process.</td></tr><tr><td>{rpo|RPO}</td><td>Maximum acceptable data loss.</td></tr></tbody></table><p>Goal: continuously drive these metrics down.</p><p><b>Common pitfalls:</b></p><ul><li>No plan or an untested plan (the most common and critical failure).</li><li>Poor communication: siloed information causes confusion and delays.</li><li>Skipping eradication: containing without fully removing the threat leads to re-infection.</li><li>Failing to preserve evidence: hasty actions destroy forensic evidence.</li><li>Ignoring recovery: focusing only on stopping the attacker, not on getting the business back online.</li></ul>",
+   "cue": {
+    "q": "What is the most common and critical pitfall?",
+    "a": "Having no plan, or an untested plan."
+   },
+   "check": {
+    "type": "mc",
+    "question": "'The maximum acceptable amount of data loss' is…",
+    "explanation": "Recovery Point Objective.",
+    "answer": "RPO",
+    "wrong": [
+     {
+      "text": "RTO",
+      "why": "RTO is the target restore time."
+     },
+     {
+      "text": "MTTR",
+      "why": "MTTR is time to contain."
+     },
+     {
+      "text": "MTTD",
+      "why": "MTTD is time to detect."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which metric?",
+     "bins": [
+      "MTTD",
+      "MTTR",
+      "RTO",
+      "RPO"
+     ],
+     "items": [
+      {
+       "t": "How long does it take to find a threat?",
+       "bin": 0,
+       "why": "Mean Time to Detect."
+      },
+      {
+       "t": "How long does it take to contain a threat?",
+       "bin": 1,
+       "why": "Mean Time to Respond."
+      },
+      {
+       "t": "How long can this system be down?",
+       "bin": 2,
+       "why": "Recovery Time Objective."
+      },
+      {
+       "t": "How much data can we afford to lose?",
+       "bin": 3,
+       "why": "Recovery Point Objective."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which pitfall is this?",
+     "bins": [
+      "No or untested plan",
+      "Poor communication",
+      "Skipping eradication",
+      "Destroying evidence",
+      "Ignoring recovery"
+     ],
+     "items": [
+      {
+       "t": "The malware came back a week later because only the first machine was isolated",
+       "bin": 2,
+       "why": "Containing without full removal leads to re-infection."
+      },
+      {
+       "t": "An admin wiped the infected disk before anyone imaged it",
+       "bin": 3,
+       "why": "Hasty actions destroyed forensic evidence."
+      },
+      {
+       "t": "Each team kept its findings to itself and decisions stalled",
+       "bin": 1,
+       "why": "Siloed information causes confusion and delays."
+      },
+      {
+       "t": "The attacker was stopped, but nobody planned how to get the business back online",
+       "bin": 4,
+       "why": "Ignoring the recovery phase."
+      },
+      {
+       "t": "The plan existed on paper but had never been practised",
+       "bin": 0,
+       "why": "An untested plan is the most common critical failure."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "A cyber-resilient culture",
+   "html": "<ul><li><b>{resilience|Resilience} is the goal:</b> the ability to anticipate, withstand, recover from and adapt to cyber threats.</li><li><b>Executive buy-in:</b> cybersecurity is a business risk, not just an IT problem.</li><li><b>Continuous training:</b> from the C-suite to the front desk.</li><li><b>Invest in the right tools and people:</b> technology is an enabler, but skilled professionals are the engine.</li></ul><p><b>Summary actions:</b> prepare (tested IRP, cross-functional team, tabletop exercises); adopt NIST CSF (map capabilities to RS and RC); invest in key technologies (EDR/NDR, SOAR to reduce MTTR, robust backups); communicate with purpose and transparency; run a formal lessons-learned review after every incident.</p>",
+   "cue": {
+    "q": "Define resilience as the slides do.",
+    "a": "The ability to anticipate, withstand, recover from and adapt to cyber threats."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which technology does the summary link to reducing MTTR?",
+    "explanation": "SOAR for automated response and reducing MTTR.",
+    "answer": "SOAR",
+    "wrong": [
+     {
+      "text": "Backups",
+      "why": "Backups guarantee recovery."
+     },
+     {
+      "text": "CMDB",
+      "why": "Not in the summary."
+     },
+     {
+      "text": "Golden images only",
+      "why": "The summary links SOAR to MTTR."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Resilience: the four abilities",
+     "steps": [
+      "Anticipate",
+      "Withstand",
+      "Recover from",
+      "Adapt to"
+     ],
+     "intro": "<p>The slide's definition lists four abilities in this order. Tap them in order.</p>"
+    }
+   ]
+  }
+ ],
+ "rules": [
+  {
+   "t": "RS and RC",
+   "h": "<p><b>Respond:</b> contain the impact · response planning, communications, analysis, mitigation, improvements.</p><p><b>Recover:</b> resilience, restore services · recovery planning, improvements, communications.</p>"
+  },
+  {
+   "t": "Response lifecycle",
+   "h": "<table><tbody><tr><td>1 Preparation</td><td>IRP · IR team (CISO, lead, legal, PR, IT) · communication plan · toolkit (PagerDuty, OpsGenie)</td></tr><tr><td>2 Detection and analysis</td><td>Triage · scope and impact · forensics (SIEM, EDR/XDR, FTK, Autopsy, Volatility)</td></tr><tr><td>3 Contain, eradicate, mitigate</td><td>Short-term isolate · long-term remove access, keep evidence · eradicate everything · patch, change credentials, fix firewall rules · NAC</td></tr><tr><td>4 Post-incident and comms</td><td>Internal · customers · regulators (GDPR, PDPL) · media spokesperson · legal counsel</td></tr></tbody></table>"
+  },
+  {
+   "t": "Recovery",
+   "h": "<p>BIA → mission-critical systems, RTO, RPO · DR plan (IT subset) · restore from clean backups, hot site, or rebuild.</p><p><b>3-2-1:</b> 3 copies · 2 media · 1 off-site and air-gapped. Cloud DR (AWS, Azure). Golden images + Ansible/Terraform.</p>"
+  },
+  {
+   "t": "Metrics and pitfalls",
+   "h": "<p>MTTD find · MTTR contain · RTO time down · RPO data loss. Drive them down.</p><p>Pitfalls: no/untested plan · poor communication · skipping eradication · destroying evidence · ignoring recovery.</p>"
+  },
+  {
+   "t": "Cases",
+   "h": "<p><b>NotPetya/Maersk:</b> 4,500 servers, 50,000 PCs; Ghana domain controller; rebuilt in ~10 days; air-gapped backups. <b>Hospital:</b> no ransom, offline backups, 3 days, paper fallback. <b>SolarWinds:</b> ~18,000 customers; FireEye shared IOCs; supply chain, zero trust, share intel.</p>"
+  }
+ ],
+ "sheet": "Chapter 6 summary sheet",
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "The Respond function supports the ability to…",
+   "explanation": "Respond (RS) slide.",
+   "answer": "Contain the impact of a potential cybersecurity incident",
+   "wrong": [
+    {
+     "text": "Restore services to normal",
+     "why": "That's Recover."
+    },
+    {
+     "text": "Implement safeguards",
+     "why": "That's Protect."
+    },
+    {
+     "text": "Inventory assets",
+     "why": "That's Identify."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Which is NOT a Respond category?",
+   "explanation": "Recovery planning belongs to Recover.",
+   "answer": "Recovery planning",
+   "wrong": [
+    {
+     "text": "Analysis",
+     "why": "A Respond category."
+    },
+    {
+     "text": "Mitigation",
+     "why": "A Respond category."
+    },
+    {
+     "text": "Response planning",
+     "why": "A Respond category."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "'The time to prepare for a cyber incident is not during the incident' introduces which phase?",
+   "explanation": "The preparation slide's quote.",
+   "answer": "Phase 1: Preparation",
+   "wrong": [
+    {
+     "text": "Phase 2: Detection and analysis",
+     "why": "Not this quote."
+    },
+    {
+     "text": "Phase 3: Containment",
+     "why": "Not this quote."
+    },
+    {
+     "text": "Phase 4: Post-incident",
+     "why": "Not this quote."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "An IRP is…",
+   "explanation": "Incident Response Plan.",
+   "answer": "A documented, approved set of procedures",
+   "wrong": [
+    {
+     "text": "A type of firewall",
+     "why": "Not an IRP."
+    },
+    {
+     "text": "An insurance policy",
+     "why": "Not an IRP."
+    },
+    {
+     "text": "A forensic tool",
+     "why": "Not an IRP."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "Which is a forensic tool listed in phase 2?",
+   "explanation": "Forensic tools: FTK, Autopsy, Volatility.",
+   "answer": "Volatility",
+   "wrong": [
+    {
+     "text": "PagerDuty",
+     "why": "An alerting tool from phase 1."
+    },
+    {
+     "text": "Terraform",
+     "why": "A deployment tool for recovery."
+    },
+    {
+     "text": "Exabeam",
+     "why": "A UEBA tool from Lecture 5."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Disconnecting an infected machine from the network is…",
+   "explanation": "Short-term containment isolates the immediate threat.",
+   "answer": "Short-term containment",
+   "wrong": [
+    {
+     "text": "Eradication",
+     "why": "Eradication removes attack components."
+    },
+    {
+     "text": "Long-term containment",
+     "why": "That removes access while preserving evidence."
+    },
+    {
+     "text": "Recovery",
+     "why": "Recovery restores operations."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Which tool can automatically quarantine compromised devices?",
+   "explanation": "Network Access Control.",
+   "answer": "NAC",
+   "wrong": [
+    {
+     "text": "BIA",
+     "why": "BIA is an analysis."
+    },
+    {
+     "text": "RPO",
+     "why": "RPO is a metric."
+    },
+    {
+     "text": "PR",
+     "why": "PR is a team role."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "Which laws does the slide name for breach notification?",
+   "explanation": "Regulators: comply with breach notification laws (e.g., GDPR, PDPL).",
+   "answer": "GDPR and PDPL",
+   "wrong": [
+    {
+     "text": "HIPAA and NYDFS",
+     "why": "These appear in Lecture 8 as regulatory examples, not here."
+    },
+    {
+     "text": "CVSS and CIS",
+     "why": "Not laws."
+    },
+    {
+     "text": "ISO 27001 and ISO 31000",
+     "why": "Standards, not breach notification laws."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "A Disaster Recovery plan is…",
+   "explanation": "DR plan definition.",
+   "answer": "A subset of the recovery strategy focused on IT systems",
+   "wrong": [
+    {
+     "text": "The same as an IRP",
+     "why": "The IRP covers incident response."
+    },
+    {
+     "text": "A marketing document",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "A list of attackers",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Which is a data restoration strategy on the slide?",
+   "explanation": "Restore from clean backups, fail over to a hot site, or rebuild from scratch.",
+   "answer": "Fail over to a hot site",
+   "wrong": [
+    {
+     "text": "Pay the attacker first",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Delete all logs",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Turn off monitoring",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "In the 3-2-1 rule, the '1' means…",
+   "explanation": "3 copies, 2 media, 1 off-site and air-gapped.",
+   "answer": "1 copy off-site and air-gapped",
+   "wrong": [
+    {
+     "text": "1 type of media",
+     "why": "It's 2 media types."
+    },
+    {
+     "text": "1 backup per year",
+     "why": "Not the rule."
+    },
+    {
+     "text": "1 administrator",
+     "why": "Not the rule."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "A golden image is…",
+   "explanation": "From the slide notes.",
+   "answer": "A pre-configured, standardized master template for a machine",
+   "wrong": [
+    {
+     "text": "A photo used in a phishing email",
+     "why": "Not the slide's meaning."
+    },
+    {
+     "text": "An expensive backup tape",
+     "why": "Not the slide's meaning."
+    },
+    {
+     "text": "A gold-tier insurance policy",
+     "why": "Not the slide's meaning."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "In NotPetya, what became 'patient zero' for recovery?",
+   "explanation": "From the Maersk case.",
+   "answer": "A powered-off domain controller in Ghana",
+   "wrong": [
+    {
+     "text": "A cloud backup in the US",
+     "why": "Not in the case."
+    },
+    {
+     "text": "A SolarWinds server",
+     "why": "Different case."
+    },
+    {
+     "text": "A paper archive",
+     "why": "Not in the case."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "How many customers received the trojanized SolarWinds update?",
+   "explanation": "~18,000 customers.",
+   "answer": "About 18,000",
+   "wrong": [
+    {
+     "text": "147 million",
+     "why": "That's Equifax's exposed people."
+    },
+    {
+     "text": "50,000",
+     "why": "That's NotPetya's destroyed PCs."
+    },
+    {
+     "text": "40 million",
+     "why": "That's Target's cards."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "What is the hospital case's lesson?",
+   "explanation": "From the case.",
+   "answer": "Have a pre-defined policy on ransom payments and practise manual fallbacks",
+   "wrong": [
+    {
+     "text": "Always pay quickly",
+     "why": "They chose not to pay."
+    },
+    {
+     "text": "Never use backups",
+     "why": "They recovered from offline backups."
+    },
+    {
+     "text": "Avoid third-party help",
+     "why": "They engaged a third-party IR firm."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which is a disk forensics tool?",
+   "explanation": "FTK Imager or Autopsy for disk.",
+   "answer": "Autopsy",
+   "wrong": [
+    {
+     "text": "Volatility",
+     "why": "Memory."
+    },
+    {
+     "text": "Wireshark",
+     "why": "Network."
+    },
+    {
+     "text": "Zeek",
+     "why": "Network."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "Which crisis team role manages the narrative and brand reputation?",
+   "explanation": "PR / comms.",
+   "answer": "Public relations / communications",
+   "wrong": [
+    {
+     "text": "Human resources",
+     "why": "Staff communications."
+    },
+    {
+     "text": "Legal counsel",
+     "why": "Disclosure and legal risk."
+    },
+    {
+     "text": "Executive leadership",
+     "why": "Authority and final decisions."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Which question is asked in the lessons-learned meeting?",
+   "explanation": "One of the four questions.",
+   "answer": "Where did our plan fail?",
+   "wrong": [
+    {
+     "text": "Who should we fire first?",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "How do we hide the incident?",
+     "why": "Not on the slide."
+    },
+    {
+     "text": "Can we stop all logging?",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "RTO is…",
+   "explanation": "Recovery Time Objective.",
+   "answer": "The target time to restore a business process",
+   "wrong": [
+    {
+     "text": "Maximum acceptable data loss",
+     "why": "That's RPO."
+    },
+    {
+     "text": "Time to contain a threat",
+     "why": "That's MTTR."
+    },
+    {
+     "text": "Time to find a threat",
+     "why": "That's MTTD."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "What happens when eradication is skipped?",
+   "explanation": "Containing without fully removing the threat leads to re-infection.",
+   "answer": "Re-infection",
+   "wrong": [
+    {
+     "text": "Faster recovery with no downside",
+     "why": "The slide calls it a pitfall."
+    },
+    {
+     "text": "Better evidence",
+     "why": "Not the slide's point."
+    },
+    {
+     "text": "Lower MTTD",
+     "why": "Not the slide's point."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "According to the culture slide, skilled professionals are…",
+   "explanation": "Technology is an enabler, but skilled professionals are the engine.",
+   "answer": "The engine (technology is the enabler)",
+   "wrong": [
+    {
+     "text": "Optional if tools are good",
+     "why": "The slide says invest in people too."
+    },
+    {
+     "text": "Only needed in IT",
+     "why": "Training goes from the C-suite to the front desk."
+    },
+    {
+     "text": "Replaced by SOAR",
+     "why": "Not on the slide."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "type": "mc",
+   "question": "'Cybersecurity is a business risk, not just an IT problem' supports which point?",
+   "explanation": "From the resilient culture slide.",
+   "answer": "Executive buy-in",
+   "wrong": [
+    {
+     "text": "Skipping eradication",
+     "why": "That's a pitfall."
+    },
+    {
+     "text": "The 3-2-1 rule",
+     "why": "That's backups."
+    },
+    {
+     "text": "Memory forensics",
+     "why": "That's DFIR."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "respond": {
+   "name": "Respond",
+   "full": "NIST CSF Respond function (RS)",
+   "what": "Take action regarding a detected cybersecurity incident; it supports the ability to contain the impact of an incident.",
+   "plain": "Act fast once something is found.",
+   "background": "Lecture 6. Categories: response planning, communications, analysis, mitigation, improvements.",
+   "related": [
+    "recover",
+    "irp"
+   ]
+  },
+  "recover": {
+   "name": "Recover",
+   "full": "NIST CSF Recover function (RC)",
+   "what": "Maintain plans for resilience and restore capabilities or services impaired by a cybersecurity incident; supports timely recovery to normal operations.",
+   "plain": "Get back to normal and come back stronger.",
+   "background": "Lecture 6. Categories: recovery planning, improvements, communications.",
+   "related": [
+    "respond",
+    "bia",
+    "drp"
+   ]
+  },
+  "irp": {
+   "name": "IRP",
+   "full": "Incident Response Plan",
+   "what": "A documented, approved set of procedures for handling incidents.",
+   "plain": "The written playbook for when things go wrong.",
+   "background": "Lecture 6, preparation phase. 'The time to prepare for a cyber incident is not during the incident.'",
+   "related": [
+    "respond",
+    "ciso"
+   ]
+  },
+  "ciso": {
+   "name": "CISO",
+   "full": "Chief Information Security Officer",
+   "what": "The senior leader responsible for security; part of the incident response team.",
+   "plain": "The head of security.",
+   "background": "Lecture 6 notes list the IR team roles: CISO, lead, legal counsel, PR, IT and security operations.",
+   "related": [
+    "irp"
+   ]
+  },
+  "triage": {
+   "name": "Triage",
+   "full": "Alert triage",
+   "what": "Sorting and correlating alerts from several sources (SIEM, EDR, network) to decide what matters.",
+   "plain": "Deciding which alarms are real and urgent.",
+   "background": "Lecture 6, detection and analysis phase.",
+   "related": [
+    "forensics"
+   ]
+  },
+  "forensics": {
+   "name": "Forensic analysis",
+   "full": "Forensic analysis",
+   "what": "Gathering evidence for root-cause analysis and possible legal action.",
+   "plain": "Collecting clues to find out exactly what happened.",
+   "background": "Lecture 6. Tools: FTK, Autopsy, Volatility.",
+   "related": [
+    "dfir",
+    "triage"
+   ]
+  },
+  "containment": {
+   "name": "Containment",
+   "full": "Containment",
+   "what": "Stopping an incident from spreading. Short-term: isolate the immediate threat. Long-term: remove attacker access while preserving evidence.",
+   "plain": "Stop the fire spreading.",
+   "background": "Lecture 6, phase 3. Example tool: Network Access Control (NAC) can automatically quarantine compromised devices.",
+   "related": [
+    "eradication",
+    "nac"
+   ]
+  },
+  "eradication": {
+   "name": "Eradication",
+   "full": "Eradication",
+   "what": "Removing all components of the attack: malware, backdoors, attacker accounts.",
+   "plain": "Clean out everything the attacker left.",
+   "background": "Lecture 6, phase 3. Skipping it leads to re-infection.",
+   "related": [
+    "containment"
+   ]
+  },
+  "nac": {
+   "name": "NAC",
+   "full": "Network Access Control",
+   "what": "A tool that can automatically quarantine compromised devices.",
+   "plain": "An automatic bouncer that isolates infected machines.",
+   "background": "Lecture 6 containment tool example.",
+   "related": [
+    "containment"
+   ]
+  },
+  "bia": {
+   "name": "BIA",
+   "full": "Business Impact Analysis",
+   "what": "Identifies mission-critical systems and defines RTO and RPO.",
+   "plain": "Working out which systems matter most and how fast they must come back.",
+   "background": "Lecture 6, recovery planning.",
+   "related": [
+    "rto",
+    "rpo"
+   ]
+  },
+  "rto": {
+   "name": "RTO",
+   "full": "Recovery Time Objective",
+   "what": "The target time to restore a business process: how long a system can be down.",
+   "plain": "How long you can afford to be offline.",
+   "background": "Lecture 6 metric; Lecture 7 defines it in the BC/DR policy.",
+   "related": [
+    "rpo",
+    "bia"
+   ]
+  },
+  "rpo": {
+   "name": "RPO",
+   "full": "Recovery Point Objective",
+   "what": "The maximum acceptable amount of data loss.",
+   "plain": "How much data you can afford to lose.",
+   "background": "Lecture 6 metric; Lecture 7 defines it in the BC/DR policy.",
+   "related": [
+    "rto",
+    "bia"
+   ]
+  },
+  "drp": {
+   "name": "DR plan",
+   "full": "Disaster Recovery plan",
+   "what": "A subset of the overall recovery strategy focused on IT systems.",
+   "plain": "The plan to rebuild the IT after a disaster.",
+   "background": "Lecture 6, recovery planning.",
+   "related": [
+    "bia",
+    "recover"
+   ]
+  },
+  "rule321": {
+   "name": "3-2-1 rule",
+   "full": "3-2-1 backup rule",
+   "what": "Keep 3 copies of your data, on 2 different media types, with 1 copy off-site and air-gapped.",
+   "plain": "Three copies, two kinds of storage, one far away and offline.",
+   "background": "Lecture 6, recovery strategies.",
+   "related": [
+    "airgap"
+   ]
+  },
+  "airgap": {
+   "name": "Air gap",
+   "full": "Air gap",
+   "what": "A security measure that physically isolates a computer or network from unsecured networks such as the internet.",
+   "plain": "Completely unplugged from other networks.",
+   "background": "Lecture 6 notes. NotPetya's lesson: air-gapped backups are critical.",
+   "related": [
+    "rule321"
+   ]
+  },
+  "goldenimage": {
+   "name": "Golden image",
+   "full": "Golden image",
+   "what": "A pre-configured, standardized master template for a virtual machine, server or container, with a hardened OS, apps, patches and standard settings.",
+   "plain": "A perfect master copy to rebuild machines from.",
+   "background": "Lecture 6 notes. With tools like Ansible and Terraform it drastically cuts recovery time.",
+   "related": [
+    "drp"
+   ]
+  },
+  "dfir": {
+   "name": "DFIR",
+   "full": "Digital Forensics and Incident Response",
+   "what": "Specialized tools for deep-dive investigation: memory, disk and network forensics.",
+   "plain": "Detective tools for computers.",
+   "background": "Lecture 6: Volatility (memory), FTK Imager or Autopsy (disk), Wireshark or Zeek (network).",
+   "related": [
+    "forensics"
+   ]
+  },
+  "mttr": {
+   "name": "MTTR",
+   "full": "Mean Time to Respond",
+   "what": "How long it takes to contain a threat.",
+   "plain": "How quickly you stop it once you know.",
+   "background": "Lecture 6 metric with MTTD, RTO and RPO; SOAR helps reduce it.",
+   "related": [
+    "mttd",
+    "rto"
+   ]
+  },
+  "mttd": {
+   "name": "MTTD",
+   "full": "Mean Time to Detect",
+   "what": "How long it takes to find a threat.",
+   "plain": "How long before you notice.",
+   "background": "Lecture 6 (and Lecture 5) metric.",
+   "related": [
+    "mttr"
+   ]
+  },
+  "resilience": {
+   "name": "Resilience",
+   "full": "Cyber resilience",
+   "what": "The ability to anticipate, withstand, recover from and adapt to cyber threats.",
+   "plain": "Taking the hit and bouncing back.",
+   "background": "Lecture 6: resilience is the goal of a cyber-resilient culture.",
+   "related": [
+    "recover"
+   ]
+  },
+  "ioc": {
+   "name": "IOC",
+   "full": "Indicators of Compromise",
+   "what": "Evidence of a known attack, such as IPs, domains and file hashes.",
+   "plain": "Clues that show an attack happened.",
+   "background": "Lecture 6: FireEye shared detailed IOCs after SolarWinds, helping everyone respond.",
+   "related": [
+    "dfir"
+   ]
+  }
+ }
+}
