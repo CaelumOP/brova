@@ -117,7 +117,8 @@ test("builds the study pages and their index", async (t) => {
   assert.ok(result.chapters > 0);
   const index = JSON.parse(await readFile(path.join(outDir, "data", "study", "index.json"), "utf8"));
   assert.deepEqual(index.courses.map((c) => c.code), ["CS3019", "SEC3104", "SEC3204", "SEC3302"]);
-  assert.deepEqual(index.courses[0].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(index.courses[0].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 90]);
+  assert.equal(index.courses[0].chapters.at(-1).label, "Quiz prep");
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
   assert.ok(existsSync(path.join(outDir, "fonts", "inter", "inter-latin-var.woff2")));

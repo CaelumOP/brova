@@ -1,0 +1,1410 @@
+{
+ "course": "CS3019",
+ "chapter": 90,
+ "label": "Quiz prep",
+ "title": "Growth of functions and dynamic programming basics",
+ "short": "Growth 1–12 · DP 1–10",
+ "minutes": 30,
+ "source": "CS3019 quiz material only: Week 3 slides 1 to 12, Growth of Functions and Asymptotic Notation (Dr. Sarah Al-Shareef); 09-Dynamic Programming slides 1 to 10 (Dr. Manal Alharbi)",
+ "big": "Everything for the quiz on one page. <b>Part A</b> counts how much work loops do and asks how that work <b>grows</b> as n grows: keep the {dominant|dominant term}, ignore constants, and rank growths from 1 up to n!. <b>Part B</b> shows why plain recursion for {fib|Fibonacci} makes 15 calls for only 6 values, and how {dp|dynamic programming} fixes it: compute each value once, store it, reuse it.",
+ "map": [
+  [
+   "iterative",
+   "is analysed by counting",
+   "nested"
+  ],
+  [
+   "nested",
+   "gives T(n); keep its",
+   "dominant"
+  ],
+  [
+   "dominant",
+   "is ranked by the",
+   "order"
+  ],
+  [
+   "asym",
+   "names three bounds:",
+   "bigo"
+  ],
+  [
+   "fib",
+   "by plain recursion has",
+   "overlap"
+  ],
+  [
+   "overlap",
+   "is fixed by",
+   "dp"
+  ],
+  [
+   "dp",
+   "is written as",
+   "bottomup"
+  ],
+  [
+   "dp",
+   "or as",
+   "topdown"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "part": {
+    "label": "Part A",
+    "title": "Growth of functions: slides 1 to 12",
+    "intro": "From the Week 3 deck, Analyzing Algorithms: Growth of Functions and Asymptotic Notation. Stops at slide 12 (finding the dominant growth), so Big-O definitions and examples are not included."
+   },
+   "title": "Recap: algorithms and complexity",
+   "html": "<p>An {algorithm|algorithm} is an unambiguous, step-by-step procedure for solving a problem, given a predefined set of inputs, in a finite amount of time. The same problem can have different solutions, so we need a way to choose between them.</p><p>A good algorithm has four characteristics: <b>correctness, efficiency, scalability, simplicity</b>. Efficiency is measured by {complexity|complexity}: how the time and space an algorithm needs grow as the input size grows. Complexity is a function of the input size n.</p><p>For the same input size, the time can still differ, so we name three {cases|cases}:</p><table><tr><th>Best</th><th>Average</th><th>Worst</th></tr><tr><td>minimum</td><td>expected</td><td>maximum</td></tr></table><div class=\"eq\">T<sub>best</sub>(n) ≤ T<sub>average</sub>(n) ≤ T<sub>worst</sub>(n)</div>",
+   "cue": {
+    "q": "What does complexity measure, and what are the three cases?",
+    "a": "How time and space grow as input size grows. Best (minimum) ≤ average (expected) ≤ worst (maximum)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the slides, complexity is described as a function of:",
+    "explanation": "Complexity says how time and space requirements grow as the input size grows.",
+    "answer": "the input size n",
+    "wrong": [
+     {
+      "text": "the programming language used",
+      "why": "The language affects exact time, not the growth the slides define."
+     },
+     {
+      "text": "the number of lines of code",
+      "why": "Complexity is about input size, not code length."
+     },
+     {
+      "text": "the speed of the computer",
+      "why": "Hardware changes exact time; complexity is about n."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "Two ways to repeat work",
+   "html": "<table><tr><th>{iterative|Iterative} algorithms</th><th>{recursive|Recursive} algorithms</th></tr><tr><td>Repeat operations using loops.</td><td>Solve a problem by calling themselves on smaller instances.</td></tr><tr><td>Running time is often found by counting loop iterations.</td><td>Running time is often written as a recurrence.</td></tr><tr><td>Examples: linear search, insertion sort.</td><td>Examples: binary search, merge sort.</td></tr></table><p>Many algorithms can be written either way. Recursive computation can often be done iteratively with an explicit stack.</p><p>If an algorithm does a fixed number of basic operations whatever the input size, its running time is <b>constant</b>.</p><p><b>Slide 5 practice:</b> A is <code>for i = 1 to n: print(i)</code>, B is <code>mystery(n)</code> that calls <code>mystery(n − 1)</code>, C is a <code>while i &gt; 0</code> loop that counts down. Answer: A and C are iterative, B is recursive.</p>",
+   "cue": {
+    "q": "How does each kind repeat work, and how is each analysed?",
+    "a": "Iterative: loops, count iterations. Recursive: calls itself on smaller inputs, written as a recurrence."
+   },
+   "check": {
+    "type": "mc",
+    "question": "On slide 5, which of A, B and C are iterative?",
+    "explanation": "A is a for loop and C is a while loop. B calls itself, so it is recursive.",
+    "answer": "A and C",
+    "wrong": [
+     {
+      "text": "A and B",
+      "why": "B calls mystery(n − 1): that is recursion."
+     },
+     {
+      "text": "B and C",
+      "why": "B has no loop; it calls itself."
+     },
+     {
+      "text": "Only B",
+      "why": "B is the recursive one; A and C use loops."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Counting loop iterations",
+   "html": "<p>T(n) is the number of basic operations.</p><ul><li><b>Single loop:</b> T(n) = number of iterations.</li><li>{nested|Nested loop}: inner loop's iterations × outer loop's iterations.</li></ul><table><tr><th>Loop (slide)</th><th>T(n)</th><th>If n doubles</th></tr><tr><td>funWelcome: <code>for i = 1 to n: print</code></td><td>n</td><td>T(2n) = 2n (twice the work)</td></tr><tr><td>funSq: <code>for i = 1 to n: for j = 1 to n</code></td><td>n × n = n<sup>2</sup></td><td>T(2n) = (2n)<sup>2</sup> = 4n<sup>2</sup> (four times)</td></tr><tr><td>funTri ({triangular|triangular}): <code>for j = 1 to i</code></td><td>1 + 2 + … + n = ½n(n + 1) = ½n<sup>2</sup> + ½n</td><td></td></tr><tr><td>funDouble ({doubling|doubling}): <code>i = 1; while i &lt; n: i = 2·i</code></td><td>about log<sub>2</sub> n</td><td></td></tr></table><p><b>Why log<sub>2</sub> n for doubling?</b> i goes 1, 2, 4, 8, … up to n. If the loop stops after k iterations, 2<sup>k</sup> ≈ n, so k ≈ log<sub>2</sub> n.</p>",
+   "cue": {
+    "q": "What is T(n) for a single, nested, triangular and doubling loop?",
+    "a": "n; n × n = n²; ½n(n + 1); about log₂ n."
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Trace funDouble for n = 16",
+     "intro": "<pre>i = 1\nwhile i &lt; n\n    print(\"*\")\n    i = 2 * i</pre>",
+     "cols": [
+      "Iteration",
+      "i before",
+      "i &lt; 16?",
+      "i after"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "1",
+        "yes",
+        "2"
+       ]
+      },
+      {
+       "cells": [
+        "2",
+        "2",
+        "yes",
+        "4"
+       ],
+       "ask": {
+        "q": "i = 2. What does i become?",
+        "options": [
+         "3",
+         "4",
+         "loop stops"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "3",
+        "4",
+        "yes",
+        "8"
+       ]
+      },
+      {
+       "cells": [
+        "4",
+        "8",
+        "yes",
+        "16"
+       ]
+      },
+      {
+       "cells": [
+        "–",
+        "16",
+        "no",
+        "stop"
+       ],
+       "note": "4 iterations, and log₂ 16 = 4.",
+       "ask": {
+        "q": "i = 16. Does the loop run again?",
+        "options": [
+         "Yes",
+         "No"
+        ],
+        "answer": 1
+       }
+      }
+     ],
+     "result": "<p>4 iterations for n = 16 = 2<sup>4</sup>: the trace 1, 2, 4, 8, … gives about log<sub>2</sub> n iterations.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "In funTri, the inner loop runs j = 1 to i. What is T(n)?",
+    "explanation": "Row i prints i stars: 1 + 2 + … + n = ½n(n + 1).",
+    "answer": "½n(n + 1)",
+    "wrong": [
+     {
+      "text": "n × n = n²",
+      "why": "That is funSq, where the inner loop always runs n times."
+     },
+     {
+      "text": "about log₂ n",
+      "why": "That is the doubling loop."
+     },
+     {
+      "text": "n + n = 2n",
+      "why": "The loops are nested, so counts add up row by row, not just twice."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Same growth, different counts",
+   "html": "<p><b>Slide 8:</b> Algorithm A is a full nested loop, T(n) = n<sup>2</sup>. Algorithm B is triangular, T(n) = ½n<sup>2</sup> + ½n. B does fewer operations, but in both the <b>dominant contribution comes from the n<sup>2</sup> term</b>. Exact counts can differ even when the growth looks the same. We describe that growth with asymptotic analysis.</p><p><b>Slide 9, {scalability|scalability}:</b> what happens to the work when n doubles?</p><table><tr><th>Growth</th><th>T(20)/T(10)</th><th>T(2000)/T(1000)</th><th>Effect of doubling</th></tr><tr><td>Constant (1)</td><td>1</td><td>1</td><td>same</td></tr><tr><td>Logarithmic (log<sub>2</sub> n)</td><td>≈ 1.3</td><td>≈ 1.1</td><td>increases very little</td></tr><tr><td>Linear (n)</td><td>2</td><td>2</td><td>2×</td></tr><tr><td>Loglinear (n log<sub>2</sub> n)</td><td>≈ 2.6</td><td>≈ 2.2</td><td>slightly more than 2×</td></tr><tr><td>Quadratic (n<sup>2</sup>)</td><td>4</td><td>4</td><td>4×</td></tr><tr><td>Exponential (2<sup>n</sup>)</td><td>1024</td><td>≈ 1.07 × 10<sup>301</sup></td><td>enormous increase</td></tr></table><p>What matters is not only the amount of work, but <b>how it grows</b> with n.</p>",
+   "cue": {
+    "q": "When n doubles, what happens to constant, log, linear, n log n, quadratic and exponential work?",
+    "a": "Same; very little; 2×; slightly more than 2×; 4×; enormous."
+   },
+   "check": {
+    "type": "mc",
+    "question": "n goes from 10 to 20. By how much does quadratic work grow?",
+    "explanation": "400 / 100 = 4, as in the slide 9 table.",
+    "answer": "4 times",
+    "wrong": [
+     {
+      "text": "2 times",
+      "why": "That is linear growth."
+     },
+     {
+      "text": "1024 times",
+      "why": "That is exponential growth, 2²⁰ / 2¹⁰."
+     },
+     {
+      "text": "about 2.6 times",
+      "why": "That is loglinear growth, n log₂ n."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "Asymptotic analysis and the order of growth",
+   "html": "<p>Exact running time depends on the algorithm, implementation, hardware, language, compiler and input. So we care about <b>growth, not exact time</b>: how does T(n) grow as n becomes large?</p><p>For T(n) = 3n<sup>2</sup> + 17n + 1000 we focus on n<sup>2</sup>, because n<sup>2</sup> eventually dominates the other terms. This is {asym|asymptotic analysis}: constants and lower-order terms are ignored.</p><p>It describes growth with three asymptotic bounds (slide 10 only names them):</p><ul><li>Upper bound: {bigo|O(g(n))}</li><li>Lower bound: {omega|Ω(g(n))}</li><li>Tight bound: {theta|Θ(g(n))}</li></ul><p><b>{order|Order of growth}</b> (slide 11), slowest to fastest:</p><div class=\"eq\">1 &lt; log n &lt; n &lt; n log n &lt; n<sup>2</sup> &lt; n<sup>3</sup> &lt; 2<sup>n</sup> &lt; n!</div><table><tr><th>Growth</th><th>Slide example</th></tr><tr><td>Constant: 1</td><td>array access</td></tr><tr><td>Logarithmic: log n</td><td>binary search</td></tr><tr><td>Linear: n</td><td>linear search</td></tr><tr><td>Linearithmic: n log n</td><td>sorting (merge, quick)</td></tr><tr><td>Quadratic: n<sup>2</sup></td><td>nested loops, bubble sort</td></tr><tr><td>Exponential 2<sup>n</sup> and factorial n!</td><td>intractable</td></tr></table>",
+   "cue": {
+    "q": "Which bound does each of O, Ω and Θ give? Recite the order of growth.",
+    "a": "O upper, Ω lower, Θ tight. 1 < log n < n < n log n < n² < n³ < 2ⁿ < n!"
+   },
+   "extras": [
+    {
+     "kind": "tool",
+     "tool": "growth"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which bound does Ω(g(n)) describe?",
+    "explanation": "Slide 10: upper bound O, lower bound Ω, tight bound Θ.",
+    "answer": "A lower bound",
+    "wrong": [
+     {
+      "text": "An upper bound",
+      "why": "That is Big-O."
+     },
+     {
+      "text": "A tight bound",
+      "why": "That is Θ."
+     },
+     {
+      "text": "An exact running time",
+      "why": "Asymptotic bounds describe growth, not exact time."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Finding the dominant growth",
+   "html": "<p>The {dominant|dominant term} is the fastest-growing term. Slide 12 finds it in three steps.</p>",
+   "cue": {
+    "q": "What are the three steps to find the dominant growth?",
+    "a": "Compare the terms, keep the fastest-growing one, drop its constant."
+   },
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Dominant growth of 3n² + 17n log n + 1000",
+     "problem": "<p>Let T(n) = 3n<sup>2</sup> + 17n log n + 1000.</p>",
+     "steps": [
+      {
+       "ask": "Rank n², n log n and 1.",
+       "do": "<p><b>1. Compare the terms:</b> n<sup>2</sup> &gt; n log n &gt; 1 for sufficiently large n.</p>"
+      },
+      {
+       "do": "<p><b>2. Keep the dominant term:</b> 3n<sup>2</sup>.</p>"
+      },
+      {
+       "do": "<p><b>3. Ignore the constant multiplier:</b> n<sup>2</sup>. The dominant growth is <b>quadratic</b>.</p>",
+       "why": "Rule of thumb: keep the fastest-growing term; ignore constant factors."
+      }
+     ],
+     "answer": "<p>n<sup>2</sup>, quadratic</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What is the dominant growth of T(n) = 5n + 2n² + 40?",
+    "explanation": "n² > n > 1, keep 2n², drop the 2.",
+    "answer": "n², quadratic",
+    "wrong": [
+     {
+      "text": "n, linear",
+      "why": "n grows slower than n²."
+     },
+     {
+      "text": "2n², with its constant",
+      "why": "Step 3 drops the constant multiplier."
+     },
+     {
+      "text": "40, constant",
+      "why": "A constant is the slowest growth, never dominant here."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "part": {
+    "label": "Part B",
+    "title": "Dynamic programming: slides 1 to 10",
+    "intro": "From the 09-Dynamic Programming deck. Stops at the bottom-up Fibonacci slide, so top-down code, LCS and the coin problem are not included."
+   },
+   "title": "Where dynamic programming fits",
+   "html": "<p>Algorithms are classified by their control structure into <b>iterative</b> (for, while, do-while loops) and <b>recursive</b> (the function calls itself until a base condition is reached).</p><p>{paradigm|Algorithm paradigms} are strategies for designing an algorithm. Slide 4 lists six: <b>brute force, divide and conquer, dynamic programming, randomization, backtracking, greedy methods</b>.</p><p>{dp|Dynamic programming} can be written <b>either</b> iteratively ({bottomup|bottom-up}) or recursively ({topdown|top-down}), as Fibonacci shows.</p><p>Slide 2 (the roadmap) says Part 1 covers foundations, elements of DP, Fibonacci and the Longest Common Subsequence; Part 2 covers rod cutting, matrix-chain multiplication and optimal binary search trees.</p>",
+   "cue": {
+    "q": "In which two ways can DP be written?",
+    "a": "Iteratively (bottom-up) or recursively (top-down)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Dynamic programming can be written:",
+    "explanation": "Slide 4: DP can be written either way, as Fibonacci shows.",
+    "answer": "as a loop or as recursion",
+    "wrong": [
+     {
+      "text": "only as recursion with a recurrence",
+      "why": "Bottom-up DP uses a loop."
+     },
+     {
+      "text": "only as a loop that fills a table",
+      "why": "Top-down DP uses recursion."
+     },
+     {
+      "text": "as a data structure, not an algorithm",
+      "why": "DP is an algorithm paradigm, a design strategy."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "Fibonacci by plain recursion",
+   "html": "<p>The {fib|Fibonacci} sequence is 0, 1, 1, 2, 3, 5, 8, 13, …</p><div class=\"eq\">F<sub>n</sub> = F<sub>n−1</sub> + F<sub>n−2</sub>, &nbsp; F<sub>0</sub> = 0, F<sub>1</sub> = 1</div><pre>F(n):\n  if n = 0 then return 0        // O(1)\n  else if n = 1 then return 1   // O(1)\n  else return F(n−1) + F(n−2)   // O(2ⁿ) calls</pre><p>This is brute force, top-down recursion. In the {calltree|call tree}, F(n−3) already appears twice after only two levels, and F(n−2) is computed again under F(n−1).</p><p><b>Calls made by F(5)</b> (slide 6):</p><table><tr><th>Call</th><td>F(5)</td><td>F(4)</td><td>F(3)</td><td>F(2)</td><td>F(1)</td><td>F(0)</td><td>Total</td></tr><tr><th>Times</th><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td><td>3</td><td>15</td></tr></table><p>Only <b>6 different values</b> exist (F(0) … F(5)), yet <b>15 calls</b> are made. For F(6) the tree has 25 calls.</p><div class=\"note\"><b>Key insight:</b> recursion alone is inefficient when subproblems overlap and computed results are not reused.</div>",
+   "cue": {
+    "q": "How many calls does plain recursion make for F(5), and how many different values are there?",
+    "a": "15 calls for only 6 different values. F(3) twice, F(2) three times."
+   },
+   "check": {
+    "type": "mc",
+    "question": "When plain recursion computes F(5), how many times is F(2) computed?",
+    "explanation": "Slide 6 table: F(3) 2 times, F(2) 3 times, F(1) 5 times.",
+    "answer": "3 times",
+    "wrong": [
+     {
+      "text": "2 times",
+      "why": "That is F(3)."
+     },
+     {
+      "text": "5 times",
+      "why": "That is F(1)."
+     },
+     {
+      "text": "1 time",
+      "why": "Only F(5) and F(4) are computed once."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "Why recursion and divide-and-conquer are slow here",
+   "html": "<p><b>The problem with plain recursion</b> (slide 7): many subproblems are repeated, the same values are recomputed again and again, and this leads to exponential growth of calls. Time complexity: <b>O(2<sup>n</sup>)</b>.</p><table><tr><th>n</th><td>5</td><td>10</td><td>20</td><td>30</td></tr><tr><th>Plain recursion calls</th><td>15</td><td>177</td><td>21,891</td><td>2,692,537</td></tr><tr><th>DP (each value once)</th><td>6</td><td>11</td><td>21</td><td>31</td></tr></table><p>Recursion grows about ×1.6 each time n goes up by 1 (exponential, O(2<sup>n</sup>)); DP grows by just 1 (linear, O(n)). <b>DP idea: compute each value once, store it, reuse it.</b></p><p><b>Why not divide-and-conquer?</b> (slide 8) {dandc|Divide-and-conquer} assumes <b>independent</b> subproblems, each solved separately (merge sort: the two halves share nothing). It fails with {overlap|overlapping subproblems}: no reuse of earlier results, duplicated work, and the overhead of splitting, combining and recursive calls.</p><div class=\"note\">Overlapping subproblems + no reuse ⇒ inefficient ⇒ DP is the better choice.</div>",
+   "cue": {
+    "q": "When should you use DP instead of divide-and-conquer?",
+    "a": "When subproblems overlap. D&C assumes independent subproblems and recomputes shared ones."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why does divide-and-conquer suit merge sort but not Fibonacci?",
+    "explanation": "D&C assumes independent subproblems. Fibonacci recomputes F(3) and F(2) many times.",
+    "answer": "Merge sort's halves are independent; Fibonacci's overlap",
+    "wrong": [
+     {
+      "text": "Merge sort is iterative, while Fibonacci is recursive",
+      "why": "Both are written recursively on the slides."
+     },
+     {
+      "text": "Fibonacci has no base case, so its recursion never stops",
+      "why": "It has base cases F(0) = 0 and F(1) = 1."
+     },
+     {
+      "text": "Merge sort's halves overlap, while Fibonacci's don't",
+      "why": "It is the other way around."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "title": "Bottom-up vs top-down",
+   "html": "<p>Both approaches <b>store answers so nothing is computed twice</b>. They differ only in the direction of the work.</p><table><tr><th></th><th>{bottomup|Bottom-up} ({tabulation|tabulation})</th><th>{topdown|Top-down} ({memo|memoization})</th></tr><tr><td>Starts from</td><td>the smallest {basecase|base cases}, goes up to the answer</td><td>the big question F(n), breaks it down with recursion</td></tr><tr><td>Written with</td><td>a loop that fills a table left to right</td><td>recursion + a memo (a notebook of answers)</td></tr><tr><td>Picture</td><td>climbing stairs: step 0, 1, 2, … n</td><td>asking “do I already know F(3)?” If yes, read it; if no, compute it once and write it down</td></tr><tr><td>Name</td><td>answers are written in a table</td><td>it keeps a memo of answers</td></tr></table><p><b>Same in both:</b> each subproblem is solved once and stored, so both take the same time, <b>O(n)</b> for Fibonacci.</p>",
+   "cue": {
+    "q": "How do bottom-up and top-down differ, and what do they share?",
+    "a": "Bottom-up: loop from base cases, table. Top-down: recursion + memo from F(n). Both solve each subproblem once: O(n)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which approach starts from F(n) and checks a memo before computing?",
+    "explanation": "Top-down breaks F(n) down with recursion and looks in the memo first.",
+    "answer": "Top-down (memoization)",
+    "wrong": [
+     {
+      "text": "Bottom-up (tabulation)",
+      "why": "Bottom-up starts from the base cases with a loop."
+     },
+     {
+      "text": "Plain recursion (no storage)",
+      "why": "Plain recursion keeps no memo, so it recomputes."
+     },
+     {
+      "text": "Divide-and-conquer",
+      "why": "D&C does not reuse results."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "title": "Fibonacci bottom-up",
+   "html": "<p>Use an array to store the previous values while running: that is dynamic programming. No value is calculated twice.</p><pre>def fib_bottomup(n):\n  F[0] = 0                  // O(1)\n  F[1] = 1                  // O(1)\n  for i = 2 to n do         // O(n)\n    F[i] = F[i−1] + F[i−2]  // O(1)\n  end\n  return F[n]               // O(1)</pre><ul><li><b>Time: O(n)</b>, one addition per loop iteration, n − 1 iterations.</li><li><b>Space: O(n)</b> for the array, or <b>O(1)</b> if only two variables keep the last two values.</li></ul>",
+   "cue": {
+    "q": "What are the time and space of bottom-up Fibonacci?",
+    "a": "Time O(n), n − 1 iterations. Space O(n) array, or O(1) with two variables."
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Fill F[0..7] bottom-up",
+     "cols": [
+      "i",
+      "F[i]",
+      "how it is obtained"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "0",
+        "0",
+        "base case"
+       ]
+      },
+      {
+       "cells": [
+        "1",
+        "1",
+        "base case"
+       ]
+      },
+      {
+       "cells": [
+        "2",
+        "1",
+        "F[1] + F[0] = 1 + 0"
+       ]
+      },
+      {
+       "cells": [
+        "3",
+        "2",
+        "F[2] + F[1] = 1 + 1"
+       ]
+      },
+      {
+       "cells": [
+        "4",
+        "3",
+        "F[3] + F[2] = 2 + 1"
+       ],
+       "ask": {
+        "q": "F[3] = 2 and F[2] = 1. What is F[4]?",
+        "options": [
+         "2",
+         "3",
+         "4"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "5",
+        "5",
+        "F[4] + F[3] = 3 + 2"
+       ]
+      },
+      {
+       "cells": [
+        "6",
+        "8",
+        "F[5] + F[4] = 5 + 3"
+       ],
+       "ask": {
+        "q": "F[5] = 5 and F[4] = 3. What is F[6]?",
+        "options": [
+         "8",
+         "15",
+         "13"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "7",
+        "13",
+        "F[6] + F[5] = 8 + 5"
+       ]
+      }
+     ],
+     "result": "<p>Each cell is filled once, from left to right, by one addition.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Bottom-up Fibonacci keeps only the last two values in two variables. What is its space?",
+    "explanation": "Slide: O(n) for the array, or O(1) with only two variables.",
+    "answer": "O(1)",
+    "wrong": [
+     {
+      "text": "O(n)",
+      "why": "That is with the full array F[0..n]."
+     },
+     {
+      "text": "O(2ⁿ)",
+      "why": "That is the number of calls in plain recursion."
+     },
+     {
+      "text": "O(log n)",
+      "why": "Nothing here halves; space is constant."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Loops",
+   "h": "<p>Single: n. Nested: n × n = n<sup>2</sup>. Triangular: ½n(n + 1). Doubling: about log<sub>2</sub> n.</p>"
+  },
+  {
+   "t": "When n doubles",
+   "h": "<p>Constant: same. Log: very little. Linear: 2×. n log n: slightly more than 2×. n<sup>2</sup>: 4×. 2<sup>n</sup>: enormous.</p>"
+  },
+  {
+   "t": "Order of growth",
+   "h": "<div class=\"eq\">1 &lt; log n &lt; n &lt; n log n &lt; n<sup>2</sup> &lt; n<sup>3</sup> &lt; 2<sup>n</sup> &lt; n!</div>"
+  },
+  {
+   "t": "Bounds",
+   "h": "<p>O upper · Ω lower · Θ tight.</p>"
+  },
+  {
+   "t": "Dominant term",
+   "h": "<p>Compare terms → keep the fastest-growing → drop its constant.</p>"
+  },
+  {
+   "t": "Fibonacci",
+   "h": "<p>F<sub>n</sub> = F<sub>n−1</sub> + F<sub>n−2</sub>, F<sub>0</sub> = 0, F<sub>1</sub> = 1. F(5) by plain recursion: 15 calls, 6 values. Recursion O(2<sup>n</sup>); DP O(n) time, O(n) or O(1) space.</p>"
+  },
+  {
+   "t": "Bottom-up vs top-down",
+   "h": "<p>Bottom-up = loop + table (tabulation). Top-down = recursion + memo (memoization). Both solve each subproblem once.</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "Which list gives the three cases in the order T_best(n) ≤ … ≤ …?",
+   "explanation": "Slide 3: minimum ≤ expected ≤ maximum.",
+   "answer": "best ≤ average ≤ worst",
+   "wrong": [
+    {
+     "text": "worst ≤ average ≤ best",
+     "why": "The worst case is the maximum, so it comes last."
+    },
+    {
+     "text": "average ≤ best ≤ worst",
+     "why": "The best case is the minimum, so it comes first."
+    },
+    {
+     "text": "best ≤ worst ≤ average",
+     "why": "Average (expected) sits between best and worst."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "Which pair of examples is given for recursive algorithms on slide 4?",
+   "explanation": "Slide 4 lists binary search and merge sort as recursive.",
+   "answer": "binary search, merge sort",
+   "wrong": [
+    {
+     "text": "linear search, insertion sort",
+     "why": "Those are the iterative examples."
+    },
+    {
+     "text": "bubble sort, array access",
+     "why": "These are not the slide 4 examples."
+    },
+    {
+     "text": "insertion sort, merge sort",
+     "why": "Insertion sort is listed as iterative."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "An algorithm does a fixed number of basic operations, whatever the input size. Its running time is:",
+   "explanation": "Slide 4: a fixed number of operations regardless of n means constant time.",
+   "answer": "constant",
+   "wrong": [
+    {
+     "text": "linear",
+     "why": "Linear work grows with n."
+    },
+    {
+     "text": "logarithmic",
+     "why": "Logarithmic work still grows slowly with n."
+    },
+    {
+     "text": "recursive",
+     "why": "Recursive is a structure, not a running time."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "funSq has two nested loops of n. If n doubles, the work becomes:",
+   "explanation": "T(2n) = (2n)² = 4n².",
+   "answer": "4n², four times as much",
+   "wrong": [
+    {
+     "text": "2n², twice as much",
+     "why": "Doubling a single loop gives twice; nested loops square it."
+    },
+    {
+     "text": "n² + 2, almost the same",
+     "why": "Replace n by 2n and square it."
+    },
+    {
+     "text": "2n, about twice as much",
+     "why": "That is T(2n) for the single loop."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "i = 1; while i < n: i = 2·i. About how many iterations?",
+   "explanation": "i takes 1, 2, 4, 8, …; stopping after k iterations means 2ᵏ ≈ n.",
+   "answer": "log₂ n",
+   "wrong": [
+    {
+     "text": "n / 2",
+     "why": "i doubles; it doesn't go up by 2."
+    },
+    {
+     "text": "n",
+     "why": "That would need i = i + 1."
+    },
+    {
+     "text": "2ⁿ",
+     "why": "That is the opposite: 2ᵏ ≈ n gives k ≈ log₂ n."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "For n = 32, how many iterations does the doubling loop make?",
+   "explanation": "1, 2, 4, 8, 16, then i = 32 stops it: 5 iterations = log₂ 32.",
+   "answer": "5",
+   "wrong": [
+    {
+     "text": "16",
+     "why": "That is n / 2."
+    },
+    {
+     "text": "32",
+     "why": "That is n, a single loop that adds 1."
+    },
+    {
+     "text": "6",
+     "why": "The loop stops when i = 32, so 32 itself is not counted."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Algorithm A: T(n) = n². Algorithm B: T(n) = ½n² + ½n. What does slide 8 conclude?",
+   "explanation": "Exact counts differ, yet the dominant term in both is n².",
+   "answer": "B does fewer operations, but both grow like n²",
+   "wrong": [
+    {
+     "text": "B grows linearly, while A grows quadratically",
+     "why": "B still has an n² term."
+    },
+    {
+     "text": "A and B do exactly the same number of steps",
+     "why": "B does about half as many."
+    },
+    {
+     "text": "B is exponential because its loop depends on i",
+     "why": "A dependent loop is still triangular, n²."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "In the slide 9 table, which growth gives a ratio of about 1.1 when n goes from 1000 to 2000?",
+   "explanation": "11.0 / 10.0 ≈ 1.1: it increases very little.",
+   "answer": "logarithmic (log₂ n)",
+   "wrong": [
+    {
+     "text": "constant (1)",
+     "why": "Constant gives exactly 1: the same."
+    },
+    {
+     "text": "loglinear (n log₂ n)",
+     "why": "That gives about 2.2."
+    },
+    {
+     "text": "linear (n)",
+     "why": "That gives exactly 2."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Why does asymptotic analysis ignore exact running time?",
+   "explanation": "Slide 10: exact time depends on algorithm, implementation, hardware, language, compiler and input.",
+   "answer": "It depends on hardware, language, compiler and more",
+   "wrong": [
+    {
+     "text": "Exact time is always the same for every input size",
+     "why": "Time changes with n; that's what we study."
+    },
+    {
+     "text": "Constants are the most important part of T(n)",
+     "why": "Constants are what we ignore."
+    },
+    {
+     "text": "Only the best case can be measured exactly",
+     "why": "The cases are not why we ignore exact time."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Which notation is the tight bound?",
+   "explanation": "Slide 10: O upper, Ω lower, Θ tight.",
+   "answer": "Θ(g(n))",
+   "wrong": [
+    {
+     "text": "O(g(n))",
+     "why": "Big-O is the upper bound."
+    },
+    {
+     "text": "Ω(g(n))",
+     "why": "Ω is the lower bound."
+    },
+    {
+     "text": "T(g(n))",
+     "why": "T(n) is the count of operations, not a bound."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Which is in the correct order of growth, slowest first?",
+   "explanation": "Slide 11: 1 < log n < n < n log n < n² < n³ < 2ⁿ < n!",
+   "answer": "log n < n < n log n < n²",
+   "wrong": [
+    {
+     "text": "n < log n < n log n < n²",
+     "why": "log n grows slower than n."
+    },
+    {
+     "text": "log n < n log n < n < n²",
+     "why": "n log n grows faster than n."
+    },
+    {
+     "text": "log n < n < n² < n log n",
+     "why": "n² grows faster than n log n."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "Which slide 11 example matches linearithmic growth, n log n?",
+   "explanation": "Slide 11: Linearithmic n log n → sorting (merge, quick).",
+   "answer": "merge sort, quick sort",
+   "wrong": [
+    {
+     "text": "binary search on sorted data",
+     "why": "Binary search is logarithmic, log n."
+    },
+    {
+     "text": "bubble sort with nested loops",
+     "why": "Bubble sort is quadratic, n²."
+    },
+    {
+     "text": "array access by index",
+     "why": "Array access is constant."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "Slide 11 labels 2ⁿ and n! as:",
+   "explanation": "Exponential and factorial growth are marked intractable.",
+   "answer": "intractable",
+   "wrong": [
+    {
+     "text": "linearithmic",
+     "why": "That is n log n."
+    },
+    {
+     "text": "logarithmic",
+     "why": "That is log n."
+    },
+    {
+     "text": "quadratic",
+     "why": "That is n²."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "T(n) = 7n log n + 100n + 9. What is its dominant growth?",
+   "explanation": "n log n > n > 1; keep 7n log n and drop the 7.",
+   "answer": "n log n",
+   "wrong": [
+    {
+     "text": "n",
+     "why": "n grows slower than n log n."
+    },
+    {
+     "text": "7n log n",
+     "why": "Step 3 drops the constant multiplier 7."
+    },
+    {
+     "text": "9",
+     "why": "The constant is the slowest-growing term."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Which of these is NOT one of the six paradigms on DP slide 4?",
+   "explanation": "The six: brute force, divide and conquer, dynamic programming, randomization, backtracking, greedy methods.",
+   "answer": "Order of growth",
+   "wrong": [
+    {
+     "text": "Divide and conquer",
+     "why": "Divide and conquer is on the list."
+    },
+    {
+     "text": "Randomization",
+     "why": "Randomization is on the list."
+    },
+    {
+     "text": "Greedy methods",
+     "why": "Greedy methods are on the list."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "In the plain-recursion Fibonacci code, which line is marked O(2ⁿ) calls?",
+   "explanation": "The two recursive calls make the tree blow up; the base cases are O(1).",
+   "answer": "return F(n−1) + F(n−2)",
+   "wrong": [
+    {
+     "text": "if n = 0 then return 0",
+     "why": "A base case is O(1)."
+    },
+    {
+     "text": "else if n = 1 then return 1",
+     "why": "A base case is O(1)."
+    },
+    {
+     "text": "F[i] = F[i−1] + F[i−2]",
+     "why": "That is the O(1) line inside the bottom-up loop."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "Plain recursion for F(5): how many times is F(1) computed?",
+   "explanation": "Slide 6 table: F(1) is computed 5 times.",
+   "answer": "5 times",
+   "wrong": [
+    {
+     "text": "3 times",
+     "why": "That is F(2) and also F(0)."
+    },
+    {
+     "text": "2 times",
+     "why": "That is F(3)."
+    },
+    {
+     "text": "15 times",
+     "why": "15 is the total of all calls."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Plain recursion makes 15 calls for F(5). How many different values are there?",
+   "explanation": "F(0) through F(5): only 6 different values.",
+   "answer": "6",
+   "wrong": [
+    {
+     "text": "5",
+     "why": "Count F(0) too."
+    },
+    {
+     "text": "15",
+     "why": "15 is the number of calls, with duplicates."
+    },
+    {
+     "text": "25",
+     "why": "25 is the call count for F(6)."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "According to slide 7, by what factor do plain-recursion calls grow when n increases by 1?",
+   "explanation": "Red grows ≈ ×1.6 each step (exponential); DP adds just 1.",
+   "answer": "about ×1.6",
+   "wrong": [
+    {
+     "text": "exactly ×2",
+     "why": "The chart says about 1.6, though it is O(2ⁿ)."
+    },
+    {
+     "text": "+1 each time",
+     "why": "That is the DP line."
+    },
+    {
+     "text": "about ×1.1",
+     "why": "That is the log ratio from the growth slide."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "For n = 20, how many calls does plain recursion make compared with DP?",
+   "explanation": "Slide 7 table: recursion 21,891, DP 21.",
+   "answer": "21,891 vs 21",
+   "wrong": [
+    {
+     "text": "177 vs 11",
+     "why": "That is n = 10."
+    },
+    {
+     "text": "2,692,537 vs 31",
+     "why": "That is n = 30."
+    },
+    {
+     "text": "21 vs 21,891",
+     "why": "DP is the small number."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "Divide-and-conquer becomes inefficient when:",
+   "explanation": "Slide 8: D&C assumes independent subproblems; overlap means duplicated work.",
+   "answer": "subproblems overlap with no reuse",
+   "wrong": [
+    {
+     "text": "the input array is already sorted",
+     "why": "Slide 8 says nothing about sorted input."
+    },
+    {
+     "text": "the two halves share nothing at all",
+     "why": "That is when D&C works well, as in merge sort."
+    },
+    {
+     "text": "the base case returns a constant",
+     "why": "Base cases don't cause the problem."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "type": "mc",
+   "question": "What do bottom-up and top-down DP have in common?",
+   "explanation": "Slide 9: same in both, so both are O(n) for Fibonacci.",
+   "answer": "Each subproblem is solved once and stored",
+   "wrong": [
+    {
+     "text": "Both fill the table with a loop",
+     "why": "Only bottom-up uses a loop."
+    },
+    {
+     "text": "Both start from the big question F(n)",
+     "why": "Bottom-up starts from the base cases."
+    },
+    {
+     "text": "Both recompute values like plain recursion",
+     "why": "Storing answers is the point of both."
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "type": "mc",
+   "question": "Why is bottom-up DP called “tabulation”?",
+   "explanation": "Slide 9: answers are written in a table, filled left to right.",
+   "answer": "Its answers are written in a table",
+   "wrong": [
+    {
+     "text": "It keeps a memo of answers",
+     "why": "That explains “memoization”, top-down."
+    },
+    {
+     "text": "It lists every possible combination",
+     "why": "That describes brute force."
+    },
+    {
+     "text": "It splits the problem into halves",
+     "why": "That describes divide-and-conquer."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "type": "mc",
+   "question": "In fib_bottomup(n), how many times does the loop body run?",
+   "explanation": "The loop runs i = 2 to n: n − 1 iterations, one addition each.",
+   "answer": "n − 1 times",
+   "wrong": [
+    {
+     "text": "n times",
+     "why": "It starts at i = 2, not i = 1."
+    },
+    {
+     "text": "n + 1 times",
+     "why": "F[0] and F[1] are set before the loop."
+    },
+    {
+     "text": "2ⁿ times",
+     "why": "That is plain recursion's call count."
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "type": "mc",
+   "question": "What is the time of plain-recursion Fibonacci compared with bottom-up DP?",
+   "explanation": "Recursion blows up exponentially; DP does one addition per value.",
+   "answer": "O(2ⁿ) vs O(n)",
+   "wrong": [
+    {
+     "text": "O(n) vs O(2ⁿ)",
+     "why": "It is the other way around."
+    },
+    {
+     "text": "O(n²) vs O(n)",
+     "why": "Plain recursion is exponential, not quadratic."
+    },
+    {
+     "text": "O(2ⁿ) vs O(1)",
+     "why": "O(1) is the best space, not the time."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "algorithm": {
+   "name": "Algorithm",
+   "full": "Algorithm",
+   "what": "An unambiguous step-by-step procedure for solving a problem, given a predefined set of inputs, in a finite amount of time.",
+   "plain": "Clear steps that solve a problem and finish.",
+   "background": "One problem can have different algorithms; we compare them by complexity.",
+   "related": [
+    "complexity"
+   ]
+  },
+  "complexity": {
+   "name": "Complexity",
+   "full": "Complexity",
+   "what": "How the time and space an algorithm needs grow as the input size grows.",
+   "plain": "How the cost grows when the input gets bigger.",
+   "background": "It is a function of the input size n.",
+   "related": [
+    "algorithm",
+    "cases"
+   ]
+  },
+  "cases": {
+   "name": "Best, average and worst case",
+   "full": "Case behaviour",
+   "what": "For the same input size n: best = minimum time, average = expected time, worst = maximum time.",
+   "plain": "The luckiest, the usual and the unluckiest run for the same n.",
+   "background": "T_best(n) ≤ T_average(n) ≤ T_worst(n).",
+   "related": [
+    "complexity"
+   ]
+  },
+  "iterative": {
+   "name": "Iterative algorithm",
+   "full": "Iterative",
+   "what": "An algorithm that repeats operations using loops.",
+   "plain": "Repeats work with a loop.",
+   "background": "Analysed by counting loop iterations. Examples: linear search, insertion sort.",
+   "related": [
+    "recursive",
+    "nested"
+   ]
+  },
+  "recursive": {
+   "name": "Recursive algorithm",
+   "full": "Recursive",
+   "what": "An algorithm that solves a problem by calling itself on smaller instances.",
+   "plain": "Solves a smaller copy of the same problem first.",
+   "background": "Running time is often written as a recurrence. Examples: binary search, merge sort.",
+   "related": [
+    "iterative"
+   ]
+  },
+  "nested": {
+   "name": "Nested loop",
+   "full": "Nested loop",
+   "what": "A loop inside another loop. T(n) = inner loop's iterations × outer loop's iterations.",
+   "plain": "Loops multiply.",
+   "background": "funSq: n × n = n².",
+   "related": [
+    "iterative",
+    "triangular"
+   ]
+  },
+  "triangular": {
+   "name": "Triangular loop",
+   "full": "Dependent loop",
+   "what": "A nested loop whose inner loop runs up to the outer counter (j = 1 to i).",
+   "plain": "Row i does i steps.",
+   "background": "T(n) = 1 + 2 + … + n = ½n(n + 1).",
+   "related": [
+    "nested"
+   ]
+  },
+  "doubling": {
+   "name": "Doubling loop",
+   "full": "Doubling the loop variable",
+   "what": "A loop that multiplies its variable by 2 each time (i = 2·i) until it reaches n.",
+   "plain": "Jumps 1, 2, 4, 8, … so it finishes fast.",
+   "background": "Stops after k iterations when 2ᵏ ≈ n, so k ≈ log₂ n.",
+   "related": [
+    "order"
+   ]
+  },
+  "scalability": {
+   "name": "Scalability",
+   "full": "Scalability",
+   "what": "How the work changes when the input size grows, for example when n doubles.",
+   "plain": "What happens to the work when the input gets bigger.",
+   "background": "Slide 9: doubling n keeps constant work the same, doubles linear work and makes quadratic work 4×.",
+   "related": [
+    "order"
+   ]
+  },
+  "asym": {
+   "name": "Asymptotic analysis",
+   "full": "Asymptotic analysis",
+   "what": "Studying how T(n) grows as n becomes large, ignoring constants and lower-order terms.",
+   "plain": "Look only at how fast the work grows for big n.",
+   "background": "It uses three bounds: O (upper), Ω (lower), Θ (tight).",
+   "related": [
+    "dominant",
+    "bigo",
+    "omega",
+    "theta"
+   ]
+  },
+  "dominant": {
+   "name": "Dominant term",
+   "full": "Dominant term",
+   "what": "The fastest-growing term of T(n); it eventually outweighs the others.",
+   "plain": "The part that matters most when n is big.",
+   "background": "3n² + 17n log n + 1000 → n².",
+   "related": [
+    "asym",
+    "order"
+   ]
+  },
+  "order": {
+   "name": "Order of growth",
+   "full": "Order of growth",
+   "what": "The ranking of common growth functions: 1 < log n < n < n log n < n² < n³ < 2ⁿ < n!.",
+   "plain": "Which functions grow faster than which.",
+   "background": "2ⁿ and n! are marked intractable.",
+   "related": [
+    "dominant"
+   ]
+  },
+  "bigo": {
+   "name": "Big-O",
+   "full": "O(g(n))",
+   "what": "The upper bound in asymptotic analysis.",
+   "plain": "Grows no faster than this.",
+   "background": "Slide 10 only names it; its definition comes after slide 12.",
+   "related": [
+    "omega",
+    "theta"
+   ]
+  },
+  "omega": {
+   "name": "Big-Omega",
+   "full": "Ω(g(n))",
+   "what": "The lower bound in asymptotic analysis.",
+   "plain": "Grows at least this fast.",
+   "background": "Slide 10 only names it.",
+   "related": [
+    "bigo",
+    "theta"
+   ]
+  },
+  "theta": {
+   "name": "Big-Theta",
+   "full": "Θ(g(n))",
+   "what": "The tight bound in asymptotic analysis.",
+   "plain": "Grows exactly like this, up to constants.",
+   "background": "Slide 10 only names it.",
+   "related": [
+    "bigo",
+    "omega"
+   ]
+  },
+  "paradigm": {
+   "name": "Algorithm paradigm",
+   "full": "Algorithm paradigm",
+   "what": "A strategy for designing an algorithm.",
+   "plain": "A general plan for how to solve problems.",
+   "background": "Slide 4: brute force, divide and conquer, dynamic programming, randomization, backtracking, greedy methods.",
+   "related": [
+    "dp",
+    "dandc"
+   ]
+  },
+  "dp": {
+   "name": "Dynamic programming",
+   "full": "DP",
+   "what": "A design paradigm that solves each subproblem once, stores the answer and reuses it.",
+   "plain": "Remember answers so you never redo work.",
+   "background": "Can be written bottom-up (loop) or top-down (recursion + memo).",
+   "related": [
+    "bottomup",
+    "topdown",
+    "overlap"
+   ]
+  },
+  "dandc": {
+   "name": "Divide and conquer",
+   "full": "Divide-and-conquer",
+   "what": "A paradigm that splits a problem into independent subproblems, solves each recursively and combines the results.",
+   "plain": "Split, solve each part, join.",
+   "background": "Works well when subproblems are independent, like merge sort; inefficient when they overlap.",
+   "related": [
+    "overlap",
+    "dp"
+   ]
+  },
+  "overlap": {
+   "name": "Overlapping subproblems",
+   "full": "Overlapping subproblems",
+   "what": "The same subproblem appears many times while solving the problem.",
+   "plain": "The same small question keeps coming back.",
+   "background": "In F(5), F(3) is computed twice and F(2) three times.",
+   "related": [
+    "dp",
+    "dandc"
+   ]
+  },
+  "fib": {
+   "name": "Fibonacci numbers",
+   "full": "Fibonacci",
+   "what": "The sequence 0, 1, 1, 2, 3, 5, 8, 13, …, where Fₙ = Fₙ₋₁ + Fₙ₋₂ with F₀ = 0 and F₁ = 1.",
+   "plain": "Each number is the sum of the two before it.",
+   "background": "The deck's first example of why recursion alone is slow.",
+   "related": [
+    "calltree",
+    "dp"
+   ]
+  },
+  "calltree": {
+   "name": "Call tree",
+   "full": "Call tree",
+   "what": "A picture of every recursive call: each call is a node and its children are the calls it makes.",
+   "plain": "Shows who calls whom.",
+   "background": "F(5)'s tree has 15 calls for 6 different values.",
+   "related": [
+    "fib",
+    "overlap"
+   ]
+  },
+  "basecase": {
+   "name": "Base case",
+   "full": "Base case",
+   "what": "The smallest input, answered directly without recursion.",
+   "plain": "Where the recursion stops.",
+   "background": "For Fibonacci: F(0) = 0 and F(1) = 1.",
+   "related": [
+    "bottomup"
+   ]
+  },
+  "bottomup": {
+   "name": "Bottom-up DP",
+   "full": "Bottom-up",
+   "what": "DP that starts from the base cases and uses a loop to fill a table up to the answer.",
+   "plain": "Climb the stairs from step 0 to step n.",
+   "background": "Also called tabulation.",
+   "related": [
+    "tabulation",
+    "topdown"
+   ]
+  },
+  "tabulation": {
+   "name": "Tabulation",
+   "full": "Tabulation",
+   "what": "Another name for bottom-up DP: the answers are written in a table.",
+   "plain": "Fill a table, cell by cell.",
+   "background": "Fibonacci fills F(0) → F(1) → … → F(n), each cell once.",
+   "related": [
+    "bottomup"
+   ]
+  },
+  "topdown": {
+   "name": "Top-down DP",
+   "full": "Top-down",
+   "what": "DP that starts from the big question F(n), breaks it down with recursion and keeps a memo.",
+   "plain": "Ask the big question; reuse answers you already wrote down.",
+   "background": "Also called memoization.",
+   "related": [
+    "memo",
+    "bottomup"
+   ]
+  },
+  "memo": {
+   "name": "Memoization",
+   "full": "Memoization",
+   "what": "Another name for top-down DP: it keeps a memo (a notebook) of answers.",
+   "plain": "Write answers in a notebook and look there first.",
+   "background": "“Do I already know F(3)?” If yes, read it; if no, compute it once and write it down.",
+   "related": [
+    "topdown"
+   ]
+  }
+ }
+}
