@@ -1,0 +1,1144 @@
+{
+ "course": "CS3019",
+ "chapter": 11,
+ "title": "Consensus algorithms",
+ "short": "blockchain, BFT, PoW, PoS",
+ "minutes": 35,
+ "source": "CS3019 Design and Analysis of Algorithms, 11-Consensus Algorithms slides (Dr. Manal Alharbi)",
+ "big": "How can thousands of computers that do not trust each other agree on one truth? A {blockchain|blockchain} is a shared, append-only {ledger|ledger} copied on every {node|node}; {hash|hashing} links the blocks so tampering is detected. {consensus|Consensus} chooses one node to write the next block, even if some nodes lie ({byzantine|Byzantine nodes}): {pbft|PBFT} votes, {pow|PoW} solves hash puzzles, {pos|PoS} locks coins.",
+ "map": [
+  [
+   "ledger",
+   "is copied on every",
+   "node"
+  ],
+  [
+   "hash",
+   "links blocks into a",
+   "blockchain"
+  ],
+  [
+   "consensus",
+   "picks one writer, avoiding a",
+   "fork"
+  ],
+  [
+   "bft",
+   "is implemented by",
+   "pbft"
+  ],
+  [
+   "pow",
+   "is defended by counting work against",
+   "sybil"
+  ],
+  [
+   "pos",
+   "punishes cheaters with",
+   "slashing"
+  ]
+ ],
+ "sections": [
+  {
+   "id": "s0",
+   "title": "From one notebook to many",
+   "html": "<p><b>The story:</b> three friends X, Y and Z take a day trip from Makkah to Jeddah. X writes every purchase in one notebook, the {ledger|ledger}: water 10, fuel 40, breakfast 25 = 75 SAR, so 25 SAR each. Everyone must trust X.</p><p>Each purchase is a {transaction|transaction}, the notebook is the ledger, and each friend becomes a {node|node}.</p><table><tr><th>Stage</th><th>Who writes</th><th>Notebooks</th></tr><tr><td>1. {central|Centralization}</td><td>X alone</td><td>1</td></tr><tr><td>2. {decentral|Decentralization}</td><td>X, Y, Z take turns</td><td>still 1</td></tr><tr><td>3. {distrib|Distribution} (blockchain)</td><td>each keeps a copy, writes the same data, verifies the others</td><td>3</td></tr></table><p><b>Results of distribution:</b> no single person controls the ledger, no single notebook can be lost, all copies match and every expense is verified by all, and no one can secretly change or hide an amount.</p><div class=\"note\"><b>Careful with the words:</b> decentralized usually means “no single authority”; distributed means “spread over many machines”. A blockchain is both.</div>",
+   "cue": {
+    "q": "Name the three stages of the trip story.",
+    "a": "Centralization (1 writer, 1 notebook), decentralization (3 writers, 1 notebook), distribution (3 writers, 3 notebooks)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "X, Y and Z take turns writing, but there is still one notebook. Which stage is this?",
+    "explanation": "3 writers, 1 notebook. Distribution gives everyone a copy.",
+    "answer": "Decentralization",
+    "wrong": [
+     {
+      "text": "Centralization",
+      "why": "There X alone writes."
+     },
+     {
+      "text": "Distribution",
+      "why": "There each friend keeps a copy."
+     },
+     {
+      "text": "Consensus among nodes",
+      "why": "Consensus is how nodes agree, not a stage."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s1",
+   "title": "What a blockchain is",
+   "html": "<p>A {blockchain|blockchain} is built on distributed-system principles.</p><ul><li><b>Simple:</b> a shared, distributed, tamper-evident record (ledger) stored by thousands of computers (nodes) around the world.</li><li><b>Technical:</b> a network of independent nodes that replicate the ledger, communicate peer-to-peer, and use distributed {consensus|consensus} to agree on a common shared state.</li></ul><p>The ledger tracks who sent what to whom, like a bank statement. In a blockchain it stores all confirmed transactions, is shared (every node has a copy), is updated through consensus, and is <b>append-only</b>: once added, data is practically impossible to change without detection.</p>",
+   "cue": {
+    "q": "List the four properties of a blockchain ledger.",
+    "a": "Stores confirmed transactions, shared by every node, updated through consensus, append-only."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A blockchain ledger is “append-only”. What does that mean?",
+    "explanation": "Once added, data is practically impossible to change unnoticed.",
+    "answer": "Added data can't change without detection",
+    "wrong": [
+     {
+      "text": "Only one node may ever append new data to it",
+      "why": "Every node keeps a copy and consensus picks the writer."
+     },
+     {
+      "text": "Data is appended to one central notebook",
+      "why": "Every node has its own copy."
+     },
+     {
+      "text": "Old blocks are deleted to make room for new ones",
+      "why": "Nothing is erased."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Hashing and the chain of blocks",
+   "html": "<p>A {hash|hash} is a digital fingerprint of data: run the data through a special function and get a short code. {sha|SHA-256} gives 256 bits (64 hex characters) whatever the input size.</p><table><tr><th>Property</th><th>Meaning</th></tr><tr><td>Deterministic</td><td>same input → same hash</td></tr><tr><td>Fixed size</td><td>any input → 256-bit output</td></tr><tr><td>Fast to compute</td><td>microseconds</td></tr><tr><td>{avalanche|Avalanche effect}</td><td>change one letter → completely different hash</td></tr><tr><td>One-way</td><td>cannot recover the input from the hash</td></tr><tr><td>Collision-resistant</td><td>practically impossible to find two inputs with the same hash</td></tr></table><p>Each block has data (transactions), a timestamp, its own hash, and the <b>previous block's hash</b>. That last field links the chain.</p><p><b>Tampering:</b> change Block 1 (10 $ → 100 $). Its hash changes H1 → H1′. Block 2 still stores H1, so a mismatch is detected. To hide it, the attacker must recompute Block 2, then Block 3, …, faster than everyone else.</p>",
+   "cue": {
+    "q": "What happens if someone changes an old block?",
+    "a": "Its hash changes, the next block's stored previous hash no longer matches, and hiding it means redoing every later block."
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Put the tampering steps in order",
+     "steps": [
+      "Someone changes the data in Block 1",
+      "Block 1's hash changes from H1 to H1′",
+      "Block 2 still stores H1, so a mismatch is detected",
+      "To hide it, the attacker must recompute every later block, faster than everyone else"
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Changing one letter of the input gives a completely different hash. This is:",
+    "explanation": "One small change, a totally new fingerprint.",
+    "answer": "the avalanche effect",
+    "wrong": [
+     {
+      "text": "collision resistance",
+      "why": "That is about two inputs sharing a hash."
+     },
+     {
+      "text": "determinism",
+      "why": "That is same input, same hash."
+     },
+     {
+      "text": "the one-way property",
+      "why": "That is about recovering the input."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s3",
+   "title": "Why only one writer?",
+   "html": "<p>Imagine 1,000 people with the same notebook. If everyone writes the next page at once, pages differ, notebooks no longer match, no one knows which version is correct: chaos, with three different “truths”.</p><p>So we need a way to choose <b>one</b> node to write the next page:</p><ul><li><b>One official truth:</b> if two blocks are written at once, the chain splits (a {fork|fork}).</li><li><b>No conflicts:</b> transactions could be duplicated, deleted or reordered.</li><li><b>Security:</b> attackers could rewrite history if writing were free.</li><li><b>Agreement:</b> all copies of the ledger must stay the same.</li></ul>",
+   "cue": {
+    "q": "What happens if two blocks are written at once?",
+    "a": "The chain splits: a fork."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Two nodes write the next block at the same time. What is the result called?",
+    "explanation": "The chain splits into two versions.",
+    "answer": "A fork",
+    "wrong": [
+     {
+      "text": "A hash collision",
+      "why": "That is two inputs with the same hash."
+     },
+     {
+      "text": "A Sybil attack",
+      "why": "That is fake identities."
+     },
+     {
+      "text": "Slashing",
+      "why": "That is a PoS penalty."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s4",
+   "title": "The Byzantine Generals’ Problem",
+   "html": "<p>Lamport, Shostak and Pease (1982): how can several decision-makers agree on one plan if some are faulty or lying? Generals surround a city; all must agree on Attack or Retreat. Example: 5 generals, 2 want to attack, 2 to retreat, the 5th is a traitor.</p><p>Two challenges: generals communicate only by messengers, and a traitor can lie, send different messages to different generals, or confuse others. A {byzantine|Byzantine node} smiles at everyone and lies to each.</p><p><b>Goal:</b> an algorithm (consensus) so that all loyal generals agree on a common plan.</p><div class=\"eq\">To tolerate f Byzantine nodes: n ≥ 3f + 1</div><p>f = 1 → n ≥ 4; f = 2 → n ≥ 7; f = 3 → n ≥ 10. 5 generals with 1 traitor: 5 ≥ 4, solvable. <b>3 generals, 1 traitor is impossible:</b> the loyal general hears “attack” from the commander and “the commander told me retreat” from the other, and cannot tell who is lying. No algorithm solves this with oral (unsigned) messages.</p><p><b>Why 2f + 1 votes?</b> For n = 4, f = 1: any two groups of 3 share at least 2 nodes; at most 1 is a traitor, so at least one honest node is in both, and it never votes for two different values. No conflicting decisions.</p>",
+   "cue": {
+    "q": "How many nodes do you need to tolerate f Byzantine nodes? Why is 3 with 1 traitor impossible?",
+    "a": "n ≥ 3f + 1. With 3, the loyal general can't tell whether the commander or the other general is lying."
+   },
+   "check": {
+    "type": "mc",
+    "question": "How many nodes are needed to tolerate f = 2 Byzantine nodes?",
+    "explanation": "n ≥ 3f + 1 = 3·2 + 1 = 7.",
+    "answer": "at least 7",
+    "wrong": [
+     {
+      "text": "at least 5",
+      "why": "That is 2f + 1, the vote count."
+     },
+     {
+      "text": "at least 4",
+      "why": "That is for f = 1."
+     },
+     {
+      "text": "at least 6",
+      "why": "3·2 + 1 = 7, not 6."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s5",
+   "title": "Consensus: the formal definition",
+   "html": "<p>Consensus is needed for <b>replication</b> (identical copies on many servers), <b>transaction validation</b> (banking, blockchain) and <b>leader election</b> (who is in control).</p><p>Given n nodes, a correct algorithm must satisfy:</p><table><tr><th>Agreement</th><th>Validity</th><th>Termination</th></tr><tr><td>all correct (non-faulty) nodes decide on the same value</td><td>the decided value was proposed by someone; if the leader is correct, all correct nodes accept its proposal</td><td>every correct node eventually decides; the algorithm cannot wait forever</td></tr></table><div class=\"note\">Agreement + validity = {safety|safety} (nothing bad happens). Termination = {liveness|liveness} (something good eventually happens).</div>",
+   "cue": {
+    "q": "Name the three properties of consensus and group them into safety and liveness.",
+    "a": "Agreement and validity (safety); termination (liveness)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "“Every correct node eventually decides.” Which property is this?",
+    "explanation": "It is liveness: the algorithm cannot wait forever.",
+    "answer": "Termination",
+    "wrong": [
+     {
+      "text": "Agreement",
+      "why": "That is: all correct nodes decide the same value."
+     },
+     {
+      "text": "Validity",
+      "why": "That is: the value was proposed by someone."
+     },
+     {
+      "text": "Safety overall",
+      "why": "Safety is agreement + validity."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s6",
+   "title": "BFT and PBFT",
+   "html": "<p>Three families: {bft|BFT} (nodes vote; tolerates f &lt; n/3 liars), {pow|PoW} (nodes solve a hash puzzle; Bitcoin) and {pos|PoS} (a weighted lottery among coin holders who lock a stake; Ethereum since the 2022 Merge).</p><p><b>BFT</b> is the ability to keep working even if some nodes act maliciously. It is the general problem and the family of its solutions. <b>{pbft|PBFT}</b> (Castro and Liskov, 1999) is one specific, efficient algorithm that implements BFT; others are Tendermint and SmartBFT. Analogy: BFT is “a safe voting system”; PBFT is one election law.</p><p>BFT is used mainly in {permissioned|permissioned} blockchains (private, known participants) and enterprise systems, e.g. Hyperledger Fabric v3.</p><p><b>PBFT roles:</b> the primary (leader) proposes the order of client requests; replicas (backups) verify and agree. <b>Phases:</b> request → <b>pre-prepare</b> (leader sends the proposal) → <b>prepare</b> (backups broadcast they received it) → <b>commit</b> (finalize when 2f + 1 agree, more than 2/3) → reply. With n = 4, f = 1, a silent Replica 3 does not stop the others.</p>",
+   "cue": {
+    "q": "Name PBFT's three phases in order. When does a node commit?",
+    "a": "Pre-prepare, prepare, commit. When 2f + 1 nodes agree (more than 2/3)."
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Put the PBFT flow in order",
+     "steps": [
+      "Request from the client",
+      "Pre-prepare: the leader sends the proposal",
+      "Prepare: backups broadcast that they received it",
+      "Commit: finalize when 2f + 1 agree",
+      "Reply to the client"
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "In PBFT, what happens in the prepare phase?",
+    "explanation": "Pre-prepare: leader sends; prepare: backups broadcast; commit: finalize at 2f + 1.",
+    "answer": "Backups broadcast that they got the proposal",
+    "wrong": [
+     {
+      "text": "The leader sends its proposal to the backups",
+      "why": "That is pre-prepare."
+     },
+     {
+      "text": "Nodes finalize once 2f + 1 of them agree",
+      "why": "That is commit."
+     },
+     {
+      "text": "The client receives the final reply message back",
+      "why": "That is reply, after commit."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s7",
+   "title": "Proof of Work",
+   "html": "<p>Miners solve a hash puzzle: find a number called a {nonce|nonce} such that</p><div class=\"eq\">SHA-256(block data + nonce) &lt; target</div><p>Intuition: the hash must start with a certain number of zeros (a teaching model; Bitcoin uses double SHA-256 of the block header). Hash outputs look random, so the only method is brute force: try nonce = 0, 1, 2, … This is {mining|mining}.</p><p><b>Live example:</b> data “Fatmah-&gt;Sara:10”, rule “hash starts with 00”. Nonce 0 → aa8b…, 1 → 041a… (only one 0), 2 → 09d1…, … nonce <b>470</b> → 00c2b5… success.</p><p><b>Hard to find, easy to check:</b> anyone can verify the winner with one hash.</p>",
+   "cue": {
+    "q": "What does a PoW miner search for, and why is checking easy?",
+    "a": "A nonce making SHA-256(data + nonce) < target. Checking needs one hash."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Why is mining brute force (try 0, 1, 2, …)?",
+    "explanation": "You can't predict which nonce gives a small enough hash.",
+    "answer": "Hash outputs look random: no shortcut",
+    "wrong": [
+     {
+      "text": "The target is secret until a block is mined",
+      "why": "The rule (target) is known to everyone."
+     },
+     {
+      "text": "SHA-256 is too slow to compute just once",
+      "why": "One hash takes microseconds."
+     },
+     {
+      "text": "Each nonce may only be tried by one single miner",
+      "why": "Any miner can try any nonce."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "Proof of Stake",
+   "html": "<p>Instead of letting powerful computers win, PoS chooses the block creator by how many coins they lock in the system: the {stake|stake}.</p><ul><li>People lock some coins as a stake.</li><li>The system picks one at random to create the next block; more stake means a higher chance.</li><li>Follow the rules → reward. Cheat → lose part of the stake ({slashing|slashing}).</li></ul><p><b>“Lock”</b> means: temporarily unavailable, still yours, and used as security (taken away if you misbehave). You freeze coins as a security deposit.</p><p><b>Why PoS:</b> very little energy (no mining), faster and cheaper, attackers would lose their own money, and coin holders can take part directly or through staking pools. When Ethereum switched in September 2022, its energy use dropped by about 99.95%. Solo validators lock 32 ETH.</p>",
+   "cue": {
+    "q": "How does PoS pick the next block creator, and what is slashing?",
+    "a": "A random pick weighted by locked stake. Slashing destroys part of a cheater's stake."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In PoS, what raises your chance of creating the next block?",
+    "explanation": "The random pick is weighted by stake.",
+    "answer": "Locking more coins as stake",
+    "wrong": [
+     {
+      "text": "Solving the hash puzzle first",
+      "why": "That is PoW."
+     },
+     {
+      "text": "Having more computing power",
+      "why": "PoS does not let powerful computers win."
+     },
+     {
+      "text": "Getting 2f + 1 votes in a round",
+      "why": "That is PBFT."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "title": "Comparing PBFT, PoW and PoS",
+   "html": "<table><tr><th></th><th>PBFT</th><th>PoW</th><th>PoS</th></tr><tr><td>Who writes</td><td>the leader; ≥ 2f + 1 must agree</td><td>first miner to solve the puzzle</td><td>a random validator, weighted by stake</td></tr><tr><td>Power from</td><td>a vote per known node</td><td>computing power (electricity)</td><td>locked coins</td></tr><tr><td>Tolerates</td><td>f &lt; n/3 Byzantine nodes</td><td>attackers with &lt; 50% of hash power</td><td>attackers with &lt; 1/3 of stake</td></tr><tr><td>{finality|Finality}</td><td>deterministic once committed</td><td>probabilistic (wait for confirmations)</td><td>after ≥ 2/3 of stake votes on checkpoints</td></tr><tr><td>Energy</td><td>low</td><td>very high</td><td>very low</td></tr><tr><td>Scale</td><td>tens of nodes (O(n<sup>2</sup>) messages)</td><td>thousands of open nodes</td><td>thousands of open nodes</td></tr><tr><td>Typical use</td><td>permissioned / enterprise</td><td>Bitcoin</td><td>Ethereum</td></tr></table><p>In short: PoW = solve puzzles; PoS = lock coins; BFT = vote and tolerate malicious nodes.</p>",
+   "cue": {
+    "q": "Which of PBFT, PoW, PoS has probabilistic finality, and which scales only to tens of nodes?",
+    "a": "PoW is probabilistic. PBFT scales to tens of nodes (O(n²) messages)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which approach scales only to tens of nodes because of O(n²) messages?",
+    "explanation": "Every node talks to every other node.",
+    "answer": "PBFT, the voting approach",
+    "wrong": [
+     {
+      "text": "Proof of Work, with mining",
+      "why": "PoW runs on thousands of open nodes."
+     },
+     {
+      "text": "Proof of Stake, with locked coins",
+      "why": "PoS runs on thousands of open nodes."
+     },
+     {
+      "text": "All three of them equally",
+      "why": "Only PBFT has the O(n²) limit."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "title": "Attacks on consensus",
+   "html": "<table><tr><th>Attack</th><th>What it is</th><th>Defence</th></tr><tr><td>{attack51|51% attack}</td><td>an attacker with most of the hash power secretly mines a longer chain, then releases it to reverse recent payments (Ethereum Classic, August 2020)</td><td></td></tr><tr><td>{doublespend|Double spending}</td><td>spend the same coins twice: in the public chain and in the hidden chain</td><td>wait for several confirmations; the deeper a block, the harder to reverse</td></tr><tr><td>{sybil|Sybil attack}</td><td>create many fake identities to win a vote</td><td>PoW counts work, PoS counts stake, PBFT uses a known member list</td></tr><tr><td>Cheating validator (PoS)</td><td>sign two conflicting blocks at the same height</td><td>slashing</td></tr></table><div class=\"note\">A blockchain is only as safe as the honest majority of its consensus resource.</div><p><b>Summary:</b> Blockchain = distributed system + cryptography (hashing) + decentralized consensus + tamper-evidence. A consensus algorithm decides who writes the next page.</p>",
+   "cue": {
+    "q": "Name four attacks on consensus and a defence for each one that has one.",
+    "a": "51% attack; double spending (wait for confirmations); Sybil (count work, stake or known members); cheating validator (slashing)."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What defends against a Sybil attack in PoW?",
+    "explanation": "Fake identities don't add computing power.",
+    "answer": "Votes count work, not identities",
+    "wrong": [
+     {
+      "text": "Waiting for several confirmations",
+      "why": "That defends against double spending."
+     },
+     {
+      "text": "Slashing the attacker's locked stake",
+      "why": "That is PoS's defence against cheating validators."
+     },
+     {
+      "text": "Using a longer secret chain",
+      "why": "That is the 51% attack itself."
+     }
+    ]
+   }
+  }
+ ],
+ "rules": [
+  {
+   "t": "Stages",
+   "h": "<p>Centralization: 1 writer, 1 notebook. Decentralization: 3 writers, 1 notebook. Distribution: 3 writers, 3 notebooks.</p>"
+  },
+  {
+   "t": "Hash properties",
+   "h": "<p>Deterministic · fixed size (256 bits) · fast · avalanche effect · one-way · collision-resistant.</p>"
+  },
+  {
+   "t": "Byzantine rule",
+   "h": "<div class=\"eq\">n ≥ 3f + 1; quorum 2f + 1</div><p>f = 1 → 4, f = 2 → 7, f = 3 → 10.</p>"
+  },
+  {
+   "t": "Consensus properties",
+   "h": "<p>Agreement + validity = safety. Termination = liveness.</p>"
+  },
+  {
+   "t": "PBFT phases",
+   "h": "<p>Request → pre-prepare → prepare → commit (2f + 1) → reply.</p>"
+  },
+  {
+   "t": "PoW / PoS / BFT",
+   "h": "<p>Solve puzzles / lock coins / vote and tolerate malicious nodes.</p>"
+  },
+  {
+   "t": "Attacks",
+   "h": "<p>51% · double spending (wait for confirmations) · Sybil (count work, stake, or known members) · cheating validator (slashing).</p>"
+  }
+ ],
+ "quiz": [
+  {
+   "id": "q0",
+   "type": "mc",
+   "question": "In the trip story, what does the notebook represent?",
+   "explanation": "Purchases are transactions, the notebook is the ledger, friends are nodes.",
+   "answer": "the ledger",
+   "wrong": [
+    {
+     "text": "a node",
+     "why": "Each friend is a node."
+    },
+    {
+     "text": "a transaction",
+     "why": "Each purchase is a transaction."
+    },
+    {
+     "text": "a hash",
+     "why": "Hashing comes later."
+    }
+   ]
+  },
+  {
+   "id": "q1",
+   "type": "mc",
+   "question": "In the literature, what does “distributed” usually mean?",
+   "explanation": "Decentralized means no single authority.",
+   "answer": "spread over many machines",
+   "wrong": [
+    {
+     "text": "no single authority",
+     "why": "That is decentralized."
+    },
+    {
+     "text": "written by one trusted person",
+     "why": "That is centralization."
+    },
+    {
+     "text": "protected by hashing",
+     "why": "Hashing is a different idea."
+    }
+   ]
+  },
+  {
+   "id": "q2",
+   "type": "mc",
+   "question": "Which describes the technical definition of a blockchain?",
+   "explanation": "They communicate peer-to-peer and use distributed consensus on a shared state.",
+   "answer": "Nodes replicate the ledger and agree by consensus",
+   "wrong": [
+    {
+     "text": "One trusted server keeps the only ledger copy",
+     "why": "That is centralization."
+    },
+    {
+     "text": "Nodes take turns writing in a single shared copy",
+     "why": "That is decentralization, stage 2."
+    },
+    {
+     "text": "A shared database that any node may edit freely",
+     "why": "It is append-only and updated through consensus."
+    }
+   ]
+  },
+  {
+   "id": "q3",
+   "type": "mc",
+   "question": "What size is a SHA-256 hash, whatever the input?",
+   "explanation": "64 hexadecimal characters.",
+   "answer": "256 bits",
+   "wrong": [
+    {
+     "text": "64 bits",
+     "why": "It is 64 hex characters, which is 256 bits."
+    },
+    {
+     "text": "the same size as the input",
+     "why": "The output size is fixed."
+    },
+    {
+     "text": "512 bits",
+     "why": "SHA-256 gives 256 bits."
+    }
+   ]
+  },
+  {
+   "id": "q4",
+   "type": "mc",
+   "question": "You cannot recover the input from its hash. This property is:",
+   "explanation": "The hash is a fingerprint you can't reverse.",
+   "answer": "one-way",
+   "wrong": [
+    {
+     "text": "deterministic",
+     "why": "That is same input, same hash."
+    },
+    {
+     "text": "collision-resistant",
+     "why": "That is about two inputs, one hash."
+    },
+    {
+     "text": "fixed size",
+     "why": "That is about output length."
+    }
+   ]
+  },
+  {
+   "id": "q5",
+   "type": "mc",
+   "question": "Which block field links a block to the one before it?",
+   "explanation": "Each block stores the hash of the previous block.",
+   "answer": "the previous hash",
+   "wrong": [
+    {
+     "text": "the timestamp",
+     "why": "That records when the block was made."
+    },
+    {
+     "text": "its own hash",
+     "why": "That fingerprints this block."
+    },
+    {
+     "text": "the block data",
+     "why": "That holds transactions."
+    }
+   ]
+  },
+  {
+   "id": "q6",
+   "type": "mc",
+   "question": "Why must only ONE node write the next block?",
+   "explanation": "Several writers at once split the chain.",
+   "answer": "So there is one official truth, without a fork",
+   "wrong": [
+    {
+     "text": "Because hashing is too slow for many writers",
+     "why": "Hashing takes microseconds."
+    },
+    {
+     "text": "Because only one node keeps a copy of the ledger",
+     "why": "Every node keeps a copy."
+    },
+    {
+     "text": "Because other nodes can't read blocks",
+     "why": "All nodes read and verify."
+    }
+   ]
+  },
+  {
+   "id": "q7",
+   "type": "mc",
+   "question": "5 generals, 1 traitor. Is agreement possible?",
+   "explanation": "n ≥ 3f + 1 = 4.",
+   "answer": "Yes: 5 ≥ 3·1 + 1",
+   "wrong": [
+    {
+     "text": "No: 5 is less than 3·2 + 1",
+     "why": "f is 1, not 2."
+    },
+    {
+     "text": "No: an odd number of generals can't agree",
+     "why": "The rule is n ≥ 3f + 1."
+    },
+    {
+     "text": "Only if the traitor is the commander",
+     "why": "The rule holds whoever the traitor is."
+    }
+   ]
+  },
+  {
+   "id": "q8",
+   "type": "mc",
+   "question": "Why is the 3-generals, 1-traitor case impossible?",
+   "explanation": "It hears “attack” from the commander and “he said retreat” from the other.",
+   "answer": "The loyal one can't tell who is lying",
+   "wrong": [
+    {
+     "text": "Messengers can't carry written notes",
+     "why": "They do carry notes; that isn't the problem."
+    },
+    {
+     "text": "Two loyal generals always outvote one",
+     "why": "Votes don't help if you can't tell who lied."
+    },
+    {
+     "text": "Generals may only attack, never retreat",
+     "why": "Both choices exist."
+    }
+   ]
+  },
+  {
+   "id": "q9",
+   "type": "mc",
+   "question": "Why is a quorum of 2f + 1 votes safe with n = 4, f = 1?",
+   "explanation": "Two groups of 3 overlap in 2 nodes; at most 1 is a traitor.",
+   "answer": "Two quorums always share an honest node",
+   "wrong": [
+    {
+     "text": "2f + 1 is more than all the nodes",
+     "why": "3 is less than 4."
+    },
+    {
+     "text": "A traitor isn't allowed to vote at all",
+     "why": "A traitor can vote; it just can't break the overlap."
+    },
+    {
+     "text": "Honest nodes always form the quorum",
+     "why": "A quorum may include the traitor."
+    }
+   ]
+  },
+  {
+   "id": "q10",
+   "type": "mc",
+   "question": "Agreement plus validity together are called:",
+   "explanation": "Nothing bad happens. Termination is liveness.",
+   "answer": "safety",
+   "wrong": [
+    {
+     "text": "liveness",
+     "why": "That is termination."
+    },
+    {
+     "text": "finality",
+     "why": "Finality is about when a block is settled."
+    },
+    {
+     "text": "tolerance",
+     "why": "Not the term used."
+    }
+   ]
+  },
+  {
+   "id": "q11",
+   "type": "mc",
+   "question": "What is the relationship between BFT and PBFT?",
+   "explanation": "Like a safe voting system vs one election law.",
+   "answer": "BFT is the idea; PBFT is one algorithm for it",
+   "wrong": [
+    {
+     "text": "PBFT is the idea; BFT is one algorithm for it",
+     "why": "It is the other way around."
+    },
+    {
+     "text": "They are two names for the same algorithm",
+     "why": "Tendermint and SmartBFT also implement BFT."
+    },
+    {
+     "text": "BFT is for public chains, PBFT for private ones",
+     "why": "BFT is mainly used in permissioned systems."
+    }
+   ]
+  },
+  {
+   "id": "q12",
+   "type": "mc",
+   "question": "In PBFT with n = 4, f = 1, Replica 3 stays silent. What happens?",
+   "explanation": "n ≥ 3f + 1 holds, so 3 nodes reach 2f + 1.",
+   "answer": "The other nodes still agree",
+   "wrong": [
+    {
+     "text": "The whole protocol stops",
+     "why": "PBFT tolerates f faulty nodes."
+    },
+    {
+     "text": "The leader must be replaced",
+     "why": "The faulty node is a replica."
+    },
+    {
+     "text": "Replica 3 becomes the leader",
+     "why": "Silence doesn't make it leader."
+    }
+   ]
+  },
+  {
+   "id": "q13",
+   "type": "mc",
+   "question": "In the PoW live example, which nonce gave a hash starting with 00?",
+   "explanation": "Nonces 0, 1, 2, … failed until 470.",
+   "answer": "470",
+   "wrong": [
+    {
+     "text": "1",
+     "why": "041a… starts with only one 0."
+    },
+    {
+     "text": "0",
+     "why": "aa8b… has no leading zeros."
+    },
+    {
+     "text": "256",
+     "why": "Not the slide's nonce."
+    }
+   ]
+  },
+  {
+   "id": "q14",
+   "type": "mc",
+   "question": "Why can anyone quickly check a mined block?",
+   "explanation": "Hard to find, easy to check.",
+   "answer": "Verifying needs just one hash",
+   "wrong": [
+    {
+     "text": "The nonce is always a small number",
+     "why": "Size doesn't matter; one hash checks it."
+    },
+    {
+     "text": "Miners also publish the full search",
+     "why": "Only the winning nonce is needed."
+    },
+    {
+     "text": "The target changes every second",
+     "why": "The target isn't why it's easy."
+    }
+   ]
+  },
+  {
+   "id": "q15",
+   "type": "mc",
+   "question": "Which is NOT a meaning of “lock” in Proof of Stake?",
+   "explanation": "Locked coins are still yours.",
+   "answer": "the coins are given to the network",
+   "wrong": [
+    {
+     "text": "the coins are temporarily unavailable",
+     "why": "That is part of locking."
+    },
+    {
+     "text": "the coins can be taken if you cheat",
+     "why": "That is slashing."
+    },
+    {
+     "text": "the coins act as a security deposit",
+     "why": "That is the slide's summary."
+    }
+   ]
+  },
+  {
+   "id": "q16",
+   "type": "mc",
+   "question": "Which attack tolerance belongs to Proof of Work?",
+   "explanation": "PBFT: f < n/3. PoS: < 1/3 of stake.",
+   "answer": "attackers with < 50% hash power",
+   "wrong": [
+    {
+     "text": "f < n/3 Byzantine nodes",
+     "why": "That is PBFT."
+    },
+    {
+     "text": "attackers with < 1/3 of stake",
+     "why": "That is PoS."
+    },
+    {
+     "text": "attackers holding fewer than 2f + 1 votes",
+     "why": "Not a row in the table."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "type": "mc",
+   "question": "Which has deterministic finality once committed?",
+   "explanation": "PoW is probabilistic; PoS finalizes after 2/3 of stake votes.",
+   "answer": "PBFT",
+   "wrong": [
+    {
+     "text": "Proof of Work",
+     "why": "PoW is probabilistic."
+    },
+    {
+     "text": "Proof of Stake",
+     "why": "PoS finalizes after ≥ 2/3 of stake votes on checkpoints."
+    },
+    {
+     "text": "Hashing",
+     "why": "Hashing is not a consensus approach."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "type": "mc",
+   "question": "What is the defence against double spending?",
+   "explanation": "The deeper a block, the harder it is to reverse.",
+   "answer": "wait for some confirmations",
+   "wrong": [
+    {
+     "text": "use a known list of members",
+     "why": "That defends against Sybil attacks."
+    },
+    {
+     "text": "slash the attacker's stake",
+     "why": "That defends against cheating validators."
+    },
+    {
+     "text": "raise the hash target",
+     "why": "Not in the slides."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "type": "mc",
+   "question": "A PoS validator signs two conflicting blocks at the same height. What is the defence?",
+   "explanation": "The protocol destroys part of the validator's locked stake.",
+   "answer": "Slashing part of its stake",
+   "wrong": [
+    {
+     "text": "A known list of network members",
+     "why": "That is PBFT's Sybil defence."
+    },
+    {
+     "text": "Waiting for confirmations",
+     "why": "That is for double spending."
+    },
+    {
+     "text": "Mining a longer chain",
+     "why": "That is the 51% attack."
+    }
+   ]
+  }
+ ],
+ "glossary": {
+  "ledger": {
+   "name": "Ledger",
+   "full": "Ledger",
+   "what": "A transaction list that tracks who sent what to whom, like a bank statement.",
+   "plain": "The shared notebook.",
+   "background": "In a blockchain it is shared, append-only and updated through consensus.",
+   "related": [
+    "transaction",
+    "blockchain"
+   ]
+  },
+  "transaction": {
+   "name": "Transaction",
+   "full": "Transaction",
+   "what": "One record in the ledger, such as a payment.",
+   "plain": "One purchase written in the notebook.",
+   "background": "Blocks hold transactions.",
+   "related": [
+    "ledger"
+   ]
+  },
+  "node": {
+   "name": "Node",
+   "full": "Node",
+   "what": "One computer in the network that keeps its own copy of the ledger.",
+   "plain": "One friend with a notebook.",
+   "background": "Blockchain nodes communicate peer-to-peer.",
+   "related": [
+    "ledger",
+    "consensus"
+   ]
+  },
+  "central": {
+   "name": "Centralization",
+   "full": "Centralization",
+   "what": "One party holds one ledger that everyone must trust.",
+   "plain": "X alone writes in one notebook.",
+   "background": "Stage 1 of the trip story.",
+   "related": [
+    "decentral",
+    "distrib"
+   ]
+  },
+  "decentral": {
+   "name": "Decentralization",
+   "full": "Decentralization",
+   "what": "No single authority; in the story, the friends take turns but still share one notebook.",
+   "plain": "Many writers, one notebook.",
+   "background": "Stage 2. In the literature: no single authority.",
+   "related": [
+    "central",
+    "distrib"
+   ]
+  },
+  "distrib": {
+   "name": "Distribution",
+   "full": "Distribution",
+   "what": "Each node keeps its own copy, writes the same data and verifies the others.",
+   "plain": "Everyone has their own notebook.",
+   "background": "Stage 3, the blockchain. In the literature: spread over many machines.",
+   "related": [
+    "decentral",
+    "blockchain"
+   ]
+  },
+  "blockchain": {
+   "name": "Blockchain",
+   "full": "Blockchain",
+   "what": "A shared, distributed, tamper-evident ledger stored by many nodes that agree on it with consensus.",
+   "plain": "A giant notebook everyone has a copy of and no one can secretly change.",
+   "background": "Distributed system + hashing + decentralized consensus + tamper-evidence.",
+   "related": [
+    "ledger",
+    "hash",
+    "consensus"
+   ]
+  },
+  "hash": {
+   "name": "Hash",
+   "full": "Hash",
+   "what": "A short fixed-size code computed from data: a digital fingerprint.",
+   "plain": "A fingerprint of the data.",
+   "background": "Each block stores the previous block's hash.",
+   "related": [
+    "sha",
+    "avalanche"
+   ]
+  },
+  "sha": {
+   "name": "SHA-256",
+   "full": "Secure Hash Algorithm, 256-bit",
+   "what": "A cryptographic hash function that gives a 256-bit output (64 hex characters).",
+   "plain": "The fingerprint machine used here.",
+   "background": "Used in the PoW puzzle.",
+   "related": [
+    "hash"
+   ]
+  },
+  "avalanche": {
+   "name": "Avalanche effect",
+   "full": "Avalanche effect",
+   "what": "Changing one letter of the input gives a completely different hash.",
+   "plain": "Tiny change, totally new fingerprint.",
+   "background": "Why tampering is easy to spot.",
+   "related": [
+    "hash"
+   ]
+  },
+  "fork": {
+   "name": "Fork",
+   "full": "Fork",
+   "what": "A split in the chain when two blocks are written at once.",
+   "plain": "The notebook splits into two versions.",
+   "background": "Why only one node writes the next block.",
+   "related": [
+    "consensus"
+   ]
+  },
+  "consensus": {
+   "name": "Consensus",
+   "full": "Consensus",
+   "what": "A protocol that makes all non-faulty nodes agree on one consistent value.",
+   "plain": "How the computers agree.",
+   "background": "Must satisfy agreement, validity and termination.",
+   "related": [
+    "safety",
+    "liveness",
+    "bft"
+   ]
+  },
+  "byzantine": {
+   "name": "Byzantine node",
+   "full": "Byzantine node",
+   "what": "A faulty or malicious node that may lie or send different messages to different nodes.",
+   "plain": "Smiles at everyone, lies to each.",
+   "background": "From the Byzantine Generals' Problem (1982). Need n ≥ 3f + 1.",
+   "related": [
+    "bft"
+   ]
+  },
+  "safety": {
+   "name": "Safety",
+   "full": "Safety",
+   "what": "Agreement + validity: nothing bad happens.",
+   "plain": "No wrong decision.",
+   "background": "Paired with liveness.",
+   "related": [
+    "liveness",
+    "consensus"
+   ]
+  },
+  "liveness": {
+   "name": "Liveness",
+   "full": "Liveness",
+   "what": "Termination: something good eventually happens; every correct node eventually decides.",
+   "plain": "The decision does come.",
+   "background": "Paired with safety.",
+   "related": [
+    "safety"
+   ]
+  },
+  "bft": {
+   "name": "Byzantine Fault Tolerance",
+   "full": "BFT",
+   "what": "The ability of a system to keep working even if some nodes act maliciously. Tolerates f < n/3.",
+   "plain": "A safe voting system.",
+   "background": "Implemented by PBFT, Tendermint, SmartBFT.",
+   "related": [
+    "pbft",
+    "byzantine"
+   ]
+  },
+  "pbft": {
+   "name": "Practical Byzantine Fault Tolerance",
+   "full": "PBFT",
+   "what": "An efficient algorithm (Castro and Liskov, 1999) that implements BFT with a leader and three phases.",
+   "plain": "One specific voting procedure.",
+   "background": "Pre-prepare, prepare, commit at 2f + 1.",
+   "related": [
+    "bft",
+    "permissioned"
+   ]
+  },
+  "permissioned": {
+   "name": "Permissioned blockchain",
+   "full": "Permissioned blockchain",
+   "what": "A private network whose participants are known and trusted to some degree.",
+   "plain": "Members only.",
+   "background": "Where BFT and PBFT are mainly used, e.g. Hyperledger Fabric.",
+   "related": [
+    "pbft"
+   ]
+  },
+  "pow": {
+   "name": "Proof of Work",
+   "full": "PoW",
+   "what": "Consensus where nodes compete to solve a hash puzzle; the first to solve writes the block.",
+   "plain": "Solve puzzles.",
+   "background": "Used in Bitcoin. Very high energy.",
+   "related": [
+    "nonce",
+    "mining"
+   ]
+  },
+  "nonce": {
+   "name": "Nonce",
+   "full": "Nonce",
+   "what": "The number a miner changes until SHA-256(data + nonce) < target.",
+   "plain": "The number you keep guessing.",
+   "background": "In the slide example, nonce 470 wins.",
+   "related": [
+    "pow",
+    "mining"
+   ]
+  },
+  "mining": {
+   "name": "Mining",
+   "full": "Mining",
+   "what": "Trying nonce = 0, 1, 2, … by brute force until the hash meets the target.",
+   "plain": "Guessing until it works.",
+   "background": "Hard to find, easy to check.",
+   "related": [
+    "pow",
+    "nonce"
+   ]
+  },
+  "pos": {
+   "name": "Proof of Stake",
+   "full": "PoS",
+   "what": "Consensus that picks the block creator at random, weighted by how many coins they lock.",
+   "plain": "Lock coins.",
+   "background": "Used in Ethereum since 2022. Very low energy.",
+   "related": [
+    "stake",
+    "slashing"
+   ]
+  },
+  "stake": {
+   "name": "Stake",
+   "full": "Stake",
+   "what": "Coins locked in the system: temporarily unavailable, still yours, and used as security.",
+   "plain": "A security deposit.",
+   "background": "More stake means a higher chance of being picked.",
+   "related": [
+    "pos",
+    "slashing"
+   ]
+  },
+  "slashing": {
+   "name": "Slashing",
+   "full": "Slashing",
+   "what": "The protocol destroys part of a validator's locked stake when it misbehaves.",
+   "plain": "Cheat and lose your deposit.",
+   "background": "Defence against cheating validators.",
+   "related": [
+    "stake",
+    "pos"
+   ]
+  },
+  "finality": {
+   "name": "Finality",
+   "full": "Finality",
+   "what": "When a block is settled and can't be reversed.",
+   "plain": "When it's final.",
+   "background": "PBFT: deterministic. PoW: probabilistic. PoS: after ≥ 2/3 of stake votes.",
+   "related": [
+    "pbft",
+    "pow",
+    "pos"
+   ]
+  },
+  "attack51": {
+   "name": "51% attack",
+   "full": "51% attack",
+   "what": "An attacker with most of the hash power secretly mines a longer chain, then releases it to reverse recent payments.",
+   "plain": "Outrun everyone and rewrite history.",
+   "background": "Ethereum Classic, August 2020.",
+   "related": [
+    "doublespend"
+   ]
+  },
+  "doublespend": {
+   "name": "Double spending",
+   "full": "Double spending",
+   "what": "Spending the same coins twice: once in the public chain, once in a hidden chain.",
+   "plain": "Paying twice with the same money.",
+   "background": "Defence: wait for several confirmations.",
+   "related": [
+    "attack51"
+   ]
+  },
+  "sybil": {
+   "name": "Sybil attack",
+   "full": "Sybil attack",
+   "what": "Creating many fake identities to win a vote.",
+   "plain": "Fake people voting.",
+   "background": "Defence: PoW counts work, PoS counts stake, PBFT uses a known member list.",
+   "related": [
+    "pow",
+    "pos",
+    "pbft"
+   ]
+  }
+ }
+}
