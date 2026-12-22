@@ -11,6 +11,16 @@ export function tidyUrl() {
   if (clean !== location.pathname) history.replaceState(history.state, "", clean + location.search + location.hash);
 }
 
+export function registerSw() {
+  try {
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  } catch {
+    // Ignore when service workers are unavailable.
+  }
+}
+
 export const EXAM_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 // ---- DOM ----
@@ -49,23 +59,242 @@ const ICONS = {
   x: [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]],
   dash: [["path", { d: "M5 12h14" }]],
   flag: [["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" }], ["line", { x1: 4, x2: 4, y1: 22, y2: 15 }]],
+  bookmark: [["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]],
+  search: [["circle", { cx: 11, cy: 11, r: 8 }], ["path", { d: "m21 21-4.3-4.3" }]],
+  clock: [["circle", { cx: 12, cy: 12, r: 10 }], ["polyline", { points: "12 6 12 12 16 14" }]],
+  shuffle: [["path", { d: "M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22" }], ["path", { d: "m18 2 4 4-4 4" }], ["path", { d: "M2 6h1.9c1.5 0 2.9.9 3.6 2.2" }], ["path", { d: "M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8" }], ["path", { d: "m18 14 4 4-4 4" }]],
+  keyboard: [["rect", { width: 20, height: 16, x: 2, y: 4, rx: 2 }], ["path", { d: "M6 8h.01" }], ["path", { d: "M10 8h.01" }], ["path", { d: "M14 8h.01" }], ["path", { d: "M18 8h.01" }], ["path", { d: "M8 12h.01" }], ["path", { d: "M12 12h.01" }], ["path", { d: "M16 12h.01" }], ["path", { d: "M7 16h10" }]],
+  "rotate-ccw": [["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" }], ["path", { d: "M3 3v5h5" }]],
   "arrow-right": [["path", { d: "M5 12h14" }], ["path", { d: "m12 5 7 7-7 7" }]],
   "chevron-down": [["path", { d: "m6 9 6 6 6-6" }]],
   terminal: [["polyline", { points: "4 17 10 11 4 5" }], ["line", { x1: 12, x2: 20, y1: 19, y2: 19 }]],
   info: [["circle", { cx: 12, cy: 12, r: 10 }], ["path", { d: "M12 16v-4" }], ["path", { d: "M12 8h.01" }]],
   alert: [["circle", { cx: 12, cy: 12, r: 10 }], ["line", { x1: 12, x2: 12, y1: 8, y2: 12 }], ["line", { x1: 12, x2: 12.01, y1: 16, y2: 16 }]],
+  sun: [
+    ["circle", { cx: 12, cy: 12, r: 4 }],
+    ["path", { d: "M12 2v2" }], ["path", { d: "M12 20v2" }],
+    ["path", { d: "m4.93 4.93 1.41 1.41" }], ["path", { d: "m17.66 17.66 1.41 1.41" }],
+    ["path", { d: "M2 12h2" }], ["path", { d: "M20 12h2" }],
+    ["path", { d: "m6.34 17.66-1.41 1.41" }], ["path", { d: "m19.07 4.93-1.41 1.41" }],
+  ],
+  moon: [["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" }]],
 };
 
 export function icon(name, size) {
   return el("svg", {
     class: `icon icon-${name}`, viewBox: "0 0 24 24", width: size, height: size, fill: "none",
-    stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round",
+    stroke: "currentColor", "stroke-width": 1.5, "stroke-linecap": "round", "stroke-linejoin": "round",
     "aria-hidden": "true", focusable: "false",
   }, ICONS[name].map(([tag, attrs]) => el(tag, attrs)));
 }
 
 export function bilingualName(en, ar) {
   return el("span", { class: "name" }, en, " · ", el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, ar));
+}
+
+// ---- Theme toggle (shares localStorage key "brova-study-mode" with study pages) ----
+
+const MODE_KEY = "brova-study-mode";
+
+export function initTheme() {
+  const root = document.documentElement;
+  const apply = () => {
+    const ui = root.dataset.mode === "paper" ? "paper" : "dark";
+    root.dataset.ui = ui;
+    for (const button of document.querySelectorAll(".theme-seg [data-setmode]")) {
+      button.setAttribute("aria-pressed", String(button.dataset.setmode === ui));
+    }
+    const mobile = document.getElementById("theme-icon");
+    if (mobile) {
+      const next = ui === "dark" ? "paper" : "dark";
+      const label = `Switch to ${next} mode`;
+      mobile.dataset.setmode = next;
+      mobile.setAttribute("aria-label", label);
+      mobile.title = label;
+      mobile.replaceChildren(icon(next === "paper" ? "sun" : "moon", 16));
+    }
+  };
+
+  document.addEventListener("click", (event) => {
+    const target = event.target instanceof Element ? event.target.closest("[data-setmode]") : null;
+    if (!target) return;
+    const mode = target.dataset.setmode === "paper" ? "paper" : "dark";
+    root.dataset.mode = mode;
+    try {
+      storageOrDefault(null)?.setItem(MODE_KEY, mode);
+    } catch {
+      // Storage blocked or full: keep theme active for this page view.
+    }
+    apply();
+  });
+
+  apply();
+}
+
+// ---- Last visited tracker ----
+
+const LAST_KEY = "brova-last-visited";
+
+export function recordVisit({ url, title, course = "", meta = "" }) {
+  try {
+    storageOrDefault(null)?.setItem(LAST_KEY, JSON.stringify({ url, title, course, meta, at: Date.now() }));
+  } catch {
+    // Storage blocked or full.
+  }
+}
+
+export function loadLastVisit() {
+  try {
+    const raw = storageOrDefault(null)?.getItem(LAST_KEY);
+    if (!raw) return null;
+    const v = JSON.parse(raw);
+    return v && typeof v.url === "string" && typeof v.title === "string" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+// ---- Global search modal (Ctrl/Cmd+K or "/") ----
+
+const TYPE_LABEL = {
+  course: "Course",
+  exam: "Exam",
+  chapter: "Chapter",
+  section: "Section",
+  term: "Term",
+};
+
+export function initSearch() {
+  let index = null;
+  let dialog = null;
+  let input = null;
+  let list = null;
+  let active = 0;
+  let matches = [];
+
+  const ensureDialog = () => {
+    if (dialog) return dialog;
+    input = el("input", {
+      type: "search",
+      class: "search-input",
+      placeholder: "Search courses, chapters, sections, terms, exams",
+      "aria-label": "Search Brova",
+      autocomplete: "off",
+      spellcheck: "false",
+    });
+    list = el("ul", { class: "search-results", role: "listbox" });
+    const closeBtn = el("button", { type: "button", class: "search-esc", onclick: () => dialog.close() }, "Esc");
+    dialog = el("dialog", { class: "search-dialog", "aria-label": "Search Brova" },
+      el("div", { class: "search-head" }, icon("search", 16), input, closeBtn),
+      list,
+      el("div", { class: "search-foot" },
+        el("span", {}, el("kbd", { class: "kbd" }, "↑"), " ", el("kbd", { class: "kbd" }, "↓"), " move"),
+        el("span", {}, el("kbd", { class: "kbd" }, "Enter"), " open"),
+        el("span", {}, el("kbd", { class: "kbd" }, "Esc"), " close")),
+    );
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    input.addEventListener("input", () => renderResults(input.value));
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        if (matches.length) { active = (active + 1) % matches.length; highlightActive(); }
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        if (matches.length) { active = (active - 1 + matches.length) % matches.length; highlightActive(); }
+      } else if (event.key === "Enter" && matches[active]) {
+        event.preventDefault();
+        location.href = matches[active].url;
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        dialog.close();
+      }
+    });
+    document.body.append(dialog);
+    return dialog;
+  };
+
+  const highlightActive = () => {
+    const items = list.querySelectorAll(".search-item");
+    items.forEach((node, i) => {
+      node.setAttribute("aria-selected", String(i === active));
+      if (i === active) node.scrollIntoView({ block: "nearest" });
+    });
+  };
+
+  const renderResults = (query) => {
+    if (!index) {
+      list.replaceChildren(el("li", { class: "search-empty" }, "Loading index…"));
+      return;
+    }
+    const q = query.trim().toLowerCase();
+    if (!q) {
+      matches = index.filter((x) => x.t === "course" || x.t === "exam").slice(0, 12);
+    } else {
+      const scored = [];
+      for (const item of index) {
+        const title = item.title.toLowerCase();
+        const sub = (item.sub || "").toLowerCase();
+        const code = (item.c || "").toLowerCase();
+        let score = 99;
+        if (title === q || code === q) score = 0;
+        else if (title.startsWith(q)) score = 1;
+        else if (title.includes(q)) score = 2;
+        else if (code.includes(q)) score = 3;
+        else if (sub.includes(q)) score = 4;
+        if (score < 99) scored.push({ item, score });
+      }
+      scored.sort((a, b) => a.score - b.score || a.item.title.localeCompare(b.item.title, "en"));
+      matches = scored.slice(0, 20).map((x) => x.item);
+    }
+    active = 0;
+    if (!matches.length) {
+      list.replaceChildren(el("li", { class: "search-empty" }, `No matches for "${query.trim()}"`));
+      return;
+    }
+    list.replaceChildren(...matches.map((item, i) =>
+      el("li", { role: "option", class: "search-item", "aria-selected": String(i === 0) },
+        el("a", { href: item.url, class: "search-link" },
+          el("span", { class: "search-badge" }, TYPE_LABEL[item.t] ?? item.t),
+          el("span", { class: "search-text" },
+            el("span", { class: "search-title" }, item.title),
+            item.sub ? el("span", { class: "search-sub" }, item.sub) : null),
+          item.c ? el("span", { class: "search-course" }, item.c) : null))));
+  };
+
+  const open = async () => {
+    const dlg = ensureDialog();
+    if (!dlg.open) dlg.showModal();
+    input.focus();
+    input.select();
+    if (!index) {
+      renderResults("");
+      try {
+        index = await fetchJson("data/search-index.json");
+      } catch {
+        index = [];
+        list.replaceChildren(el("li", { class: "search-empty" }, "Search index unavailable"));
+        return;
+      }
+    }
+    renderResults(input.value);
+  };
+
+  const btn = document.getElementById("search-btn");
+  if (btn) btn.addEventListener("click", open);
+
+  document.addEventListener("keydown", (event) => {
+    const tag = event.target instanceof Element ? event.target.tagName : "";
+    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || event.target?.isContentEditable;
+    if ((event.key === "k" || event.key === "K") && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      open();
+    } else if (event.key === "/" && !inField && !event.metaKey && !event.ctrlKey && !event.altKey) {
+      event.preventDefault();
+      open();
+    }
+  });
 }
 
 // ---- Loading ----

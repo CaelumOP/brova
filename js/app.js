@@ -1,11 +1,15 @@
-// Home page. Without ?course: a card for every course. With ?course=CODE: that course's
-// study chapters, its practice builder and its exams (semester > exam cards, with each
-// exam's last score).
+// Home page. Without ?course: Continue bar and Course Directory Ledger with mastery bars.
+// With ?course=CODE: Practice round, Review missed (when any chapter has misses),
+// Quiz prep, Study chapters, and Exams.
 import {
-  LoadError, el, fetchJson, icon, installErrorHandlers, loadState, showBanner, emptyState, tidyUrl, updateState,
+  LoadError, el, fetchJson, icon, initSearch, initTheme, installErrorHandlers, loadLastVisit,
+  loadState, registerSw, showBanner, emptyState, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
 
 installErrorHandlers();
+initTheme();
+initSearch();
+registerSw();
 tidyUrl();
 const main = document.getElementById("main");
 
@@ -22,7 +26,6 @@ async function start() {
     else showBanner(`Could not load the course list${error.status ? ` (${error.status})` : ""}`, { url: error.url });
     return;
   }
-  // The study list is optional: without it the pages still show the exams.
   const study = await fetchJson("data/study/index.json").catch(() => null);
   const wanted = (new URLSearchParams(location.search).get("course") ?? "").toUpperCase();
   const course = manifest.courses.find((c) => c.code === wanted);
@@ -32,8 +35,6 @@ async function start() {
     else renderHome(manifest, study);
   };
   draw();
-  // The Back button can restore this page from the browser's cache without
-  // running any script, so redraw from saved state when that happens.
   window.addEventListener("pageshow", (event) => {
     if (event.persisted) draw();
   });
@@ -42,11 +43,115 @@ async function start() {
 const courseLink = (code) => `./?${new URLSearchParams({ course: code })}`;
 const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
 const chapterLink = (code, n) => `study/chapter?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
-const practiceLink = (code) => `study/practice?${new URLSearchParams({ course: code.toLowerCase() })}`;
+const practiceLink = (code, mode) => {
+  const qs = new URLSearchParams({ course: code.toLowerCase() });
+  if (mode) qs.set("mode", mode);
+  return `study/practice?${qs}`;
+};
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const chaptersOf = (study, code) => study?.courses?.find((c) => c.code === code)?.chapters ?? [];
 
-// ---- Home: one card per course ----
+function progressBar(percent) {
+  const fill = el("span", { class: "bar-fill" });
+  fill.style.width = `${percent}%`;
+  return el("span", { class: "bar card-bar" }, fill);
+}
+
+// ---- Local progress helpers ----
+
+function readChapterState(code, n) {
+  try {
+    const raw = localStorage.getItem(`brova-study:${code.toLowerCase()}:ch${String(n).padStart(2, "0")}`);
+    if (!raw) return null;
+    const st = JSON.parse(raw);
+    return st && typeof st === "object" ? st : null;
+  } catch {
+    return null;
+  }
+}
+
+function studyProgress(code, n, total) {
+  const st = readChapterState(code, n);
+  if (!st || !st.a || typeof st.a !== "object") return null;
+  const ids = Object.keys(st.a).filter((k) => !k.startsWith("r-"));
+  if (!ids.length) return null;
+  const fx = st.fx && typeof st.fx === "object" ? st.fx : {};
+  const ok = ids.filter((k) => st.a[k]?.ok).length;
+  const missed = ids.filter((k) => !st.a[k]?.ok && !fx[k]).length;
+  return { ok, done: ids.length, missed, total };
+}
+
+function courseDueCount(code) {
+  try {
+    const raw = localStorage.getItem("brova-srs");
+    if (!raw) return 0;
+    const map = JSON.parse(raw);
+    if (!map || typeof map !== "object") return 0;
+    const prefix = `${code.toLowerCase()}:`;
+    const now = Date.now();
+    let count = 0;
+    for (const [k, v] of Object.entries(map)) {
+      if (k.startsWith(prefix) && v && typeof v.due === "number" && v.due <= now) count += 1;
+    }
+    return count;
+  } catch {
+    return 0;
+  }
+}
+
+function hasAnySrs() {
+  try {
+    const raw = localStorage.getItem("brova-srs");
+    if (!raw) return false;
+    const map = JSON.parse(raw);
+    return map && typeof map === "object" && Object.keys(map).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function courseMissedCount(code, chapters) {
+  let missed = 0;
+  for (const ch of chapters) {
+    const p = studyProgress(code, ch.chapter, ch.questions);
+    if (p) missed += p.missed;
+  }
+  return missed;
+}
+
+function courseMastery(code, chapters, exams) {
+  const numbered = chapters.filter((ch) => !ch.label);
+  let totalQ = 0;
+  let okQ = 0;
+  let doneQ = 0;
+  let startedCh = 0;
+  for (const ch of numbered) {
+    totalQ += ch.questions;
+    const p = studyProgress(code, ch.chapter, ch.questions);
+    if (p) {
+      startedCh += 1;
+      okQ += p.ok;
+      doneQ += p.done;
+    }
+  }
+  const { scores } = loadState();
+  let examDone = 0;
+  for (const ex of exams) {
+    const s = scores[ex.id];
+    if (s && s.total > 0) {
+      examDone += 1;
+      okQ += s.correct;
+      doneQ += s.total;
+      totalQ += s.total;
+    }
+  }
+  if (!doneQ) return null;
+  const percent = totalQ ? Math.round((100 * okQ) / totalQ) : 0;
+  const label = startedCh ? `${startedCh}/${numbered.length} started` : `${examDone}/${exams.length} exam taken`;
+  return { percent, label, okQ, doneQ, totalQ };
+}
+
+// ---- Home: Continue bar + Course Directory Ledger ----
 
 function renderHome(manifest, study) {
   document.title = "Brova · بروفة";
@@ -55,74 +160,147 @@ function renderHome(manifest, study) {
     chapters: chaptersOf(study, course.code),
     exams: manifest.exams.filter((e) => e.course === course.code),
   }));
-  // Courses with something in them first; the rest keep their order.
   const ready = courses.filter((c) => c.chapters.length || c.exams.length);
   const empty = courses.filter((c) => !c.chapters.length && !c.exams.length);
+
+  const totalChapters = courses.reduce((sum, c) => sum + c.chapters.filter((ch) => !ch.label).length, 0);
+  const totalExams = manifest.exams.length;
+  const stats = [plural(courses.length, "course")];
+  if (totalChapters) stats.push(plural(totalChapters, "study chapter"));
+  if (totalExams) stats.push(plural(totalExams, "mock exam"));
+
+  const header = el("header", { class: "page-head has-index" },
+    el("h1", {}, "Courses"),
+    el("p", { class: "lede" }, "Chapter summaries, practice rounds and mock exams for this semester"),
+    el("p", { class: "stats-line" }, stats.join(" · ")),
+  );
+
+  const dueByCourse = courses
+    .map((c) => ({ code: c.course.code, count: c.chapters.length ? courseDueCount(c.course.code) : 0 }))
+    .filter((d) => d.count > 0)
+    .sort((a, b) => b.count - a.count);
+  const totalDue = dueByCourse.reduce((sum, d) => sum + d.count, 0);
+  const dueBar = totalDue > 0
+    ? el("a", { class: "continue-bar has-index", href: practiceLink(dueByCourse[0].code, "due") },
+        el("span", { class: "continue-label" }, "Due"),
+        el("span", { class: "continue-title" }, `${plural(totalDue, "card")} ready for spaced review`),
+        el("span", { class: "row-meta" }, dueByCourse.length === 1 ? dueByCourse[0].code : `${dueByCourse.length} courses`),
+        icon("arrow-right", 16))
+    : null;
+
+  const last = loadLastVisit();
+  const continueBar = last
+    ? el("a", { class: "continue-bar has-index", href: last.url },
+        el("span", { class: "continue-label" }, "Continue"),
+        el("span", { class: "continue-title" }, last.course ? `${last.course} · ${last.title}` : last.title),
+        last.meta ? el("span", { class: "row-meta" }, last.meta) : null,
+        icon("arrow-right", 16))
+    : null;
+
+  const deskStatus = totalDue > 0
+    ? `Spaced repetition · ${totalDue} due`
+    : hasAnySrs()
+      ? "Spaced repetition · all caught up"
+      : "Press / anywhere to jump to a topic";
+  const deskFoot = el("footer", { class: "home-foot" },
+    el("span", {}, "All progress stays locally in this browser"),
+    el("span", { class: "home-foot-meta" }, deskStatus));
+
   main.replaceChildren(
-    el("h1", {}, "Your courses"),
-    el("p", { class: "lede" }, "Pick a course for its chapter summaries, practice questions and exams."),
-    el("ul", { class: "cards course-cards" }, [...ready, ...empty].map((c) => el("li", {}, courseCard(c)))),
+    ...[header, dueBar, continueBar, el("ul", { class: "ledger course-ledger" }, [...ready, ...empty].map((c) => el("li", {}, courseRow(c)))), deskFoot].filter(Boolean),
   );
 }
 
-function courseCard({ course, chapters, exams }) {
+function courseRow({ course, chapters, exams }) {
   const parts = [];
   const numbered = chapters.filter((ch) => !ch.label).length;
-  if (numbered) parts.push(plural(numbered, "study chapter"));
+  if (numbered) parts.push(plural(numbered, "chapter"));
   if (exams.length) parts.push(plural(exams.length, "exam"));
   const isEmpty = parts.length === 0;
-  return el("a", { class: `card course-card${isEmpty ? " is-empty" : ""}`, href: courseLink(course.code) },
-    el("span", { class: "card-line" },
-      el("span", { class: "card-title" }, course.name.en),
-      el("span", { class: "course-code" }, course.code)),
-    el("span", { class: "card-description", lang: "ar", dir: "rtl" }, course.name.ar),
-    el("span", { class: "card-meta" }, isEmpty ? "Nothing here yet" : parts.join(" · ")));
+  const mastery = courseMastery(course.code, chapters, exams);
+
+  return el("a", { class: `ledger-row course-row${isEmpty ? " is-empty" : ""}`, href: courseLink(course.code) },
+    el("span", { class: "course-code" }, course.code),
+    el("span", { class: "course-info" },
+      el("span", { class: "course-title" }, course.name.en),
+      el("span", { class: "course-ar", lang: "ar", dir: "rtl" }, course.name.ar)),
+    el("span", { class: "course-side" },
+      mastery
+        ? el("span", { class: "row-progress-wrap" },
+            el("span", { class: "row-progress" }, `${mastery.percent}%`),
+            progressBar(mastery.percent))
+        : null,
+      el("span", { class: "row-meta" }, isEmpty ? "No content yet" : parts.join(" · ")),
+      icon("arrow-right", 16)));
 }
 
-// ---- Course page: chapters, practice, exams ----
+// ---- Course page: workbench (practice, review missed, prep), chapters, exams ----
 
 function renderCourse(manifest, study, course) {
   document.title = `${course.name.en} — Brova · بروفة`;
   const chapters = chaptersOf(study, course.code);
   const exams = manifest.exams.filter((e) => e.course === course.code);
 
-  const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, " / "));
+  const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, "/"));
   const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
     el("ol", {},
       crumb(el("a", { href: "./" }, "All courses")),
       crumb(el("span", { "aria-current": "page" }, course.code), true)));
-  const header = [
+
+  const header = el("header", { class: "page-head" },
     breadcrumb,
     el("h1", {}, course.name.en),
-    el("p", { class: "course-sub" }, el("span", { class: "course-code" }, course.code), " ",
+    el("p", { class: "course-sub" },
+      el("span", { class: "course-code" }, course.code),
+      el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
       el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar)),
-  ];
+  );
 
   const blocks = [];
   if (chapters.length) {
     const numbered = chapters.filter((ch) => !ch.label);
-    const total = numbered.reduce((n, ch) => n + ch.questions, 0);
-    blocks.push(el("section", { class: "course-block", id: "practice" },
-      el("h2", {}, "Practice questions"),
-      el("a", { class: "card practice-card", href: practiceLink(course.code) },
-        el("span", { class: "card-line" },
-          el("span", { class: "card-title" }, "Build a practice round"),
-          icon("arrow-right", 18)),
-        el("span", { class: "card-description" }, "Pick one chapter or several and answer a shuffled mix of their questions."),
-        el("span", { class: "card-meta" }, `${total} questions across ${plural(numbered.length, "chapter")}`))));
-    // A chapter with a label (for example "Quiz prep") gathers slides from several chapters
-    // for one test, so it gets its own block above the numbered chapters.
     const prep = chapters.filter((ch) => ch.label);
-    if (prep.length) {
-      blocks.push(el("section", { class: "course-block", id: "prep" },
-        el("h2", {}, "Quiz prep"),
-        el("p", { class: "block-note" }, "Only the slides a coming quiz covers, gathered on one page, with practice questions on just those slides."),
-        el("ul", { class: "cards" }, prep.map((ch) => el("li", {}, chapterCard(course.code, ch))))));
+    const total = numbered.reduce((n, ch) => n + ch.questions, 0);
+    const missedTotal = courseMissedCount(course.code, chapters);
+    const dueTotal = courseDueCount(course.code);
+
+    const practiceCard = el("a", { class: "action-card has-index", href: practiceLink(course.code) },
+      el("div", { class: "action-card-top" },
+        el("span", { class: "action-title" }, "Practice round"),
+        icon("arrow-right", 16)),
+      el("p", { class: "action-desc" }, "Mix questions across any chapters into one shuffled round"),
+      el("p", { class: "action-meta" }, `${total} questions across ${plural(numbered.length, "chapter")}`));
+
+    const workbenchCards = [practiceCard];
+    if (dueTotal > 0) {
+      workbenchCards.push(el("a", { class: "action-card", href: practiceLink(course.code, "due") },
+        el("div", { class: "action-card-top" },
+          el("span", { class: "action-title" }, "Due for review"),
+          icon("clock", 16)),
+        el("p", { class: "action-desc" }, "Spaced repetition queue — steps right answers up 1d → 3d → 7d → 14d"),
+        el("p", { class: "action-meta accent-text" }, `${plural(dueTotal, "card")} ready to review`)));
     }
+    if (missedTotal > 0) {
+      workbenchCards.push(el("a", { class: "action-card", href: practiceLink(course.code, "missed") },
+        el("div", { class: "action-card-top" },
+          el("span", { class: "action-title" }, "Review missed"),
+          icon("rotate-ccw", 16)),
+        el("p", { class: "action-desc" }, "Retry every missed question across all chapters of this course"),
+        el("p", { class: "action-meta accent-text" }, `${plural(missedTotal, "missed question")} to redo`)));
+    }
+    for (const ch of prep) workbenchCards.push(prepCard(course.code, ch));
+
+    blocks.push(el("section", {
+      class: `course-block${workbenchCards.length > 1 ? " workbench-grid" : ""}`,
+      id: "practice",
+    }, ...workbenchCards));
+
     blocks.push(el("section", { class: "course-block", id: "study" },
-      el("h2", {}, "Study chapters"),
-      el("p", { class: "block-note" }, "A summary of each chapter with a quick check after every section, explanations for every term, a glossary and a quiz."),
-      el("ul", { class: "cards" }, chapters.filter((ch) => !ch.label).map((ch) => el("li", {}, chapterCard(course.code, ch))))));
+      el("div", { class: "section-head" },
+        el("h2", {}, "Study chapters"),
+        el("span", { class: "section-count" }, plural(numbered.length, "chapter"))),
+      el("p", { class: "block-note" }, "Chapter summary, quick checks, margin term explanations, glossary and quiz"),
+      el("ul", { class: "ledger chapter-ledger" }, numbered.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
   }
 
   const sections = [];
@@ -131,68 +309,73 @@ function renderCourse(manifest, study, course) {
       .filter((semester) => exams.some((e) => e.semester === semester.id))
       .map((semester) => {
         const list = exams.filter((e) => e.semester === semester.id);
-        const summary = el("summary", {}, el("span", {}, semester.name), icon("chevron-down", 18));
+        const summary = el("summary", {}, el("span", {}, semester.name), icon("chevron-down", 16));
         const details = el("details", { class: "semester", id: `s-${semester.id}`, "data-semester": semester.id }, summary,
-          el("ul", { class: "cards" }, list.map((exam) => el("li", {}, examCard(exam)))));
-        // Save on the summary's click (also fired by Enter and Space), not on the
-        // toggle event, which also fires later for sections opened from code.
+          el("ul", { class: "ledger exam-ledger" }, list.map((exam) => el("li", {}, examRow(exam)))));
         summary.addEventListener("click", () => {
           if (!details.open) updateState((s) => ({ ...s, lastSemester: semester.id }));
         });
         return details;
       }));
-    const clear = el("button", { type: "button", class: "button-secondary", onclick: () => clearScores(manifest) }, "Clear my scores");
+    const clear = el("button", { type: "button", class: "button-secondary", onclick: () => clearScores(manifest) }, "Clear saved scores");
     blocks.push(el("section", { class: "course-block", id: "exams" },
-      el("h2", {}, "Exams"), ...sections, el("p", { class: "clear-scores" }, clear)));
+      el("div", { class: "section-head" },
+        el("h2", {}, "Exams"),
+        el("span", { class: "section-count" }, plural(exams.length, "exam"))),
+      ...sections,
+      el("p", { class: "clear-scores" }, clear)));
   }
 
   if (!blocks.length) {
-    blocks.push(el("p", { class: "empty-course" }, "Nothing here yet. Chapter summaries and exams for this course will show up here once they're added."));
+    blocks.push(el("p", { class: "empty-course" }, "No chapters or exams have been added for this course yet."));
   }
-  main.replaceChildren(...header, ...blocks);
+  main.replaceChildren(header, ...blocks);
   if (sections.length) openSemester(sections);
   renderBadges(manifest);
 }
 
-function studyProgress(code, n, total) {
-  try {
-    const st = JSON.parse(localStorage.getItem(`brova-study:${code.toLowerCase()}:ch${String(n).padStart(2, "0")}`) || "{}");
-    const ids = st && st.a && typeof st.a === "object" ? Object.keys(st.a).filter((k) => !k.startsWith("r-")) : [];
-    if (!ids.length) return null;
-    return { ok: ids.filter((k) => st.a[k]?.ok).length, done: ids.length, total };
-  } catch {
-    return null;
-  }
-}
-
-function chapterCard(code, ch) {
+function prepCard(code, ch) {
   const p = studyProgress(code, ch.chapter, ch.questions);
-  const badge = p
-    ? el("span", { class: "card-badge" }, el("span", { class: "visually-hidden" }, "Answered right "), `${p.ok}/${p.total}`)
-    : el("span", { class: "card-badge not-taken" }, "Not started");
-  return el("a", { class: "card chapter-card", href: chapterLink(code, ch.chapter), style: `--k:${ch.chapter % 4}` },
-    el("span", { class: "card-line" },
-      el("span", { class: "card-title" }, el("span", { class: "chapter-num" }, ch.label ?? `Ch ${ch.chapter}`), " ", ch.title),
-      badge),
-    p ? el("span", { class: "bar card-bar" }, el("span", { class: "bar-fill", style: `width:${Math.round((100 * p.done) / p.total)}%` })) : null,
-    el("span", { class: "card-meta" }, `${ch.sections} sections · ${ch.questions} questions · about ${ch.minutes} min`));
+  return el("a", { class: "action-card", href: chapterLink(code, ch.chapter) },
+    el("div", { class: "action-card-top" },
+      el("span", { class: "action-title" }, ch.title),
+      icon("arrow-right", 16)),
+    el("p", { class: "action-desc" }, `${ch.label ?? "Quiz prep"} · focused slides and practice questions`),
+    el("p", { class: "action-meta" },
+      p ? `${p.ok}/${p.total} correct · ${ch.questions} questions · ${ch.minutes} min` : `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`));
 }
 
-function examCard(exam) {
-  return el("a", { class: "card", href: examLink(exam.id), "data-exam": exam.id },
-    el("span", { class: "card-line" },
-      el("span", { class: "card-title" }, exam.title),
-      el("span", { class: "card-badge" })),
-    exam.description ? el("span", { class: "card-description" }, exam.description) : null,
-    el("span", { class: "bar card-bar", hidden: true }, el("span", { class: "bar-fill" })),
-    el("span", { class: "card-meta" }, [`${exam.questionCount} Q`, ...exam.topics].join(" · ")));
+function chapterRow(code, ch) {
+  const p = studyProgress(code, ch.chapter, ch.questions);
+  const num = String(ch.chapter).padStart(2, "0");
+  return el("a", { class: "ledger-row chapter-row", href: chapterLink(code, ch.chapter) },
+    el("span", { class: "chapter-idx" }, ch.label ? "Prep" : num),
+    el("span", { class: "chapter-info" },
+      el("span", { class: "chapter-title" }, ch.title),
+      el("span", { class: "row-meta" }, `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`)),
+    el("span", { class: "chapter-side" },
+      p
+        ? el("span", { class: "row-progress-wrap" },
+            el("span", { class: "row-progress" }, el("span", { class: "visually-hidden" }, "Answered right "), `${p.ok}/${p.total}`),
+            progressBar(Math.round((100 * p.done) / p.total)))
+        : icon("arrow-right", 16)));
+}
+
+function examRow(exam) {
+  return el("a", { class: "ledger-row exam-row", href: examLink(exam.id), "data-exam": exam.id },
+    el("span", { class: "exam-info" },
+      el("span", { class: "chapter-title" }, exam.title),
+      exam.description ? el("span", { class: "row-desc" }, exam.description) : null,
+      el("span", { class: "row-meta" }, [`${exam.questionCount} questions`, ...exam.topics].join(" · "))),
+    el("span", { class: "exam-side" },
+      el("span", { class: "card-badge" }),
+      el("span", { class: "bar card-bar", hidden: true }, el("span", { class: "bar-fill" }))));
 }
 
 function openSemester(sections) {
   const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
   const fromLink = target?.closest("details.semester");
   if (fromLink) {
-    // A breadcrumb link: open only that semester, remember it, and scroll to the target.
     fromLink.open = true;
     updateState((s) => ({ ...s, lastSemester: fromLink.dataset.semester }));
     target.scrollIntoView();
@@ -206,10 +389,10 @@ function openSemester(sections) {
 function renderBadges(manifest) {
   const { scores } = loadState();
   for (const exam of manifest.exams) {
-    const card = main.querySelector(`[data-exam="${exam.id}"]`);
-    if (!card) continue;
-    const badge = card.querySelector(".card-badge");
-    const bar = card.querySelector(".card-bar");
+    const row = main.querySelector(`[data-exam="${exam.id}"]`);
+    if (!row) continue;
+    const badge = row.querySelector(".card-badge");
+    const bar = row.querySelector(".card-bar");
     const score = scores[exam.id];
     if (!score) {
       badge.className = "card-badge not-taken";

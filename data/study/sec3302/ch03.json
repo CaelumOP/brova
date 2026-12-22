@@ -134,11 +134,26 @@
         "q": "What is the difference between second preimage resistance and collision resistance?",
         "a": "Second preimage: given a specific x, you can't find another y with the same hash. Collision: you can't find any pair at all with the same hash."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each attack goal to its hash property",
+          "intro": "Classify each security property by what the attacker is given.",
+          "bins": ["One-way (preimage)", "Second preimage", "Collision resistance"],
+          "items": [
+            { "t": "Given digest h, find any message x with H(x) = h", "bin": 0, "why": "Starting only from the hash value h defines preimage resistance." },
+            { "t": "Given message x, find another y ≠ x with H(y) = H(x)", "bin": 1, "why": "Starting from a fixed message x defines weak collision (second preimage) resistance." },
+            { "t": "Find any pair (x, y) where H(x) = H(y)", "bin": 2, "why": "Free choice of both messages defines strong collision resistance." },
+            { "t": "Property targeted directly by the birthday attack", "bin": 2, "why": "The birthday attack reduces finding any matching pair to roughly 2^(n/2) tries." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "\"Given a hash value h, it is infeasible to find any x with H(x) = h.\" This property is:",
         "explanation": "That's the one-way, or preimage resistant, property.",
         "answer": "One-way (preimage resistant)",
+        "hints": ["Notice the attacker starts with only h, not a message x."],
         "wrong": [
           {
             "text": "Second preimage resistant",
@@ -168,6 +183,7 @@
         "question": "Against brute-force collision search, an n-bit hash has a strength of about:",
         "explanation": "The birthday attack finds a collision in roughly 2^(n/2) tries.",
         "answer": "2^(n/2)",
+        "hints": ["Remember the birthday paradox cuts the exponent in half."],
         "wrong": [
           {
             "text": "2^n",
@@ -187,11 +203,26 @@
     {
       "id": "s5",
       "title": "The SHA family",
-      "html": "<p>The {sha} was developed by NIST and published as <strong>FIPS 180 in 1993</strong> (the standard is called the \"Secure Hash Standard\").</p><table><tr><th>Version</th><th>Facts</th></tr><tr><td>{sha1|SHA-1}</td><td>Revised in 1995 as FIPS 180-1. Based on MD4. <strong>160-bit</strong> hash values. In 2005 NIST announced it would phase out SHA-1 and rely on SHA-2 by 2010.</td></tr><tr><td>{sha2|SHA-2}</td><td>FIPS 180-2 (2002) added SHA-256, SHA-384 and SHA-512; FIPS 180-3 (2008) added SHA-224. Same structure as SHA-1. Also in RFC 6234.</td></tr><tr><td>{sha3|SHA-3}</td><td>A new standard chosen in an open NIST competition (announced 2007, winner published 2012). SHA-2 shares its structure with earlier versions, which is a cause for concern.</td></tr></table><p>How SHA-512 works: input under 2<sup>128</sup> bits, processed in <strong>1024-bit blocks</strong>, each through a module of <strong>80 rounds</strong>, giving a <strong>512-bit</strong> digest.</p>",
+      "html": "<p>The {sha} was developed by NIST and published as <strong>FIPS 180 in 1993</strong> (the standard is called the \"Secure Hash Standard\"). When weaknesses were found in that original <strong>SHA-0</strong>, NIST issued the revised version as SHA-1.</p><table><tr><th>Version</th><th>Facts</th></tr><tr><td>{sha1|SHA-1}</td><td>Revised in 1995 as FIPS 180-1. Based on MD4. <strong>160-bit</strong> hash values. In 2005 NIST announced it would phase out SHA-1 and rely on SHA-2 by 2010.</td></tr><tr><td>{sha2|SHA-2}</td><td>FIPS 180-2 (2002) added SHA-256, SHA-384 and SHA-512; FIPS 180-3 (2008) added SHA-224. Same structure as SHA-1. Also in RFC 6234.</td></tr><tr><td>{sha3|SHA-3}</td><td>Competition announced 2007, winner published 2012. Required to be a <strong>drop-in SHA-2 replacement</strong> (224/256/384/512 bits) preserving <strong>online block processing</strong> (512/1024-bit blocks without buffering the whole message).</td></tr></table><p>How SHA-512 works: input under 2<sup>128</sup> bits, processed in <strong>1024-bit blocks</strong>, each through a module of <strong>80 rounds</strong>, giving a <strong>512-bit</strong> digest.</p>",
       "cue": {
         "q": "What output size does SHA-1 produce, and what was it based on?",
         "a": "160 bits, based on MD4."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each detail to SHA-1, SHA-2, or SHA-3",
+          "intro": "Place each specification or fact under the right SHA generation.",
+          "bins": ["SHA-1", "SHA-2", "SHA-3"],
+          "items": [
+            { "t": "160-bit digest, modeled on MD4 (FIPS 180-1)", "bin": 0, "why": "SHA-1 replaced SHA-0 in 1995 and outputs 160 bits." },
+            { "t": "SHA-512 processes 1024-bit blocks in 80 rounds", "bin": 1, "why": "SHA-256/384/512 (and later 224) belong to the SHA-2 family." },
+            { "t": "Chosen by open NIST competition (2007–2012)", "bin": 2, "why": "NIST ran a competition so SHA-3 would not share SHA-2's structure." },
+            { "t": "Announced by NIST in 2005 for phase-out by 2010", "bin": 0, "why": "NIST announced moving away from SHA-1 toward SHA-2." },
+            { "t": "FIPS 180-2 (2002) &amp; FIPS 180-3 (2008)", "bin": 1, "why": "Those revisions defined SHA-256/384/512 and SHA-224." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "SHA-512 processes the message in blocks of:",
@@ -216,7 +247,7 @@
     {
       "id": "s6",
       "title": "HMAC",
-      "html": "<p>Why build a MAC from a hash function? Hash functions like SHA-1 <strong>run faster in software</strong> than ciphers like DES, and their <strong>code is freely available</strong>. But a hash on its own <strong>can't be a MAC</strong>, because it uses no secret key. The proposal with the most support for adding a key is {hmac}.</p><p>HMAC's design objectives:</p><table><tr><td>1</td><td>Use available hash functions <strong>without modification</strong>.</td></tr><tr><td>2</td><td>Let the embedded hash be <strong>easily replaced</strong> if a faster or more secure one appears.</td></tr><tr><td>3</td><td><strong>Keep the hash's original performance</strong> without significant slowdown.</td></tr><tr><td>4</td><td><strong>Use and handle keys simply.</strong></td></tr><tr><td>5</td><td>Have a <strong>well-understood cryptographic analysis</strong> of its strength, based on reasonable assumptions about the hash.</td></tr></table>",
+      "html": "<p>Why build a MAC from a hash function? Hash functions like SHA-1 <strong>run faster in software</strong> than ciphers like DES, and their <strong>code is freely available</strong>. But a hash on its own <strong>can't be a MAC</strong>, because it uses no secret key. The proposal with the most support for adding a key is {hmac} (<strong>RFC 2104</strong>—mandatory for IPsec, and also used in TLS and SET).</p><p>HMAC treats the hash function as a <strong>\"black box\"</strong> module. Its five design objectives:</p><table><tr><td>1</td><td>Use available hash functions <strong>without modification</strong>.</td></tr><tr><td>2</td><td>Let the embedded hash be <strong>easily replaced</strong> if a faster or more secure one appears.</td></tr><tr><td>3</td><td><strong>Keep the hash's original performance</strong> without significant slowdown.</td></tr><tr><td>4</td><td><strong>Use and handle keys simply.</strong></td></tr><tr><td>5</td><td>Have a <strong>well-understood cryptographic analysis</strong> of its strength, based on reasonable assumptions about the hash.</td></tr></table>",
       "cue": {
         "q": "Why can't SHA-1 be used directly as a MAC?",
         "a": "It doesn't use a secret key, so anyone could compute it."
@@ -245,7 +276,7 @@
     {
       "id": "s7",
       "title": "MACs from block ciphers: CMAC and CCM",
-      "html": "<p>You can also build MACs from block ciphers:</p><table><tr><th>Scheme</th><th>Facts</th></tr><tr><td>{cmac|CMAC}</td><td>Cipher-based MAC, for use with <strong>AES and 3DES</strong>. NIST SP 800-38B.</td></tr><tr><td>{ccm|CCM}</td><td>Counter with CBC-MAC. NIST SP 800-38C. An {authenc} mode: it protects <strong>confidentiality and authenticity together</strong>. Ingredients: AES, CTR mode and CMAC. A <strong>single key</strong> is used for both encryption and the MAC.</td></tr></table><p>How CCM works: the nonce, associated data and plaintext go through CMAC to make the tag; then the plaintext and the tag are encrypted in CTR mode.</p>",
+      "html": "<p>You can also build MACs from block ciphers:</p><table><tr><th>Scheme</th><th>Facts</th></tr><tr><td>{cmac|CMAC}</td><td>Cipher-based MAC, for use with <strong>AES and 3DES</strong>. NIST SP 800-38B.</td></tr><tr><td>{ccm|CCM}</td><td>Counter with CBC-MAC. NIST SP 800-38C. An {authenc} mode: it protects <strong>confidentiality and authenticity together</strong>. Ingredients: AES, CTR mode and CMAC. A <strong>single key</strong> is used for both encryption and the MAC.</td></tr></table><p>How CCM works: blocks <code>B<sub>0</sub>..B<sub>r</sub></code> (nonce + lengths of N, A, P, then associated data A and plaintext P) pass through CMAC to make the tag. Then counter <code>Ctr<sub>0</sub></code> encrypts the tag, and the remaining counters encrypt the plaintext in CTR mode.</p>",
       "cue": {
         "q": "What three ingredients does CCM combine?",
         "a": "AES, CTR mode (for encryption) and CMAC (for authentication), all with one key."
@@ -308,11 +339,26 @@
         "q": "Which algorithm does only key exchange, and which does only signatures?",
         "a": "Diffie-Hellman only does key exchange; DSS only does digital signatures."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each algorithm to what it supports",
+          "intro": "Based on Table 3.2, sort each statement to the right public-key algorithm.",
+          "bins": ["RSA / ECC", "Diffie-Hellman", "DSS (DSA)"],
+          "items": [
+            { "t": "Supports encryption, signatures, AND key exchange", "bin": 0, "why": "Both RSA and ECC cover all three public-key applications." },
+            { "t": "Strictly limited to exchanging a shared secret key", "bin": 1, "why": "Diffie-Hellman cannot encrypt messages or produce signatures." },
+            { "t": "Designed solely for digital signatures (FIPS PUB 186)", "bin": 2, "why": "DSS uses DSA + SHA-1 strictly for signatures." },
+            { "t": "Relies on discrete logarithms and lacks built-in auth", "bin": 1, "why": "Plain Diffie-Hellman is vulnerable to man-in-the-middle attacks." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "To send a confidential message to Bob with public-key encryption, Alice encrypts it with:",
         "explanation": "Only Bob's private key can decrypt what his public key encrypts.",
         "answer": "Bob's public key",
+        "hints": ["Only the intended recipient must be able to unlock it."],
         "wrong": [
           {
             "text": "Bob's private key",
@@ -395,11 +441,27 @@
         "q": "Write the RSA encryption and decryption formulas.",
         "a": "C = M^e mod n, and M = C^d mod n."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order the steps of RSA key generation and use",
+          "intro": "Arrange the RSA workflow from picking primes to recovering plaintext.",
+          "result": "Public key = (e, n), private key = (d, n).",
+          "steps": [
+            "Choose two prime numbers p and q",
+            "Compute modulus n = p × q and totient φ(n) = (p − 1)(q − 1)",
+            "Choose public exponent e coprime with φ(n)",
+            "Compute private exponent d such that d × e mod φ(n) = 1",
+            "Encrypt with C = M^e mod n, then decrypt with M = C^d mod n"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "In RSA with p = 17 and q = 11, what is φ(n)?",
         "explanation": "φ(n) = (p − 1)(q − 1) = 16 × 10 = 160.",
         "answer": "160",
+        "hints": ["Use Euler's totient formula: (p − 1) × (q − 1)."],
         "wrong": [
           {
             "text": "187",
@@ -424,6 +486,20 @@
         "q": "Why is plain Diffie-Hellman open to a man-in-the-middle attack?",
         "a": "It doesn't authenticate the participants, so an attacker can set up a separate key with each side."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order a Diffie-Hellman key exchange",
+          "intro": "Put the Alice-and-Bob exchange steps into the correct sequence.",
+          "result": "Both arrive at K = α^(XA·XB) mod q without ever transmitting K.",
+          "steps": [
+            "Agree publicly on prime q and primitive root α",
+            "Alice picks secret XA; Bob picks secret XB",
+            "Alice sends YA = α^XA mod q; Bob sends YB = α^XB mod q",
+            "Alice computes YB^XA mod q; Bob computes YA^XB mod q"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Diffie-Hellman's security depends on the difficulty of:",
@@ -474,6 +550,17 @@
         ]
       }
     }
+  ],
+  "sheet": "Chapter 3 Exam Sheet",
+  "rules": [
+    { "t": "Encryption ≠ Auth", "h": "ECB lets attackers reorder blocks; a plain MAC authenticates without encrypting (no confidentiality)." },
+    { "t": "MAC vs Hash", "h": "MAC takes a shared secret key (need not be reversible). One-way hash takes NO key." },
+    { "t": "6 Hash Properties", "h": "Any input, fixed output, easy to compute, preimage (given h), 2nd preimage (given x), collision (any pair). First 5 = weak; all 6 = strong." },
+    { "t": "Birthday Bound", "h": "Brute-force collision resistance of an n-bit hash is ~2^(n/2) (MD5 128-bit → 2^64, broken in 24 days on $10M rig)." },
+    { "t": "SHA Family", "h": "SHA-1 (FIPS 180-1, 160-bit, MD4-based, phased out 2010). SHA-2 (224/256/384/512; SHA-512: 1024-bit blocks, 80 rounds). SHA-3 (drop-in 2012)." },
+    { "t": "HMAC & CCM", "h": "HMAC (RFC 2104): black-box swappable hash, fast, IPsec/TLS. CCM (SP 800-38C): CTR + CMAC authenticated encryption with 1 key." },
+    { "t": "Public-key Pairs", "h": "Confidentiality: receiver's public key encrypts. Signature: sender's private key signs (usually the hash)." },
+    { "t": "Table 3.2 & Algorithms", "h": "RSA/ECC: all 3 uses. DH: key exchange only (discrete logs, MitM risk). DSS (FIPS 186): signatures only. ECC = smaller keys than RSA." }
   ],
   "quiz": [
     {
@@ -608,6 +695,7 @@
       "question": "A secure hash function with only the first five properties (not collision resistance) is called:",
       "explanation": "Five properties make a weak hash function; all six make a strong one.",
       "answer": "A weak hash function",
+      "hints": ["Only adding the 6th property (collision resistance) upgrades it to 'strong'."],
       "wrong": [
         {
           "text": "A strong hash function",
@@ -629,6 +717,7 @@
       "question": "A $10 million machine could find an MD5 collision in about 24 days. What does this show?",
       "explanation": "MD5's 128-bit hash is too short against collision (birthday) search.",
       "answer": "A 128-bit hash code is too short",
+      "hints": ["What is 128 / 2 under the birthday attack?"],
       "wrong": [
         {
           "text": "MD5 uses a weak secret key",
@@ -713,6 +802,7 @@
       "question": "Alice signs a message. Which key does Bob use to check the signature?",
       "explanation": "Signatures are made with the signer's private key and checked with the signer's public key.",
       "answer": "Alice's public key",
+      "hints": ["Anyone must be able to verify Alice's signature without holding her secret."],
       "wrong": [
         {
           "text": "Alice's private key",
@@ -755,6 +845,7 @@
       "question": "In RSA, which pair is the private key?",
       "explanation": "The private key is (d, n); the public key is (e, n).",
       "answer": "(d, n)",
+      "hints": ["Think 'd' for decrypt / private exponent paired with the modulus n."],
       "wrong": [
         {
           "text": "(e, n)",
@@ -776,6 +867,7 @@
       "question": "Using RSA with e = 7, n = 187, the message M = 88 encrypts to C = 11. Which key decrypts it?",
       "explanation": "Decryption uses the private key d = 23: 11^23 mod 187 = 88.",
       "answer": "d = 23 and n = 187",
+      "hints": ["Solve d × 7 mod 160 = 1."],
       "wrong": [
         {
           "text": "e = 7 and n = 187",
@@ -797,6 +889,7 @@
       "question": "In Diffie-Hellman, what does Alice send to Bob?",
       "explanation": "She sends Y_A = α^X_A mod q. Her private X_A stays secret.",
       "answer": "Y_A = α^X_A mod q",
+      "hints": ["Alice sends her public computed value, never her secret exponent."],
       "wrong": [
         {
           "text": "Her private value X_A",

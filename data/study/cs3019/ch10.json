@@ -89,6 +89,9 @@
       "text": "Skip this length because it is too long",
       "why": "i runs from 1 up to n, including n."
      }
+    ],
+    "hints": [
+     "When i = n, the remaining rod length is n − i = 0, and r₀ = 0."
     ]
    }
   },
@@ -195,6 +198,9 @@
       "text": "50,000",
       "why": "That is A₁ · (A₂A₃)."
      }
+    ],
+    "hints": [
+     "Multiply (rows of A₁) × (shared inner dimension) × (columns of A₂)."
     ]
    }
   },
@@ -206,6 +212,20 @@
     "q": "Write the matrix-chain recurrence. What does the last term mean?",
     "a": "C[i,j] = min over i ≤ k < j of C[i,k] + C[k+1,j] + pᵢ₋₁·pₖ·pⱼ: the cost of joining the two parts."
    },
+   "extras": [
+    {
+     "kind": "example",
+     "title": "Compare all three splits for C[1,4]",
+     "problem": "<p>Given p = (3, 2, 4, 2, 5) and C[1,2] = 24, C[2,3] = 16, C[3,4] = 40, C[1,3] = 28, C[2,4] = 36, find C[1,4] and K[1,4].</p>",
+     "steps": [
+      { "ask": "Try k = 1: A₁(A₂A₃A₄)", "do": "<p>C[1,1] + C[2,4] + p<sub>0</sub>·p<sub>1</sub>·p<sub>4</sub> = 0 + 36 + 3·2·5 = <b>66</b>.</p>" },
+      { "ask": "Try k = 2: (A₁A₂)(A₃A₄)", "do": "<p>C[1,2] + C[3,4] + p<sub>0</sub>·p<sub>2</sub>·p<sub>4</sub> = 24 + 40 + 3·4·5 = <b>124</b>.</p>" },
+      { "ask": "Try k = 3: (A₁A₂A₃)A₄", "do": "<p>C[1,3] + C[4,4] + p<sub>0</sub>·p<sub>3</sub>·p<sub>4</sub> = 28 + 0 + 3·2·5 = <b>58</b>.</p>" },
+      { "do": "<p>Pick the minimum: C[1,4] = min(66, 124, 58) = <b>58</b>, so K[1,4] = <b>3</b>.</p>" }
+     ],
+     "answer": "<p>C[1,4] = 58 at K[1,4] = 3.</p>"
+    }
+   ],
    "check": {
     "type": "mc",
     "question": "In the example, which split gives C[1,4] = 58?",
@@ -224,6 +244,9 @@
       "text": "k = 4: (A₁A₂A₃A₄)",
       "why": "k runs only from i up to j − 1 = 3."
      }
+    ],
+    "hints": [
+     "Evaluate C[1,k] + C[k+1,4] + 3·pₖ·5 for k = 1, 2, 3 and pick the smallest."
     ]
    }
   },
@@ -253,6 +276,9 @@
       "text": "In any order, since every cell is independent",
       "why": "Each cell depends on shorter chains."
      }
+    ],
+    "hints": [
+     "C[i, j] depends on shorter subchains C[i, k] and C[k+1, j], so shorter chains must be computed first."
     ]
    }
   },
@@ -311,6 +337,9 @@
       "text": "It is the base case for an empty interval of keys",
       "why": "The base case is C[i, i] = 0."
      }
+    ],
+    "hints": [
+     "Placing a key as the root pushes every key and gap in its left and right subtrees one level deeper."
     ]
    }
   },
@@ -322,6 +351,22 @@
     "q": "What are the objective and complexity of rod cutting, matrix chain and OBST?",
     "a": "Max revenue Θ(n²); min multiplications Θ(n³); min expected search cost Θ(n³)."
    },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Match details to the three DP problems",
+     "intro": "Place each decision table, term, or runtime with the right problem.",
+     "bins": ["Rod cutting", "Matrix chain", "Optimal BST"],
+     "items": [
+      { "t": "Decision table s[j] storing the best first piece", "bin": 0, "why": "Used to print the winning cut lengths until n reaches 0." },
+      { "t": "Runs in Θ(n²) time with tabulation or memoization", "bin": 0, "why": "1D table of length n, each trying up to n first pieces." },
+      { "t": "Decision table K[i, j] with answer at C[1, n]", "bin": 1, "why": "Indices start at 1; K stores the split point after Aₖ." },
+      { "t": "Extra term pᵢ₋₁ · pₖ · pⱼ depends on k", "bin": 1, "why": "Cost of multiplying the left and right resulting matrices." },
+      { "t": "Decision table r[i, j] with answer at C[0, n]", "bin": 2, "why": "Indices start at 0; r stores the winning root index." },
+      { "t": "Extra term w[i, j] stays the same for every k", "bin": 2, "why": "Sum of all p and q probabilities in the interval." }
+     ]
+    }
+   ],
    "check": {
     "type": "mc",
     "question": "r[0,4] = 2 in the OBST example. What is the root?",
@@ -491,6 +536,9 @@
      "text": "100 times",
      "why": "That would be two orders of magnitude."
     }
+   ],
+   "hints": [
+    "Divide the worse order's cost (75,000) by the better order's cost (7,500)."
    ]
   },
   {
@@ -554,6 +602,9 @@
      "text": "Θ(2ⁿ) time, Θ(n) space",
      "why": "That would be trying every order."
     }
+   ],
+   "hints": [
+    "There are Θ(n²) table cells, and each cell tries up to n − 1 split points k."
    ]
   },
   {
@@ -575,6 +626,9 @@
      "text": "(((A₁A₂)A₃)A₄)",
      "why": "K[1,3] = 1 splits after A₁."
     }
+   ],
+   "hints": [
+    "Start with K[1,4] = 3 to split (A₁A₂A₃)(A₄), then use K[1,3] = 1 on the left side."
    ]
   },
   {
@@ -638,6 +692,9 @@
      "text": "C[i, i] = qᵢ and w[i, i] = 0",
      "why": "The weight, not the cost, is qᵢ."
     }
+   ],
+   "hints": [
+    "An empty interval (i, i) contains no key, only the unsuccessful search gap Eᵢ."
    ]
   },
   {
@@ -680,6 +737,9 @@
      "text": "Both use i < k < j",
      "why": "Each includes one end."
     }
+   ],
+   "hints": [
+    "In MCM, k is the last matrix of the left product (can be i, not j); in OBST, k is the root key in aᵢ₊₁..aⱼ."
    ]
   },
   {

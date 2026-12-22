@@ -76,6 +76,7 @@
         "question": "Security parameters shared by many connections are defined by the SSL:",
         "explanation": "The session holds parameters reused across connections.",
         "answer": "Session",
+        "hints": ["Think about which object avoids running an expensive Handshake for every TCP connection."],
         "wrong": [
           {
             "text": "Connection",
@@ -100,6 +101,22 @@
         "q": "Is the master secret part of the session state or the connection state?",
         "a": "Session state."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort SSL parameters: Session state vs Connection state",
+          "intro": "Assign each state parameter to the level where SSL stores it.",
+          "bins": ["Session state", "Connection state"],
+          "items": [
+            { "t": "48-byte master secret", "bin": 0, "why": "Derived once per session and reused across multiple connections." },
+            { "t": "Client &amp; server write keys", "bin": 1, "why": "Per-connection symmetric keys derived for each transport." },
+            { "t": "Peer X.509 v3 certificate &amp; session ID", "bin": 0, "why": "Shared session metadata enabling connection resumption." },
+            { "t": "Sequence numbers (max 2^64 − 1)", "bin": 1, "why": "Tracked per connection and reset to 0 on Change Cipher Spec." },
+            { "t": "Cipher spec &amp; compression method", "bin": 0, "why": "Agreed during Handshake and kept across the session." },
+            { "t": "CBC initialization vectors (IVs)", "bin": 1, "why": "Maintained per connection; updated from last ciphertext block." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Sequence numbers are reset to zero when:",
@@ -124,16 +141,32 @@
     {
       "id": "s3",
       "title": "The Record Protocol",
-      "html": "<p>The {recordp} gives two services, using keys from the Handshake: <strong>confidentiality</strong> (encryption) and <strong>message integrity</strong> (a {mac}).</p><div class=\"flow\"><span>Fragment</span><em>→</em><span>Compress</span><em>→</em><span>Add MAC</span><em>→</em><span>Encrypt</span><em>→</em><span>Add header</span></div><p>Fragments are at most 2<sup>14</sup> = 16,384 bytes. Compression is optional (the default is none). Memory hook: \"cut, squeeze, seal, lock, label\".</p><p>The header has four fields: content type, major version, minor version, and compressed length.</p>",
+      "html": "<p>The {recordp} gives two services, using keys from the Handshake: <strong>confidentiality</strong> (encryption) and <strong>message integrity</strong> (a {mac}).</p><div class=\"flow\"><span>Fragment</span><em>→</em><span>Compress</span><em>→</em><span>Add MAC</span><em>→</em><span>Encrypt</span><em>→</em><span>Add header</span></div><p>Fragments are at most 2<sup>14</sup> = 16,384 bytes. Compression (default: null) and encryption may each add at most 1,024 bytes, so final records cap at 2<sup>14</sup> + 2,048 bytes. Memory hook: \"cut, squeeze, seal, lock, label\".</p><p>The header has four fields: content type (8 bits: <code>change_cipher_spec</code>, <code>alert</code>, <code>handshake</code>, <code>application_data</code>), major version (8 bits: 3), minor version (8 bits: 0 for SSLv3 / 3 for TLS 1.2), and compressed length (16 bits).</p>",
       "cue": {
         "q": "List the Record Protocol steps in order.",
         "a": "Fragment, compress, add MAC, encrypt, add header."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order the SSL Record Protocol pipeline",
+          "intro": "Arrange the outbound processing steps on an application message.",
+          "result": "The receiver reverses this order: strip header → decrypt → verify MAC → decompress → reassemble.",
+          "steps": [
+            "Fragment message into blocks of at most 16,384 (2^14) bytes",
+            "Optionally apply lossless compression (default is null)",
+            "Compute and append MAC over the compressed fragment",
+            "Encrypt compressed data + MAC (with block padding if CBC)",
+            "Prepend the 5-byte SSL Record header (type, version, length)"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Correct order of the Record Protocol:",
         "explanation": "Fragment, compress, add MAC, encrypt, then the header.",
         "answer": "Fragment, compress, add MAC, encrypt",
+        "hints": ["You can only compress effectively BEFORE encrypting."],
         "wrong": [
           {
             "text": "Encrypt, add MAC, compress, fragment",
@@ -187,6 +220,20 @@
         "q": "Which handshake phase has client_key_exchange?",
         "a": "Phase 3, client authentication and key exchange."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order the 4 phases of the SSL Handshake",
+          "intro": "Arrange the four handshake phases from start to encrypted data.",
+          "result": "After phase 4, pending states become current and application data flows safely.",
+          "steps": [
+            "Phase 1: client_hello &amp; server_hello (agree capabilities)",
+            "Phase 2: server certificate, key exchange, request, server_hello_done",
+            "Phase 3: client certificate, client_key_exchange, certificate_verify",
+            "Phase 4: change_cipher_spec &amp; finished (activate new keys)"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "client_hello and server_hello are in phase:",
@@ -245,11 +292,27 @@
         "q": "What MAC does TLS use?",
         "a": "HMAC."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Distinguish SSLv3 vs TLS (RFC 5246)",
+          "intro": "Sort each specification detail into SSLv3 or TLS.",
+          "bins": ["SSLv3", "TLS (RFC 5246)"],
+          "items": [
+            { "t": "Record version major=3, minor=0", "bin": 0, "why": "SSLv3 marks its header version as 3.0." },
+            { "t": "Record version major=3, minor=3 (uses HMAC)", "bin": 1, "why": "TLS 1.2 (RFC 5246) uses 3.3 and RFC 2104 HMAC." },
+            { "t": "Minimum block padding only", "bin": 0, "why": "SSLv3 pads only to the next block boundary." },
+            { "t": "Variable padding up to 255 bytes", "bin": 1, "why": "TLS allows extra padding to frustrate traffic-length analysis." },
+            { "t": "Includes Fortezza &amp; no_certificate alert", "bin": 0, "why": "TLS dropped both Fortezza and the no_certificate alert." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "TLS is defined in RFC ____ and is very similar to:",
         "explanation": "RFC 5246, very similar to SSLv3.",
         "answer": "5246, SSLv3",
+        "hints": ["RFC 2818 is HTTPS; RFC 4251 is SSH."],
         "wrong": [
           {
             "text": "2818, SSLv3",
@@ -327,7 +390,7 @@
     {
       "id": "s10",
       "title": "SSH: what it is",
-      "html": "<p>{ssh} is a simple, cheap protocol for secure network communications. SSH1 replaced {telnet} and other insecure remote logins. SSH2 fixes flaws, documented in RFCs 4250 to 4256.</p><p>Three protocols: <strong>Transport Layer</strong> (server authentication, confidentiality and integrity, with {fwdsec}), <strong>User Authentication</strong>, and <strong>Connection</strong>.</p><p>The server proves itself with its {hostkey}. A server may have several host keys, and several hosts may share one. Two trust models: the client keeps a <strong>local database</strong> of host names and keys, or keys are certified by a <strong>{ca}</strong>, so the client only needs the CA's root key.</p>",
+      "html": "<p>{ssh} is a simple, cheap protocol for secure network communications. SSH1 replaced {telnet} and other insecure remote logins. SSH2 fixes flaws, documented in RFCs 4250 to 4256.</p><p>Three protocols: <strong>Transport Layer</strong> (server authentication, confidentiality and integrity, with {fwdsec}; packets carry length, padding length, payload, random padding, and a MAC over packet + implicit 32-bit sequence number, then encrypted excluding the MAC), <strong>User Authentication</strong>, and <strong>Connection</strong>.</p><p>The server proves itself with its {hostkey}. A server may have several host keys, and several hosts may share one. Two trust models: the client keeps a <strong>local database</strong> of host names and keys, or keys are certified by a <strong>{ca}</strong>, so the client only needs the CA's root key.</p>",
       "cue": {
         "q": "What are the two ways a client can trust an SSH host key?",
         "a": "A local database of host keys, or a CA certifies them."
@@ -390,6 +453,20 @@
         "q": "Which channel type is local port forwarding?",
         "a": "direct-tcpip."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each use to its SSH channel type",
+          "intro": "Assign each task to the correct SSH Connection Protocol channel.",
+          "bins": ["session", "x11", "direct-tcpip", "forwarded-tcpip"],
+          "items": [
+            { "t": "Running a remote shell, SCP, or command", "bin": 0, "why": "session handles interactive shells, commands, and subsystems." },
+            { "t": "Forwarding GUI apps from a server to desktop", "bin": 1, "why": "x11 tunnels X Window System graphical traffic." },
+            { "t": "Local port forwarding (client redirects port)", "bin": 2, "why": "direct-tcpip carries locally forwarded TCP connections." },
+            { "t": "Remote port forwarding (server behind firewall)", "bin": 3, "why": "forwarded-tcpip carries remotely forwarded TCP connections." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "direct-tcpip channels are used for:",
@@ -411,6 +488,17 @@
         ]
       }
     }
+  ],
+  "sheet": "Chapter 6 Exam Sheet",
+  "rules": [
+    { "t": "SSL Session vs Connection", "h": "Session (long-lived): ID, peer cert, cipher spec, 48-byte master secret. Connection (transient): randoms, write MAC/enc keys, IVs, seq # (reset at CCS)." },
+    { "t": "Record Protocol", "h": "Fragment (≤2^14 = 16,384 B) → Compress (≤+1024) → MAC → Encrypt (≤+1024) → 5-byte header. Services: confidentiality + integrity." },
+    { "t": "CCS and Alert", "h": "CCS = 1 byte (value 1), activates pending state. Alert = 2 bytes (level 1 warning / 2 fatal + code). Fatal ends connection immediately; no new ones on session." },
+    { "t": "4 Handshake Phases", "h": "1: hello · 2: server auth/key exch · 3: client auth/key exch · 4: CCS + finished." },
+    { "t": "TLS (RFC 5246) vs SSLv3", "h": "TLS = v3.3, HMAC + version in MAC, PRF, variable padding up to 255 B, drops Fortezza and no_certificate alert." },
+    { "t": "HTTPS (RFC 2818, port 443)", "h": "Encrypts URL, body, forms, cookies, headers. Unannounced TCP close (no close_notify) → show security warning." },
+    { "t": "SSH2 (RFCs 4250–4256)", "h": "3 layers: Transport (server auth, forward secrecy), User Auth (publickey/password/hostbased), Connection (multiplexed channels)." },
+    { "t": "SSH Channels", "h": "session (shell/cmd) · x11 (GUI) · direct-tcpip (local port fwd) · forwarded-tcpip (remote port fwd)." }
   ],
   "quiz": [
     {
@@ -503,6 +591,7 @@
       "question": "Which of these does HTTPS encrypt?",
       "explanation": "HTTPS encrypts the URL, the document contents, form contents, cookies and the HTTP header.",
       "answer": "URL, page contents, forms, cookies and the HTTP header",
+      "hints": ["All HTTP message data runs inside TLS application data."],
       "wrong": [
         {
           "text": "Page contents and forms, but not the URL",
@@ -524,6 +613,7 @@
       "question": "Sending your closure alert and closing without waiting for the peer's is:",
       "explanation": "That's an incomplete close.",
       "answer": "An incomplete close",
+      "hints": ["A full close exchanges close_notify in both directions."],
       "wrong": [
         {
           "text": "A fatal alert",
@@ -587,6 +677,7 @@
       "question": "Which is part of the SSL connection state, not the session state?",
       "explanation": "Write keys, MAC secrets, IVs and sequence numbers are per connection.",
       "answer": "Client write key",
+      "hints": ["Session state holds the shared 48-byte master secret; connection state holds derived active keys."],
       "wrong": [
         {
           "text": "Master secret",
@@ -629,6 +720,7 @@
       "question": "The Record Protocol splits each message into blocks of at most how many bytes?",
       "explanation": "2^14 = 16,384 bytes.",
       "answer": "16384 (2^14)",
+      "hints": ["It is 16 KB (2 to the 14th power)."],
       "wrong": [
         {
           "text": "65536 (2^16)",
@@ -650,6 +742,7 @@
       "question": "After a fatal alert ends one connection, other connections in the same session:",
       "explanation": "They may continue, but no new connections can start on that session.",
       "answer": "May go on, but no new ones can start",
+      "hints": ["Existing open connections survive, only future session reuse is blocked."],
       "wrong": [
         {
           "text": "Are closed at the same moment",
@@ -671,6 +764,7 @@
       "question": "SSH's Transport Layer gives forward secrecy. That means:",
       "explanation": "A key compromised in one session doesn't affect the security of earlier sessions.",
       "answer": "A stolen key can't unlock earlier sessions",
+      "hints": ["Think about protecting past recorded traffic if today's key leaks."],
       "wrong": [
         {
           "text": "Messages are forwarded to the right channel",
@@ -755,6 +849,7 @@
       "question": "How does TLS compute its MAC differently from SSLv3?",
       "explanation": "TLS uses HMAC (RFC 2104). It also adds a pseudorandom function (PRF) for expanding secrets.",
       "answer": "TLS uses HMAC",
+      "hints": ["TLS adopted the RFC 2104 hash-based MAC standard."],
       "wrong": [
         {
           "text": "TLS drops the MAC and relies on encryption alone",

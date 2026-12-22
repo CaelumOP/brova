@@ -56,6 +56,10 @@
     "type": "mc",
     "question": "You run javap -c on BookingController.class. Which method?",
     "explanation": "You read the compiled class without running it.",
+    "hints": [
+     "Ask the two grid questions in order: does it run, and what artifact is it?",
+     "A .class file is compiled bytecode, not the .java source file."
+    ],
     "answer": "Static + binary",
     "wrong": [
      {
@@ -134,7 +138,11 @@
     "type": "mc",
     "question": "What does javap -c do?",
     "explanation": "It disassembles the .class file.",
-    "answer": "Prints a class's bytecode without running it",
+    "hints": [
+     "Think about the difference between compiling (javac), listing (jar tf), running (java -jar), and disassembling (javap).",
+     "The -c flag prints compiled JVM instructions without launching the app."
+    ],
+    "answer": "Prints bytecode without running",
     "wrong": [
      {
       "text": "Runs the application on port 8080",
@@ -176,6 +184,10 @@
     "type": "mc",
     "question": "A booking for room 99 (which doesn't exist) returns…",
     "explanation": "The room-exists check fails.",
+    "hints": [
+     "Recall the three error status codes in book(): bad input, missing room, and date conflict.",
+     "Room 99 does not exist in the rooms table—what HTTP code means Not Found?"
+    ],
     "answer": "404",
     "wrong": [
      {
@@ -249,6 +261,10 @@
     "type": "mc",
     "question": "Why is the overlap query safe from SQL injection?",
     "explanation": "The SQL text never contains user input.",
+    "hints": [
+     "Look closely at the ? characters in the query string passed to queryForObject.",
+     "Does user input get concatenated into the SQL text, or bound separately?"
+    ],
     "answer": "Values go in separate ? placeholders",
     "wrong": [
      {
@@ -368,7 +384,7 @@
   {
    "id": "s4",
    "title": "Dynamic + binary: run it and watch",
-   "html": "<p>Start the app with <code>java -jar target/hotel-booking-lab-1.0.0.jar</code> and test from outside.</p><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>Valid booking 10 to 12 Jan 2027</td><td>200, 2 nights, 840 SAR</td></tr><tr><td>Check-out before check-in</td><td>400</td></tr><tr><td>Past check-in</td><td>400</td></tr><tr><td>Overlap 11 to 13 Jan</td><td>409</td></tr><tr><td>Blank name via {curl|curl}</td><td>400</td></tr><tr><td>Room 99</td><td>404</td></tr></tbody></table><p><b>Why curl?</b> The page may block a blank name in the browser, but an attacker doesn't have to use the page. curl tests the <b>server's</b> check.</p><div class=\"note\">Browser checks help the user. Server checks protect the system.</div><p>In {devtools|DevTools} → Network you see <code>GET /api/rooms</code>, <code>POST /api/bookings</code> with its JSON payload, and <code>GET /api/bookings</code>. Trust the status code as your evidence. The error text in the Response may be shorter than the message written in the Java source. The database persists in <code>./data/hotel-db</code>.</p>",
+   "html": "<p>Start the app from source with <code>mvn spring-boot:run</code> (for debugging) or as a JAR with <code>java -jar target/hotel-booking-lab-1.0.0.jar</code> and test from outside.</p><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>Valid booking 10 to 12 Jan 2027</td><td>200, 2 nights, 840 SAR</td></tr><tr><td>Check-out before check-in</td><td>400</td></tr><tr><td>Past check-in</td><td>400</td></tr><tr><td>Overlap 11 to 13 Jan</td><td>409</td></tr><tr><td>Blank name via {curl|curl}</td><td>400</td></tr><tr><td>Room 99</td><td>404</td></tr></tbody></table><p><b>Why curl?</b> The page may block a blank name in the browser, but an attacker doesn't have to use the page. curl tests the <b>server's</b> check.</p><div class=\"note\">Browser checks help the user. Server checks protect the system.</div><p>In {devtools|DevTools} → Network (turn on <b>Preserve log</b>) you see <code>GET /api/rooms</code>, <code>POST /api/bookings</code> with its JSON payload, and <code>GET /api/bookings</code>. Trust the status code as your evidence. The error text in the Response may be shorter than the message written in the Java source. The database persists in <code>./data/hotel-db</code> (JDBC URL <code>jdbc:h2:file:./data/hotel-db</code>).</p>",
    "cue": {
     "q": "Why test a blank name with curl rather than the form?",
     "a": "curl skips the browser's checks, so it proves the server rejects it too."
@@ -377,6 +393,10 @@
     "type": "mc",
     "question": "Why do server-side checks matter even if the page validates the form?",
     "explanation": "Browser checks are for the user's convenience. Only the server's checks protect the system.",
+    "hints": [
+     "Think about tools like curl: do they run the HTML form's JavaScript?",
+     "Browser validation is a UX helper, not a security boundary."
+    ],
     "answer": "Anyone can send requests without the page",
     "wrong": [
      {
@@ -419,6 +439,10 @@
     "type": "mc",
     "question": "The overlap check and insert run as two separate statements. What's the risk?",
     "explanation": "A check-then-insert race: both requests pass the check before either one saves.",
+    "hints": [
+     "Picture two identical booking requests arriving at the exact same millisecond.",
+     "If SELECT COUNT(*) and INSERT are separate statements, what happens before either row is committed?"
+    ],
     "answer": "Two requests could both pass and double-book",
     "wrong": [
      {
@@ -569,6 +593,10 @@
    "type": "mc",
    "question": "Semgrep reports 0 findings. What can you conclude?",
    "explanation": "Absence of findings isn't proof.",
+   "hints": [
+    "Remember what a pattern-based scanner like Semgrep actually checks.",
+    "Does zero matches prove no vulnerabilities exist, or only that none of the rules fired?"
+   ],
    "answer": "No rule matched; that is not proof of safety",
    "wrong": [
     {
@@ -632,6 +660,10 @@
    "type": "mc",
    "question": "Existing stay 10 to 13 Jan. Which new stay does NOT overlap?",
    "explanation": "The existing stay doesn't end after the 13th check-in.",
+   "hints": [
+    "Apply both conditions: existing check_in < new check_out AND existing check_out > new check_in.",
+    "Is same-day changeover (13 > 13) true or false?"
+   ],
    "answer": "13 to 15 Jan",
    "wrong": [
     {
@@ -656,15 +688,15 @@
    "answer": "The dates overlap an existing booking",
    "wrong": [
     {
-     "text": "The requested room does not exist",
+     "text": "The requested room does not exist in DB",
      "why": "That's 404."
     },
     {
-     "text": "The guest name is blank or too long",
+     "text": "The guest name is blank or over 80 chars",
      "why": "That's 400."
     },
     {
-     "text": "The check-in date is in the past",
+     "text": "The check-in date is already in the past",
      "why": "That's 400."
     }
    ]
@@ -695,6 +727,10 @@
    "type": "mc",
    "question": "What does the name check in book() NOT do?",
    "explanation": "It limits presence and length only.",
+   "hints": [
+    "Check the three conditions in book(): null, isBlank(), and length() > 80.",
+    "Does it inspect or restrict individual characters (e.g., HTML or symbols)?"
+   ],
    "answer": "Restrict which characters are allowed",
    "wrong": [
     {
@@ -716,6 +752,10 @@
    "type": "mc",
    "question": "Which finding would NO runtime test in the lab reveal?",
    "explanation": "It needs two requests at the same moment.",
+   "hints": [
+    "The lab tests send one request at a time.",
+    "Which flaw requires two concurrent requests hitting book() together?"
+   ],
    "answer": "A check-then-insert race condition",
    "wrong": [
     {
@@ -737,7 +777,7 @@
    "type": "mc",
    "question": "Green Stay shows guest names with textContent. Why is that good?",
    "explanation": "Markup is displayed as text, not run.",
-   "answer": "Markup in a name is displayed as plain text",
+   "answer": "Markup is displayed as plain text",
    "wrong": [
     {
      "text": "The name is encrypted before display",
@@ -800,7 +840,7 @@
    "type": "mc",
    "question": "Why is the H2 console at /db-console a finding?",
    "explanation": "Anyone could query the database.",
-   "answer": "It accepts user sa with an empty password",
+   "answer": "User sa works with an empty password",
    "wrong": [
     {
      "text": "It stores the bookings in a file on disk",
@@ -811,7 +851,7 @@
      "why": "The port isn't the issue."
     },
     {
-     "text": "It builds SQL by joining strings",
+     "text": "It builds SQL by joining text strings",
      "why": "That isn't what makes the console a finding."
     }
    ]

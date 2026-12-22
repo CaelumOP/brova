@@ -1,0 +1,802 @@
+{
+  "course": "SEC3205",
+  "chapter": 3,
+  "title": "Web Application Technologies",
+  "short": "Web tech",
+  "minutes": 35,
+  "source": "Lecture_03.pptx (Dr. Ahmed Bukhari, 44 slides) · Connolly & Hoar Ch 2 · WAHH Ch 1–3",
+  "big": "Web applications live at the Application layer on top of DNS and stateless HTTP, where everything sent from the browser can be modified—so TLS protects traffic in transit, while real application security depends on server-side defenses for access, input, attackers, and administration.",
+  "map": [
+    ["dns", "resolves to IP", "http"],
+    ["url", "targets resource via", "http"],
+    ["http", "encrypted by", "https"],
+    ["https", "tunneled via CONNECT", "proxy"],
+    ["authentication", "maintained by", "session"],
+    ["session", "checked against", "accesscontrol"]
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "part": {
+        "label": "Part 1",
+        "title": "Networking Foundations",
+        "intro": "Where web apps sit in the stack, how domain names map to IPs, and how URLs address resources."
+      },
+      "title": "The Four Internet Layers & Key Web Protocols",
+      "html": "<p>Every request a web app sends or receives passes through four layers. The lower three layers handle the plumbing automatically; web developer code—and most web security bugs—lives at the top layer.</p><table><thead><tr><th>Layer</th><th>Job</th><th>Examples</th></tr></thead><tbody><tr><td><b>Link</b></td><td>Carries bits physically across wires and wireless signals</td><td>Ethernet, Wi-Fi</td></tr><tr><td><b>Internet</b></td><td>Routes packets between hosts using IP addresses</td><td>IP</td></tr><tr><td><b>Transport</b></td><td>Ensures data arrives complete and in order</td><td>TCP</td></tr><tr><td><b>Application</b></td><td>Where web developers build and exchange app data</td><td>{http}, {dns}, FTP, SSH</td></tr></tbody></table><p>Three Application-layer protocols show up constantly in web development:</p><ul><li><b>{http}:</b> Requests and delivers web pages—the foundation of every website.</li><li><b>{dns}:</b> Translates a domain name (like <code>example.com</code>) into the IP address browsers actually connect to.</li><li><b>FTP / SSH:</b> Transfers files to a server and securely manages it remotely.</li></ul><div class=\"note\"><b>Security takeaway:</b> Plain {http} sends passwords and form inputs as readable text across the network. That gap is why {https} (HTTP encrypted with TLS) and web application security exist.</div>",
+      "cue": {
+        "q": "Which layer do web developers work in, and why is plain HTTP unsafe for login forms?",
+        "a": "The Application layer (with HTTP, DNS, FTP/SSH). Plain HTTP transmits credentials and form inputs in readable cleartext across the network."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each item to its Internet layer",
+          "intro": "Place each protocol or responsibility into the layer where it operates.",
+          "bins": ["Link", "Internet", "Transport", "Application"],
+          "items": [
+            { "t": "HTTP page requests and responses", "bin": 3, "why": "HTTP is an Application-layer protocol built for web content." },
+            { "t": "Carrying raw signals over Wi-Fi or cables", "bin": 0, "why": "The Link layer moves frames physically across wires and radio." },
+            { "t": "Routing packets between IP addresses", "bin": 1, "why": "The Internet layer handles logical addressing and routing via IP." },
+            { "t": "Ensuring TCP segments arrive complete and in order", "bin": 2, "why": "TCP operates at the Transport layer for reliable ordered delivery." },
+            { "t": "DNS domain-to-IP lookups", "bin": 3, "why": "DNS is an Application-layer protocol used by browsers before connecting." },
+            { "t": "SSH remote server administration", "bin": 3, "why": "SSH runs at the Application layer for encrypted remote shell access." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which responsibility belongs to the Transport layer rather than the Application layer?",
+        "answer": "Ensuring data arrives complete and in order using TCP",
+        "wrong": [
+          { "text": "Formatting HTTP GET request headers and status codes", "why": "HTTP headers and status codes live at the Application layer." },
+          { "text": "Translating human-readable domain names into IP addresses", "why": "Domain resolution is DNS, an Application-layer protocol." },
+          { "text": "Physically transmitting electrical or radio signals on media", "why": "Physical transmission belongs to the Link layer below." }
+        ],
+        "hints": ["Think about what TCP guarantees between two hosts."],
+        "explanation": "The Transport layer uses TCP to guarantee complete, in-order delivery. HTTP and DNS sit above it at the Application layer, while physical signaling sits at the Link layer."
+      }
+    },
+    {
+      "id": "s2",
+      "title": "DNS, Domain Levels & DNS Spoofing",
+      "html": "<p>{dns} acts as the internet's phonebook, turning memorable domain names into numeric IP addresses so people never have to memorize addresses.</p><ul><li><b>Domain name levels:</b> In <code>www.funwebdev.com</code>, <code>.com</code> is the top-level domain (TLD), <code>funwebdev</code> is the second-level domain, and <code>www</code> is the subdomain.</li><li><b>Governance:</b> ICANN accredits registrars, which register and sell domain names on behalf of owners.</li><li><b>Address resolution:</b> Your browser queries a chain of DNS servers (usually in milliseconds) and caches the returned IP address for subsequent visits.</li></ul><div class=\"flow\"><b>Why it breaks:</b> DNS was designed for reliability, not security—trust was assumed, not verified.</div><p>In {dnsspoofing}, an attacker tampers with resolution so a trusted hostname points to a fake IP address. Users type the exact right URL and land on a phishing site with no obvious typo.</p><table><thead><tr><th>How spoofing happens</th><th>Defenses</th></tr></thead><tbody><tr><td>Poisoning a DNS cache</td><td>{https} certificate validation</td></tr><tr><td>Tampering with a local <code>hosts</code> file</td><td>{dnssec} (cryptographically signed records)</td></tr><tr><td>Running a rogue DNS server</td><td>Using trusted DNS resolvers</td></tr></tbody></table>",
+      "cue": {
+        "q": "Name the three parts of www.funwebdev.com and three ways to defend against DNS spoofing.",
+        "a": ".com (top-level), funwebdev (second-level), www (subdomain). Defend with HTTPS certificate checks, DNSSEC signed records, and trusted DNS resolvers."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In the hostname www.funwebdev.com, which part is the second-level domain?",
+        "answer": "funwebdev",
+        "wrong": [
+          { "text": ".com", "why": ".com is the top-level domain (TLD), not the second-level domain." },
+          { "text": "www", "why": "www is a subdomain placed under the second-level domain." },
+          { "text": "funwebdev.com/www", "why": "Paths follow a slash after the hostname and are not domain levels." }
+        ],
+        "hints": ["Read domain levels from right to left starting at .com."],
+        "explanation": "Domain labels count from right to left: .com is the top-level domain, funwebdev is the second-level domain, and www is the subdomain."
+      }
+    },
+    {
+      "id": "s3",
+      "title": "Anatomy of a URL",
+      "html": "<p>A {url} has six components that tell the browser exactly which protocol to speak, which server to contact, and which resource to request.</p><table><thead><tr><th>Component</th><th>Purpose</th><th>Example / Note</th></tr></thead><tbody><tr><td><b>Protocol</b></td><td>Application-layer protocol to use</td><td><code>http</code>, <code>https</code>, <code>ftp</code></td></tr><tr><td><b>Domain</b></td><td>Server hostname to contact</td><td><code>shop.funwebdev.com</code></td></tr><tr><td><b>Port</b></td><td>Optional connection point</td><td>Default <code>80</code> (HTTP), <code>443</code> (HTTPS)</td></tr><tr><td><b>Path</b></td><td>File or route on the server</td><td><code>/products/search</code></td></tr><tr><td><b>Query string</b></td><td>Optional key-value data after <code>?</code></td><td><code>?category=shoes&amp;sort=price</code></td></tr><tr><td><b>Fragment</b></td><td>Optional in-page jump after <code>#</code></td><td><code>#reviews</code></td></tr></tbody></table>",
+      "cue": {
+        "q": "Which URL piece starts with ? and which starts with #? What are the default ports for HTTP and HTTPS?",
+        "a": "Query string starts with ? and fragment starts with #. Default ports are 80 (HTTP) and 443 (HTTPS)."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Slide Exercise",
+          "title": "Dissect the Search URL",
+          "problem": "Identify all six components of https://shop.funwebdev.com/products/search?category=shoes&amp;sort=price#reviews and explain why it should use GET instead of POST.",
+          "answer": "Protocol https, domain shop.funwebdev.com, port 443 (default), path /products/search, query ?category=shoes&amp;sort=price, fragment #reviews; use GET because it only retrieves data.",
+          "steps": [
+            { "ask": "Protocol &amp; domain?", "do": "Protocol: <code>https</code> · Domain: <code>shop.funwebdev.com</code>", "why": "The scheme before <code>://</code> picks the protocol; the host after it names the server." },
+            { "ask": "Port?", "do": "Not explicitly written → defaults to <code>443</code>", "why": "HTTPS uses TCP port 443 by default (plain HTTP uses 80)." },
+            { "ask": "Path, query string &amp; fragment?", "do": "Path: <code>/products/search</code> · Query: <code>?category=shoes&amp;sort=price</code> · Fragment: <code>#reviews</code>", "why": "<code>?</code> starts query parameters sent to the server; <code>#</code> jumps inside the rendered page." },
+            { "ask": "GET or POST?", "do": "Use <b>GET</b>", "why": "Searching only retrieves results and does not change server state, which is what GET is meant for." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "If a URL uses https:// without specifying a port number, which default port does the browser connect to?",
+        "answer": "Port 443",
+        "wrong": [
+          { "text": "Port 80", "why": "Port 80 is the default for unencrypted plain HTTP, not HTTPS." },
+          { "text": "Port 22", "why": "Port 22 is the default for SSH remote administration." },
+          { "text": "Port 21", "why": "Port 21 is the standard control port for FTP file transfers." }
+        ],
+        "hints": ["Compare the default ports for plain HTTP vs TLS-wrapped HTTPS."],
+        "explanation": "HTTPS defaults to port 443 while plain HTTP defaults to port 80."
+      }
+    },
+    {
+      "id": "s4",
+      "part": {
+        "label": "Part 2",
+        "title": "HTTP Deep Dive",
+        "intro": "Messages, methods, status codes, headers, proxies, and built-in authentication schemes."
+      },
+      "title": "How HTTP Requests & Responses Work",
+      "html": "<p>{http} (HyperText Transfer Protocol) is the core protocol of the web. It has three defining traits:</p><ul><li><b>Core protocol:</b> How every browser communicates with every web server.</li><li><b>Message-based:</b> The client sends a request message; the server replies with a response message.</li><li><b>Essentially connectionless:</b> Even though HTTP rides on TCP, each request/response exchange is independent—the server does not remember prior requests on its own.</li></ul><p>Common elements across HTTP traffic:</p><ul><li><b>Headers:</b> Metadata describing the browser, accepted formats, caching lifetime, and cookies.</li><li><b>Methods:</b> <code>GET</code> retrieves a resource (no message body) and should <b>never</b> change data. <code>POST</code> sends data to the server for state-changing actions.</li><li><b>Status codes:</b> Numeric results such as <code>200 OK</code> (success), <code>301 Moved</code> (redirect), <code>404 Not Found</code>, and <code>500 Server Error</code>.</li></ul><div class=\"note\"><b>Two quick security notes:</b> Never trigger state-changing actions (like deleting an account) via <code>GET</code>—an attacker could invoke it simply by tricking a victim into clicking a link. Also, limit what the <code>Server</code> response header reveals so attackers cannot easily fingerprint software versions.</div>",
+      "cue": {
+        "q": "Why should state-changing actions never use GET, and what do 200, 301, 404, and 500 mean?",
+        "a": "A GET link can be triggered simply by clicking a link or loading a URL. 200 = OK, 301 = Moved, 404 = Not Found, 500 = Server Error."
+      },
+      "extras": [
+        {
+          "kind": "bug",
+          "title": "Spot the unsafe HTTP design",
+          "intro": "Click the line in this HTTP exchange that violates the GET vs POST security rule.",
+          "lang": "http",
+          "lines": [
+            "GET /account/delete?confirm=1 HTTP/1.1",
+            "Host: portal.example.edu",
+            "User-Agent: Mozilla/5.0",
+            "Cookie: session=9a7c2e1f"
+          ],
+          "bug": 0,
+          "hint": "Look at the HTTP verb used for an action that changes server state.",
+          "why": "Using GET for a destructive, state-changing action allows an attacker to trigger account deletion simply by getting a logged-in victim to visit or load that URL.",
+          "fix": [
+            "POST /account/delete HTTP/1.1",
+            "Host: portal.example.edu",
+            "Content-Type: application/x-www-form-urlencoded",
+            "Cookie: session=9a7c2e1f",
+            "",
+            "confirm=1&amp;csrf_token=..."
+          ],
+          "fixWhy": "State-changing operations should use POST (plus an anti-CSRF token) with parameters in the request body instead of a clickable GET URL."
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which HTTP status code indicates that the requested resource has permanently moved to another URL?",
+        "answer": "301 Moved",
+        "wrong": [
+          { "text": "200 OK", "why": "200 means the request succeeded and the resource is returned." },
+          { "text": "404 Not Found", "why": "404 means the server could not locate the requested resource." },
+          { "text": "500 Server Error", "why": "500 reports an unexpected failure on the server side." }
+        ],
+        "hints": ["3xx codes signal redirection."],
+        "explanation": "301 indicates a permanent redirect (Moved). 200 is success, 404 is not found, and 500 is an internal server error."
+      }
+    },
+    {
+      "id": "s5",
+      "title": "HTTP Request & Response Anatomy + Key Headers",
+      "html": "<p>Both HTTP messages begin with a single line composed of <b>three parts</b>, followed by headers, a blank line, and (usually for responses and POST requests) a message body.</p><div class=\"eq\"><b>Request line:</b> <code>GET /auth/488/YourDetails.ashx?uid=129 HTTP/1.1</code><br>Method (<code>GET</code>) + URL &amp; optional query string + Version (<code>HTTP/1.1</code>)</div><div class=\"eq\"><b>Response line:</b> <code>HTTP/1.1 200 OK</code><br>Version (<code>HTTP/1.1</code>) + Status Code (<code>200</code>) + Reason Phrase (<code>OK</code>, cosmetic—browsers ignore its exact text)</div><table><thead><tr><th>Request Headers</th><th>Role</th></tr></thead><tbody><tr><td><code>Host</code></td><td>Intended hostname; <b>mandatory in HTTP/1.1</b> so one server can host multiple sites</td></tr><tr><td><code>Referer</code></td><td>Originating page URL (misspelled in the original spec and kept that way)</td></tr><tr><td><code>User-Agent</code></td><td>Client software string (most browsers still include <code>Mozilla</code> for legacy compatibility)</td></tr><tr><td><code>Cookie</code></td><td>Returns cookies previously issued by the server so it recognizes returning users</td></tr></tbody></table><table><thead><tr><th>Response Headers</th><th>Role</th></tr></thead><tbody><tr><td><code>Server</code></td><td>Banner naming server software/OS/modules (may be inaccurate—do not blindly trust it)</td></tr><tr><td><code>Set-Cookie</code></td><td>Issues a cookie for the browser to send back later via <code>Cookie</code></td></tr><tr><td><code>Cache-Control / Pragma / Expires</code></td><td>Control caching so dynamic responses stay fresh instead of being reused stale</td></tr><tr><td><code>Content-Type / Content-Length</code></td><td>Describe the body's format (e.g., <code>text/html</code>) and size in bytes</td></tr></tbody></table>",
+      "cue": {
+        "q": "Contrast the 3 parts of a request line vs response line, and name which header is mandatory in HTTP/1.1.",
+        "a": "Request: Method + URL + Version. Response: Version + Status Code + Reason Phrase. The Host request header is mandatory in HTTP/1.1."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Classify each HTTP header",
+          "intro": "Decide whether each header belongs in an HTTP request (client → server) or response (server → client).",
+          "bins": ["Request Header", "Response Header"],
+          "items": [
+            { "t": "Host", "bin": 0, "why": "The client sends Host so the server knows which virtual site is requested." },
+            { "t": "Set-Cookie", "bin": 1, "why": "The server issues cookies to the browser using Set-Cookie." },
+            { "t": "Cookie", "bin": 0, "why": "The browser returns previously stored cookies in the Cookie request header." },
+            { "t": "Content-Length", "bin": 1, "why": "Describes the size of the response body (though POST requests also carry it)." },
+            { "t": "Referer", "bin": 0, "why": "Sent by the browser to identify the page from which the link was followed." },
+            { "t": "Server", "bin": 1, "why": "The server banner names the web server software in the response." },
+            { "t": "User-Agent", "bin": 0, "why": "Identifies the client browser or tool making the request." },
+            { "t": "Cache-Control", "bin": 1, "why": "Servers use Cache-Control (with Pragma/Expires) to tell browsers not to cache dynamic responses." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which HTTP header is mandatory in HTTP/1.1 so a single server IP can host multiple websites?",
+        "answer": "Host",
+        "wrong": [
+          { "text": "Referer", "why": "Referer is optional and identifies the previous page URL." },
+          { "text": "Server", "why": "Server is a response banner naming the software, not a required request header." },
+          { "text": "User-Agent", "why": "User-Agent identifies the browser but is not mandatory for virtual hosting." }
+        ],
+        "hints": ["Think about how one IP address knows which domain name the browser wanted."],
+        "explanation": "HTTP/1.1 made the Host request header mandatory so shared servers can route requests to the right virtual host."
+      }
+    },
+    {
+      "id": "s6",
+      "title": "HTTPS, HTTP Proxies & HTTP Authentication",
+      "html": "<p><b>{https}:</b> The exact same HTTP protocol tunneled over SSL/TLS (modern TLS replaces legacy SSL, though people still say \"SSL\"). It encrypts data in transit against interception and tampering while requests and responses behave identically to plain HTTP.</p><p><b>{proxy} (HTTP Proxy):</b> Sits between the browser and the target server to relay traffic (often adding caching, authentication, or access control):</p><ul><li><b>Plain HTTP through a proxy:</b> The browser sends the full URL (scheme + host + port); the proxy extracts the host and forwards the request.</li><li><b>HTTPS through a proxy:</b> The browser sends <code>CONNECT host:port</code>. The proxy replies <code>200</code> and becomes a blind TCP relay so the browser can complete the TLS handshake directly with the real server.</li></ul><p><b>Built-in HTTP Authentication</b> (rare on public web apps, more common on intranets):</p><table><thead><tr><th>Scheme</th><th>How credentials travel</th><th>Key note</th></tr></thead><tbody><tr><td><b>Basic</b></td><td>Base64-encoded <code>username:password</code> on every request</td><td>Base64 is <b>encoding, not encryption</b>—trivially reversible</td></tr><tr><td><b>NTLM</b></td><td>Challenge-response built on Windows NTLM</td><td>Used on Windows intranet environments</td></tr><tr><td><b>Digest</b></td><td>MD5 checksum of a server-issued nonce + credentials</td><td>Avoids sending raw password text in the header</td></tr></tbody></table>",
+      "cue": {
+        "q": "How does a proxy handle HTTPS differently from plain HTTP, and why is HTTP Basic Auth weak without TLS?",
+        "a": "For HTTPS, the client sends CONNECT host:port and the proxy acts as a blind TCP relay after replying 200. Basic Auth only Base64-encodes credentials, which anyone can decode instantly."
+      },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order an HTTPS request through an HTTP proxy",
+          "intro": "Arrange the steps from first to last when a browser opens an HTTPS site through a proxy.",
+          "result": "The proxy relays raw encrypted TCP bytes without terminating the server's TLS certificate.",
+          "steps": [
+            "Browser sends CONNECT example.com:443 to the HTTP proxy",
+            "Proxy opens a TCP connection to example.com on port 443",
+            "Proxy replies 200 to confirm the tunnel is established",
+            "Browser performs the SSL/TLS handshake directly with example.com",
+            "Encrypted HTTP requests and responses flow blindly through the proxy"
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "How does HTTP Basic Authentication encode credentials inside the Authorization header?",
+        "answer": "As a Base64-encoded string sent with every request",
+        "wrong": [
+          { "text": "As an MD5 digest using a server nonce", "why": "That describes HTTP Digest Authentication, not Basic Authentication." },
+          { "text": "As a Windows NTLM challenge-response handshake token", "why": "That describes NTLM authentication." },
+          { "text": "As an encrypted TLS session ticket", "why": "Basic Auth itself performs zero encryption—Base64 is freely reversible." }
+        ],
+        "hints": ["Remember the warning: encoding is not encryption."],
+        "explanation": "Basic Auth Base64-encodes username:password on every request. Because Base64 is trivially reversible, it relies entirely on HTTPS/TLS for secrecy."
+      }
+    },
+    {
+      "id": "s7",
+      "part": {
+        "label": "Part 3",
+        "title": "Browsers & Server Stacks",
+        "intro": "How browsers render pages, Core Web Vitals speed metrics, extension risks, and server stacks."
+      },
+      "title": "How Browsers Build Pages, Core Web Vitals & Extensions",
+      "html": "<p>Loading one web page typically triggers dozens of small requests, not just one:</p><ul><li><b>Fetching:</b> The browser downloads the HTML first, parses it, and requests every referenced image, stylesheet, and script.</li><li><b>Rendering:</b> Downloads, parses, and lays out the page (engines differ, so speed and appearance can vary slightly across browsers).</li><li><b>Caching:</b> Reuses previously downloaded \"fresh\" files locally to avoid redundant network traffic.</li></ul><p>Google's <b>{webvitals}</b> measure how fast a page actually feels to real users:</p><table><thead><tr><th>Metric</th><th>What it measures</th></tr></thead><tbody><tr><td><b>TTFB</b></td><td>Time to First Byte — wait until the first byte of the response arrives</td></tr><tr><td><b>FCP</b></td><td>First Contentful Paint — when the first visible content appears</td></tr><tr><td><b>LCP</b></td><td>Largest Contentful Paint — when the biggest visible element finishes loading (key today)</td></tr><tr><td><b>TTI</b></td><td>Time to Interactive — when the page reliably responds to clicks and input</td></tr><tr><td><b>CLS</b></td><td>Cumulative Layout Shift — how much content unexpectedly jumps while loading</td></tr></tbody></table><div class=\"note\"><b>Browser security &amp; extensions:</b> Browsers ship phishing detection and secure-connection indicators (padlock icon). However, JavaScript extensions run with broad access to every visited page—including typed passwords—so a malicious or compromised extension can silently steal credentials or inject scripts. Install extensions only from trusted sources.</div>",
+      "cue": {
+        "q": "Which Core Web Vital tracks click responsiveness vs unexpected jumping, and what risk do extensions carry?",
+        "a": "TTI tracks interactivity; CLS tracks layout shift. Extensions have broad page access and can read passwords or inject scripts if malicious or compromised."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each symptom to its Core Web Vital",
+          "intro": "Assign each user-facing speed symptom to the metric that measures it.",
+          "bins": ["TTFB", "LCP", "TTI", "CLS"],
+          "items": [
+            { "t": "A hero banner image finishes rendering late", "bin": 1, "why": "LCP tracks when the largest visible element finishes loading." },
+            { "t": "Buttons ignore clicks for 6 seconds after appearing", "bin": 2, "why": "TTI measures when the page can reliably respond to user input." },
+            { "t": "A button shifts downward right as an ad loads", "bin": 3, "why": "CLS measures unexpected visual layout jumps during loading." },
+            { "t": "The server takes 2 seconds before sending byte one", "bin": 0, "why": "TTFB measures the delay until the very first response byte arrives." }
+          ]
+        },
+        {
+          "kind": "example",
+          "label": "Slide Scenario",
+          "title": "The Slow Retail Homepage",
+          "problem": "A retail homepage takes 6 seconds before customers can click anything, and analytics show users abandoning the page.",
+          "answer": "TTI (Time to Interactive); mitigate with browser caching and fewer/smaller resources.",
+          "steps": [
+            { "ask": "Which Core Web Vital explains 'before customers can click anything'?", "do": "<b>TTI (Time to Interactive)</b>", "why": "TTI specifically measures when the page reliably responds to input, not merely when visuals appear." },
+            { "ask": "Fix 1?", "do": "Use <b>browser caching</b>", "why": "Repeat visitors reuse unchanged local files instead of re-downloading them on every visit." },
+            { "ask": "Fix 2?", "do": "Reduce the <b>number and size</b> of scripts and images", "why": "Fewer, smaller files mean fewer request/response round trips and less parsing work before interactivity." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which Core Web Vital measures how much visible content unexpectedly shifts around while a page loads?",
+        "answer": "CLS (Cumulative Layout Shift)",
+        "wrong": [
+          { "text": "FCP (First Contentful Paint)", "why": "FCP tracks when the very first content is painted onto the screen." },
+          { "text": "TTFB (Time to First Byte)", "why": "TTFB tracks initial server/network latency before the first byte arrives." },
+          { "text": "TTI (Time to Interactive)", "why": "TTI measures when the page responds reliably to user input." }
+        ],
+        "hints": ["Focus on the metric whose name literally describes layout movement."],
+        "explanation": "CLS quantifies unexpected layout shifts as elements load; LCP tracks the biggest visible element, FCP the first paint, TTFB first byte, and TTI interactivity."
+      }
+    },
+    {
+      "id": "s8",
+      "title": "Web Servers & Application Stacks",
+      "html": "<p>At its core, a web server is a computer that responds to HTTP requests. Every production server combines four components into an application stack: an <b>operating system</b>, <b>web server software</b>, a <b>database</b>, and a <b>scripting/runtime language</b>.</p><table><thead><tr><th>Stack Acronym</th><th>Components</th></tr></thead><tbody><tr><td><b>LAMP</b></td><td>Linux · Apache · MySQL · PHP</td></tr><tr><td><b>MERN</b></td><td>MongoDB · Express · React · Node.js</td></tr><tr><td><b>WISA</b></td><td>Windows · IIS · SQL Server · ASP.NET</td></tr></tbody></table><p>Common web server software choices:</p><ul><li><b>Apache:</b> Most widely used and cross-platform.</li><li><b>Nginx:</b> Fast for high-traffic static content and proxying.</li><li><b>IIS:</b> Windows-native web server option.</li></ul>",
+      "cue": {
+        "q": "Expand LAMP, MERN, and WISA, and contrast Apache, Nginx, and IIS.",
+        "a": "LAMP = Linux/Apache/MySQL/PHP; MERN = MongoDB/Express/React/Node; WISA = Windows/IIS/SQL Server/ASP.NET. Apache is cross-platform and widely used, Nginx excels at high-traffic static content, IIS is Windows-native."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Slide Exercise",
+          "title": "Audit the Small Business Setup",
+          "problem": "A developer builds a company site on Linux, Apache, MySQL, and PHP and installs an ad-blocking extension on office browsers. Name the stack and explain one security risk of the extension.",
+          "answer": "LAMP stack; extensions have broad access to visited pages and can read typed passwords or track activity if malicious or compromised.",
+          "steps": [
+            { "ask": "Software stack acronym?", "do": "<b>LAMP</b>", "why": "Linux (OS) + Apache (web server) + MySQL (database) + PHP (scripting language)." },
+            { "ask": "Extension risk?", "do": "Broad access to every visited page, including typed inputs", "why": "Even a helpful extension can be compromised in an update and silently read passwords, inject scripts, or track browsing—so install only from trusted sources." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which application stack acronym stands for Windows, IIS, SQL Server, and ASP.NET?",
+        "answer": "WISA",
+        "wrong": [
+          { "text": "LAMP", "why": "LAMP stands for Linux, Apache, MySQL, and PHP." },
+          { "text": "MERN", "why": "MERN stands for MongoDB, Express, React, and Node.js." },
+          { "text": "HTTP", "why": "HTTP is the web transfer protocol, not a server stack acronym." }
+        ],
+        "hints": ["Take the first letters of Windows, IIS, SQL Server, and ASP.NET."],
+        "explanation": "WISA spells out Windows, IIS, SQL Server, and ASP.NET."
+      }
+    },
+    {
+      "id": "s9",
+      "part": {
+        "label": "Part 4",
+        "title": "Web App Security & Core Defenses",
+        "intro": "Why TLS alone does not make an app safe, real-world vulnerability frequencies, and the core defense trio."
+      },
+      "title": "Why Web Apps Stay Insecure & Real-World Vulnerability Rates",
+      "html": "<p>A common myth is that having SSL/HTTPS or PCI compliance proves a site is safe. In reality, <b>SSL only protects data in transit</b>—it stops network eavesdroppers, not attacks aimed directly at flawed application logic.</p><div class=\"note\"><b>The rule that never changes:</b> The client is outside the application's control. JavaScript validation can always be bypassed—treat <b>all</b> user input (including hidden fields, cookies, and HTTP headers) as potentially malicious and enforce security on the server every time.</div><p>Real-world vulnerability prevalence across hundreds of tested applications (slide 26):</p><table><thead><tr><th>Vulnerability</th><th>Share of Tested Apps</th></tr></thead><tbody><tr><td>{xss} (Cross-site scripting)</td><td><b>94%</b></td></tr><tr><td>{csrf} (Cross-site request forgery)</td><td><b>92%</b></td></tr><tr><td>Information leakage</td><td><b>78%</b></td></tr><tr><td>Broken access controls</td><td><b>71%</b></td></tr><tr><td>Broken authentication</td><td><b>62%</b></td></tr><tr><td>{sqli} (SQL injection)</td><td><b>32%</b></td></tr></tbody></table><p>Notice that SQL injection—often the most talked-about flaw—is actually the least common here, while client-targeting flaws ({xss} and {csrf}) are far more widespread. Six factors keep web apps insecure: <b>underdeveloped awareness</b>, <b>custom development</b>, <b>deceptive simplicity</b>, <b>rapidly evolving threats</b>, <b>resource &amp; time constraints</b>, and <b>overextended technologies</b>.</p><p><b>Five must-know ideas:</b> (1) Never trust client-side validation. (2) A padlock icon only covers transit. (3) Treat every input—hidden fields, cookies, headers—as untrusted. (4) XSS, CSRF, broken access control, and info leakage top the real-world charts. (5) Security belongs across the entire lifecycle, not bolted on at the end.</p>",
+      "cue": {
+        "q": "Why doesn't HTTPS/SSL stop XSS or SQLi, and which two flaws topped the tested-app chart?",
+        "a": "SSL only encrypts data in transit; it does not check application logic. XSS (94%) and CSRF (92%) were far more common than SQL injection (32%)."
+      },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Rank the 6 vulnerability categories (most to least common)",
+          "intro": "Order these flaws from highest to lowest prevalence based on the Lecture 3 testing chart (slide 26).",
+          "result": "XSS (94%) → CSRF (92%) → Info leakage (78%) → Broken access control (71%) → Broken auth (62%) → SQLi (32%).",
+          "steps": [
+            "Cross-site scripting (XSS) — 94%",
+            "Cross-site request forgery (CSRF) — 92%",
+            "Information leakage — 78%",
+            "Broken access controls — 71%",
+            "Broken authentication — 62%",
+            "SQL injection — 32%"
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "According to the Lecture 3 testing data, how do XSS and SQL injection compare in prevalence?",
+        "answer": "XSS appeared far more often (94%) than SQLi (32%)",
+        "wrong": [
+          { "text": "SQLi appeared in 94% of apps while XSS was rare (32%)", "why": "The percentages are reversed—XSS topped the list while SQLi was lowest." },
+          { "text": "Both appeared in 62% of the tested applications", "why": "62% was broken authentication, not XSS or SQL injection." },
+          { "text": "Neither appeared because modern sites use HTTPS", "why": "HTTPS only encrypts data in transit and does not eliminate XSS or SQLi." }
+        ],
+        "hints": ["Remember the slide highlight: the most talked-about flaw was actually the least common."],
+        "explanation": "Slide 26 reports XSS at 94%, CSRF at 92%, info leakage at 78%, broken access controls at 71%, broken auth at 62%, and SQL injection at 32%."
+      }
+    },
+    {
+      "id": "s10",
+      "title": "Core Defense Mechanisms & The User-Access Trio",
+      "html": "<p>Because all user input is untrusted, every web application must implement <b>four core defense mechanisms</b>: (1) <b>Handling user access</b>, (2) <b>Handling user input</b>, (3) <b>Handling attackers</b>, and (4) <b>Managing the application</b> (monitoring and configuration).</p><p>Handling user access relies on <b>three interlocking mechanisms</b>—security is only as strong as the weakest link among them:</p><table><thead><tr><th>Mechanism</th><th>Core Question</th><th>Key Details</th></tr></thead><tbody><tr><td><b>{authentication}</b></td><td>Who are you?</td><td>Username/password baseline; stronger models add MFA, certificates, smartcards, or challenge-response. Self-registration, recovery, and password change expand its attack surface.</td></tr><tr><td><b>{session}</b></td><td>Are you the same user?</td><td>Server keeps session state; browser holds a token (usually a cookie). Inactive sessions must time out. Only as strong as token unpredictability and protection in transit.</td></tr><tr><td><b>{accesscontrol}</b></td><td>Are you allowed to do this?</td><td>Checked per feature/action (admin vs regular user); returns \"Access Denied\" if unauthorized. One missed check exposes data.</td></tr></tbody></table><div class=\"flow\"><b>Memory hook:</b> First prove who you are ({authentication}) → then remember you ({session}) → then check every click ({accesscontrol}).</div>",
+      "cue": {
+        "q": "Name the four core defense jobs and distinguish Authentication, Session Management, and Access Control.",
+        "a": "User access, user input, attackers, app management. Auth = who you are; Session = remember you across requests; Access Control = allowed or denied on each action."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Slide Scenario",
+          "title": "The Fake Bank Site",
+          "problem": "A user types their bank's real domain correctly but lands on an identical fake login page. Name two DNS causes and one browser warning sign.",
+          "answer": "DNS cache poisoning or local hosts-file tampering; missing or invalid padlock/TLS certificate warning.",
+          "steps": [
+            { "ask": "DNS cause 1?", "do": "<b>DNS spoofing / cache poisoning</b>", "why": "Corrupts DNS resolution so the domain maps to the attacker's IP instead of the bank's." },
+            { "ask": "DNS cause 2?", "do": "<b>Local hosts-file tampering</b>", "why": "Overrides DNS locally on the victim's device to map the hostname straight to a malicious IP." },
+            { "ask": "Browser warning sign?", "do": "Missing padlock or <b>invalid TLS certificate warning</b>", "why": "The attacker usually cannot present a valid certificate signed for the bank's real domain." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Why are Authentication, Session Management, and Access Control described as a weakest-link trio?",
+        "answer": "One flaw in any of the three breaks access control",
+        "wrong": [
+          { "text": "Only one of the three mechanisms is needed", "why": "All three solve distinct problems and must work together." },
+          { "text": "All three execute inside the browser CSS layout engine", "why": "All three must be enforced on the server, not in CSS." },
+          { "text": "TLS certificates cover all three controls", "why": "TLS protects transport encryption only—not login logic, tokens, or permissions." }
+        ],
+        "hints": ["Think about what happens if login is strong but a session token is predictable, or a route forgets its role check."],
+        "explanation": "The three mechanisms depend on each other: guessable passwords, predictable session tokens, or a single missing permission check can each compromise the whole application."
+      }
+    }
+  ],
+  "sheet": "Chapter 3 Exam Sheet",
+  "rules": [
+    { "t": "Application layer", "h": "HTTP, DNS, FTP, and SSH live at the top layer—on top of Link, Internet (IP), and Transport (TCP)." },
+    { "t": "DNS & spoofing", "h": "Right-to-left: TLD (.com) → second-level (funwebdev) → subdomain (www). Defend spoofing with DNSSEC, HTTPS certs, and trusted resolvers." },
+    { "t": "6 URL parts & ports", "h": "Protocol · Domain · Port (80 HTTP, 443 HTTPS) · Path · Query (?) · Fragment (#)." },
+    { "t": "HTTP messages", "h": "Request: Method + URL + Version (Host mandatory in 1.1). Response: Version + Status Code + Reason Phrase (cosmetic). Never mutate state with GET." },
+    { "t": "Proxies & HTTP Auth", "h": "HTTPS proxies use CONNECT host:port → 200 blind TCP relay. Basic Auth is Base64 (encoding, not encryption); Digest uses MD5 nonce." },
+    { "t": "Core Web Vitals", "h": "TTFB (first byte), FCP (first paint), LCP (biggest element), TTI (clickable), CLS (layout jumps)." },
+    { "t": "SSL myth & real charts", "h": "HTTPS only protects data in transit. Real apps: XSS 94%, CSRF 92%, Info leakage 78%, Broken access 71%, Broken auth 62%, SQLi 32%." },
+    { "t": "Core defense trio", "h": "Authentication (who) → Session Management (remember) → Access Control (allowed). Weakest link governs overall security." }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "type": "mc",
+      "question": "At which Internet layer do web developers build web apps and work directly with HTTP and DNS?",
+      "answer": "Application layer",
+      "wrong": [
+        { "text": "Transport layer", "why": "Transport (TCP) ensures complete, ordered delivery below HTTP and DNS." },
+        { "text": "Internet layer", "why": "The Internet layer routes packets using IP addresses." },
+        { "text": "Physical Link layer", "why": "The Link layer carries signals physically over wires and Wi-Fi." }
+      ],
+      "explanation": "Web developers operate primarily at the Application layer, where HTTP, DNS, FTP, and SSH reside."
+    },
+    {
+      "id": "q2",
+      "type": "mc",
+      "question": "What is the main purpose of DNS when a browser requests a website by name?",
+      "answer": "Translating domains to IP addresses",
+      "wrong": [
+        { "text": "Encrypting HTTP traffic over TLS", "why": "TLS/HTTPS handles transport encryption, not DNS." },
+        { "text": "Issuing session cookies to browsers", "why": "Web servers issue cookies using Set-Cookie headers." },
+        { "text": "Ordering TCP packets on arrival", "why": "TCP at the Transport layer handles packet ordering." }
+      ],
+      "explanation": "DNS resolves human-friendly domain names like example.com into the IP addresses computers use to connect."
+    },
+    {
+      "id": "q3",
+      "type": "mc",
+      "question": "Which organization accredits the registrars that sell and register domain names?",
+      "answer": "ICANN",
+      "wrong": [
+        { "text": "DNSSEC", "why": "DNSSEC is the cryptographic signing extension for DNS records, not the organization." },
+        { "text": "NTLM", "why": "NTLM is a Windows challenge-response HTTP authentication scheme." },
+        { "text": "LAMP", "why": "LAMP is a server software stack (Linux, Apache, MySQL, PHP)." }
+      ],
+      "explanation": "ICANN accredits domain registrars responsible for registering domain names on behalf of owners."
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "Which URL component begins with ? and carries optional key-value parameters to the server?",
+      "answer": "Query string",
+      "wrong": [
+        { "text": "URL fragment", "why": "The fragment begins with # and jumps to an in-page anchor locally." },
+        { "text": "Resource path", "why": "The path identifies the file or route before any ? or #." },
+        { "text": "Subdomain label", "why": "A subdomain is part of the domain name before the path." }
+      ],
+      "explanation": "A query string starts with ? (e.g., ?category=shoes&amp;sort=price) and sends key-value parameters to the server."
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "Why should state-changing actions like deleting an account use POST instead of GET?",
+      "answer": "A GET link can trigger the action when clicked",
+      "wrong": [
+        { "text": "GET cannot carry the mandatory Host header", "why": "All HTTP/1.1 requests—including GET—carry the Host header." },
+        { "text": "POST encrypts request bodies without HTTPS", "why": "Plain HTTP POST bodies are still readable cleartext; TLS/HTTPS encrypts them." },
+        { "text": "Browsers strip session cookies on GET calls", "why": "Browsers send cookies on GET requests just as they do on POST." }
+      ],
+      "hints": ["Think about what happens when parameters sit right inside a clickable URL."],
+      "explanation": "GET requests are meant only for retrieval. Putting destructive actions in GET lets attackers trigger them through simple links or embedded tags."
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "Which numeric HTTP status code tells the browser that a request succeeded normally?",
+      "answer": "200 OK",
+      "wrong": [
+        { "text": "301 Moved", "why": "301 tells the client the resource moved to a new URL." },
+        { "text": "404 Not Found", "why": "404 means the requested resource does not exist on the server." },
+        { "text": "500 Server Error", "why": "500 signals an internal error on the server." }
+      ],
+      "explanation": "200 indicates success—the requested resource is returned in the response body."
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "Which HTTP response line part is purely cosmetic and ignored by browsers?",
+      "answer": "The reason phrase (e.g., OK)",
+      "wrong": [
+        { "text": "The numeric status code (e.g., 200)", "why": "Browsers branch logic directly on the numeric status code." },
+        { "text": "The HTTP version (e.g., HTTP/1.1)", "why": "The version controls protocol framing and header rules." },
+        { "text": "The Content-Length header value", "why": "Content-Length defines how many bytes belong to the message body." }
+      ],
+      "explanation": "Browsers rely on the numeric status code; the trailing reason phrase text is strictly human-readable/cosmetic."
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "Which HTTP header sends previously issued cookie parameters back from the browser to the server?",
+      "answer": "Cookie (request header)",
+      "wrong": [
+        { "text": "Set-Cookie (response header)", "why": "Set-Cookie goes from server to browser to create a cookie, not back." },
+        { "text": "Host (request header)", "why": "Host identifies the target domain name on the server." },
+        { "text": "Referer (request header)", "why": "Referer reports the URL of the previous page that linked to this request." }
+      ],
+      "explanation": "Servers issue cookies via Set-Cookie; browsers return them on later requests via the Cookie header."
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "Why should administrators limit the details exposed in the HTTP Server response header?",
+      "answer": "It can leak software versions to attackers",
+      "wrong": [
+        { "text": "It blocks browser caching of static files", "why": "Cache-Control, Pragma, and Expires control caching behavior." },
+        { "text": "It disables TLS cert validation checks", "why": "TLS verification depends on certificates, not the Server banner." },
+        { "text": "It omits the mandatory Host request header", "why": "Host is mandatory in HTTP/1.1 regardless of the Server header." }
+      ],
+      "explanation": "The Server banner can leak software names, OS hints, and modules, helping attackers target known version-specific vulnerabilities."
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "How does a browser tunnel an HTTPS connection through an HTTP proxy?",
+      "answer": "CONNECT host:port → 200 → TLS handshake",
+      "wrong": [
+        { "text": "Sends full URL so proxy decrypts HTTPS", "why": "Plain HTTP uses the full URL format; standard HTTPS proxies act as a blind TCP relay." },
+        { "text": "Downgrades HTTPS to plain HTTP port 80", "why": "HTTPS must remain encrypted end-to-end via TCP tunneling." },
+        { "text": "Sends Basic Auth inside a DNS TXT lookup record", "why": "Proxy tunneling uses HTTP CONNECT, not DNS records." }
+      ],
+      "hints": ["Remember which HTTP method establishes a blind TCP tunnel."],
+      "explanation": "For HTTPS, the browser sends CONNECT host:port; once the proxy returns 200, it blindly forwards TCP bytes so TLS runs end-to-end."
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "How does HTTP Digest Authentication differ from HTTP Basic Authentication?",
+      "answer": "MD5 checksum of a server nonce plus credentials",
+      "wrong": [
+        { "text": "Passwords inside the browser Referer header", "why": "Referer carries the originating page URL, never authentication hashes." },
+        { "text": "Kerberos tickets from AD domain controllers", "why": "That describes Windows domain authentication, not Digest." },
+        { "text": "Unencoded ASCII text separated by spaces", "why": "Basic uses Base64; Digest hashes a nonce with credentials." }
+      ],
+      "explanation": "Basic sends trivially reversible Base64 credentials on every request. Digest is a challenge-response scheme using an MD5 checksum of a server nonce and credentials."
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "Which Core Web Vital specifically measures when the biggest visible page element finishes loading?",
+      "answer": "LCP (Largest Contentful Paint)",
+      "wrong": [
+        { "text": "FCP (First Contentful Paint)", "why": "FCP fires when the very first bit of content appears, even if small." },
+        { "text": "TTFB (Time to First Byte)", "why": "TTFB only tracks how soon the first response byte arrives." },
+        { "text": "CLS (Cumulative Layout Shift)", "why": "CLS tracks unexpected visual jumping during load." }
+      ],
+      "explanation": "LCP tracks when the largest visible element finishes rendering and is highlighted as one of the most important speed metrics."
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "Which Core Web Vital tells you when a page can reliably respond to clicks and user input?",
+      "answer": "TTI (Time to Interactive)",
+      "wrong": [
+        { "text": "FCP (First Contentful Paint)", "why": "FCP measures first visual paint, not input responsiveness." },
+        { "text": "LCP (Largest Contentful Paint)", "why": "LCP measures when the largest element finishes rendering." },
+        { "text": "CLS (Cumulative Layout Shift)", "why": "CLS measures layout movement while loading." }
+      ],
+      "explanation": "TTI measures the point when a page becomes reliably interactive to user events."
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Why can even a legitimate-looking browser extension pose a security risk?",
+      "answer": "Broad page access lets it read inputs or inject scripts",
+      "wrong": [
+        { "text": "It disables TCP ordering for all open browser tabs", "why": "Extensions operate inside the browser, not inside the OS TCP stack." },
+        { "text": "It alters ICANN domain records automatically online", "why": "Extensions cannot alter registrar records." },
+        { "text": "It replaces the remote server MySQL database engine", "why": "Extensions run strictly client-side in the browser." }
+      ],
+      "explanation": "Browser extensions commonly have broad permissions across every visited page, allowing compromised add-ons to intercept inputs, inject scripts, or track users."
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "Which components make up the LAMP web application stack?",
+      "answer": "Linux, Apache, MySQL, and PHP",
+      "wrong": [
+        { "text": "Windows, IIS, SQL Server, and ASP.NET", "why": "That describes the WISA stack." },
+        { "text": "MongoDB, Express, React, and Node.js", "why": "That describes the MERN stack." },
+        { "text": "Linux, Nginx, PostgreSQL, and Python", "why": "The slide defines LAMP specifically as Linux, Apache, MySQL, and PHP." }
+      ],
+      "explanation": "LAMP stands for Linux (OS), Apache (web server), MySQL (database), and PHP (scripting language)."
+    },
+    {
+      "id": "q16",
+      "type": "mc",
+      "question": "Which web server software is noted for being especially fast at serving high-traffic static content?",
+      "answer": "Nginx",
+      "wrong": [
+        { "text": "Apache", "why": "Apache is noted as the most widely used cross-platform option." },
+        { "text": "IIS", "why": "IIS is the Windows-native web server option." },
+        { "text": "MySQL", "why": "MySQL is a relational database system, not web server software." }
+      ],
+      "explanation": "Slide 24 highlights Nginx for high-traffic static content, Apache for wide cross-platform use, and IIS for Windows-native deployments."
+    },
+    {
+      "id": "q17",
+      "type": "mc",
+      "question": "Which statement accurately describes the security guarantee of SSL/HTTPS?",
+      "answer": "It encrypts transit only; logic flaws remain",
+      "wrong": [
+        { "text": "It stops both SQL injection and XSS automatically", "why": "Encrypted pipes still deliver malicious inputs straight to flawed server logic." },
+        { "text": "It blocks edits to hidden HTML form fields", "why": "Users fully control their browser even over HTTPS." },
+        { "text": "It removes the need for server access checks", "why": "HTTPS cannot decide which authenticated user may reach which record." }
+      ],
+      "explanation": "A padlock icon protects traffic from network eavesdroppers and tampering, but does nothing to fix server-side bugs or client-side tampering."
+    },
+    {
+      "id": "q18",
+      "type": "mc",
+      "question": "Why is client-side JavaScript validation never sufficient on its own for security?",
+      "answer": "Users can bypass browser JS checks",
+      "wrong": [
+        { "text": "JS cannot read email inputs", "why": "JS can easily read form inputs for UX feedback; the problem is trust, not capability." },
+        { "text": "HTTPS strips inline JS code", "why": "HTTPS encrypts JS in transit without removing it." },
+        { "text": "Search engines turn off JS", "why": "Search engines do not disable browser JS validation for users." }
+      ],
+      "explanation": "Because the client runs outside the server's control, any validation in HTML or JS can be bypassed via DevTools or direct requests."
+    },
+    {
+      "id": "q19",
+      "type": "mc",
+      "question": "In the Lecture 3 vulnerability prevalence chart, which two flaws appeared in over 90% of tested apps?",
+      "answer": "XSS (94%) and CSRF (92%)",
+      "wrong": [
+        { "text": "SQLi (32%) &amp; auth (62%)", "why": "Neither exceeded 90% in the chart." },
+        { "text": "Info (78%) &amp; access (71%)", "why": "Both were high (70s), not above 90%." },
+        { "text": "DNS spoofing &amp; Basic Auth", "why": "Neither was listed on slide 26's prevalence chart." }
+      ],
+      "hints": ["Think of the two flaws that target other users rather than attacking the database directly."],
+      "explanation": "Slide 26 found XSS in 94% and CSRF in 92% of tested applications, far higher than SQL injection (32%)."
+    },
+    {
+      "id": "q20",
+      "type": "mc",
+      "question": "Which defense mechanism decides whether an authenticated user receives 'Access Denied' for a requested action?",
+      "answer": "Access Control",
+      "wrong": [
+        { "text": "Authentication", "why": "Authentication only verifies who the user is." },
+        { "text": "Session Management", "why": "Session Management tracks the user across requests using a token." },
+        { "text": "Address Resolution", "why": "Address Resolution is DNS mapping names to IPs." }
+      ],
+      "explanation": "Access Control evaluates permissions on each action/resource once identity is known."
+    },
+    {
+      "id": "q21",
+      "type": "mc",
+      "question": "What happens if an attacker can guess or steal an active user's session token?",
+      "answer": "They can impersonate the user without a password",
+      "wrong": [
+        { "text": "They gain read-only access to public CSS files", "why": "A valid session token carries the victim's authenticated session state." },
+        { "text": "They must re-enter the password on every click", "why": "Session tokens specifically exist to avoid re-verifying passwords per request." },
+        { "text": "The DNS resolver rotates the server IP address", "why": "DNS does not respond to stolen HTTP session tokens." }
+      ],
+      "explanation": "A session system is only as strong as its tokens: capturing or predicting one lets an attacker masquerade as that user until timeout or revocation."
+    },
+    {
+      "id": "q22",
+      "type": "mc",
+      "question": "Which of the following is one of the four core defense mechanisms every web application must build?",
+      "answer": "Handling attackers appropriately when deliberately targeted",
+      "wrong": [
+        { "text": "Eliminating all DNS caches across client ISPs", "why": "Applications cannot control ISP DNS caching infrastructure." },
+        { "text": "Removing server-side authorization checks for logged-in users", "why": "Removing authorization checks creates broken access control flaws." },
+        { "text": "Using plain HTTP GET for administrative deletion endpoints", "why": "State-changing admin actions must never use GET." }
+      ],
+      "explanation": "The four core defense jobs (slide 30) are handling user access, handling user input, handling attackers, and managing the application."
+    }
+  ],
+  "glossary": {
+    "http": {
+      "name": "HTTP",
+      "full": "HyperText Transfer Protocol",
+      "what": "The message-based, essentially connectionless Application-layer protocol browsers and servers use to exchange web pages and APIs.",
+      "plain": "The conversation format between your browser and a website.",
+      "background": "Runs over TCP (default port 80). Each request/response is independent; HTTP/1.1 requires the Host header.",
+      "related": ["https", "url", "proxy"]
+    },
+    "https": {
+      "name": "HTTPS",
+      "full": "HTTP over SSL/TLS",
+      "what": "Standard HTTP tunneled inside an encrypted, tamper-resistant SSL/TLS connection (default port 443).",
+      "plain": "HTTP inside a locked pipe so Wi-Fi eavesdroppers cannot read or change it.",
+      "background": "Protects data in transit only—does not stop XSS, SQLi, CSRF, or broken access control inside app logic.",
+      "related": ["http", "proxy", "dnsspoofing"]
+    },
+    "dns": {
+      "name": "DNS",
+      "full": "Domain Name System",
+      "what": "Distributed directory service that translates human-readable domain names (example.com) into numeric IP addresses.",
+      "plain": "The internet's phonebook.",
+      "background": "Built originally for reliability rather than security; ICANN accredits registrars managing domain names.",
+      "related": ["dnsspoofing", "dnssec", "http"]
+    },
+    "dnsspoofing": {
+      "name": "DNS spoofing",
+      "full": "DNS Cache Poisoning / Redirection",
+      "what": "Attack that tampers with DNS resolution (cache poisoning, local hosts file edits, or rogue DNS) so a real domain maps to a fake IP.",
+      "plain": "Changing a contact's number in the phonebook so you call a scammer instead.",
+      "background": "Defended with HTTPS certificate checks, DNSSEC signed records, and trusted resolvers.",
+      "related": ["dns", "dnssec", "https"]
+    },
+    "dnssec": {
+      "name": "DNSSEC",
+      "full": "Domain Name System Security Extensions",
+      "what": "Cryptographic signatures added to DNS records so resolvers can verify answers were not forged.",
+      "plain": "Tamper-evident wax seals on phonebook entries.",
+      "background": "Helps catch forged DNS responses during resolution.",
+      "related": ["dns", "dnsspoofing"]
+    },
+    "url": {
+      "name": "URL",
+      "full": "Uniform Resource Locator",
+      "what": "Structured web address made of protocol, domain, optional port, path, optional query string (?), and optional fragment (#).",
+      "plain": "The full directions telling the browser where a resource lives and how to fetch it.",
+      "background": "Default ports are 80 for HTTP and 443 for HTTPS; fragments stay client-side.",
+      "related": ["http", "dns"]
+    },
+    "proxy": {
+      "name": "HTTP proxy",
+      "full": "Intermediary Relay Server",
+      "what": "Server between browser and origin site relaying requests/responses (often for caching, auth, or access control).",
+      "plain": "A middleman courier passing messages between your browser and the site.",
+      "background": "For HTTPS, browsers send CONNECT host:port; once answered 200, the proxy acts as a blind TCP relay.",
+      "related": ["http", "https"]
+    },
+    "webvitals": {
+      "name": "Core Web Vitals",
+      "full": "Google User-Perceived Speed Metrics",
+      "what": "Set of page-experience metrics: TTFB (first byte), FCP (first paint), LCP (biggest element), TTI (interactive), and CLS (layout shift).",
+      "plain": "Report card for how fast and steady a page feels to real visitors.",
+      "background": "Slow TTI improves with browser caching and fewer, smaller resources.",
+      "related": ["http"]
+    },
+    "xss": {
+      "name": "XSS",
+      "full": "Cross-Site Scripting",
+      "what": "Vulnerability where attacker-supplied script runs inside another user's browser.",
+      "plain": "Sneaking malicious code into a page so it executes on visitors' devices.",
+      "background": "Found in 94% of tested apps in Lecture 3—the single most common flaw on slide 26.",
+      "related": ["csrf", "sqli"]
+    },
+    "csrf": {
+      "name": "CSRF",
+      "full": "Cross-Site Request Forgery",
+      "what": "Attack tricking a logged-in victim's browser into sending an unintended state-changing request using their automatic cookies.",
+      "plain": "Forcing someone's browser to push a button they never meant to click.",
+      "background": "Found in 92% of tested apps on slide 26; never use GET for state-changing actions.",
+      "related": ["xss", "session", "http"]
+    },
+    "sqli": {
+      "name": "SQL injection",
+      "full": "SQL Injection",
+      "what": "Attack injecting SQL syntax via untrusted input to manipulate a backend database query.",
+      "plain": "Tricking a database form into executing extra commands instead of just reading text.",
+      "background": "Found in 32% of tested apps on slide 26—famous, yet less frequent than XSS and CSRF.",
+      "related": ["xss", "csrf"]
+    },
+    "authentication": {
+      "name": "Authentication",
+      "full": "Identity Verification",
+      "what": "Mechanism confirming a user really is who they claim to be (passwords, MFA, certificates, smartcards).",
+      "plain": "Checking your ID badge at the front door.",
+      "background": "First link in the user-access trio; supporting flows like recovery extend its attack surface.",
+      "related": ["session", "accesscontrol"]
+    },
+    "session": {
+      "name": "Session management",
+      "full": "Stateful Tracking Across Stateless HTTP",
+      "what": "Links multiple independent HTTP requests to one authenticated user via a server-side session and a client-held token (usually a cookie).",
+      "plain": "Giving you a wristband after login so you do not show your passport at every door.",
+      "background": "Inactive sessions should time out; predictable or stolen tokens bypass passwords.",
+      "related": ["authentication", "accesscontrol", "csrf"]
+    },
+    "accesscontrol": {
+      "name": "Access control",
+      "full": "Authorization Enforcement",
+      "what": "Checks on every action and data object whether the identified user is allowed to proceed—otherwise returns Access Denied.",
+      "plain": "Checking which rooms your wristband is permitted to unlock.",
+      "background": "Final link in the user-access trio; one missed check exposes protected functionality.",
+      "related": ["authentication", "session"]
+    }
+  }
+}

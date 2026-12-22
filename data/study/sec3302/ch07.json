@@ -57,6 +57,20 @@
         "q": "What is defense in depth?",
         "a": "Layered security: several types of security devices, so an attacker must beat every layer."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each device to its OSI layer",
+          "intro": "Assign each networking device to the OSI layer where it operates.",
+          "bins": ["Layer 2 (Data Link)", "Layer 3 (Network)", "Layer 4 (Transport)", "Layer 7 (Application)"],
+          "items": [
+            { "t": "Ethernet switch (uses MAC addresses)", "bin": 0, "why": "Switches forward frames using Layer 2 MAC addresses." },
+            { "t": "Router (forwards packets across networks)", "bin": 1, "why": "Routers inspect IP addresses at the Network layer." },
+            { "t": "TCP/UDP port-based load balancer", "bin": 2, "why": "Layer 4 balancers act on Network and Transport headers." },
+            { "t": "URL-routing HTTP load balancer", "bin": 3, "why": "Layer 7 balancers inspect Application-layer data like URLs." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "At which OSI layer does a network switch work?",
@@ -173,11 +187,26 @@
         "q": "What is the difference between drop and reject?",
         "a": "Both block the packet; drop sends nothing back, reject sends a message to the sender."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort firewall behaviors and types",
+          "intro": "Match each behavior to Drop, Reject, Stateful, or WAF.",
+          "bins": ["Drop", "Reject", "Stateful", "WAF"],
+          "items": [
+            { "t": "Silently blocks a packet with no reply", "bin": 0, "why": "Drop reveals nothing to the sender." },
+            { "t": "Blocks a packet and notifies the sender", "bin": 1, "why": "Reject returns a refusal message." },
+            { "t": "Tracks open connection state to decide", "bin": 2, "why": "Stateful firewalls remember active connections." },
+            { "t": "Deeply inspects HTTP traffic payloads", "bin": 3, "why": "A Web Application Firewall inspects HTTP application content." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "A firewall blocks a packet and tells the sender it was refused. The action is:",
         "explanation": "Reject blocks the packet and sends a message. Drop blocks it silently.",
         "answer": "Reject",
+        "hints": ["Compare silent discard vs returning a refusal message."],
         "wrong": [
           {
             "text": "Drop",
@@ -236,6 +265,7 @@
         "question": "Why is filtering spam only at the POP3 server costly?",
         "explanation": "By then the spam has crossed the SMTP server and sits in mailboxes, using storage, transmission, backup and deletion.",
         "answer": "Spam is already delivered and stored",
+        "hints": ["Think about what happens to mailboxes, backups, and bandwidth once SMTP accepts the mail."],
         "wrong": [
           {
             "text": "The filter listens on port 25",
@@ -318,6 +348,20 @@
         "q": "Name the four IDS monitoring methodologies.",
         "a": "Anomaly-based, signature-based, behavior-based, and heuristic."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each scenario to its IDS methodology",
+          "intro": "Assign each detection approach to Anomaly, Signature, Behavior, or Heuristic.",
+          "bins": ["Anomaly-based", "Signature-based", "Behavior-based", "Heuristic"],
+          "items": [
+            { "t": "Compares live traffic against a normal baseline", "bin": 0, "why": "Anomaly-based IDS flags deviations from a baseline." },
+            { "t": "Matches known byte patterns of past exploits", "bin": 1, "why": "Signature-based IDS searches for well-known attack patterns." },
+            { "t": "Alerts user about abnormal process actions to allow/block", "bin": 2, "why": "Behavior-based monitoring prompts the user on unusual actions." },
+            { "t": "Uses experience-based rules (catches port scanners)", "bin": 3, "why": "Heuristic monitoring uses experience-based detection." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Which is a disadvantage of a HIDS?",
@@ -613,6 +657,20 @@
         "q": "What are the three layers of a mobile security strategy?",
         "a": "Device security, traffic security, barrier security."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort controls into Device, Traffic, or Barrier security",
+          "intro": "Assign each mobile security control to its strategy layer.",
+          "bins": ["Device security", "Traffic security", "Barrier security"],
+          "items": [
+            { "t": "Auto-lock, PIN, remote wipe, and app allow-listing", "bin": 0, "why": "Configured directly on the mobile endpoint." },
+            { "t": "VPN encryption and two-layer device + user auth", "bin": 1, "why": "Protects data moving across untrusted networks." },
+            { "t": "Tighter firewall and IDS/IPS rules for mobile traffic", "bin": 2, "why": "Protects the enterprise network perimeter from mobile threats." },
+            { "t": "Block rooted or jail-broken devices from syncing", "bin": 0, "why": "Hardens endpoint posture before granting access." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Firewall and intrusion-prevention rules written specifically for mobile traffic are part of:",
@@ -647,6 +705,7 @@
         "question": "Wi-Fi5 certifies products of which standard?",
         "explanation": "Wi-Fi5 is for 802.11a.",
         "answer": "802.11a",
+        "hints": ["Plain 'Wi-Fi' certified 802.11b (then 11g); Wi-Fi5 named the 5 GHz standard."],
         "wrong": [
           {
             "text": "802.11b",
@@ -700,6 +759,21 @@
         "q": "List the 802.11i phases.",
         "a": "Discovery, authentication, key management, protected data transfer, connection termination."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order the 5 phases of IEEE 802.11i RSN",
+          "intro": "Arrange the RSN lifecycle from finding an AP to closing the secure link.",
+          "result": "802.11i secures only the STA-to-AP wireless hop; end-to-end security requires a higher layer.",
+          "steps": [
+            "Discovery: Beacon/Probe exchange, cipher &amp; AKM suite agreement, association",
+            "Authentication: STA and AS mutually authenticate over EAPOL/RADIUS",
+            "Key management: 4-way handshake derives fresh PTK and distributes GTK",
+            "Protected data transfer: TKIP or CCMP encrypts STA-to-AP frames",
+            "Connection termination: tear down secure link and restore initial state"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "The final form of the 802.11i standard is:",
@@ -734,6 +808,7 @@
         "question": "With 802.1X, during 802.11i authentication, the identities proven to each other are those of:",
         "explanation": "The STA and the AS prove themselves to each other. The AP only relays.",
         "answer": "The STA and the authentication server",
+        "hints": ["The AP acts strictly as a pass-through authenticator forwarding EAPOL/RADIUS."],
         "wrong": [
           {
             "text": "The STA and the access point",
@@ -792,6 +867,7 @@
         "question": "If a PSK is used, the PMK is:",
         "explanation": "The PSK becomes the PMK. With an MSK, the PMK is the MSK cut short.",
         "answer": "The PSK itself",
+        "hints": ["Truncation only happens when starting from an MSK."],
         "wrong": [
           {
             "text": "The MSK truncated",
@@ -821,6 +897,7 @@
         "question": "Which PTK part actually protects user traffic?",
         "explanation": "The Temporal Key (TK) protects user data. The KCK and KEK protect control frames and keys.",
         "answer": "TK",
+        "hints": ["KCK confirms control frames; KEK encrypts keys."],
         "wrong": [
           {
             "text": "KCK",
@@ -840,11 +917,25 @@
     {
       "id": "s27",
       "title": "Protecting data and the PRF",
-      "html": "<table><tr><td>{tkip}</td><td>Needs only software changes to old {wep} devices. Integrity: a {michael} message integrity code. Confidentiality: {rc4}. A sequence counter stops replays.</td></tr><tr><td>{ccmp}</td><td>For newer devices with {aes} hardware. Integrity: CBC-MAC. Confidentiality: AES in {ctr}. One 128-bit key does both.</td></tr></table><p>The 802.11i {prf} is built on {hmac}-{sha1}. It generates nonces, expands pairwise keys, and generates the GTK. Best practice: use different random streams for different purposes.</p>",
+      "html": "<table><tr><td>{tkip}</td><td>Needs only software changes to old {wep} devices. 256-bit TK split: two 64-bit keys for {michael} MIC (STA→AP and AP→STA) plus 128-bit {rc4} key. A TKIP sequence counter (TSC) stops replays and mixes into a per-frame key.</td></tr><tr><td>{ccmp}</td><td>For newer devices with {aes} hardware. Integrity: CBC-MAC. Confidentiality: AES in {ctr}. One 128-bit key does both, with a 48-bit packet number building a replay-stopping nonce.</td></tr></table><p>The 802.11i {prf} is built on {hmac}-{sha1} (160-bit output). It generates nonces, expands pairwise keys, and generates the GTK. Best practice: use different random streams for different purposes.</p>",
       "cue": {
         "q": "What is the 802.11i PRF built on?",
         "a": "HMAC-SHA-1."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Compare TKIP vs CCMP",
+          "intro": "Assign each mechanism or hardware target to TKIP or CCMP.",
+          "bins": ["TKIP", "CCMP"],
+          "items": [
+            { "t": "Designed as a software upgrade for old WEP devices", "bin": 0, "why": "TKIP keeps RC4 to avoid replacing legacy hardware." },
+            { "t": "Uses AES in CTR mode for confidentiality", "bin": 1, "why": "CCMP requires newer hardware supporting AES." },
+            { "t": "Uses Michael 64-bit MIC for integrity", "bin": 0, "why": "Michael adds integrity protection using two 64-bit keys." },
+            { "t": "Uses CBC-MAC and a 48-bit packet number nonce", "bin": 1, "why": "CCMP reuses a single 128-bit AES key for CBC-MAC + CTR." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "TKIP was designed for:",
@@ -866,6 +957,17 @@
         ]
       }
     }
+  ],
+  "sheet": "Chapter 7 Exam Sheet",
+  "rules": [
+    { "t": "OSI Devices", "h": "Switch = L2 (MAC, prevents hub sniffing). Router = L3. Load balancer = L4 (IP/port) or L7 (URL/HTTP). Mirroring = on switch; tap = separate device." },
+    { "t": "Firewalls and Actions", "h": "Stateless (per-packet) vs Stateful (connection table) vs NGFW/WAF (app/HTTP). Drop = silent; Reject = notifies sender." },
+    { "t": "IDS vs IPS vs UTM", "h": "IDS alerts (HIDS local only; NIDS network). NIPS sits in line on firewall to block. UTM combines AV, FW, filtering, IPS in one box." },
+    { "t": "NAT, PAT, DMZ, VLAN", "h": "NAT hides private IPs (10/172.16/192.168); PAT shares 1 IP via TCP ports. DMZ holds public servers. VLAN groups scattered users via tagging." },
+    { "t": "Wireless Risks and Strategy", "h": "4 risks: channel, mobility, resources, accessibility. Mobile 3 layers: Device (PIN/wipe), Traffic (VPN + 2-layer auth), Barrier (FW/IPS)." },
+    { "t": "802.11i RSN", "h": "WEP → WPA (draft) → RSN/WPA2 (final). 5 phases: discovery, auth, key mgmt, protected data, termination. Protects STA–AP hop only." },
+    { "t": "Key Hierarchy", "h": "PSK or MSK(AAAK) → PMK → PTK (KCK proof/control, KEK key protect, TK user data). GMK → GTK (rotated whenever a device leaves)." },
+    { "t": "TKIP vs CCMP", "h": "TKIP: legacy WEP SW patch, RC4 + Michael MIC + TSC. CCMP: AES-CTR + CBC-MAC (128-bit key) + 48-bit packet number." }
   ],
   "quiz": [
     {
@@ -979,6 +1081,7 @@
       "question": "A firewall that keeps track of each connection and decides using that record is doing:",
       "explanation": "Stateful packet filtering keeps a record of the state of each connection.",
       "answer": "Stateful packet filtering",
+      "hints": ["Contrast checking each packet in isolation vs remembering connection state."],
       "wrong": [
         {
           "text": "Stateless packet filtering",
@@ -1168,6 +1271,7 @@
       "question": "NAT that gives outgoing packets the same public IP address but different TCP port numbers is ____ (abbreviation).",
       "explanation": "PAT, port address translation.",
       "answer": "PAT",
+      "hints": ["Look at what is being translated alongside the IP address: Port."],
       "wrong": [
         {
           "text": "NAT",
@@ -1189,6 +1293,7 @@
       "question": "The 802.11i PRF is built on HMAC-____.",
       "explanation": "HMAC-SHA-1. SHA-1 is the hash that the 802.11i PRF builds on.",
       "answer": "SHA-1",
+      "hints": ["It produces a 160-bit digest (slide 36)."],
       "wrong": [
         {
           "text": "MD5",
@@ -1252,6 +1357,7 @@
       "question": "Which PTK key proves possession of the PMK? (abbreviation)",
       "explanation": "The KCK protects control frames and proves the sender holds the PMK. The KEK protects keys and the TK protects user data.",
       "answer": "KCK",
+      "hints": ["Look for Key Confirmation Key."],
       "wrong": [
         {
           "text": "KEK",
@@ -1420,6 +1526,7 @@
       "question": "TKIP's message integrity code is made by an algorithm called ____.",
       "explanation": "Michael, which makes a 64-bit MIC.",
       "answer": "Michael",
+      "hints": ["It is named after a person (MIC = Michael)."],
       "wrong": [
         {
           "text": "CCMP",
@@ -1483,6 +1590,7 @@
       "question": "CCMP provides confidentiality using:",
       "explanation": "AES in counter (CTR) mode; integrity comes from CBC-MAC.",
       "answer": "AES in counter (CTR) mode",
+      "hints": ["Remember CCMP = Counter Mode + CBC-MAC Protocol."],
       "wrong": [
         {
           "text": "RC4 with a new key per frame",

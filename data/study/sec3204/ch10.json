@@ -51,6 +51,10 @@
     "type": "mc",
     "question": "Path traversal belongs to which group?",
     "explanation": "A file path is built from user input.",
+    "hints": [
+     "Think about what kind of value is causing the vulnerability—a session, a role, or a file path string?",
+     "Weaknesses driven by user-supplied text, URLs, or filenames live in the same group as SQLi and XSS."
+    ],
     "answer": "Input and output",
     "wrong": [
      {
@@ -127,7 +131,7 @@
   {
    "id": "s1",
    "title": "Authentication and sessions (items 1–7)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>Insecure password storage</td><td><code>sha256(password)</code>: fast, no salt</td><td>{pwhash|Argon2id, scrypt, bcrypt or PBKDF2} with a unique {salt10|salt}</td></tr><tr><td>2</td><td>{enum|Account enumeration}</td><td>“No account found” vs “Wrong password”</td><td>“Invalid username or password”, same flow and timing</td></tr><tr><td>3</td><td>{bruteforce|Brute force}</td><td>Unlimited login attempts</td><td>Throttle per account and source, progressive delays, {mfa10|MFA}, alerts</td></tr><tr><td>4</td><td>Predictable {sessid|session IDs}</td><td><code>username + currentTimeMillis()</code></td><td>Framework sessions with secure random tokens</td></tr><tr><td>5</td><td>{sessfix|Session fixation}</td><td>Pre-login session ID kept after login</td><td><code>request.changeSessionId()</code></td></tr><tr><td>6</td><td>Insecure cookie settings</td><td><code>Set-Cookie: SESSION=abc123</code></td><td><code>Secure; HttpOnly; SameSite=Lax</code></td></tr><tr><td>7</td><td>Missing session timeout</td><td>Session valid forever</td><td>Idle timeout, e.g. <code>setMaxInactiveInterval(15 * 60)</code>; invalidate on logout; re-authenticate before high-risk actions</td></tr></tbody></table><p><b>The three cookie settings:</b> <code>Secure</code> sends the cookie only over HTTPS. <code>HttpOnly</code> blocks JavaScript from reading the cookie. <code>SameSite=Lax</code> reduces sending the cookie with requests started by other sites, which helps against CSRF (cross-site request forgery).</p><div class=\"note\">Avoid <b>permanent</b> lockouts: an attacker could lock every real user out. Combine rate limits with safe recovery and monitoring.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td>Insecure password storage</td><td><code>sha256(password)</code>: fast, no salt</td><td>{pwhash|Argon2id, scrypt, bcrypt or PBKDF2} with a unique {salt10|salt}</td></tr><tr><td>2</td><td>{enum|Account enumeration}</td><td>“No account found” vs “Wrong password”</td><td>“Invalid username or password”, same flow and timing</td></tr><tr><td>3</td><td>{bruteforce|Brute force}</td><td>Unlimited login attempts</td><td>Throttle per account and source, progressive delays, {mfa10|MFA}, alerts</td></tr><tr><td>4</td><td>Predictable {sessid|session IDs}</td><td><code>username + currentTimeMillis()</code></td><td>Framework sessions with secure random tokens</td></tr><tr><td>5</td><td>{sessfix|Session fixation}</td><td>Pre-login session ID kept after login</td><td><code>request.changeSessionId()</code></td></tr><tr><td>6</td><td>Insecure cookie settings</td><td><code>Set-Cookie: SESSION=abc123</code></td><td><code>Secure; HttpOnly; SameSite=Lax</code></td></tr><tr><td>7</td><td>Missing session timeout</td><td>Session valid forever</td><td>Idle timeout, e.g. <code>setMaxInactiveInterval(15 * 60)</code> (seconds; <code>0</code> or <code>-1</code> disables it); invalidate on logout; re-authenticate before high-risk actions</td></tr></tbody></table><p><b>The three cookie settings:</b> <code>Secure</code> sends the cookie only over HTTPS. <code>HttpOnly</code> blocks JavaScript from reading the cookie. <code>SameSite=Lax</code> reduces sending the cookie with requests started by other sites, which helps against CSRF (cross-site request forgery).</p><div class=\"note\">Avoid <b>permanent</b> lockouts: an attacker could lock every real user out. Combine rate limits with safe recovery and monitoring.</div>",
    "cue": {
     "q": "Why are “No account found” and “Wrong password” a problem?",
     "a": "They tell an attacker which usernames exist."
@@ -136,6 +140,10 @@
     "type": "mc",
     "question": "Which is suitable for storing passwords?",
     "explanation": "A slow password-hashing algorithm with a salt.",
+    "hints": [
+     "Passwords should never be stored reversibly or with a fast general-purpose hash.",
+     "Pick the purpose-built slow password-hashing algorithm from the list."
+    ],
     "answer": "Argon2id",
     "wrong": [
      {
@@ -225,7 +233,7 @@
   {
    "id": "s2",
    "title": "Input and output (items 8, 9, 12–14)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>8</td><td>{sqli10|SQL injection}</td><td>Input concatenated into SQL</td><td><code>PreparedStatement</code> with <code>?</code>; least-privilege DB account</td></tr><tr><td>9</td><td>{xss10|XSS}</td><td><code>output.innerHTML = userProvidedName</code></td><td><code>textContent</code> and context-aware encoding</td></tr><tr><td>12</td><td>{pathtrav10|Path traversal}</td><td><code>baseDir.resolve(userFileName)</code> then read</td><td>Normalize, check <code>startsWith(base)</code>, then check the real path too</td></tr><tr><td>13</td><td>{ssrf10|SSRF}</td><td><code>fetch(new URL(param))</code></td><td>Allow-list scheme and host, require a public resolved address, limit egress</td></tr><tr><td>14</td><td>{deser10|Insecure deserialization}</td><td><code>ObjectInputStream.readObject()</code> on the request</td><td>JSON into a fixed type, then validate</td></tr></tbody></table><div class=\"note\">Input validation alone does not prevent XSS. Encode output for the context where it lands.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe</th><th>Fix</th></tr></thead><tbody><tr><td>8</td><td>{sqli10|SQL injection}</td><td>Input concatenated into SQL</td><td><code>PreparedStatement</code> with <code>?</code>; least-privilege DB account</td></tr><tr><td>9</td><td>{xss10|XSS}</td><td><code>output.innerHTML = userProvidedName</code></td><td><code>textContent</code> and context-aware encoding</td></tr><tr><td>12</td><td>{pathtrav10|Path traversal}</td><td><code>baseDir.resolve(userFileName)</code> then read</td><td>Normalize, check <code>startsWith(base)</code>, then check the real path too</td></tr><tr><td>13</td><td>{ssrf10|SSRF}</td><td><code>fetch(new URL(param))</code> (reaches localhost or cloud metadata)</td><td>Allow-list scheme and host, require a public resolved address, limit egress</td></tr><tr><td>14</td><td>{deser10|Insecure deserialization}</td><td><code>ObjectInputStream.readObject()</code> on the request</td><td>JSON into a fixed type, then validate</td></tr></tbody></table><div class=\"note\">Input validation alone does not prevent XSS. Encode output for the context where it lands.</div>",
    "cue": {
     "q": "Why check the real (canonical) path as well as the normalized one?",
     "a": "A symbolic link inside the folder could still point outside it."
@@ -234,6 +242,10 @@
     "type": "mc",
     "question": "Which fix best prevents SSRF?",
     "explanation": "Also check the resolved address and limit outbound access.",
+    "hints": [
+     "Compare a deny-list word check against explicitly permitting only known destinations.",
+     "In security, allow-lists are harder to bypass than blocking one word like localhost."
+    ],
     "answer": "Allow-list the hosts and schemes it may fetch",
     "wrong": [
      {
@@ -323,6 +335,10 @@
     "type": "mc",
     "question": "The client sends role=admin and the server checks request.role. What's the flaw?",
     "explanation": "Anyone can send role=admin.",
+    "hints": [
+     "Look at where the role value comes from in request.role.equals(\"admin\").",
+     "If the client supplies the role in the request body, who decides the caller's permissions?"
+    ],
     "answer": "Users can pick their own role",
     "wrong": [
      {
@@ -397,6 +413,10 @@
     "type": "mc",
     "question": "Why replace AES/ECB with AES/GCM?",
     "explanation": "ECB also leaks patterns. GCM protects confidentiality and integrity with a unique nonce.",
+    "hints": [
+     "Both ECB and GCM are encryption modes for AES, so the difference is not whether data is encrypted.",
+     "Think about tampering detection: which mode provides authenticated encryption (confidentiality + integrity)?"
+    ],
     "answer": "ECB has no integrity check; GCM is authenticated",
     "wrong": [
      {
@@ -468,6 +488,10 @@
     "type": "mc",
     "question": "Which log line is safe?",
     "explanation": "Useful security data, no secrets.",
+    "hints": [
+     "Check what each line puts into the output: secrets (password/token), internal exception text, or metadata?",
+     "Safe security logs record who and from where, never credentials."
+    ],
     "answer": "logger.info(\"Login failed userId={} source={}\", userId, source);",
     "wrong": [
      {
@@ -541,6 +565,10 @@
     "type": "mc",
     "question": "How do you fix the booking race condition?",
     "explanation": "Use a transaction, constraint or lock, and return the generated key.",
+    "hints": [
+     "A race happens when there is a gap between checking availability and inserting the booking.",
+     "How do you close that gap in the database?"
+    ],
     "answer": "Make the check and write one atomic step",
     "wrong": [
      {
@@ -717,6 +745,10 @@
    "type": "mc",
    "question": "What prevents session fixation?",
    "explanation": "A fresh ID makes a planted one useless.",
+   "hints": [
+    "In session fixation, an attacker plants a known session ID before the victim logs in.",
+    "What must happen to the session ID right after authentication succeeds?"
+   ],
    "answer": "request.changeSessionId() after login",
    "wrong": [
     {
@@ -843,6 +875,10 @@
    "type": "mc",
    "question": "Why check toRealPath() after normalize() in the path traversal fix?",
    "explanation": "The canonical path reveals where it really goes.",
+   "hints": [
+    "normalize() cleans up .. segments syntactically, without touching the filesystem.",
+    "What filesystem entry can sit inside baseDir yet resolve to a file outside it?"
+   ],
    "answer": "A symbolic link could point outside the folder",
    "wrong": [
     {
@@ -1011,6 +1047,10 @@
    "type": "mc",
    "question": "How do you handle an old library with a known advisory?",
    "explanation": "Rebuild, retest, and keep an SBOM.",
+   "hints": [
+    "Distinguish SAST (your source code) from checking third-party dependencies for known advisories.",
+    "Listing a vulnerable library in an SBOM alone doesn't fix it—what step actually removes the flaw?"
+   ],
    "answer": "Run SCA, upgrade to a fixed version, retest",
    "wrong": [
     {

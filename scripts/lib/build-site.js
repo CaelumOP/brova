@@ -1,5 +1,5 @@
-// Validates `root`, then writes the site to `outDir`: the manifest, the copied files,
-// and the build stamp. Returns problems instead of printing or exiting.
+// Validates `root`, then writes the site to `outDir`: the manifest, search index,
+// copied files, and build stamp. Returns problems instead of printing or exiting.
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
@@ -8,6 +8,7 @@ import { validateAll } from "./validate-exams.js";
 import { validateStudy } from "./validate-study.js";
 
 const COPY = ["index.html", "exam.html", "favicon.svg", "favicon.png", "css", "js", "fonts", "data/exams"];
+const OPTIONAL_COPY = ["sw.js", "manifest.webmanifest"];
 // The study pages are optional: copied only when the root has a study/ folder.
 const STUDY_COPY = ["study", "data/study"];
 
@@ -40,6 +41,61 @@ function buildManifest(config, exams) {
   return { semesters: config.semesters, courses: config.courses, exams: entries };
 }
 
+function buildSearchIndex(config, exams, study) {
+  const items = [];
+  for (const c of config.courses) {
+    items.push({
+      t: "course",
+      c: c.code,
+      title: `${c.code} · ${c.name.en}`,
+      sub: c.name.ar,
+      url: `./?course=${encodeURIComponent(c.code)}`,
+    });
+  }
+  for (const e of exams) {
+    items.push({
+      t: "exam",
+      c: e.data.course,
+      title: e.data.title,
+      sub: `${e.data.questions.length} questions`,
+      url: `exam?id=${encodeURIComponent(e.id)}`,
+    });
+  }
+  if (study) {
+    for (const ch of study.chapters) {
+      const d = ch.data;
+      const base = `study/chapter?course=${encodeURIComponent(d.course.toLowerCase())}&ch=${encodeURIComponent(String(d.chapter))}`;
+      const chTag = d.label ? d.label : `Ch ${d.chapter}`;
+      items.push({
+        t: "chapter",
+        c: d.course,
+        title: `${chTag}: ${d.title}`,
+        sub: `${d.sections.length} sections · ${d.sections.length + d.quiz.length} questions`,
+        url: base,
+      });
+      for (const s of d.sections) {
+        items.push({
+          t: "section",
+          c: d.course,
+          title: s.title,
+          sub: `${chTag}: ${d.short || d.title}`,
+          url: `${base}#ch${d.chapter}-${s.id}`,
+        });
+      }
+      for (const entry of Object.values(d.glossary)) {
+        items.push({
+          t: "term",
+          c: d.course,
+          title: entry.name,
+          sub: `${entry.full ? `${entry.full} · ` : ""}${chTag} · ${entry.plain}`,
+          url: `${base}#glossary`,
+        });
+      }
+    }
+  }
+  return items;
+}
+
 async function stampFiles(dir, stamp) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
@@ -60,7 +116,11 @@ export async function buildSite({ root, outDir, stamp }) {
 
   await rm(outDir, { recursive: true, force: true });
   await mkdir(path.join(outDir, "data"), { recursive: true });
-  for (const item of hasStudy ? [...COPY, ...STUDY_COPY] : COPY) {
+  const toCopy = hasStudy ? [...COPY, ...STUDY_COPY] : [...COPY];
+  for (const opt of OPTIONAL_COPY) {
+    if (existsSync(path.join(root, opt))) toCopy.push(opt);
+  }
+  for (const item of toCopy) {
     try {
       await cp(path.join(root, item), path.join(outDir, item), {
         recursive: true,
@@ -77,6 +137,8 @@ export async function buildSite({ root, outDir, stamp }) {
     await mkdir(path.join(outDir, "data", "study"), { recursive: true });
     await writeFile(path.join(outDir, "data", "study", "index.json"), `${JSON.stringify(study.index, null, 2)}\n`);
   }
+  const searchIndex = buildSearchIndex(config, exams, study);
+  await writeFile(path.join(outDir, "data", "search-index.json"), `${JSON.stringify(searchIndex)}\n`);
   await stampFiles(outDir, stamp);
   return { exams: exams.length, chapters: study ? study.chapters.length : 0, problems: [] };
 }

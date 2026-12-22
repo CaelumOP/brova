@@ -71,11 +71,28 @@
         "q": "Name the four NAC enforcement methods.",
         "a": "IEEE 802.1X, VLANs, firewall, DHCP management."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Separate NAC components from enforcement methods",
+          "intro": "Classify each item as one of the 3 NAC components or one of the 4 enforcement methods.",
+          "bins": ["NAC component", "Enforcement method"],
+          "items": [
+            { "t": "Access requestor (AR / supplicant)", "bin": 0, "why": "The endpoint device asking to join the network." },
+            { "t": "IEEE 802.1X port control", "bin": 1, "why": "Most widely implemented link-layer NAC enforcement method." },
+            { "t": "Policy server", "bin": 0, "why": "Evaluates device posture/health and decides access level." },
+            { "t": "Dynamic VLAN assignment", "bin": 1, "why": "Segments devices into remediation, Internet, or enterprise VLANs." },
+            { "t": "Network access server (NAS / RAS)", "bin": 0, "why": "The access control point mediating remote/LAN connections." },
+            { "t": "DHCP IP/subnet management", "bin": 1, "why": "Enforces access at the IP layer (easy to set up, vulnerable to spoofing)." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Which is NOT one of the four common NAC enforcement methods?",
         "explanation": "The policy server is a NAC component. The four methods are 802.1X, VLANs, firewall and DHCP management.",
         "answer": "Policy server",
+        "hints": ["Distinguish the decision-making component from the actions applied to the port/traffic."],
         "wrong": [
           {
             "text": "IEEE 802.1X",
@@ -95,16 +112,31 @@
     {
       "id": "s2",
       "title": "EAP and its methods",
-      "html": "<p>{eap} is a generic transport for authentication messages between a client and an authentication server. A specific method, installed on both sides, plugs into it.</p><table><tr><td>{eaptls}</td><td>Both client and server use certificates.</td></tr><tr><td>{eapttls}</td><td>Only the server has a certificate. Client logs in inside the tunnel.</td></tr><tr><td>{gpsk}</td><td>Uses a pre-shared key.</td></tr><tr><td>{ikev2}</td><td>Uses the IKEv2 exchange.</td></tr></table><p>The authentication server is often a {radius} server.</p>",
+      "html": "<p>{eap} (<strong>RFC 3748</strong>) is a generic transport for authentication messages between a client and an authentication server. A specific method, installed on both sides, plugs into it.</p><table><tr><td>{eaptls} (RFC 5216)</td><td>Both client and server use certificates (TLS handshake, not TLS record encryption).</td></tr><tr><td>{eapttls} (RFC 5281)</td><td>Only the server has a certificate. Client logs in inside the TLS tunnel (e.g., PAP/CHAP/EAP).</td></tr><tr><td>{gpsk} (RFC 5433)</td><td>Uses a pre-shared key; no public-key crypto needed (min. 4 messages).</td></tr><tr><td>{ikev2} (RFC 5106)</td><td>Uses the IKEv2 exchange for mutual auth and session keys.</td></tr></table><p>The authentication server is often a {radius} server (pass-through mode).</p>",
       "cue": {
         "q": "What is the difference between EAP-TLS and EAP-TTLS?",
         "a": "EAP-TLS: both sides use certificates. EAP-TTLS: only the server does, and the client logs in inside a tunnel."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each feature to its EAP method",
+          "intro": "Sort each trait under EAP-TLS, EAP-TTLS, or EAP-GPSK.",
+          "bins": ["EAP-TLS", "EAP-TTLS", "EAP-GPSK"],
+          "items": [
+            { "t": "Both client and server present digital certificates", "bin": 0, "why": "EAP-TLS (RFC 5216) performs mutual certificate authentication." },
+            { "t": "Only server has a cert; client uses password/PAP/CHAP inside tunnel", "bin": 1, "why": "EAP-TTLS (RFC 5281) avoids deploying client certificates." },
+            { "t": "Pre-shared symmetric keys, zero public-key crypto", "bin": 2, "why": "EAP-GPSK (RFC 5433) uses low-cost PSK cryptography." },
+            { "t": "Fast/lightweight, requires pairwise keys registered ahead", "bin": 2, "why": "Pairwise secret keys must be provisioned at peer registration." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "In which EAP method do both client and server authenticate with certificates?",
         "explanation": "EAP-TLS is mutual certificate authentication.",
         "answer": "EAP-TLS",
+        "hints": ["TTLS drops the client certificate requirement by building a tunnel first."],
         "wrong": [
           {
             "text": "EAP-TTLS",
@@ -124,11 +156,26 @@
     {
       "id": "s3",
       "title": "IEEE 802.1X roles and EAPOL",
-      "html": "<div class=\"flow\"><span>{supplicant|Supplicant}</span><em>↔</em><span>{authenticator|Authenticator}</span><em>↔</em><span>Authentication server ({radius})</span></div><p>EAP messages travel over the LAN as {eapol}. Common frame types: <strong>EAPOL-EAP</strong> (carries an EAP packet), <strong>EAPOL-Start</strong> (the supplicant can send it instead of waiting for the authenticator), <strong>EAPOL-Logoff</strong> (supplicant leaves), <strong>EAPOL-Key</strong> (sends keys).</p><p><strong>Same three jobs, three sets of names:</strong></p><table><tr><td>NAC</td><td>EAP</td><td>802.1X</td></tr><tr><td>access requestor</td><td>peer</td><td>supplicant</td></tr><tr><td>network access server</td><td>authenticator</td><td>authenticator (network access point)</td></tr><tr><td>authentication server</td><td>authentication server</td><td>authentication server (often RADIUS)</td></tr></table><p><strong>Two kinds of port.</strong> The authenticator has an {uncontrolledport|uncontrolled port} and a {controlledport|controlled port}. Before the supplicant is authenticated, only authentication messages pass, through the uncontrolled port, to the authentication server. After success and keys, the controlled port opens and normal data can reach the network.</p><p><strong>EAP message flow:</strong></p><ol><li>The authenticator asks: EAP-Request/Identity.</li><li>The supplicant answers: EAP-Response/Identity. The authenticator passes it to the authentication server.</li><li>The server picks an EAP method. They swap Request and Response messages. The supplicant can send a NAK to refuse the method.</li><li>The server ends with EAP-Success or EAP-Failure.</li></ol>",
+      "html": "<div class=\"flow\"><span>{supplicant|Supplicant}</span><em>↔</em><span>{authenticator|Authenticator}</span><em>↔</em><span>Authentication server ({radius})</span></div><p>EAP messages travel over the LAN as {eapol}. Common frame types: <strong>EAPOL-EAP</strong> (carries an EAP packet), <strong>EAPOL-Start</strong> (the supplicant can send it instead of waiting for the authenticator), <strong>EAPOL-Logoff</strong> (supplicant leaves), <strong>EAPOL-Key</strong> (sends keys). Each EAPOL frame carries four fields: <strong>protocol version</strong>, <strong>packet type</strong>, <strong>packet body length</strong>, and <strong>packet body</strong>.</p><p><strong>Same three jobs, three sets of names:</strong></p><table><tr><td>NAC</td><td>EAP</td><td>802.1X</td></tr><tr><td>access requestor</td><td>peer</td><td>supplicant</td></tr><tr><td>network access server</td><td>authenticator</td><td>authenticator (network access point)</td></tr><tr><td>authentication server</td><td>authentication server</td><td>authentication server (often RADIUS)</td></tr></table><p><strong>Two kinds of port.</strong> The authenticator has an {uncontrolledport|uncontrolled port} and a {controlledport|controlled port}. Before the supplicant is authenticated, only authentication messages pass, through the uncontrolled port, to the authentication server. After success and keys, the controlled port opens and normal data can reach the network.</p><p><strong>EAP message flow:</strong></p><ol><li>The authenticator asks: EAP-Request/Identity.</li><li>The supplicant answers: EAP-Response/Identity. The authenticator passes it to the authentication server.</li><li>The server picks an EAP method. They swap Request and Response messages. The supplicant can send a NAK to refuse the method.</li><li>The server ends with EAP-Success or EAP-Failure.</li></ol>",
       "cue": {
         "q": "Which EAPOL frame can a supplicant send instead of waiting for the authenticator?",
         "a": "EAPOL-Start."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order an IEEE 802.1X / EAPOL authentication",
+          "intro": "Put the steps in order from plugging in a laptop to unlocking network data traffic.",
+          "result": "Only after EAP-Success and keys does the authenticator open the controlled port for normal data.",
+          "steps": [
+            "Supplicant sends EAPOL-Start to multicast authenticator address",
+            "Authenticator sends EAP-Request/Identity via uncontrolled port",
+            "Supplicant replies EAP-Response/Identity (relayed to RADIUS server)",
+            "Server chooses an EAP method; Request/Response pairs exchange credentials (or NAK)",
+            "Server sends EAP-Success and authenticator sends EAPOL-Key, opening the controlled port"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "A supplicant wants to start authenticating without waiting. It sends:",
@@ -163,6 +210,7 @@
         "question": "NIST's cloud definition has:",
         "explanation": "5 characteristics, 3 service models, 4 deployment models.",
         "answer": "5 characteristics, 3 service models, 4 deployments",
+        "hints": ["Remember SaaS/PaaS/IaaS = 3, public/private/community/hybrid = 4."],
         "wrong": [
           {
             "text": "3 characteristics, 5 service models, 4 deployments",
@@ -187,6 +235,20 @@
         "q": "In which model does the CP only supply physical servers, network and storage?",
         "a": "IaaS."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort examples into SaaS, PaaS, or IaaS",
+          "intro": "Assign each description to the NIST cloud service model it matches.",
+          "bins": ["SaaS", "PaaS", "IaaS"],
+          "items": [
+            { "t": "Gmail or Salesforce used directly in a browser", "bin": 0, "why": "The provider maintains and updates the finished application." },
+            { "t": "Deploying your own code onto managed runtime + DB", "bin": 1, "why": "PaaS acts like an OS in the cloud with middleware included." },
+            { "t": "Renting raw VMs, storage, and networks to install any OS", "bin": 2, "why": "IaaS provides fundamental compute/storage infrastructure." },
+            { "t": "Consumer avoids patching apps, OS, and hardware", "bin": 0, "why": "SaaS removes installation, patching, and upgrade duties." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "The consumer gets the provider's finished application. Which model?",
@@ -221,6 +283,7 @@
         "question": "A broker combining several providers' services to meet one need is doing:",
         "explanation": "Aggregation combines multiple services.",
         "answer": "Service aggregation",
+        "hints": ["Compare 'adding value' (intermediation), 'combining' (aggregation), and 'picking best' (arbitrage)."],
         "wrong": [
           {
             "text": "Service arbitrage",
@@ -245,6 +308,20 @@
         "q": "Which threat is countered by banning shared credentials and using two-factor authentication?",
         "a": "Account or service hijacking."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each countermeasure to its CSA cloud threat",
+          "intro": "Assign each defensive control to the specific cloud risk it addresses.",
+          "bins": ["Abuse/nefarious use", "Malicious insiders", "Shared tech issues", "Account hijacking"],
+          "items": [
+            { "t": "Stricter sign-up validation &amp; credit card fraud checks", "bin": 0, "why": "Blocks attackers abusing free trials for spam or DoS." },
+            { "t": "HR rules in contracts &amp; supply-chain transparency", "bin": 1, "why": "Reduces risk from privileged CP administrators." },
+            { "t": "Patching SLAs &amp; vulnerability scans on VMs/hypervisors", "bin": 2, "why": "Mitigates weak isolation on shared CPU/GPU hardware." },
+            { "t": "Ban shared credentials &amp; enforce 2FA", "bin": 3, "why": "Prevents account takeover via stolen logins." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "\"Prohibit sharing of account credentials and use two-factor authentication\" counters:",
@@ -325,6 +402,17 @@
       }
     }
   ],
+  "sheet": "Chapter 5 Exam Sheet",
+  "rules": [
+    { "t": "NAC 3 Actors", "h": "Access requestor (AR/supplicant) · Policy server (posture/health) · Network access server (NAS/RAS)." },
+    { "t": "4 NAC Enforcements", "h": "IEEE 802.1X (most common) · VLANs (quarantine segments) · Firewall · DHCP management (IP spoofing risk)." },
+    { "t": "EAP Methods (RFC 3748)", "h": "EAP-TLS (mutual certs, 5216) · EAP-TTLS (server cert + tunnel, 5281) · EAP-GPSK (PSK, 5433) · EAP-IKEv2 (5106)." },
+    { "t": "802.1X Ports & EAPOL", "h": "Uncontrolled port = auth only; Controlled port = data after EAP-Success. Frames: Start, EAP, Key, Logoff." },
+    { "t": "NIST Cloud (SP 800-145)", "h": "5 characteristics (broad access, elasticity, measured, self-service, pooling) · 3 service (SaaS/PaaS/IaaS) · 4 deploy (public/private/community/hybrid)." },
+    { "t": "NIST Ref Arch (500-292)", "h": "Focuses on 'what' not 'how'. 5 actors: consumer, provider, auditor (independent), carrier (transport), broker (intermediation/aggregation/arbitrage)." },
+    { "t": "Cloud Data Models", "h": "Multi-instance = own DBMS/VM (full control). Multi-tenant = shared DBMS tagged by subscriber ID. Encrypting DB at rest blocks server indexing." },
+    { "t": "SecaaS", "h": "10 CSA categories including IAM, DLP, Web, E-mail, Assessments, Intrusion mgmt, SIEM (log alerts), Encryption, BC/DR, Network." }
+  ],
   "quiz": [
     {
       "id": "q0",
@@ -353,6 +441,7 @@
       "question": "Before an 802.1X supplicant is authenticated, which traffic can pass the authenticator?",
       "explanation": "The uncontrolled port passes authentication messages. The controlled port opens only after success.",
       "answer": "Only authentication traffic, to the authentication server",
+      "hints": ["Think about which port stays open while the controlled port is still locked."],
       "wrong": [
         {
           "text": "Only normal data traffic, to the network",
@@ -395,6 +484,7 @@
       "question": "A shared database where data is tagged with a subscriber ID is the multi-____ model.",
       "explanation": "Multi-tenant.",
       "answer": "tenant",
+      "hints": ["Contrast separate VMs (multi-instance) with shared apartment-building tagging."],
       "wrong": [
         {
           "text": "tier",
@@ -521,6 +611,7 @@
       "question": "In EAP-TTLS, how does the client usually prove itself?",
       "explanation": "Inside a TLS tunnel set up with the server's certificate, often with a password.",
       "answer": "Inside a secure tunnel, e.g. with a password",
+      "hints": ["Remember what the extra 'T' (Tunneled) in EAP-TTLS adds."],
       "wrong": [
         {
           "text": "With its own client certificate, like EAP-TLS",
@@ -689,6 +780,7 @@
       "question": "Why is encrypting a database before giving it to the cloud provider not always practical?",
       "explanation": "If only you hold the key, the provider can't search or index the data, so you may have to download whole tables to decrypt and query them.",
       "answer": "The provider can't search or index the encrypted data",
+      "hints": ["Ask how a server can run WHERE or index lookups on ciphertext without the key."],
       "wrong": [
         {
           "text": "Cloud providers are not allowed to store encrypted data",
@@ -710,6 +802,7 @@
       "question": "Employees deploy apps at the CP without following the normal security policies. Which CSA threat is this?",
       "explanation": "The client gives up control to the CP. Staff may deploy apps there without the normal policies.",
       "answer": "Unknown risk profile",
+      "hints": ["This is the visibility/governance threat when shadow IT bypasses policy."],
       "wrong": [
         {
           "text": "Malicious insiders",
@@ -731,6 +824,7 @@
       "question": "A cloud broker freely picks among several providers to get the best deal for each request. This is called:",
       "explanation": "In arbitrage the services aren't fixed: the broker can choose providers flexibly. Aggregation combines fixed services into one.",
       "answer": "Service arbitrage",
+      "hints": ["In finance, 'arbitrage' means picking the best price across multiple markets."],
       "wrong": [
         {
           "text": "Service aggregation",

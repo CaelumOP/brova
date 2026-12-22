@@ -81,11 +81,26 @@
         "q": "Name the four firewall control techniques.",
         "a": "Service control, direction control, user control, behavior control."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Classify each firewall control scenario",
+          "intro": "Assign each rule to Service, Direction, User, or Behavior control.",
+          "bins": ["Service control", "Direction control", "User control", "Behavior control"],
+          "items": [
+            { "t": "Block outbound SSH (TCP port 22) for the entire site", "bin": 0, "why": "Decides which Internet services may be accessed." },
+            { "t": "Allow inside users to initiate FTP, but deny inbound FTP starts", "bin": 1, "why": "Decides which direction a service request may originate." },
+            { "t": "Allow remote accounting access only to authenticated staff via IPsec", "bin": 2, "why": "Controls access according to which user is attempting it." },
+            { "t": "Filter incoming e-mail for spam or expose only part of a web server", "bin": 3, "why": "Controls how an allowed service is used." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "A firewall lets outsiders see only part of the company's web server. This is:",
         "explanation": "Controlling how a service is used is behavior control.",
         "answer": "Behavior control",
+        "hints": ["Think: what, which way, who, or how? This rule shapes how an allowed service is used."],
         "wrong": [
           {
             "text": "Service control",
@@ -134,16 +149,33 @@
     {
       "id": "s3",
       "title": "Packet filtering firewalls",
-      "html": "<p>A {packetfilter} applies rules to <strong>each incoming and outgoing IP packet</strong>, then forwards or discards it. Rules match fields in the IP or TCP header:</p><table><tr><td>Source IP address</td><td>Where the packet came from</td></tr><tr><td>Destination IP address</td><td>Where it's going</td></tr><tr><td>Source and destination transport-level address</td><td>TCP or UDP port numbers, which identify applications such as SNMP or Telnet</td></tr><tr><td>IP protocol field</td><td>Which transport protocol</td></tr><tr><td>Interface</td><td>Which firewall interface it came from or is going to (for firewalls with three or more ports)</td></tr></table><p>Example (Table 12.1): rules for {smtp|SMTP} e-mail. The goal is to allow inbound and outbound e-mail and block all other traffic. Rules are checked top to bottom.</p><table><tr><th>Rule</th><th>Direction</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Dest. port</th><th>Action</th></tr><tr><td>A</td><td>In</td><td>External</td><td>Internal</td><td>TCP</td><td>25</td><td>Permit</td></tr><tr><td>B</td><td>Out</td><td>Internal</td><td>External</td><td>TCP</td><td>&gt;1023</td><td>Permit</td></tr><tr><td>C</td><td>Out</td><td>Internal</td><td>External</td><td>TCP</td><td>25</td><td>Permit</td></tr><tr><td>D</td><td>In</td><td>External</td><td>Internal</td><td>TCP</td><td>&gt;1023</td><td>Permit</td></tr><tr><td>E</td><td>Either</td><td>Any</td><td>Any</td><td>Any</td><td>Any</td><td>Deny</td></tr></table><p>A lets inbound e-mail in and C lets outbound e-mail out. B and D permit TCP traffic on ports above 1023. E denies everything else. If a packet matches no rule, a default applies:</p><table><tr><th>{defaultdiscard|Default discard}</th><th>{defaultforward|Default forward}</th></tr><tr><td>\"What isn't expressly permitted is prohibited.\" Conservative; preferred by businesses and governments. Users notice it more at first.</td><td>\"What isn't expressly prohibited is permitted.\" Easier for users, less secure: the admin must react to each new threat. Used by open organizations such as universities.</td></tr></table>",
+      "html": "<p>A {packetfilter} applies rules to <strong>each incoming and outgoing IP packet</strong>, then forwards or discards it. Rules match fields in the IP or TCP header:</p><table><tr><td>Source IP address</td><td>Where the packet came from</td></tr><tr><td>Destination IP address</td><td>Where it's going</td></tr><tr><td>Source and destination transport-level address</td><td>TCP or UDP port numbers, which identify applications such as SNMP or Telnet</td></tr><tr><td>IP protocol field</td><td>Which transport protocol</td></tr><tr><td>Interface</td><td>Which firewall interface it came from or is going to (for firewalls with three or more ports)</td></tr></table><p>Example (Table 12.1): rules for {smtp|SMTP} e-mail. The goal is to allow inbound and outbound e-mail and block all other traffic. Rules are checked <strong>top to bottom (first-match)</strong>, stopping at the first rule that matches.</p><table><tr><th>Rule</th><th>Direction</th><th>Source</th><th>Destination</th><th>Protocol</th><th>Dest. port</th><th>Action</th></tr><tr><td>A</td><td>In</td><td>External</td><td>Internal</td><td>TCP</td><td>25</td><td>Permit</td></tr><tr><td>B</td><td>Out</td><td>Internal</td><td>External</td><td>TCP</td><td>&gt;1023</td><td>Permit</td></tr><tr><td>C</td><td>Out</td><td>Internal</td><td>External</td><td>TCP</td><td>25</td><td>Permit</td></tr><tr><td>D</td><td>In</td><td>External</td><td>Internal</td><td>TCP</td><td>&gt;1023</td><td>Permit</td></tr><tr><td>E</td><td>Either</td><td>Any</td><td>Any</td><td>Any</td><td>Any</td><td>Deny</td></tr></table><p>A lets inbound e-mail in and C lets outbound e-mail out. B and D permit TCP traffic on ports strictly above 1023 (so port 1023 itself does <strong>not</strong> match; it starts at 1024). Note that B and D cannot verify connection state: a high port alone does not prove a packet is a legitimate reply, which motivates stateful inspection. E denies everything else. If a packet matches no rule, a default applies:</p><table><tr><th>{defaultdiscard|Default discard}</th><th>{defaultforward|Default forward}</th></tr><tr><td>\"What isn't expressly permitted is prohibited.\" Conservative; preferred by businesses and governments. Users notice it more at first.</td><td>\"What isn't expressly prohibited is permitted.\" Easier for users, less secure: the admin must react to each new threat. Used by open organizations such as universities.</td></tr></table>",
       "cue": {
         "q": "What does a default discard policy say?",
         "a": "That which is not expressly permitted is prohibited."
       },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Worked trace",
+          "title": "Evaluate packets against Table 12.1 (SMTP ruleset)",
+          "problem": "Check direction, source/destination, protocol, and destination port top to bottom. Stop at the first matching rule.",
+          "answer": "TCP/25 In: A (Permit); TCP/25 Out: C (Permit); TCP/5000 In: D (Permit); UDP/25 In: E (Deny); TCP/1023 In: E (Deny).",
+          "steps": [
+            { "ask": "Inbound, External to Internal, TCP, dest port 25", "do": "Matches <strong>Rule A</strong> (first row) &rarr; <strong>Permit</strong>.", "why": "Inbound SMTP traffic to the mail server port." },
+            { "ask": "Outbound, Internal to External, TCP, dest port 25", "do": "Skips A (wrong dir) and B (port 25 is not &gt;1023). Matches <strong>Rule C</strong> &rarr; <strong>Permit</strong>.", "why": "Outbound SMTP traffic to an external mail server." },
+            { "ask": "Inbound, External to Internal, TCP, dest port 5000", "do": "Skips A (port 5000 != 25), B and C (wrong dir). Matches <strong>Rule D</strong> &rarr; <strong>Permit</strong>.", "why": "Dest port 5000 is strictly &gt;1023, though a stateless filter cannot confirm it is a real reply." },
+            { "ask": "Inbound, External to Internal, UDP, dest port 25", "do": "Skips A–D because rules A–D require <strong>TCP</strong>. Matches <strong>Rule E</strong> &rarr; <strong>Deny</strong>.", "why": "Protocol mismatch falls through to the catch-all deny rule." },
+            { "ask": "Inbound, External to Internal, TCP, dest port 1023", "do": "Skips A (not 25) and D (1023 is not strictly &gt;1023). Matches <strong>Rule E</strong> &rarr; <strong>Deny</strong>.", "why": "Rule D starts at port 1024." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Which default policy is more conservative and preferred by businesses and governments?",
         "explanation": "Default discard blocks anything not explicitly allowed.",
         "answer": "Default discard",
+        "hints": ["Think of an allowlist: everything not expressly permitted is prohibited."],
         "wrong": [
           {
             "text": "Default forward",
@@ -197,11 +229,28 @@
         "q": "What is the countermeasure to a tiny fragment attack?",
         "a": "Require the first fragment to hold a minimum amount of the transport header; if it's rejected, drop all following fragments."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match packet-filter attacks and countermeasures",
+          "intro": "Assign each symptom or defense to the right packet-filter attack.",
+          "bins": ["IP address spoofing", "Source routing", "Tiny fragment"],
+          "items": [
+            { "t": "External packet arrives claiming an internal source IP address", "bin": 0, "why": "Pretends to come from a trusted internal host." },
+            { "t": "Discard packets carrying an inside source IP on an external interface", "bin": 0, "why": "Directly stops external IP spoofing (often done at the outer router)." },
+            { "t": "Sender dictates the exact path across the Internet to dodge controls", "bin": 1, "why": "Uses the IP source routing option." },
+            { "t": "Discard all packets that set the source routing option", "bin": 1, "why": "Direct countermeasure to source routing attacks." },
+            { "t": "Forces the TCP header into a second small IP fragment", "bin": 2, "why": "Evades rules that inspect TCP header fields on fragment 1." },
+            { "t": "Require a minimum transport header length in the first fragment", "bin": 2, "why": "Ensures filtering fields are present before forwarding subsequent fragments." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "A packet arrives on the external interface with a source address from the internal network. What should the firewall do?",
         "explanation": "That's the sign of IP address spoofing: discard it.",
         "answer": "Discard it, because it's probably spoofed",
+        "hints": ["Can a genuine packet from an internal host legitimately arrive on the external interface?"],
         "wrong": [
           {
             "text": "Forward it, since internal addresses are trusted",
@@ -231,6 +280,7 @@
         "question": "A reply arrives on port 50000 for a connection an inside client opened. How does a stateful firewall decide?",
         "explanation": "It lets the reply in only if it matches an entry in its connection state table.",
         "answer": "It checks its table of connections",
+        "hints": ["What extra record does a stateful firewall keep that a plain packet filter does not?"],
         "wrong": [
           {
             "text": "It blocks ports above 1023 by default",
@@ -279,11 +329,26 @@
     {
       "id": "s8",
       "title": "Circuit-level gateways",
-      "html": "<p>A {circuit|circuit-level gateway} (circuit-level proxy) can be a stand-alone system or a function of an application-level gateway.</p><div class=\"flow\"><span>Inside host</span><em>⇄ TCP connection 1 ⇄</em><span>Gateway</span><em>⇄ TCP connection 2 ⇄</em><span>Outside host</span></div><p>Like an application gateway, it <strong>does not allow an end-to-end TCP connection</strong>. It sets up two connections and <strong>relays TCP segments between them without examining the contents</strong>. Its security function is <strong>deciding which connections are allowed</strong>.</p><p>Typical use: the admin <strong>trusts the internal users</strong>. It can be configured to give application-level (proxy) service for inbound connections and circuit-level functions for outbound ones. A well-known implementation is the {socks} package.</p>",
+      "html": "<p>A {circuit|circuit-level gateway} (circuit-level proxy) can be a stand-alone system or a function of an application-level gateway.</p><div class=\"flow\"><span>Inside host</span><em>⇄ TCP connection 1 ⇄</em><span>Gateway</span><em>⇄ TCP connection 2 ⇄</em><span>Outside host</span></div><p>Like an application gateway, it <strong>does not allow an end-to-end TCP connection</strong>. It sets up two connections and <strong>relays TCP segments between them without examining the contents</strong>. Its security function is <strong>deciding which connections are allowed</strong>.</p><p>Typical use: the admin <strong>trusts the internal users</strong>. It can be configured to give application-level (proxy) service for inbound connections and circuit-level functions for outbound ones. A well-known implementation is the {socks} package (<strong>SOCKS v5, RFC 1928</strong>, running on <strong>TCP port 1080</strong>). RFC 1928 describes it as a shim-layer between the application and transport layers, so it does not forward network-layer traffic such as ICMP messages.</p>",
       "cue": {
         "q": "How does a circuit-level gateway differ from an application-level gateway?",
         "a": "It relays TCP segments between two connections without examining their contents; its job is deciding which connections to allow."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Compare the four firewall types",
+          "intro": "Place each trait with the firewall type it best describes.",
+          "bins": ["Packet filtering", "Stateful inspection", "Application-level gateway", "Circuit-level gateway"],
+          "items": [
+            { "t": "Stateless, very fast, inspects IP/TCP headers only", "bin": 0, "why": "Simple per-packet rules with no connection table or payload inspection." },
+            { "t": "Tracks outbound TCP connections and sometimes sequence numbers", "bin": 1, "why": "Matches replies on high ports against a connection state table." },
+            { "t": "Acts as an application proxy; inspects commands, high overhead", "bin": 2, "why": "Must implement proxy code for each supported application." },
+            { "t": "Splices two TCP connections and relays segments without inspecting content", "bin": 3, "why": "Focuses on connection permission; commonly used when internal users are trusted." },
+            { "t": "Implemented by SOCKS v5 (RFC 1928) on TCP port 1080", "bin": 3, "why": "Classic circuit-level gateway shim-layer between application and transport." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Which is an example of a circuit-level gateway implementation?",
@@ -429,11 +494,28 @@
         "q": "What is the difference between single bastion inline and single bastion T?",
         "a": "Single bastion T adds a third network interface on the bastion leading to a DMZ."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match firewall topologies to deployments",
+          "intro": "Assign each description to the right firewall topology.",
+          "bins": ["Screening router", "Single bastion inline", "Single bastion T", "Double bastion inline", "Double bastion T", "Distributed"],
+          "items": [
+            { "t": "One packet-filtering router between LAN and Internet; typical for SOHO", "bin": 0, "why": "Simplest perimeter setup for small office/home office." },
+            { "t": "One firewall appliance between internal and external routers (SMB)", "bin": 1, "why": "Everything sits in a single row with no side DMZ interface." },
+            { "t": "One bastion firewall with a third network interface branching to a DMZ", "bin": 2, "why": "The T shape represents the separate DMZ interface." },
+            { "t": "DMZ sandwiched directly between an external and an internal bastion", "bin": 3, "why": "Two bastions inline provide two-way DMZ isolation." },
+            { "t": "Large enterprise or government using two bastions with DMZ on a separate interface", "bin": 4, "why": "Required by standards such as Australia's ACSI33." },
+            { "t": "Stand-alone plus host-based firewalls managed centrally with log aggregation", "bin": 5, "why": "Protects against internal attacks and tailors rules per host." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "The DMZ sits between two bastion firewalls. This topology is:",
         "explanation": "Double bastion inline sandwiches the DMZ between the two firewalls.",
         "answer": "Double bastion inline",
+        "hints": ["Two bastions means 'double'; 'inline' places the DMZ in a row between them."],
         "wrong": [
           {
             "text": "Double bastion T",
@@ -450,6 +532,17 @@
         ]
       }
     }
+  ],
+  "sheet": "Quick-reference rules for Stallings Chapter 12 (Firewalls).",
+  "rules": [
+    { "t": "Three design goals", "h": "All traffic passes through the firewall, only authorized traffic passes, and the firewall itself is immune to penetration." },
+    { "t": "Four control techniques", "h": "Service (what), Direction (which way), User (who), and Behavior (how a service is used)." },
+    { "t": "Default policies", "h": "<strong>Default discard</strong> (allowlist, conservative, business/gov) vs <strong>Default forward</strong> (denylist, open orgs like universities)." },
+    { "t": "Table 12.1 SMTP rules", "h": "First-match top to bottom: A permits inbound TCP/25, B/D permit TCP &gt;1023 (starts at 1024, stateless), C permits outbound TCP/25, E denies everything else." },
+    { "t": "Packet-filter attacks", "h": "<strong>IP spoofing</strong>: drop inside source on external interface. <strong>Source routing</strong>: drop option. <strong>Tiny fragment</strong>: require minimum transport header in fragment 1." },
+    { "t": "Four firewall types", "h": "Packet filter (headers only), Stateful (connection table and sequence numbers), Application proxy (inspects app commands), Circuit-level (SOCKS v5 RFC 1928, TCP/1080, relays without inspecting content)." },
+    { "t": "Bastion and DMZ", "h": "Bastion runs hardened OS with small, independent, nonprivileged proxies (no disk writes). Internal firewall gives stricter filtering and two-way DMZ protection." },
+    { "t": "IPsec VPN placement", "h": "Run IPsec <strong>on</strong> the firewall. Placing IPsec in a box behind the firewall hides encrypted traffic from filtering, logging, and scanning." }
   ],
   "quiz": [
     {
@@ -542,6 +635,7 @@
       "question": "Which is NOT one of a firewall's three design goals?",
       "explanation": "The goals are: all traffic passes through it, only authorized traffic passes, and the firewall is immune to penetration. Encrypting traffic isn't one.",
       "answer": "Encrypt all traffic passing through it",
+      "hints": ["Think about which item is a VPN/IPsec function rather than one of Bellovin's three firewall design goals."],
       "wrong": [
         {
           "text": "All traffic between inside and outside passes through it",
@@ -605,6 +699,7 @@
       "question": "Which packet field lets a firewall tell whether traffic is for SNMP or Telnet?",
       "explanation": "The transport-level address, meaning the TCP or UDP port numbers.",
       "answer": "The source and destination ports",
+      "hints": ["The IP protocol field only distinguishes TCP vs UDP; another transport field identifies the specific application."],
       "wrong": [
         {
           "text": "The source IP address of the packet",
@@ -647,6 +742,7 @@
       "question": "What is the countermeasure to source routing attacks?",
       "explanation": "Discard all packets that use the source routing option.",
       "answer": "Discard all packets that use the source routing option",
+      "hints": ["The attacker chooses the route via an optional IP header flag; the fix targets packets carrying that flag."],
       "wrong": [
         {
           "text": "Discard packets with an inside source address on the external interface",
@@ -668,6 +764,7 @@
       "question": "Which firewall type tracks TCP sequence numbers to stop session hijacking?",
       "explanation": "Some stateful inspection firewalls track sequence numbers.",
       "answer": "Stateful inspection firewall",
+      "hints": ["It keeps a connection state table of active TCP sessions."],
       "wrong": [
         {
           "text": "A plain packet filtering router",
@@ -878,6 +975,7 @@
       "question": "In Table 12.1, what does the last rule (rule E) do?",
       "explanation": "Rule E matches any packet and denies it, so everything not permitted by rules A to D is blocked.",
       "answer": "It denies all other traffic",
+      "hints": ["Rules A through D explicitly permit SMTP traffic; rule E matches Any/Any/Any/Any as the fallback."],
       "wrong": [
         {
           "text": "It permits all other traffic",

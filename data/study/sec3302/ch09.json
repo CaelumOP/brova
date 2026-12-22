@@ -149,6 +149,7 @@
         "question": "Which IPsec service is described as \"a form of partial sequence integrity\"?",
         "explanation": "Rejecting replayed packets checks that a packet's sequence number hasn't been seen before.",
         "answer": "Rejection of replayed packets",
+        "hints": ["Think about what the sliding 64-packet window checks."],
         "wrong": [
           {
             "text": "Connectionless integrity",
@@ -173,6 +174,20 @@
         "q": "In tunnel mode, what does an outside observer see as the packet's addresses?",
         "a": "Only the new outer header's addresses (usually the two gateways). The real inner addresses are hidden."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Compare Transport mode vs Tunnel mode",
+          "intro": "Assign each trait or deployment scenario to Transport mode or Tunnel mode.",
+          "bins": ["Transport mode", "Tunnel mode"],
+          "items": [
+            { "t": "Used end to end directly between two hosts", "bin": 0, "why": "Transport mode protects upper-layer payloads between hosts." },
+            { "t": "Used when one or both ends is a firewall/gateway", "bin": 1, "why": "Gateways wrap whole packets inside a new outer IP header." },
+            { "t": "Original IP header stays readable by routers", "bin": 0, "why": "ESP transport mode leaves the IP header unencrypted." },
+            { "t": "Hides internal host addresses inside an outer header", "bin": 1, "why": "Tunnel mode encrypts the entire inner packet including inner IP header." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Two branch offices connect their networks through IPsec firewalls. The PCs run no IPsec. Which setup fits?",
@@ -207,6 +222,7 @@
         "question": "Two hosts want IPsec-protected traffic in both directions. How many SAs do they need at minimum?",
         "explanation": "An SA is one-way, so each direction needs its own.",
         "answer": "Two",
+        "hints": ["Remember an IPsec SA is strictly unidirectional."],
         "wrong": [
           {
             "text": "One",
@@ -231,6 +247,20 @@
         "q": "Name four fields of a SAD entry.",
         "a": "Any four of: SPI, sequence number counter, sequence counter overflow, anti-replay window, AH info, ESP info, lifetime, protocol mode, path MTU."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort entries into SAD field vs SPD selector",
+          "intro": "Separate per-SA parameters (SAD) from traffic-matching selectors (SPD).",
+          "bins": ["SAD field", "SPD selector"],
+          "items": [
+            { "t": "Anti-replay window &amp; sequence counter", "bin": 0, "why": "SAD tracks active per-SA anti-replay state." },
+            { "t": "Name (operating system user ID)", "bin": 1, "why": "SPD matches traffic by OS user ID when available." },
+            { "t": "Path MTU &amp; SA lifetime", "bin": 0, "why": "SAD stores transport parameters for each SA." },
+            { "t": "Remote/local IP address masks &amp; ports", "bin": 1, "why": "SPD selectors pick which packets get BYPASS, DISCARD, or PROTECT." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Which of these is NOT a field in a SAD entry?",
@@ -289,6 +319,21 @@
         "q": "Outbound, the action is PROTECT but there's no SA yet. What happens?",
         "a": "IKE is invoked to create the SA (with keys), then the packet is protected."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order outbound IPsec packet processing",
+          "intro": "Arrange what happens when an outbound packet hits IPsec with policy PROTECT and no existing SA.",
+          "result": "Packets without any matching SPD entry are discarded with an error.",
+          "steps": [
+            "Outbound packet arrives at the IPsec engine",
+            "Look up matching entry in the Security Policy Database (SPD)",
+            "Policy returns PROTECT; check SAD for an existing SA",
+            "No matching SA found — invoke IKE to negotiate and install the SA",
+            "Apply AH or ESP protection and transmit the packet"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "An unsecured (non-IPsec) packet arrives, and the SPD says this traffic should be PROTECTed. What does IPsec do?",
@@ -318,11 +363,27 @@
         "q": "Why is the ESP ICV computed after encryption?",
         "a": "So the receiver can reject bogus packets before decrypting, which reduces the impact of DoS attacks."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort ESP fields: Encrypted vs Unencrypted",
+          "intro": "Classify each ESP packet field by whether it travels encrypted or in the clear.",
+          "bins": ["Encrypted", "Sent in the clear"],
+          "items": [
+            { "t": "SPI (32-bit SA identifier)", "bin": 1, "why": "Receiver must read SPI first to locate the right SA." },
+            { "t": "Payload data &amp; optional IV", "bin": 0, "why": "The protected upper-layer data (and inner packet in tunnel mode)." },
+            { "t": "Sequence number (32-bit anti-replay)", "bin": 1, "why": "Receiver checks sequence number before decrypting." },
+            { "t": "Padding, pad length &amp; next header", "bin": 0, "why": "Encrypted to align blocks and hide true payload type/size." },
+            { "t": "ICV (optional Integrity Check Value)", "bin": 1, "why": "Computed over ciphertext so fake packets drop before decryption." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Why must the ESP ICV use a keyed integrity algorithm?",
         "explanation": "The ICV is not encrypted, so without a key an attacker could change the packet and recompute it.",
         "answer": "The ICV itself is not encrypted",
+        "hints": ["Ask whether an attacker could recompute an unkeyed hash over the ciphertext."],
         "wrong": [
           {
             "text": "The sequence number must stay secret",
@@ -352,6 +413,7 @@
         "question": "A packet arrives whose sequence number is to the left of the receiver's window. What happens?",
         "explanation": "Anything older than the window can't be checked for duplicates, so it's discarded and logged.",
         "answer": "It is discarded and logged",
+        "hints": ["The anti-replay window only ever slides forward."],
         "wrong": [
           {
             "text": "It is accepted and the window slides back",
@@ -434,6 +496,19 @@
         "q": "Which IKE feature stops clogging attacks, and which stops man-in-the-middle?",
         "a": "Cookies stop clogging. Authenticating the DH exchange stops man-in-the-middle."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each IKE defense to the threat it prevents",
+          "intro": "Assign each IKEv2 feature to the specific Diffie-Hellman weakness it fixes.",
+          "bins": ["Clogging / DoS", "Replay attacks", "Man-in-the-middle"],
+          "items": [
+            { "t": "Cookies sent before expensive DH math", "bin": 0, "why": "Stops spoofed-source request floods exhausting CPU." },
+            { "t": "Fresh nonces in each handshake exchange", "bin": 1, "why": "Prevents attackers replaying old recorded exchanges." },
+            { "t": "Authenticating the DH public key exchange", "bin": 2, "why": "Confirms peer identities so nobody intercepts both sides." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "In IKE, what do nonces protect against?",
@@ -455,6 +530,17 @@
         ]
       }
     }
+  ],
+  "sheet": "Chapter 9 Exam Sheet",
+  "rules": [
+    { "t": "IPsec RFCs", "h": "4301 Architecture · 4302 AH (auth only, legacy) · 4303 ESP (enc + optional auth) · 5996 IKEv2." },
+    { "t": "Transport vs Tunnel", "h": "Transport: host-to-host, protects payload only (IP header visible). Tunnel: gateway/VPN, wraps whole inner packet in new outer IP header." },
+    { "t": "Security Associations", "h": "One-way logical connection (2 needed for bidirectional). Identified by: SPI (32-bit local) + Dest IP + Protocol (AH/ESP)." },
+    { "t": "SAD vs SPD", "h": "SPD picks traffic action (DISCARD, BYPASS, PROTECT) using selectors (incl. OS Name). SAD stores SA keys, counters, window, mode, MTU." },
+    { "t": "ESP Layout and ICV", "h": "In clear: SPI, Seq #, ICV (computed after encryption to stop DoS). Encrypted: payload, padding (0–255 B), pad length, next header." },
+    { "t": "Anti-replay Window", "h": "Default W = 64. Counter starts at 0 (first packet 1), never wraps past 2^32 − 1 (new SA required). Left of window = drop and log." },
+    { "t": "SA Bundles", "h": "1 SA = AH or ESP only. Combine via transport adjacency (1 level, no tunnel) or iterated tunneling (nested tunnels)." },
+    { "t": "IKE (ISAKMP + Oakley)", "h": "Typical pair needs 4 keys (tx/rx × enc/int). Cookies stop clogging, nonces stop replay, auth DH stops MitM." }
   ],
   "quiz": [
     {
@@ -505,6 +591,7 @@
       "question": "What is the default size of the anti-replay window?",
       "explanation": "W = 64 by default.",
       "answer": "64",
+      "hints": ["It is the power of 2 equal to a standard 64-bit mask."],
       "wrong": [
         {
           "text": "32",
@@ -631,6 +718,7 @@
       "question": "A sender's ESP sequence counter reaches 2^32 - 1. What must happen?",
       "explanation": "The counter must not cycle, so the SA ends and a new SA with a new key is set up.",
       "answer": "A new SA is negotiated",
+      "hints": ["Wrapping back to 0 would let old packets pass anti-replay checks."],
       "wrong": [
         {
           "text": "The counter goes back to 0",
@@ -694,6 +782,7 @@
       "question": "An SA is uniquely identified by three parameters. Which set is right?",
       "explanation": "The SPI, the destination IP address and the security protocol identifier (AH or ESP) together pick out one SA.",
       "answer": "SPI, IP destination address, security protocol identifier",
+      "hints": ["Ports and sequence numbers are NOT part of an SA identifier."],
       "wrong": [
         {
           "text": "SPI, source port, sequence number",
@@ -736,6 +825,7 @@
       "question": "A sending host finds that the SPD action is PROTECT but no matching SA exists. What happens?",
       "explanation": "IPsec calls IKE to create the SA, then processes the packet with AH or ESP.",
       "answer": "IKE is run to create the SA",
+      "hints": ["Which protocol automatically negotiates new SAs on demand?"],
       "wrong": [
         {
           "text": "The packet is sent unprotected",
@@ -799,6 +889,7 @@
       "question": "Two hosts apply ESP and then AH to the same packet, both in transport mode and with no tunnel. This is:",
       "explanation": "Transport adjacency allows only one level of combination. Iterated tunneling nests IP tunnels and allows many levels.",
       "answer": "Transport adjacency",
+      "hints": ["No nested IP tunnels = only one level of combination."],
       "wrong": [
         {
           "text": "Iterated tunneling",
@@ -841,6 +932,7 @@
       "question": "How does IKE thwart clogging attacks?",
       "explanation": "Cookies are the IKE feature that thwarts clogging attacks.",
       "answer": "By using cookies",
+      "hints": ["Nonces stop replay; think about the lightweight stateless token exchanged first."],
       "wrong": [
         {
           "text": "By using nonces",

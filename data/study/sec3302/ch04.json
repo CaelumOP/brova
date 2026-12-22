@@ -139,11 +139,28 @@
         "q": "What does the authenticator prove, and why can a copied one not be replayed?",
         "a": "It proves that the person showing the ticket is the ticket's owner. It has a very short lifetime."
       },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order the 6 Kerberos v4 messages",
+          "intro": "Arrange the three exchanges (AS → TGS → Application Server V) in exact order.",
+          "result": "AS runs once per logon session; TGS once per service type; server exchange once per service session.",
+          "steps": [
+            "(1) C → AS: user ID, TGS ID, and timestamp",
+            "(2) AS → C: TGT and TGS session key, encrypted with password-derived key",
+            "(3) C → TGS: server ID, TGT, and fresh authenticator",
+            "(4) TGS → C: service ticket and C–V session key",
+            "(5) C → V: service ticket and new authenticator",
+            "(6) V → C: optional mutual-auth timestamp + 1 encrypted with session key"
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "How often does the client run the AS exchange (messages 1 and 2)?",
         "explanation": "Once per user logon session. The TGS exchange is once per type of service, and the server exchange is once per service session.",
         "answer": "Once per logon session",
+        "hints": ["The TGT returned by AS is reusable until it expires."],
         "wrong": [
           {
             "text": "Once per type of service",
@@ -197,6 +214,23 @@
         "q": "Name two technical deficiencies of Kerberos v4.",
         "a": "Any two of: double encryption, PCBC, session keys, password attacks."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort Kerberos v4 limitations: Environmental vs Technical",
+          "intro": "Classify each limitation that Kerberos v5 (RFC 4120) addressed.",
+          "bins": ["Environmental shortcoming", "Technical deficiency"],
+          "items": [
+            { "t": "Encryption system dependence (DES only)", "bin": 0, "why": "Ties v4 to one external environment/cipher choice." },
+            { "t": "Double encryption inside the protocol", "bin": 1, "why": "A flaw in the v4 protocol design itself." },
+            { "t": "Internet protocol (IP) dependence", "bin": 0, "why": "Limits v4 to specific network addressing." },
+            { "t": "PCBC encryption mode weakness", "bin": 1, "why": "A cryptographic flaw inside v4's protocol." },
+            { "t": "Message byte ordering &amp; ticket lifetime", "bin": 0, "why": "Interoperability/environmental constraints across systems." },
+            { "t": "Password attacks &amp; session key issues", "bin": 1, "why": "Security deficiencies within the v4 protocol exchanges." },
+            { "t": "Authentication forwarding &amp; inter-realm auth", "bin": 0, "why": "Multi-organization deployment limits." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Double encryption and PCBC are Kerberos v4's:",
@@ -260,6 +294,7 @@
         "question": "Which is NOT a reason to revoke an X.509 certificate early?",
         "explanation": "Normal expiry is handled by issuing a new certificate, not by revocation.",
         "answer": "The certificate is about to expire normally",
+        "hints": ["Think about what distinguishes early revocation from routine renewal."],
         "wrong": [
           {
             "text": "The user's private key is assumed to be compromised",
@@ -284,6 +319,21 @@
         "q": "What are the three groups of X.509 v3 extensions?",
         "a": "Key and policy information, subject and issuer attributes, certification path constraints."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort X.509 v3 extensions into their 3 categories",
+          "intro": "Place each extension inside its official X.509 v3 group.",
+          "bins": ["Key &amp; policy info", "Subject &amp; issuer attrs", "Path constraints"],
+          "items": [
+            { "t": "Authority key identifier &amp; Key usage", "bin": 0, "why": "Describes key lifecycle, IDs, and allowed key uses." },
+            { "t": "Subject alternative name (email / URL)", "bin": 1, "why": "Supplies extra identity formats for the subject." },
+            { "t": "Basic constraints (may act as CA?)", "bin": 2, "why": "Restricts CA authority and chain depth." },
+            { "t": "Name constraints &amp; Policy constraints", "bin": 2, "why": "Bounds namespaces and policies along a CA chain." },
+            { "t": "Policy mappings &amp; Certificate policies", "bin": 0, "why": "Maps security policy rules between issuing CAs." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Which group of v3 extensions limits what a CA may certify further down a chain?",
@@ -308,11 +358,27 @@
     {
       "id": "s8",
       "title": "PKIX: managing certificates",
-      "html": "<p>{pkix|PKIX} is the model made by the IETF (Internet Engineering Task Force) for a {pki|PKI}. It has five parts:</p><table><tr><td><strong>End entity</strong></td><td>A user, a device or anything named in a certificate.</td></tr><tr><td><strong>Certification authority (CA)</strong></td><td>Issues certificates and usually CRLs.</td></tr><tr><td><strong>{ra|Registration authority (RA)}</strong></td><td>Optional. Takes over administrative jobs from the CA, such as registering users.</td></tr><tr><td><strong>CRL issuer</strong></td><td>Optional. A CA can give it the job of publishing CRLs.</td></tr><tr><td><strong>Repository</strong></td><td>Any way of storing certificates and CRLs so end entities can fetch them.</td></tr></table><p>PKIX lists these management functions:</p><table><tr><td>Registration</td><td>A user first makes itself known to a CA, directly or through an RA.</td></tr><tr><td>Initialization</td><td>Installing key information in a client, such as the public key of the trusted CA.</td></tr><tr><td>Certification</td><td>A CA issues a certificate for a user's public key and returns it or posts it in a repository.</td></tr><tr><td>Key pair recovery</td><td>Getting back a lost decryption key from a backup, usually at the CA.</td></tr><tr><td>Key pair update</td><td>Replacing key pairs regularly and issuing new certificates.</td></tr><tr><td>Revocation request</td><td>An authorized person tells a CA about a problem that needs revocation.</td></tr><tr><td>{crosscert|Cross certification}</td><td>One CA issues a certificate to another CA. It holds a CA signature key used for issuing certificates.</td></tr></table><p>Two management protocols support these functions: {cmp|CMP} is flexible and fits many technical, operational and business models. {cmc|CMC} is built on earlier work, to reuse existing implementations.</p>",
+      "html": "<p>{pkix|PKIX} is the model made by the IETF (Internet Engineering Task Force) for a {pki|PKI}. It has five parts:</p><table><tr><td><strong>End entity</strong></td><td>A user, a device or anything named in a certificate.</td></tr><tr><td><strong>Certification authority (CA)</strong></td><td>Issues certificates and usually CRLs.</td></tr><tr><td><strong>{ra|Registration authority (RA)}</strong></td><td>Optional. Takes over administrative jobs from the CA, such as registering users.</td></tr><tr><td><strong>CRL issuer</strong></td><td>Optional. A CA can give it the job of publishing CRLs.</td></tr><tr><td><strong>Repository</strong></td><td>Any way of storing certificates and CRLs so end entities can fetch them.</td></tr></table><p>PKIX lists these management functions:</p><table><tr><td>Registration</td><td>A user first makes itself known to a CA, directly or through an RA.</td></tr><tr><td>Initialization</td><td>Installing key information in a client, such as the public key of the trusted CA.</td></tr><tr><td>Certification</td><td>A CA issues a certificate for a user's public key and returns it or posts it in a repository.</td></tr><tr><td>Key pair recovery</td><td>Getting back a lost decryption key from a backup, usually at the CA.</td></tr><tr><td>Key pair update</td><td>Replacing key pairs regularly and issuing new certificates.</td></tr><tr><td>Revocation request</td><td>An authorized person tells a CA about a problem that needs revocation.</td></tr><tr><td>{crosscert|Cross certification}</td><td>One CA issues a certificate to another CA. It holds a CA signature key used for issuing certificates.</td></tr></table><p>Two management protocols support these functions: {cmp|CMP} (<strong>RFC 2510</strong>) is flexible and fits many technical, operational and business models. {cmc|CMC} (<strong>RFC 2797</strong>, built over CMS/RFC 2630) leverages existing implementations.</p>",
       "cue": {
         "q": "What does a registration authority (RA) do?",
         "a": "It is optional. It takes over administrative jobs from the CA, such as registering users."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort each item into PKIX component vs management function",
+          "intro": "Separate the 5 structural PKIX actors from PKIX management protocol functions.",
+          "bins": ["PKIX component", "Management function"],
+          "items": [
+            { "t": "Registration authority (RA)", "bin": 0, "why": "An optional actor delegated admin/registration jobs by the CA." },
+            { "t": "Cross certification", "bin": 1, "why": "A management operation where two CAs certify each other." },
+            { "t": "Repository", "bin": 0, "why": "Storage location where certificates and CRLs are fetched." },
+            { "t": "Key pair recovery", "bin": 1, "why": "Restoring lost decryption keys from an authorized backup." },
+            { "t": "CRL issuer", "bin": 0, "why": "Optional actor delegated to publish CRLs." },
+            { "t": "Initialization", "bin": 1, "why": "Installing trusted CA public key material on a new client." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "Which PKIX part is optional and takes over administrative jobs from the CA?",
@@ -337,11 +403,25 @@
     {
       "id": "s10",
       "title": "Identity management and federation",
-      "html": "<p>{idm|Identity management} is a central, automated way to give employees and other authorized people access to resources. It gives each user (a person or a process) one identity, attaches attributes to it, and lets the user prove who they are. Its central idea is {sso|SSO}: one login, then access to all network resources.</p><table><tr><th>Element</th><th>Meaning</th></tr><tr><td>Authentication</td><td>Confirming that a user is who the user name says.</td></tr><tr><td>Authorization</td><td>Granting access to services, based on the authentication.</td></tr><tr><td>Accounting</td><td>Logging access and authorization.</td></tr><tr><td>Provisioning</td><td>Enrolling users in the system.</td></tr><tr><td>Workflow automation</td><td>Moving data in a business process.</td></tr><tr><td>Delegated administration</td><td>Using role-based access control to grant permissions.</td></tr><tr><td>Password synchronization</td><td>Makes single sign-on, or reduced sign-on (a few logins, but less effort), possible.</td></tr><tr><td>Self-service password reset</td><td>Lets users change their own password.</td></tr><tr><td>{federation|Federation}</td><td>Passing authentication and permission from one system to another, usually across companies, so the user needs fewer logins.</td></tr></table><p>How federation works (Figure 4.9):</p><table><tr><td>1</td><td>The user logs in to the identity provider in their own (source) domain.</td></tr><tr><td>2</td><td>An administrator in that domain may add attributes, such as allowed roles.</td></tr><tr><td>3</td><td>A service provider in another domain gets the user's identity, login information and attributes from the identity provider.</td></tr><tr><td>4</td><td>The service provider opens a session with the user and applies access rules based on those attributes.</td></tr></table><p>Partners can be linked by <strong>account</strong> (Health.com keeps an identity for every Workplace.com employee), by <strong>role</strong> (PartsSupplier.com only knows roles such as engineer or purchaser, not each person), or by <strong>documents</strong> (the user's credentials travel in the header of an XML/SOAP message).</p><p>Federation standards: {xml|XML}, {soap|SOAP}, {wssec|WS-Security}, and {saml|SAML}.</p>",
+      "html": "<p>{idm|Identity management} is a central, automated way to give employees and other authorized people access to resources. It gives each user (a person or a process) one identity, attaches attributes to it, and lets the user prove who they are. Its central idea is {sso|SSO}: one login, then access to all network resources.</p><table><tr><th>Element</th><th>Meaning</th></tr><tr><td>Authentication</td><td>Confirming that a user is who the user name says.</td></tr><tr><td>Authorization</td><td>Granting access to services, based on the authentication.</td></tr><tr><td>Accounting</td><td>Logging access and authorization.</td></tr><tr><td>Provisioning</td><td>Enrolling users in the system.</td></tr><tr><td>Workflow automation</td><td>Moving data in a business process.</td></tr><tr><td>Delegated administration</td><td>Using role-based access control to grant permissions.</td></tr><tr><td>Password synchronization</td><td>Makes single sign-on, or reduced sign-on (a few logins, but less effort), possible.</td></tr><tr><td>Self-service password reset</td><td>Lets users change their own password.</td></tr><tr><td>{federation|Federation}</td><td>Passing authentication and permission from one system to another, usually across companies, so the user needs fewer logins.</td></tr></table><p>How federation works (Figure 4.9):</p><table><tr><td>1</td><td>The user logs in to the identity provider in their own (source) domain.</td></tr><tr><td>2</td><td>An administrator in that domain may add attributes, such as allowed roles.</td></tr><tr><td>3</td><td>A service provider in another domain gets the user's identity, login information and attributes from the identity provider.</td></tr><tr><td>4</td><td>The service provider opens a session with the user and applies access rules based on those attributes.</td></tr></table><p>Partners can be linked by <strong>account</strong> (Health.com keeps an identity for every Workplace.com employee), by <strong>role</strong> (PartsSupplier.com only knows roles such as engineer or purchaser, not each person), or by <strong>documents</strong> (the user's credentials travel in the header of an XML/SOAP message).</p><p>Federation standards: {xml|XML}, {soap|SOAP}, {wssec|WS-Security}, and {saml|SAML}.</p><p>In a generic IdM architecture (Figure 4.8), principals authenticate to an <strong>identity provider</strong>, an <strong>attribute service</strong> maintains extra attributes (e.g., roles or addresses), and <strong>data consumers</strong> (such as database/file servers) use those credentials for authorization and auditing.</p>",
       "cue": {
         "q": "Which standard exchanges login assertions between partner organizations?",
         "a": "SAML."
       },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each role to its federation standard",
+          "intro": "Sort each description into XML, SOAP, WS-Security, or SAML.",
+          "bins": ["XML", "SOAP", "WS-Security", "SAML"],
+          "items": [
+            { "t": "Defines strict data types and tagged document structure", "bin": 0, "why": "XML structures and encodes identity data objects." },
+            { "t": "Minimal conventions for invoking services with XML over HTTP", "bin": 1, "why": "SOAP exchanges XML requests/responses for remote calls." },
+            { "t": "Adds integrity, confidentiality, and tokens to SOAP", "bin": 2, "why": "WS-Security secures SOAP envelopes and headers." },
+            { "t": "Exchanges security assertions between business partners", "bin": 3, "why": "SAML conveys authoritative statements about subjects." }
+          ]
+        }
+      ],
       "check": {
         "type": "mc",
         "question": "An XML language for exchanging authentication assertions between partners:",
@@ -363,6 +443,17 @@
         ]
       }
     }
+  ],
+  "sheet": "Chapter 4 Exam Sheet",
+  "rules": [
+    { "t": "4 Key-Distribution Options", "h": "1–2: manual courier. 3: encrypt new key under old key (1 breach exposes all later). 4: KDC with permanent + one-time session keys (preferred)." },
+    { "t": "Kerberos Core", "h": "MIT, symmetric encryption only (v4 DES, v5 RFC 4120). Stops impersonation, address spoofing, and replay attacks." },
+    { "t": "6 Kerberos Messages", "h": "AS (1–2, once/logon) → TGT. TGS (3–4, once/service type) → service ticket. Server V (5–6, once/session; 6 optional mutual auth)." },
+    { "t": "Realms & Principals", "h": "Realm = nodes sharing one master Kerberos DB (changes only on master). Principal = name / instance / realm." },
+    { "t": "v4 vs v5", "h": "Environmental: DES-only, IP-only, byte order, ticket lifetime, forwarding, inter-realm. Technical: double enc, PCBC, session keys, password attacks." },
+    { "t": "X.509 & CRLs", "h": "Recommends RSA; signed by CA so public dirs are safe. Forward = certs OF X; Reverse = certs BY X. CRL lists revoked non-expired serials." },
+    { "t": "PKIX Model", "h": "5 parts: End entity, CA, RA (optional admin), CRL issuer (optional), Repository. Protocols: CMP (RFC 2510), CMC (RFC 2797)." },
+    { "t": "IdM & Federation", "h": "Central concept = SSO. Standards: XML (format), SOAP (XML/HTTP calls), WS-Security (SOAP security), SAML (auth assertions)." }
   ],
   "quiz": [
     {
@@ -413,6 +504,7 @@
       "question": "Kerberos version 5 is RFC number ____.",
       "explanation": "RFC 4120.",
       "answer": "4120",
+      "hints": ["RFC 2818 is HTTPS and RFC 4301 is IPsec."],
       "wrong": [
         {
           "text": "2818",
@@ -539,6 +631,7 @@
       "question": "Which is an environmental shortcoming of Kerberos v4?",
       "explanation": "Ticket lifetime is environmental, like encryption system and Internet protocol dependence.",
       "answer": "Ticket lifetime",
+      "hints": ["Separate protocol bugs (PCBC, double encryption) from deployment limits."],
       "wrong": [
         {
           "text": "Double encryption",
@@ -581,6 +674,7 @@
       "question": "In a CA hierarchy, the forward certificates in CA X's directory entry are:",
       "explanation": "Forward = certificates of X generated by other CAs. Reverse = certificates X generated for other CAs.",
       "answer": "Certificates of X generated by other CAs",
+      "hints": ["Think 'forward toward X' (signed by others) vs 'reverse out from X'."],
       "wrong": [
         {
           "text": "Certificates that X generated for other CAs",
@@ -665,6 +759,7 @@
       "question": "With a key distribution center, which key does a host use to receive new session keys from the KDC?",
       "explanation": "Each host shares a permanent key with the KDC. The KDC uses it to send that host the one-time session keys.",
       "answer": "The permanent key it shares with the KDC",
+      "hints": ["Distinguish option 3 (old session key) from option 4 (KDC)."],
       "wrong": [
         {
           "text": "The session key it used last time",
@@ -791,6 +886,7 @@
       "question": "What is the authenticator in Kerberos for?",
       "explanation": "The authenticator assures the TGS or server that the person showing the ticket is the one it was issued to.",
       "answer": "Showing the ticket's presenter is its owner",
+      "hints": ["It proves freshness and ownership of the ticket being presented."],
       "wrong": [
         {
           "text": "Locking the ticket so nobody can change it",
@@ -812,6 +908,7 @@
       "question": "What stops an attacker replaying a copied authenticator?",
       "explanation": "The authenticator lives only a very short time, so a copy is soon useless.",
       "answer": "It has a very short lifetime",
+      "hints": ["Check the authenticator's timestamp and validity window."],
       "wrong": [
         {
           "text": "It is locked with the user's password",
@@ -854,6 +951,7 @@
       "question": "What is message (6) in the Kerberos exchange for?",
       "explanation": "Message (6) is optional. The server sends back the timestamp plus 1, locked with the session key, for mutual authentication.",
       "answer": "Letting the server prove itself to the client",
+      "hints": ["Message (6) goes from V back to C with timestamp + 1."],
       "wrong": [
         {
           "text": "Giving the client its TGT",
@@ -917,6 +1015,7 @@
       "question": "In identity federation, who gives the service provider the user's identity and attributes?",
       "explanation": "In step 3 of Figure 4.9, the service provider gets the identity, login information and attributes from the identity provider.",
       "answer": "The identity provider in the user's domain",
+      "hints": ["Look back at Figure 4.9 step 3: which side authenticated the user originally?"],
       "wrong": [
         {
           "text": "The administrator of the service provider",

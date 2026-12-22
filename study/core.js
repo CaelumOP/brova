@@ -4,11 +4,24 @@
 window.BrovaStudy = (() => {
 const root = document.documentElement;
 /* show /brova/study/chapter, not chapter.html (same as tidyUrl in js/common.js) */
-if (typeof location !== "undefined" && /^https?:$/.test(location.protocol)) { const clean = location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
-  if (clean !== location.pathname) history.replaceState(history.state, "", clean + location.search + location.hash); }
+if (typeof location !== "undefined" && /^https?:$/.test(location.protocol)) {
+  const clean = location.pathname.replace(/\/index\.html$/, "/").replace(/\.html$/, "");
+  if (clean !== location.pathname) history.replaceState(history.state, "", clean + location.search + location.hash);
+}
+try {
+  if (typeof navigator !== "undefined" && navigator.serviceWorker && typeof location !== "undefined" && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register("../sw.js").catch(() => {});
+  }
+} catch (e) {}
+
 /* the breadcrumb, as on the course and exam pages: All courses / course / here */
 const crumbHTML = (courseHref, courseText, here) => `<nav class="crumb" aria-label="Breadcrumb"><a href="../">All courses</a><span class="sep" aria-hidden="true"> / </span><a href="${esc(courseHref)}">${esc(courseText)}</a><span class="sep" aria-hidden="true"> / </span><span aria-current="page">${esc(here)}</span></nav>`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* Safe post-escape formatter: turns inline MATLAB-style matrices like [1 2; 0 3] into crisp 2D CSS bracket matrices. */
+const fmtMath = s => esc(s).replace(/\[(-?[0-9a-zA-Z]+(?:[ \t]+-?[0-9a-zA-Z]+)+(?:[ \t]*;[ \t]*-?[0-9a-zA-Z]+(?:[ \t]+-?[0-9a-zA-Z]+)+)+)\]/g, (m, inner) => {
+  const rows = inner.split(/[ \t]*;[ \t]*/).map(r => r.trim().split(/[ \t]+/));
+  return `<span class="mat" aria-label="${esc(m)}">${rows.map(cells => `<span class="mat-r">${cells.map(c => `<span>${c}</span>`).join("")}</span>`).join("")}</span>`;
+});
 const pad = n => String(n).padStart(2, "0");
 const canon = s => String(s).toLowerCase().replace(/[^a-z0-9^]/g, "");
 const words = s => " " + String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ";
@@ -45,20 +58,28 @@ async function getJson(url) {
 function loadState(key) { let st = {}; try { st = JSON.parse(localStorage.getItem(key) || "{}"); } catch (e) {}
   return st && typeof st === "object" && !Array.isArray(st) ? st : {}; }
 function saveState(key, st) { try { localStorage.setItem(key, JSON.stringify(st)); } catch (e) {} }
+function recordVisit(info) {
+  try {
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("brova-last-visited", JSON.stringify({ ...info, at: Date.now() }));
+    }
+  } catch (e) {}
+}
 
 /* ---------- theme: dark by default, Paper on request ---------- */
 const MODEKEY = "brova-study-mode";
-const SUN = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>`;
-const MOON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>`;
+const SUN = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
+const MOON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
 function applyUI() { const ui = root.dataset.mode || "dark", modeic = document.getElementById("modeic"); if (root.dataset.ui !== ui) root.dataset.ui = ui;
   document.querySelectorAll(".seg [data-setmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setmode === ui)));
   if (!modeic) return;
   const to = ui === "dark" ? "paper" : "dark", lab = `Switch to ${to} mode`; modeic.dataset.setmode = to; modeic.setAttribute("aria-label", lab); modeic.title = lab; modeic.innerHTML = to === "paper" ? SUN : MOON; }
 function setMode(m) { root.dataset.mode = m; try { localStorage.setItem(MODEKEY, m); } catch (e) {} applyUI(); }
 
-/* ---------- questions: balanced answer positions and rendering ----------
+/* ---------- questions: balanced answer positions, active-recall gate, and rendering ----------
    st.a: answers by id, st.ord: option order by id. Q(id) returns the question for a base id. */
-function makeQuiz({ st, Q, save }) {
+function makeQuiz({ st, Q, save, isRecall = () => false }) {
+  const revealedOpts = new Set();
   function ensureOrders(ids) { const cnt = [0, 0, 0, 0], seq = []; let changed = false;
     const posOf = id => { const o = st.ord[id]; return Array.isArray(o) && o.length === 4 ? o.indexOf(0) : -1; };
     ids.forEach(id => { const p = posOf(id); if (p >= 0) cnt[p]++; });
@@ -70,41 +91,246 @@ function makeQuiz({ st, Q, save }) {
     if (changed) save(); }
   function qHTML(id, baseId) {
     const b = baseId || id, q = Q(b), a = st.a[id]; let body = "", fb = "";
+    const hideOpts = !a && !q.t && isRecall() && !revealedOpts.has(id);
     if (q.t) {
       body = a ? `<div class="typed"><input value="${esc(a.v)}" disabled aria-label="Your answer"></div>` : `<form class="typed" data-ty="${id}"><input name="v" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type your answer" aria-label="Your answer"><button class="btn fill">Check</button><button class="btn ghost" type="button" data-show="${id}">Show answer</button></form>`;
-      if (a) fb = a.ok ? `<span class="k">Correct.</span> ${a.near ? `Accepted, but check the spelling: <b>${esc(a.near)}</b>. ` : ""}${esc(q.x)}` : `<span class="k">${a.v ? "Not quite." : "Answer:"}</span> ${a.v ? "The answer is " : ""}<b>${esc(q.s)}</b>. ${esc(q.x)}`;
+      if (a) fb = a.ok ? `<span class="k">Correct.</span> ${a.near ? `Accepted, but check the spelling: <b>${esc(a.near)}</b>. ` : ""}${fmtMath(q.x)}` : `<span class="k">${a.v ? "Not quite." : "Answer:"}</span> ${a.v ? "The answer is " : ""}<b>${fmtMath(q.s)}</b>. ${fmtMath(q.x)}`;
+    } else if (hideOpts) {
+      body = `<div class="recall-gate"><p class="meta">Try to recall the answer first before revealing the choices.</p><button type="button" class="btn sm" data-reveal-opts="${id}">Show choices</button></div>`;
     } else {
       const ord = Array.isArray(st.ord[id]) && st.ord[id].length === 4 ? st.ord[id] : [0, 1, 2, 3];
-      body = `<div class="opts">${ord.map((oi, p) => { const r = a && oi === 0, w = a && a.p === oi && oi !== 0; return `<button type="button" class="opt${r ? " right" : ""}${w ? " wrong" : ""}" data-q="${id}" data-o="${oi}"${a ? " disabled" : ""}><span class="L">${"ABCD"[p]}</span><span class="tx">${esc(q.o[oi][0])}</span>${r ? `<span class="tag">${a.ok ? "Your answer, correct" : "Correct answer"}</span>` : w ? `<span class="tag">Your answer</span>` : ""}</button>`; }).join("")}</div>`;
-      if (a) fb = a.ok ? `<div><span class="k">Correct.</span> ${esc(q.x)}</div>` : `<div><span class="k">Not quite.</span> Why "${esc(q.o[a.p][0])}" is wrong: ${esc(q.o[a.p][1])}</div><div><span class="k ok">Right answer:</span> ${esc(q.o[0][0])}. ${esc(q.x)}</div>`;
+      body = `<div class="opts">${ord.map((oi, p) => { const r = a && oi === 0, w = a && a.p === oi && oi !== 0; return `<button type="button" class="opt${r ? " right" : ""}${w ? " wrong" : ""}" data-q="${id}" data-o="${oi}"${a ? " disabled" : ""}><span class="L">${"ABCD"[p]}</span><span class="tx">${fmtMath(q.o[oi][0])}</span>${r ? `<span class="tag">${a.ok ? "Your answer, correct" : "Correct answer"}</span>` : w ? `<span class="tag">Your answer</span>` : ""}</button>`; }).join("")}</div>`;
+      if (a) fb = a.ok ? `<div><span class="k">Correct.</span> ${fmtMath(q.x)}</div>` : `<div><span class="k">Not quite.</span> Why "${fmtMath(q.o[a.p][0])}" is wrong: ${fmtMath(q.o[a.p][1])}</div><div><span class="k ok">Right answer:</span> ${fmtMath(q.o[0][0])}. ${fmtMath(q.x)}</div>`;
     }
-    const hs = q.h && q.h.length && !a ? `<div class="hints">${q.h.map((h, i) => `<p class="hint" hidden><b>Hint ${i + 1}:</b> ${esc(h)}</p>`).join("")}<button type="button" class="btn ghost sm" data-hint>Show a hint</button></div>` : "";
-    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${esc(q.q)}</p>${body}${hs}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
+    const hs = q.h && q.h.length && !a ? `<div class="hints">${q.h.map((h, i) => `<p class="hint" hidden><b>Hint ${i + 1}:</b> ${fmtMath(h)}</p>`).join("")}<button type="button" class="btn ghost sm" data-hint>Show a hint</button></div>` : "";
+    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${fmtMath(q.q)}</p>${body}${hs}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
   }
-  return { ensureOrders, qHTML };
+  return { ensureOrders, qHTML, revealOpts: id => revealedOpts.add(id), clearRevealed: () => revealedOpts.clear() };
 }
 
-document.addEventListener("click", e => { const sm = e.target.closest("[data-setmode]"); if (sm) setMode(sm.dataset.setmode);
-  /* hints open one at a time; they are not saved */
+document.addEventListener("click", e => {
+  const sm = e.target.closest("[data-setmode]"); if (sm) setMode(sm.dataset.setmode);
   const hb = e.target.closest("[data-hint]"); if (hb) { const hs = [...hb.parentElement.querySelectorAll(".hint")], nx = hs.find(h => h.hidden);
-    if (nx) nx.hidden = false; if (!hs.some(h => h.hidden)) hb.remove(); else hb.textContent = "Show another hint"; } });
+    if (nx) nx.hidden = false; if (!hs.some(h => h.hidden)) hb.remove(); else hb.textContent = "Show another hint"; }
+});
 applyUI();
 
-/* Phone layout guard (docs/designs/study.md, "Text on small screens"). Chapter HTML can't carry
-   classes, so anything that needs a wrapper gets it here, for every render path at once:
-   - a table that is wider than the screen scrolls sideways inside its own box instead of being
-     cut off at the screen edge (body clips overflow);
-   - a flow's trailing arrow (→ ↔ ⇒) moves into data-arr, so CSS can turn it down when the flow stacks. */
+/* ---------- Leitner Spaced Repetition (localStorage key "brova-srs") ---------- */
+const SRS_KEY = "brova-srs";
+const SRS_DAYS = [0, 0, 1, 3, 7, 14]; // box 1 = due now, 2 = 1d, 3 = 3d, 4 = 7d, 5 = 14d
+const DAY_MS = 86400000;
+function srsLoad() {
+  let m = {};
+  try { m = JSON.parse(localStorage.getItem(SRS_KEY) || "{}"); } catch (e) {}
+  return m && typeof m === "object" && !Array.isArray(m) ? m : {};
+}
+function srsSave(m) { try { localStorage.setItem(SRS_KEY, JSON.stringify(m)); } catch (e) {} }
+function srsRecord(course, ch, qid, ok) {
+  const cleanId = String(qid || "").replace(/^r-/, "");
+  const key = `${String(course || "").toLowerCase()}:ch${pad(ch)}:${cleanId}`;
+  const m = srsLoad(), prev = m[key], now = Date.now();
+  const box = ok ? Math.min(5, (prev && prev.box ? prev.box : 1) + 1) : 1;
+  const days = SRS_DAYS[box];
+  const due = ok ? now + days * DAY_MS : now;
+  m[key] = { box, due, last: now };
+  srsSave(m);
+  return { box, days, due };
+}
+function srsDueForCourse(course) {
+  const prefix = `${String(course || "").toLowerCase()}:`;
+  const now = Date.now(), m = srsLoad(), out = [];
+  for (const [key, rec] of Object.entries(m)) {
+    if (!key.startsWith(prefix) || !rec || typeof rec.due !== "number" || rec.due > now) continue;
+    const parts = key.split(":");
+    const cm = /^ch(\d+)$/.exec(parts[1] || "");
+    const qid = parts.slice(2).join(":");
+    if (cm && qid) out.push({ ch: Number(cm[1]), id: qid, box: rec.box || 1, due: rec.due });
+  }
+  out.sort((a, b) => a.box - b.box || a.due - b.due);
+  return out;
+}
+
+/* ---------- Native MathML enhancement for .eq blocks ---------- */
+function mmlAtom(s) {
+  const decoded = String(s).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").replace(/&nbsp;/g, " ");
+  let out = "";
+  const re = /([0-9]+(?:\.[0-9]+)?)|([a-zA-ZΣ∑Π∏ΩΘΔπφ∞⌊⌋])|([+\-−=≤≥<>×·|!(),.:{}]+)|(\s+)/g;
+  let m;
+  while ((m = re.exec(decoded))) {
+    if (m[1]) out += `<mn>${esc(m[1])}</mn>`;
+    else if (m[2]) out += `<mi>${esc(m[2])}</mi>`;
+    else if (m[3]) out += `<mo>${esc(m[3])}</mo>`;
+    else out += " ";
+  }
+  return out;
+}
+function mmlExpr(raw) {
+  let out = "", i = 0;
+  const re = /([0-9a-zA-ZΩΘΔπ|!)]+)(<(sup|sub)>([^<]+)<\/\3>)/g;
+  let m;
+  while ((m = re.exec(raw))) {
+    if (m.index > i) out += mmlAtom(raw.slice(i, m.index));
+    const tag = m[3] === "sup" ? "msup" : "msub";
+    out += `<${tag}><mrow>${mmlAtom(m[1])}</mrow><mrow>${mmlAtom(m[4])}</mrow></${tag}>`;
+    i = re.lastIndex;
+  }
+  if (i < raw.length) out += mmlAtom(raw.slice(i));
+  return `<mrow>${out}</mrow>`;
+}
+const MML_TERM = "(?:\\|[^|<>/]+\\||\\([^()/<>]*\\([^()/<>]*\\)[^()/<>]*\\)!?|\\([^()/<>]*\\)!?|[0-9a-zA-ZΩΘΔπ]+(?:\\([^()/<>]*\\))?!?(?:<(?:sup|sub)>[^<]+<\\/(?:sup|sub)>)?)";
+const MML_FRAC_RE = new RegExp(`(?<!<)(${MML_TERM})[ \\t]*\\/[ \\t]*(${MML_TERM})(?![a-zA-Z0-9])`, "g");
+const MML_BIGOP_SUB_SUP = /([Σ∑Π∏])<sub>([^<]+)<\/sub><sup>([^<]+)<\/sup>/g;
+const MML_BIGOP_SUP_SUB = /([Σ∑Π∏])<sup>([^<]+)<\/sup><sub>([^<]+)<\/sub>/g;
+function enhanceMath(box) {
+  if (!box) return;
+  box.querySelectorAll(".eq").forEach(eq => {
+    if (eq.dataset.mathDone === "1" || eq.querySelector("table,math,code")) return;
+    eq.dataset.mathDone = "1";
+    const orig = eq.innerHTML;
+    const saved = [];
+    const stash = html => `\u0000M${saved.push(html) - 1}\u0000`;
+    let h = orig
+      .replace(MML_BIGOP_SUB_SUP, (_, op, sub, sup) => stash(`<math class="mml" display="inline"><munderover><mo>${op === "Π" ? "∏" : "∑"}</mo>${mmlExpr(sub)}${mmlExpr(sup)}</munderover></math>`))
+      .replace(MML_BIGOP_SUP_SUB, (_, op, sup, sub) => stash(`<math class="mml" display="inline"><munderover><mo>${op === "Π" ? "∏" : "∑"}</mo>${mmlExpr(sub)}${mmlExpr(sup)}</munderover></math>`));
+    h = h.replace(MML_FRAC_RE, (full, num, den) => {
+      if (!num || !den || /\u0000/.test(num) || /\u0000/.test(den)) return full;
+      if (/^[a-z]{4,}$/.test(num) && /^[a-z]{4,}$/.test(den)) return full;
+      if (num.startsWith("/") || den.startsWith(">") || num.endsWith("<")) return full;
+      return stash(`<math class="mml" display="inline"><mfrac>${mmlExpr(num)}${mmlExpr(den)}</mfrac></math>`);
+    });
+    h = h.replace(/\u0000M(\d+)\u0000/g, (_, idx) => saved[Number(idx)]);
+    if (h !== orig) eq.innerHTML = h;
+  });
+}
+
+/* ---------- Global Search modal (Ctrl/Cmd+K or "/" or #search-btn) ---------- */
+function initStudySearch() {
+  if (typeof document === "undefined") return;
+  const TYPE_LABEL = { course: "Course", exam: "Exam", chapter: "Chapter", section: "Section", term: "Term" };
+  let index = null, dialog = null, input = null, list = null, active = 0, matches = [];
+  const mk = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  };
+  const toHref = url => {
+    if (!url) return "../";
+    if (url.startsWith("./")) return "../" + url.slice(2);
+    return "../" + url;
+  };
+  const ensureDialog = () => {
+    if (dialog) return dialog;
+    const head = mk("div", "search-head");
+    const svgNS = "http://www.w3.org/2000/svg";
+    const ic = document.createElementNS(svgNS, "svg");
+    ic.setAttribute("viewBox", "0 0 24 24"); ic.setAttribute("width", "16"); ic.setAttribute("height", "16");
+    ic.setAttribute("fill", "none"); ic.setAttribute("stroke", "currentColor"); ic.setAttribute("stroke-width", "1.5");
+    ic.setAttribute("stroke-linecap", "round"); ic.setAttribute("stroke-linejoin", "round"); ic.setAttribute("aria-hidden", "true");
+    const ci = document.createElementNS(svgNS, "circle"); ci.setAttribute("cx", "11"); ci.setAttribute("cy", "11"); ci.setAttribute("r", "8");
+    const pa = document.createElementNS(svgNS, "path"); pa.setAttribute("d", "m21 21-4.3-4.3");
+    ic.append(ci, pa);
+    input = mk("input", "search-input");
+    input.type = "search"; input.placeholder = "Search courses, chapters, sections, terms, exams";
+    input.setAttribute("aria-label", "Search Brova"); input.autocomplete = "off"; input.spellcheck = false;
+    const escBtn = mk("button", "search-esc", "Esc"); escBtn.type = "button";
+    escBtn.addEventListener("click", () => dialog.close());
+    head.append(ic, input, escBtn);
+    list = mk("ul", "search-results"); list.setAttribute("role", "listbox");
+    const foot = mk("div", "search-foot");
+    const addHint = (keys, label) => {
+      const sp = mk("span");
+      keys.forEach((k, i) => { if (i) sp.append(" "); sp.append(mk("kbd", "kbd", k)); });
+      sp.append(" " + label); foot.append(sp);
+    };
+    addHint(["↑", "↓"], "move"); addHint(["Enter"], "open"); addHint(["Esc"], "close");
+    dialog = mk("dialog", "search-dialog"); dialog.setAttribute("aria-label", "Search Brova");
+    dialog.append(head, list, foot);
+    dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+    input.addEventListener("input", () => renderResults(input.value));
+    input.addEventListener("keydown", e => {
+      if (e.key === "ArrowDown") { e.preventDefault(); if (matches.length) { active = (active + 1) % matches.length; highlightActive(); } }
+      else if (e.key === "ArrowUp") { e.preventDefault(); if (matches.length) { active = (active - 1 + matches.length) % matches.length; highlightActive(); } }
+      else if (e.key === "Enter" && matches[active]) { e.preventDefault(); location.href = toHref(matches[active].url); }
+      else if (e.key === "Escape") { e.preventDefault(); dialog.close(); }
+    });
+    document.body.append(dialog);
+    return dialog;
+  };
+  const highlightActive = () => {
+    list.querySelectorAll(".search-item").forEach((node, i) => {
+      node.setAttribute("aria-selected", String(i === active));
+      if (i === active) node.scrollIntoView({ block: "nearest" });
+    });
+  };
+  const renderResults = query => {
+    if (!index) { list.replaceChildren(mk("li", "search-empty", "Loading index…")); return; }
+    const q = query.trim().toLowerCase();
+    if (!q) { matches = index.filter(x => x.t === "course" || x.t === "exam").slice(0, 12); }
+    else {
+      const scored = [];
+      for (const item of index) {
+        const title = item.title.toLowerCase(), sub = (item.sub || "").toLowerCase(), code = (item.c || "").toLowerCase();
+        let s = 99;
+        if (title === q || code === q) s = 0;
+        else if (title.startsWith(q)) s = 1;
+        else if (title.includes(q)) s = 2;
+        else if (code.includes(q)) s = 3;
+        else if (sub.includes(q)) s = 4;
+        if (s < 99) scored.push({ item, s });
+      }
+      scored.sort((a, b) => a.s - b.s || a.item.title.localeCompare(b.item.title, "en"));
+      matches = scored.slice(0, 20).map(x => x.item);
+    }
+    active = 0;
+    if (!matches.length) { list.replaceChildren(mk("li", "search-empty", `No matches for "${query.trim()}"`)); return; }
+    const nodes = matches.map((item, i) => {
+      const li = mk("li", "search-item"); li.setAttribute("role", "option"); li.setAttribute("aria-selected", String(i === 0));
+      const a = mk("a", "search-link"); a.href = toHref(item.url);
+      a.append(mk("span", "search-badge", TYPE_LABEL[item.t] || item.t));
+      const tx = mk("span", "search-text"); tx.append(mk("span", "search-title", item.title));
+      if (item.sub) tx.append(mk("span", "search-sub", item.sub));
+      a.append(tx);
+      if (item.c) a.append(mk("span", "search-course", item.c));
+      li.append(a);
+      return li;
+    });
+    list.replaceChildren(...nodes);
+  };
+  const open = async () => {
+    const dlg = ensureDialog();
+    if (!dlg.open) dlg.showModal();
+    input.focus(); input.select();
+    if (!index) {
+      renderResults("");
+      try { index = await getJson("../data/search-index.json"); }
+      catch (e) { index = []; list.replaceChildren(mk("li", "search-empty", "Search index unavailable")); return; }
+    }
+    renderResults(input.value);
+  };
+  const btn = document.getElementById("search-btn");
+  if (btn) btn.addEventListener("click", open);
+  document.addEventListener("keydown", e => {
+    const tag = e.target instanceof Element ? e.target.tagName : "";
+    const inField = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable);
+    if ((e.key === "k" || e.key === "K") && (e.metaKey || e.ctrlKey)) { e.preventDefault(); open(); }
+    else if (e.key === "/" && !inField && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); open(); }
+  });
+}
+
+/* Phone layout guard (docs/designs/study.md, "Text on small screens"). */
 function fitWide(box) {
   const fix = () => {
     box.querySelectorAll("table").forEach(t => { if (t.closest(".tscroll,.eq")) return;
       const w = document.createElement("div"); w.className = "tscroll"; t.before(w); w.append(t); });
     box.querySelectorAll(".flow>em:not([data-arr])").forEach(e => { const t = e.lastChild, m = t && t.nodeType === 3 && /\s*([→↔⇒])\s*$/.exec(t.data);
       if (!m) return; t.data = t.data.slice(0, m.index); if (!e.textContent.trim()) e.textContent = ""; e.dataset.arr = m[1]; });
+    enhanceMath(box);
   };
   fix(); new MutationObserver(fix).observe(box, { childList: true, subtree: true });
 }
 const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
+initStudySearch();
 
-return { esc, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, makeQuiz, applyUI, crumbHTML };
+return { esc, fmtMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, SRS_DAYS };
 })();

@@ -1,27 +1,121 @@
-// Exam page: renders one exam, checks each answer as soon as it is chosen, shows
-// the score summary at the end, saves the score, and builds report links.
+// Exam rehearsal engine: supports Study mode (instant check) and Rehearsal mode
+// (deferred grading, timer, editable selections), autosave across reloads, question
+// and option shuffling, flag-for-review filtering, retry missed, and keyboard shortcuts.
 import {
-  EXAM_ID_PATTERN, LoadError, bilingualName, el, fetchJson, icon, installErrorHandlers, questionReportUrl, showBanner, tidyUrl, updateState,
+  EXAM_ID_PATTERN, LoadError, bilingualName, el, fetchJson, icon, initSearch, initTheme,
+  installErrorHandlers, questionReportUrl, recordVisit, registerSw, showBanner, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
 import { gradeExam, gradeQuestion } from "./grading.js?v=__BUILD__";
 import { tokenize } from "./syntax.js?v=__BUILD__";
 
 installErrorHandlers();
+initTheme();
+initSearch();
+registerSw();
 tidyUrl();
+
 const main = document.getElementById("main");
 const params = new URLSearchParams(location.search);
 const examId = params.get("id") ?? "";
 const debug = params.get("debug") === "true";
+const PROGRESS_KEY = `brova-exam-progress:${examId}`;
 
-// The one state object: the manifest entry, the exam, the answers by position
-// (option index, true/false, or null), which questions have been checked, and
-// the exam result once the student finishes.
-const state = { entry: null, exam: null, answers: [], revealed: [], result: null };
-// Arrow keys move through a radio group by selecting each option. So that this
-// does not lock in an answer, an arrow-key selection waits for Enter or Space.
+const state = {
+  manifest: null,
+  course: null,
+  semester: null,
+  entry: null,
+  exam: null,
+  mode: "rehearsal",        // "study" | "rehearsal"
+  timerLimit: 0,            // 0 = off, -1 = stopwatch, >0 = seconds limit
+  elapsedSec: 0,
+  shuffleQ: false,
+  shuffleOpts: false,
+  qOrder: [],               // indices into exam.questions
+  optOrders: {},            // originalQIdx -> array of option indices (or [true,false])
+  answers: {},              // originalQIdx -> option index | boolean | null
+  revealed: {},             // originalQIdx -> boolean
+  flags: {},                // originalQIdx -> boolean
+  filter: "all",            // "all" | "flagged" | "left"
+  activePos: 0,             // position in qOrder
+  result: null,
+  isRetrySubset: false,
+};
+
 let arrowKeyMove = false;
-// DOM references, filled in by render().
-const ui = { title: null, summary: null, mainButton: null, legend: null, questions: [], mapLinks: [] };
+let timerHandle = null;
+let restoredNotice = false;
+const ui = {
+  title: null, summary: null, mainButton: null, legend: null, countLabel: null,
+  progressFill: null, timerEl: null, questionsWrap: null, mapGrid: null,
+  filterBtns: {}, keysPanel: null, questions: {}, mapLinks: {},
+};
+
+function shuffleArr(arr) {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+function saveProgress() {
+  try {
+    if (!state.exam) return;
+    localStorage.setItem(PROGRESS_KEY, JSON.stringify({
+      hash: state.entry?.hash,
+      mode: state.mode,
+      timerLimit: state.timerLimit,
+      elapsedSec: state.elapsedSec,
+      shuffleQ: state.shuffleQ,
+      shuffleOpts: state.shuffleOpts,
+      qOrder: state.qOrder,
+      optOrders: state.optOrders,
+      answers: state.answers,
+      revealed: state.revealed,
+      flags: state.flags,
+      isRetrySubset: state.isRetrySubset,
+      finished: Boolean(state.result),
+    }));
+  } catch {
+    // Storage blocked or full.
+  }
+}
+
+function clearProgress() {
+  try {
+    localStorage.removeItem(PROGRESS_KEY);
+  } catch {
+    // Ignore.
+  }
+}
+
+function loadProgress() {
+  try {
+    const raw = localStorage.getItem(PROGRESS_KEY);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    if (!saved || saved.hash !== state.entry?.hash || !Array.isArray(saved.qOrder) || !saved.qOrder.length) return null;
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+function initOrderAndOptions(subset = null) {
+  const base = subset ? [...subset] : state.exam.questions.map((_, i) => i);
+  state.qOrder = state.shuffleQ ? shuffleArr(base) : base;
+  state.optOrders = {};
+  for (const idx of state.qOrder) {
+    const q = state.exam.questions[idx];
+    if (q.type === "tf") state.optOrders[idx] = [true, false];
+    else {
+      const idxs = q.options.map((_, i) => i);
+      state.optOrders[idx] = state.shuffleOpts ? shuffleArr(idxs) : idxs;
+    }
+  }
+}
 
 start();
 
@@ -32,9 +126,11 @@ async function start() {
     return;
   }
 
-  let manifest;
   try {
-    [manifest, state.exam] = await Promise.all([fetchJson("data/manifest.json"), fetchJson(`data/exams/${examId}.json`)]);
+    [state.manifest, state.exam] = await Promise.all([
+      fetchJson("data/manifest.json"),
+      fetchJson(`data/exams/${examId}.json`),
+    ]);
   } catch (error) {
     if (!(error instanceof LoadError)) throw error;
     main.replaceChildren();
@@ -46,45 +142,222 @@ async function start() {
     return;
   }
 
-  state.entry = manifest.exams.find((e) => e.id === examId) ?? null;
-  const course = manifest.courses.find((c) => c.code === state.exam.course);
-  const semester = manifest.semesters.find((s) => s.id === state.exam.semester);
-  if (!state.entry || !course || !semester) {
+  state.entry = state.manifest.exams.find((e) => e.id === examId) ?? null;
+  state.course = state.manifest.courses.find((c) => c.code === state.exam.course);
+  state.semester = state.manifest.semesters.find((s) => s.id === state.exam.semester);
+  if (!state.entry || !state.course || !state.semester) {
     main.replaceChildren();
     showBanner("Could not load this exam. Reload the page.");
     return;
   }
-  updateState((s) => ({ ...s, lastSemester: semester.id }));
-  state.answers = state.exam.questions.map(() => null);
-  state.revealed = state.exam.questions.map(() => false);
+  updateState((s) => ({ ...s, lastSemester: state.semester.id }));
+  recordVisit({
+    url: `exam?id=${encodeURIComponent(examId)}`,
+    title: state.exam.title,
+    course: state.course.code,
+    meta: `${state.exam.questions.length} Q`,
+  });
+
+  const saved = loadProgress();
+  if (saved) {
+    state.mode = saved.mode === "study" ? "study" : "rehearsal";
+    state.timerLimit = Number.isFinite(saved.timerLimit) ? saved.timerLimit : 0;
+    state.elapsedSec = Number.isFinite(saved.elapsedSec) ? saved.elapsedSec : 0;
+    state.shuffleQ = Boolean(saved.shuffleQ);
+    state.shuffleOpts = Boolean(saved.shuffleOpts);
+    state.qOrder = saved.qOrder.filter((i) => Number.isInteger(i) && i >= 0 && i < state.exam.questions.length);
+    state.optOrders = saved.optOrders && typeof saved.optOrders === "object" ? saved.optOrders : {};
+    state.answers = saved.answers && typeof saved.answers === "object" ? saved.answers : {};
+    state.revealed = saved.revealed && typeof saved.revealed === "object" ? saved.revealed : {};
+    state.flags = saved.flags && typeof saved.flags === "object" ? saved.flags : {};
+    state.isRetrySubset = Boolean(saved.isRetrySubset);
+    if (!state.qOrder.length) initOrderAndOptions();
+    restoredNotice = Object.keys(state.answers).length > 0 || Object.values(state.flags).some(Boolean);
+    if (saved.finished) {
+      state.result = computeResult();
+    }
+  } else {
+    initOrderAndOptions();
+  }
 
   try {
-    render(manifest, course, semester);
+    render();
+    installShortcuts();
+    if (!state.result && state.timerLimit !== 0) startTimer();
   } catch (error) {
     main.replaceChildren();
     showBanner("This exam could not be displayed", { reportError: { message: error.message, stack: error.stack } });
   }
 }
 
-// ---- Text helpers ----
+// ---- Helpers ----
 
 function letterOf(index) {
   return String.fromCharCode("A".charCodeAt(0) + index);
 }
 
 function answerText(question, answer) {
-  if (answer === null) return "Not answered";
+  if (answer === null || answer === undefined) return "Not answered";
   if (question.type === "tf") return answer ? "True" : "False";
   return `${letterOf(answer)}) ${question.options[answer]}`;
 }
 
+function formatClock(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+}
+
+function stopTimer() {
+  if (timerHandle) { clearInterval(timerHandle); timerHandle = null; }
+}
+
+function updateTimerUI() {
+  if (!ui.timerEl) return;
+  if (state.timerLimit === 0) {
+    ui.timerEl.hidden = true;
+    return;
+  }
+  ui.timerEl.hidden = false;
+  const remaining = state.timerLimit > 0 ? Math.max(0, state.timerLimit - state.elapsedSec) : state.elapsedSec;
+  ui.timerEl.replaceChildren(icon("clock", 13), el("span", {}, formatClock(remaining)));
+  ui.timerEl.classList.toggle("is-low", state.timerLimit > 0 && remaining <= 300 && !state.result);
+}
+
+function startTimer() {
+  stopTimer();
+  updateTimerUI();
+  if (state.timerLimit === 0 || state.result) return;
+  timerHandle = setInterval(() => {
+    state.elapsedSec += 1;
+    updateTimerUI();
+    if (state.elapsedSec % 5 === 0) saveProgress();
+    if (state.timerLimit > 0 && state.elapsedSec >= state.timerLimit) {
+      stopTimer();
+      showBanner("Time is up. Your exam has been graded.", { kind: "notice" });
+      finish();
+    }
+  }, 1000);
+}
+
+function computeResult() {
+  const qs = state.qOrder.map((i) => state.exam.questions[i]);
+  const ans = state.qOrder.map((i) => (state.answers[i] === undefined ? null : state.answers[i]));
+  return gradeExam(qs, ans);
+}
+
+function updateProgress() {
+  const total = state.qOrder.length;
+  const answered = state.qOrder.filter((i) => state.answers[i] !== null && state.answers[i] !== undefined).length;
+  const flagged = state.qOrder.filter((i) => Boolean(state.flags[i])).length;
+  const left = total - answered;
+  if (ui.countLabel) ui.countLabel.textContent = `${answered} / ${total}`;
+  if (ui.progressFill) ui.progressFill.style.width = `${total ? Math.round((100 * answered) / total) : 0}%`;
+  if (ui.filterBtns.all) ui.filterBtns.all.textContent = `All (${total})`;
+  if (ui.filterBtns.flagged) ui.filterBtns.flagged.textContent = `Flagged (${flagged})`;
+  if (ui.filterBtns.left) ui.filterBtns.left.textContent = `Left (${left})`;
+  applyMapFilter();
+}
+
+function applyMapFilter() {
+  for (const idx of state.qOrder) {
+    const link = ui.mapLinks[idx];
+    if (!link) continue;
+    const isAnswered = state.answers[idx] !== null && state.answers[idx] !== undefined;
+    const isFlagged = Boolean(state.flags[idx]);
+    let show = true;
+    if (state.filter === "flagged") show = isFlagged;
+    else if (state.filter === "left") show = !isAnswered;
+    link.hidden = !show;
+  }
+  for (const [k, btn] of Object.entries(ui.filterBtns)) {
+    btn.setAttribute("aria-pressed", String(state.filter === k));
+  }
+}
+
 // ---- Rendering ----
 
-function render(manifest, course, semester) {
-  const { exam } = state;
+function renderControls() {
+  const modeBtn = (val, label) =>
+    el("button", {
+      type: "button",
+      "aria-pressed": String(state.mode === val),
+      onclick: () => switchMode(val),
+    }, label);
+
+  const timerSel = el("select", {
+    class: "ctrl-select",
+    "aria-label": "Timer",
+    onchange: (e) => {
+      state.timerLimit = Number(e.target.value);
+      state.elapsedSec = 0;
+      saveProgress();
+      if (!state.result) startTimer();
+      else updateTimerUI();
+    },
+  },
+  [
+    [0, "Timer: Off"],
+    [-1, "Stopwatch"],
+    [1800, "30 min"],
+    [3600, "60 min"],
+    [5400, "90 min"],
+  ].map(([v, label]) => el("option", { value: String(v), selected: state.timerLimit === v }, label)));
+
+  const mkToggle = (checked, label, onChange) =>
+    el("label", { class: "ctrl-check" },
+      el("input", { type: "checkbox", checked, onchange: (e) => onChange(e.target.checked) }),
+      el("span", {}, label));
+
+  const shuffleQToggle = mkToggle(state.shuffleQ, "Shuffle questions", (val) => {
+    state.shuffleQ = val;
+    restartWithOrder(state.isRetrySubset ? state.qOrder : null);
+  });
+  const shuffleOptToggle = mkToggle(state.shuffleOpts, "Shuffle options", (val) => {
+    state.shuffleOpts = val;
+    restartWithOrder(state.isRetrySubset ? state.qOrder : null);
+  });
+
+  const restoredBar = restoredNotice
+    ? el("span", { class: "ctrl-restored" },
+        "Progress restored · ",
+        el("button", { type: "button", class: "link-btn", onclick: () => { restoredNotice = false; retake(false); } }, "Start fresh"))
+    : null;
+
+  return el("div", { class: "exam-controls" },
+    el("div", { class: "ctrl-group" },
+      el("div", { class: "theme-seg ctrl-seg", role: "group", "aria-label": "Exam mode" },
+        modeBtn("rehearsal", "Rehearsal"),
+        modeBtn("study", "Instant check")),
+      timerSel,
+      shuffleQToggle,
+      shuffleOptToggle),
+    restoredBar);
+}
+
+function switchMode(nextMode) {
+  if (state.mode === nextMode) return;
+  state.mode = nextMode;
+  if (nextMode === "study" && !state.result) {
+    // Reveal any already-answered questions when switching into Instant check
+    for (const idx of state.qOrder) {
+      if (state.answers[idx] !== null && state.answers[idx] !== undefined && !state.revealed[idx]) {
+        reveal(idx);
+      }
+    }
+  }
+  saveProgress();
+  render();
+}
+
+function render() {
+  const { exam, course, semester, manifest } = state;
   document.title = `${exam.title} — Brova · بروفة`;
 
-  const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, " / "));
+  const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, "/"));
   const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
     el("ol", {},
       crumb(el("a", { href: "./" }, "All courses")),
@@ -93,45 +366,96 @@ function render(manifest, course, semester) {
       crumb(el("span", { "aria-current": "page" }, exam.title), true)));
 
   ui.title = el("h1", { tabindex: "-1" }, exam.title);
+  const modeHint = state.mode === "rehearsal"
+    ? "Rehearsal mode: change answers freely, flag uncertain items, then submit to grade"
+    : "Instant check mode: answers lock and explain as soon as you select them";
+
   const header = el("header", { class: "exam-header" },
     breadcrumb,
     ui.title,
     el("p", { class: "exam-course" }, bilingualName(course.name.en, course.name.ar)),
-    el("p", { class: "exam-meta" }, [exam.description, `${exam.questions.length} questions.`].filter(Boolean).join(" ")),
-    el("p", { class: "exam-hint" }, "Each answer is checked as soon as you choose it.",
-      el("span", { class: "visually-hidden" }, " With a keyboard, use the arrow keys to move between options and press Enter to check.")));
+    exam.description ? el("p", { class: "exam-desc" }, exam.description) : null,
+    el("p", { class: "exam-meta" }, [
+      state.isRetrySubset ? `Retry round · ${state.qOrder.length} missed` : `${exam.questions.length} questions`,
+      semester.name,
+    ].join(" · ")),
+    renderControls(),
+    el("p", { class: "exam-hint" }, modeHint,
+      el("span", { class: "visually-hidden" }, ". Keyboard: A–D or 1–4 select, J/K next/prev, F flag.")));
 
-  ui.summary = el("section", { class: "summary", hidden: true, "aria-labelledby": "summary-heading" });
-
-  // As in the mockup: header, summary, and questions share the left column, and
-  // the question map starts at the top of the right column.
-  const questions = el("div", { class: "questions" }, header, ui.summary, exam.questions.map((q, i) => renderQuestion(q, i)));
+  ui.summary = el("section", { class: "summary has-index", hidden: true, "aria-labelledby": "summary-heading" });
+  ui.questions = {};
+  const questionNodes = state.qOrder.map((origIdx, pos) => renderQuestion(origIdx, pos));
+  const questions = el("div", { class: "questions" }, header, ui.summary, questionNodes);
   const side = el("div", { class: "side" }, renderMap(), renderNextCard(manifest));
   main.replaceChildren(el("div", { class: "exam-layout" }, questions, side));
+
+  // Restore revealed states visually
+  if (state.result) {
+    for (const idx of state.qOrder) reveal(idx, { silent: true });
+    renderSummary(state.result);
+    ui.legend.hidden = false;
+    ui.legend.replaceChildren(
+      el("span", {}, `Correct ${state.result.correct}`),
+      el("span", {}, `Incorrect ${state.result.incorrect}`),
+      el("span", {}, `Unanswered ${state.result.unanswered}`),
+    );
+    ui.mainButton.replaceChildren("Retake full exam");
+  } else {
+    for (const idx of state.qOrder) {
+      if (state.revealed[idx]) reveal(idx, { silent: true });
+      else if (state.answers[idx] !== null && state.answers[idx] !== undefined) {
+        ui.mapLinks[idx]?.classList.add("answered");
+      }
+      if (state.flags[idx]) applyFlagUI(idx);
+    }
+  }
+  updateProgress();
+  updateTimerUI();
 }
 
-function renderQuestion(question, index) {
-  const number = index + 1;
+function renderQuestion(origIdx, pos) {
+  const question = state.exam.questions[origIdx];
+  const number = pos + 1;
   const status = el("span", { class: "status", hidden: true });
-  // tabindex -1: focus moves here when the question is checked from the keyboard.
   const explanation = el("div", { class: "explanation", hidden: true, tabindex: "-1" },
-    el("strong", { class: "why" }, "Why:"), " ", question.explanation);
+    el("strong", { class: "why" }, "Why"), " ", question.explanation);
+
+  const flagBtn = el("button", {
+    type: "button",
+    class: "flag-btn",
+    "aria-label": `Flag question ${number} for review`,
+    "aria-pressed": String(Boolean(state.flags[origIdx])),
+    title: "Flag for review (F)",
+    onclick: () => toggleFlag(origIdx),
+  }, icon("bookmark", 15));
+
   const report = el("a", {
     class: "report", target: "_blank", rel: "noopener", hidden: true,
     "aria-label": `Report question ${number}`, title: `Report question ${number}`,
-  }, icon("flag", 18));
+  }, icon("flag", 15));
 
-  const values = question.type === "tf" ? [true, false] : question.options.map((_, i) => i);
-  const rows = values.map((value) => {
+  const optOrder = state.optOrders[origIdx] ?? (question.type === "tf" ? [true, false] : question.options.map((_, i) => i));
+  const savedAns = state.answers[origIdx] === undefined ? null : state.answers[origIdx];
+
+  const rows = optOrder.map((origValue, displayIdx) => {
     const input = el("input", {
-      type: "radio", name: `q-${number}`, value: String(value),
-      onchange: () => choose(index, value),
+      class: "visually-hidden",
+      type: "radio",
+      name: `q-${origIdx}`,
+      value: String(origValue),
+      checked: savedAns === origValue,
+      onchange: () => choose(origIdx, origValue),
     });
-    const label = question.type === "tf"
-      ? [el("span", { class: "option-text" }, value ? "True" : "False")]
-      : [el("span", { class: "chip" }, letterOf(value)), el("span", { class: "option-text" }, question.options[value])];
+    const keycap = question.type === "tf" ? (origValue ? "T" : "F") : letterOf(displayIdx);
+    const labelText = question.type === "tf" ? (origValue ? "True" : "False") : question.options[origValue];
     const end = el("span", { class: "end-label" });
-    return { value, input, end, row: el("label", { class: "option" }, input, label, end) };
+    return {
+      value: origValue,
+      input,
+      end,
+      row: el("label", { class: "option" }, input, el("span", { class: "chip" }, keycap), el("span", { class: "option-text" }, labelText), end),
+    };
   });
 
   const code = question.code
@@ -142,29 +466,89 @@ function renderQuestion(question, index) {
             t.type === "plain" ? t.text : el("span", { class: `syn-${t.type}` }, t.text)))))
     : null;
 
-  const fieldset = el("fieldset", { class: "question", id: `q-${number}` },
-    el("legend", {},
-      el("span", { class: "question-head" }, el("span", { class: "eyebrow" }, `Q${number} · ${question.topic}`), status),
-      el("span", { class: "question-text" }, question.question)),
-    code,
-    el("div", { class: `options options-${question.type}`, onkeydown: (event) => optionKey(event, index) }, rows.map((r) => r.row)),
-    explanation,
-    report);
+  const fieldset = el("fieldset", {
+    class: `question${state.flags[origIdx] ? " is-flagged" : ""}`,
+    id: `q-${number}`,
+    onclick: () => { state.activePos = pos; },
+    onfocusin: () => { state.activePos = pos; },
+  },
+  el("legend", {},
+    el("span", { class: "question-head" },
+      el("span", { class: "question-label" }, `Q${number} · ${question.topic}`),
+      status),
+    el("span", { class: "question-text" }, question.question)),
+  code,
+  el("div", { class: `options options-${question.type}`, onkeydown: (event) => optionKey(event, origIdx) }, rows.map((r) => r.row)),
+  explanation,
+  el("div", { class: "q-actions" }, flagBtn, report));
 
-  ui.questions[index] = { fieldset, status, explanation, report, rows };
+  ui.questions[origIdx] = { fieldset, status, explanation, flagBtn, report, rows, pos, number };
   return fieldset;
 }
 
 function renderMap() {
-  ui.mapLinks = state.exam.questions.map((_, i) =>
-    el("a", { href: `#q-${i + 1}`, class: "map-square", "aria-label": `Question ${i + 1}, not answered` }, String(i + 1)));
+  ui.mapLinks = {};
+  const links = state.qOrder.map((origIdx, pos) => {
+    const a = el("a", {
+      href: `#q-${pos + 1}`,
+      class: "map-square",
+      "aria-label": `Question ${pos + 1}`,
+      onclick: () => { state.activePos = pos; },
+    }, String(pos + 1));
+    ui.mapLinks[origIdx] = a;
+    return a;
+  });
+
+  ui.countLabel = el("span", { class: "map-count" }, `0 / ${state.qOrder.length}`);
+  ui.progressFill = el("span", { class: "bar-fill" });
+  ui.timerEl = el("span", { class: "map-timer", hidden: true });
   ui.legend = el("p", { class: "map-legend", hidden: true });
-  ui.mainButton = el("button", { type: "button", class: "button-primary", onclick: () => (state.result ? retake() : finish()) }, "Finish and see score");
+  const btnLabel = state.result ? "Retake full exam" : state.mode === "rehearsal" ? "Submit and grade" : "Finish and see score";
+  ui.mainButton = el("button", {
+    type: "button",
+    class: "button-primary",
+    onclick: () => (state.result ? retake(false) : finish()),
+  }, btnLabel);
+
+  const mkFilter = (key, label) => {
+    const b = el("button", {
+      type: "button",
+      class: "map-filter-btn",
+      "aria-pressed": String(state.filter === key),
+      onclick: () => { state.filter = key; applyMapFilter(); },
+    }, label);
+    ui.filterBtns[key] = b;
+    return b;
+  };
+
+  ui.keysPanel = el("div", { class: "keys-panel", hidden: true },
+    el("div", { class: "key-row" }, el("kbd", { class: "kbd" }, "A–D / 1–4"), el("span", {}, "Select option")),
+    el("div", { class: "key-row" }, el("kbd", { class: "kbd" }, "J / K"), el("span", {}, "Next / previous")),
+    el("div", { class: "key-row" }, el("kbd", { class: "kbd" }, "F"), el("span", {}, "Flag for review")),
+    el("div", { class: "key-row" }, el("kbd", { class: "kbd" }, "?"), el("span", {}, "Toggle shortcuts")));
+
+  const keysBtn = el("button", {
+    type: "button",
+    class: "keys-toggle",
+    onclick: () => { ui.keysPanel.hidden = !ui.keysPanel.hidden; },
+  }, icon("keyboard", 13), "Shortcuts (?)");
+
   return el("aside", { class: "map", "aria-label": "Question map" },
-    el("h2", { class: "eyebrow" }, "Questions"),
-    el("div", { class: "map-grid" }, ui.mapLinks),
+    el("div", { class: "map-head" },
+      el("div", { class: "map-head-row" },
+        el("h2", { class: "map-title" }, "Questions"),
+        el("div", { class: "map-head-right" }, ui.timerEl, ui.countLabel)),
+      el("span", { class: "bar map-bar" }, ui.progressFill)),
+    ui.mainButton,
     ui.legend,
-    ui.mainButton);
+    el("div", { class: "map-filters", role: "group", "aria-label": "Filter questions" },
+      mkFilter("all", `All (${state.qOrder.length})`),
+      mkFilter("flagged", "Flagged (0)"),
+      mkFilter("left", `Left (${state.qOrder.length})`)),
+    el("div", { class: "map-scroll" },
+      el("div", { class: "map-grid" }, links)),
+    keysBtn,
+    ui.keysPanel);
 }
 
 function renderNextCard(manifest) {
@@ -173,120 +557,211 @@ function renderNextCard(manifest) {
   if (!next) return null;
   return el("a", { class: "next-card", href: `exam?${new URLSearchParams({ id: next.id })}` },
     el("span", { class: "eyebrow" }, `Next in ${next.course}`),
-    el("span", { class: "next-title" }, el("span", {}, next.title), icon("arrow-right", 18)),
+    el("span", { class: "next-title" }, el("span", {}, next.title), icon("arrow-right", 16)),
     el("span", { class: "next-meta" }, `${next.questionCount} questions`));
 }
 
-// ---- Answering and reporting ----
+// ---- Interaction ----
 
-function choose(index, value) {
-  if (state.revealed[index]) return;
-  state.answers[index] = value;
-  if (arrowKeyMove) {
-    // Chosen with an arrow key: wait for Enter or Space before checking.
-    arrowKeyMove = false;
-    const link = ui.mapLinks[index];
-    link.classList.add("answered");
-    link.setAttribute("aria-label", `Question ${index + 1}, answered`);
-    updateReport(index);
-    return;
+function choose(origIdx, value) {
+  if (state.revealed[origIdx] || state.result) return;
+  state.answers[origIdx] = value;
+  const link = ui.mapLinks[origIdx];
+  if (link) link.classList.add("answered");
+  updateReport(origIdx);
+  updateProgress();
+  saveProgress();
+
+  if (state.mode === "study") {
+    if (arrowKeyMove) {
+      arrowKeyMove = false;
+      return;
+    }
+    reveal(origIdx);
   }
-  reveal(index);
 }
 
-function optionKey(event, index) {
+function toggleFlag(origIdx) {
+  state.flags[origIdx] = !state.flags[origIdx];
+  applyFlagUI(origIdx);
+  updateProgress();
+  saveProgress();
+}
+
+function applyFlagUI(origIdx) {
+  const q = ui.questions[origIdx];
+  const link = ui.mapLinks[origIdx];
+  const flagged = Boolean(state.flags[origIdx]);
+  if (q) {
+    q.fieldset.classList.toggle("is-flagged", flagged);
+    q.flagBtn.setAttribute("aria-pressed", String(flagged));
+  }
+  if (link) link.classList.toggle("is-flagged", flagged);
+}
+
+function optionKey(event, origIdx) {
   if (event.key.startsWith("Arrow")) {
     arrowKeyMove = true;
-    setTimeout(() => (arrowKeyMove = false)); // in case the key changed nothing
-  } else if ((event.key === "Enter" || event.key === " ") && state.answers[index] !== null && !state.revealed[index]) {
+    setTimeout(() => (arrowKeyMove = false));
+  } else if ((event.key === "Enter" || event.key === " ") && state.mode === "study" && state.answers[origIdx] !== null && state.answers[origIdx] !== undefined && !state.revealed[origIdx]) {
     event.preventDefault();
-    reveal(index);
+    reveal(origIdx);
   }
 }
 
-function updateReport(index) {
-  const question = state.exam.questions[index];
-  const { report } = ui.questions[index];
-  const answer = state.answers[index];
-  report.hidden = !state.revealed[index] && answer === null;
-  if (report.hidden) return;
-  report.href = questionReportUrl({
+function installShortcuts() {
+  document.addEventListener("keydown", (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const tag = target?.tagName ?? "";
+    if (tag === "INPUT" && target.getAttribute("type") !== "radio") return;
+    if (tag === "TEXTAREA" || tag === "SELECT" || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (document.querySelector("dialog[open]")) return;
+
+    const key = event.key.toLowerCase();
+    if (key === "?") {
+      if (ui.keysPanel) { event.preventDefault(); ui.keysPanel.hidden = !ui.keysPanel.hidden; }
+      return;
+    }
+    if (key === "j" || key === "n") {
+      event.preventDefault();
+      state.activePos = Math.min(state.qOrder.length - 1, state.activePos + 1);
+      const q = ui.questions[state.qOrder[state.activePos]];
+      q?.fieldset.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (key === "k" || key === "p") {
+      event.preventDefault();
+      state.activePos = Math.max(0, state.activePos - 1);
+      const q = ui.questions[state.qOrder[state.activePos]];
+      q?.fieldset.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    const curOrigIdx = state.qOrder[state.activePos];
+    if (curOrigIdx === undefined) return;
+    if (key === "f") {
+      event.preventDefault();
+      toggleFlag(curOrigIdx);
+      return;
+    }
+    if (state.result || state.revealed[curOrigIdx]) return;
+    const q = ui.questions[curOrigIdx];
+    const question = state.exam.questions[curOrigIdx];
+    if (!q) return;
+    let pick = -1;
+    if (question.type === "tf") {
+      if (key === "t" || key === "1") pick = 0;
+      else if (key === "f" || key === "2") pick = 1;
+    } else {
+      const idx = "abcd".indexOf(key);
+      if (idx >= 0) pick = idx;
+      else if ("1234".includes(key)) pick = Number(key) - 1;
+    }
+    if (pick >= 0 && pick < q.rows.length) {
+      event.preventDefault();
+      q.rows[pick].input.checked = true;
+      choose(curOrigIdx, q.rows[pick].value);
+    }
+  });
+}
+
+function updateReport(origIdx) {
+  const question = state.exam.questions[origIdx];
+  const q = ui.questions[origIdx];
+  if (!q) return;
+  const answer = state.answers[origIdx] === undefined ? null : state.answers[origIdx];
+  q.report.hidden = !state.revealed[origIdx] && answer === null;
+  if (q.report.hidden) return;
+  q.report.href = questionReportUrl({
     examId,
     hash: state.entry.hash,
-    number: index + 1,
+    number: q.number,
     questionText: question.question,
     myAnswer: answerText(question, answer),
-    markedCorrect: state.revealed[index] ? answerText(question, gradeQuestion(question, answer).correctAnswer) : null,
+    markedCorrect: state.revealed[origIdx] ? answerText(question, gradeQuestion(question, answer).correctAnswer) : null,
     pageUrl: location.href,
   });
 }
 
-// ---- Checking and finishing ----
+// ---- Checking & Summary ----
 
 const STATUS_TEXT = { correct: "Correct", incorrect: "Incorrect", unanswered: "Not answered" };
 const STATUS_ICON = { correct: "check", incorrect: "x", unanswered: "dash" };
 
-// Checks one question and shows its result, correct answer, and explanation.
-function reveal(index) {
-  const question = state.exam.questions[index];
-  const { status, correctAnswer } = gradeQuestion(question, state.answers[index]);
-  const q = ui.questions[index];
-  // Disabling the focused radio button would drop keyboard focus, so move it to
-  // the explanation, which screen readers then read.
-  const hadFocus = q.fieldset.contains(document.activeElement);
-  state.revealed[index] = true;
+function reveal(origIdx, { silent = false } = {}) {
+  const question = state.exam.questions[origIdx];
+  const given = state.answers[origIdx] === undefined ? null : state.answers[origIdx];
+  const { status, correctAnswer } = gradeQuestion(question, given);
+  const q = ui.questions[origIdx];
+  if (!q) return;
+  const hadFocus = !silent && q.fieldset.contains(document.activeElement);
+  state.revealed[origIdx] = true;
 
   q.status.hidden = false;
   q.status.className = `status status-${status}`;
-  q.status.replaceChildren(icon(STATUS_ICON[status], 16), STATUS_TEXT[status]);
+  q.status.replaceChildren(icon(STATUS_ICON[status], 14), STATUS_TEXT[status]);
   for (const row of q.rows) {
     row.input.disabled = true;
-    if (row.value === state.answers[index]) {
+    row.row.classList.remove("picked-correct", "picked-wrong", "missed");
+    if (row.value === given) {
       row.row.classList.add(status === "correct" ? "picked-correct" : "picked-wrong");
       row.end.replaceChildren("Your answer");
     } else if (row.value === correctAnswer) {
       row.row.classList.add("missed");
-      row.end.replaceChildren(icon("arrow-right", 16), "Correct answer");
+      row.end.replaceChildren(icon("arrow-right", 14), "Correct answer");
     }
   }
   q.explanation.hidden = false;
-  updateReport(index);
+  updateReport(origIdx);
 
-  const link = ui.mapLinks[index];
-  link.classList.remove("answered");
-  link.classList.add(`map-${status}`);
-  link.replaceChildren(String(index + 1), icon(STATUS_ICON[status], 10));
-  link.setAttribute("aria-label", `Question ${index + 1}, ${STATUS_TEXT[status].toLowerCase()}`);
-
+  const link = ui.mapLinks[origIdx];
+  if (link) {
+    link.classList.remove("answered");
+    link.classList.add(`map-${status}`);
+    link.setAttribute("aria-label", `Question ${q.number}, ${STATUS_TEXT[status].toLowerCase()}`);
+  }
   if (hadFocus) q.explanation.focus({ preventScroll: true });
 }
 
 function finish() {
-  const { exam } = state;
-  // Questions not checked yet (unanswered, or chosen by arrow key) are checked now.
-  exam.questions.forEach((_, i) => {
-    if (!state.revealed[i]) reveal(i);
+  stopTimer();
+  state.qOrder.forEach((origIdx) => {
+    if (!state.revealed[origIdx]) reveal(origIdx, { silent: true });
   });
-  state.result = gradeExam(exam.questions, state.answers);
-  const { result } = state;
-
-  renderSummary(result);
+  state.result = computeResult();
+  renderSummary(state.result);
   ui.legend.hidden = false;
-  ui.legend.replaceChildren(`Correct ${result.correct} · Incorrect ${result.incorrect} · Not answered ${result.unanswered}`);
-  ui.mainButton.replaceChildren("Retake this exam");
-  ui.summary.querySelector("h2").focus();
+  ui.legend.replaceChildren(
+    el("span", {}, `Correct ${state.result.correct}`),
+    el("span", {}, `Incorrect ${state.result.incorrect}`),
+    el("span", {}, `Unanswered ${state.result.unanswered}`),
+  );
+  ui.mainButton.replaceChildren("Retake full exam");
+  updateTimerUI();
+  saveProgress();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  ui.summary.querySelector("h2")?.focus({ preventScroll: true });
 
-  updateState((s) => ({
-    ...s,
-    scores: { ...s.scores, [examId]: { correct: result.correct, total: result.total, at: new Date().toISOString(), hash: state.entry.hash } },
-  }));
+  if (!state.isRetrySubset) {
+    updateState((s) => ({
+      ...s,
+      scores: {
+        ...s.scores,
+        [examId]: {
+          correct: state.result.correct,
+          total: state.result.total,
+          at: new Date().toISOString(),
+          hash: state.entry.hash,
+        },
+      },
+    }));
+  }
 
   if (debug) {
-    console.table(exam.questions.map((question, i) => ({
-      number: i + 1,
-      expected: answerText(question, result.results[i].correctAnswer),
-      given: answerText(question, state.answers[i]),
-      result: result.results[i].status,
+    console.table(state.qOrder.map((origIdx, pos) => ({
+      number: pos + 1,
+      expected: answerText(state.exam.questions[origIdx], state.result.results[pos].correctAnswer),
+      given: answerText(state.exam.questions[origIdx], state.answers[origIdx] ?? null),
+      result: state.result.results[pos].status,
     })));
   }
 }
@@ -299,44 +774,56 @@ function bar(percent, label) {
 
 function renderSummary(result) {
   ui.summary.hidden = false;
+  const missedIdxs = state.qOrder.filter((_, pos) => result.results[pos]?.status !== "correct");
+  const actions = el("div", { class: "summary-actions" },
+    missedIdxs.length
+      ? el("button", {
+          type: "button",
+          class: "button-primary",
+          onclick: () => restartWithOrder(missedIdxs, { isRetry: true }),
+        }, `Retry missed (${missedIdxs.length})`)
+      : null,
+    el("button", {
+      type: "button",
+      class: "button-secondary",
+      onclick: () => retake(false),
+    }, "Retake full exam"));
+
   ui.summary.replaceChildren(
     el("div", { class: "score-head" },
-      el("h2", { id: "summary-heading", class: "eyebrow", tabindex: "-1" }, "Your score"),
+      el("h2", { id: "summary-heading", class: "eyebrow", tabindex: "-1" }, state.isRetrySubset ? "Retry score" : "Score"),
       el("p", { class: "score-line" },
-        el("span", { class: "big-score" }, `${result.correct}/${result.total}`), " ",
-        el("span", { class: "score-percent" }, `${result.percent}%`))),
+        el("span", { class: "big-score" }, `${result.correct}/${result.total}`),
+        el("span", { class: "score-percent" }, `${result.percent}%`),
+        state.timerLimit !== 0 ? el("span", { class: "score-time" }, formatClock(state.elapsedSec)) : null)),
     bar(result.percent, `${result.percent} percent correct`),
-    el("ul", { class: "topics" }, result.byTopic.map((t) =>
-      el("li", { class: "topic" },
+    actions,
+    el("ul", { class: "topics-list" }, result.byTopic.map((t) =>
+      el("li", { class: "topic-row" },
         el("span", { class: "topic-name" }, t.topic),
-        el("span", { class: "topic-count" }, `${t.correct}/${t.total}`, " ", el("span", { class: "topic-percent" }, `${t.percent}%`)),
-        bar(t.percent)))));
+        bar(t.percent),
+        el("span", { class: "topic-count" }, `${t.correct}/${t.total} · ${t.percent}%`)))));
 }
 
-function retake() {
+function restartWithOrder(subset, { isRetry = false } = {}) {
+  stopTimer();
   state.result = null;
-  state.answers = state.exam.questions.map(() => null);
-  state.revealed = state.exam.questions.map(() => false);
-  ui.questions.forEach((q, i) => {
-    q.status.hidden = true;
-    q.status.replaceChildren();
-    for (const row of q.rows) {
-      row.input.checked = false;
-      row.input.disabled = false;
-      row.row.classList.remove("picked-correct", "picked-wrong", "missed");
-      row.end.replaceChildren();
-    }
-    q.explanation.hidden = true;
-    q.report.hidden = true;
-    const link = ui.mapLinks[i];
-    link.className = "map-square";
-    link.replaceChildren(String(i + 1));
-    link.setAttribute("aria-label", `Question ${i + 1}, not answered`);
-  });
-  ui.summary.hidden = true;
-  ui.summary.replaceChildren();
-  ui.legend.hidden = true;
-  ui.mainButton.replaceChildren("Finish and see score");
+  state.answers = {};
+  state.revealed = {};
+  state.flags = {};
+  state.elapsedSec = 0;
+  state.filter = "all";
+  state.activePos = 0;
+  state.isRetrySubset = isRetry;
+  restoredNotice = false;
+  initOrderAndOptions(subset);
+  saveProgress();
+  render();
+  if (state.timerLimit !== 0) startTimer();
   window.scrollTo(0, 0);
-  ui.title.focus({ preventScroll: true });
+}
+
+function retake(keepSubset) {
+  clearProgress();
+  restartWithOrder(keepSubset ? state.qOrder : null, { isRetry: keepSubset });
 }
