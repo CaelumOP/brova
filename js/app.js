@@ -81,22 +81,56 @@ function studyProgress(code, n, total) {
   return { ok, done: ids.length, missed, total };
 }
 
-function courseDueCount(code) {
+function courseSrsStats(code) {
+  const stats = { total: 0, due: 0, boxes: [0, 0, 0, 0, 0, 0], nextDueMs: Infinity };
   try {
     const raw = localStorage.getItem("brova-srs");
-    if (!raw) return 0;
+    if (!raw) return stats;
     const map = JSON.parse(raw);
-    if (!map || typeof map !== "object") return 0;
+    if (!map || typeof map !== "object") return stats;
     const prefix = `${code.toLowerCase()}:`;
     const now = Date.now();
-    let count = 0;
     for (const [k, v] of Object.entries(map)) {
-      if (k.startsWith(prefix) && v && typeof v.due === "number" && v.due <= now) count += 1;
+      if (!k.startsWith(prefix) || !v || typeof v.due !== "number") continue;
+      stats.total += 1;
+      const b = Math.min(5, Math.max(1, Number(v.box) || 1));
+      stats.boxes[b] += 1;
+      if (v.due <= now) stats.due += 1;
+      else if (v.due < stats.nextDueMs) stats.nextDueMs = v.due;
     }
-    return count;
   } catch {
-    return 0;
+    // Ignore storage read errors.
   }
+  return stats;
+}
+
+function clearCourseSrs(code) {
+  try {
+    const raw = localStorage.getItem("brova-srs");
+    if (!raw) return;
+    const map = JSON.parse(raw);
+    if (!map || typeof map !== "object") return;
+    const prefix = `${code.toLowerCase()}:`;
+    for (const k of Object.keys(map)) {
+      if (k.startsWith(prefix)) delete map[k];
+    }
+    localStorage.setItem("brova-srs", JSON.stringify(map));
+  } catch {
+    // Ignore storage write errors.
+  }
+}
+
+function formatNextDue(ms) {
+  if (!Number.isFinite(ms)) return "";
+  const diffMin = Math.max(1, Math.round((ms - Date.now()) / 60000));
+  if (diffMin < 60) return `next review in ${diffMin}m`;
+  const diffHr = Math.round(diffMin / 60);
+  if (diffHr < 48) return `next review in ${diffHr}h`;
+  return `next review in ${Math.round(diffHr / 24)}d`;
+}
+
+function courseDueCount(code) {
+  return courseSrsStats(code).due;
 }
 
 function hasAnySrs() {
@@ -290,10 +324,42 @@ function renderCourse(manifest, study, course) {
     }
     for (const ch of prep) workbenchCards.push(prepCard(course.code, ch));
 
+    const srsStats = courseSrsStats(course.code);
+    const srsStrip = srsStats.total > 0
+      ? (() => {
+          let timer = null;
+          const b3plus = srsStats.boxes[3] + srsStats.boxes[4] + srsStats.boxes[5];
+          const when = srsStats.due > 0 ? `${srsStats.due} due now` : formatNextDue(srsStats.nextDueMs);
+          const resetBtn = el("button", { type: "button", class: "button-secondary srs-reset-btn" }, "Reset SRS");
+          resetBtn.addEventListener("click", () => {
+            if (!resetBtn.dataset.armed) {
+              resetBtn.dataset.armed = "1";
+              resetBtn.textContent = "Tap again to reset SRS";
+              resetBtn.classList.add("is-armed");
+              timer = setTimeout(() => {
+                if (!resetBtn.isConnected) return;
+                delete resetBtn.dataset.armed;
+                resetBtn.textContent = "Reset SRS";
+                resetBtn.classList.remove("is-armed");
+              }, 5000);
+              return;
+            }
+            if (timer) clearTimeout(timer);
+            clearCourseSrs(course.code);
+            renderCourse(manifest, study, course);
+          });
+          return el("div", { class: "srs-strip" },
+            el("span", { class: "srs-strip-text" },
+              `Spaced repetition: ${srsStats.total} tracked (Box 1: ${srsStats.boxes[1]} · Box 2: ${srsStats.boxes[2]} · Box 3+: ${b3plus})${when ? ` · ${when}` : ""}`),
+            resetBtn);
+        })()
+      : null;
+
     blocks.push(el("section", {
       class: `course-block${workbenchCards.length > 1 ? " workbench-grid" : ""}`,
       id: "practice",
     }, ...workbenchCards));
+    if (srsStrip) blocks.push(srsStrip);
 
     blocks.push(el("section", { class: "course-block", id: "study" },
       el("div", { class: "section-head" },

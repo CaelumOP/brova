@@ -101,6 +101,8 @@ export function initTheme() {
   const apply = () => {
     const ui = root.dataset.mode === "paper" ? "paper" : "dark";
     root.dataset.ui = ui;
+    const tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute("content", ui === "paper" ? "#f6f3ec" : "#151513");
     for (const button of document.querySelectorAll(".theme-seg [data-setmode]")) {
       button.setAttribute("aria-pressed", String(button.dataset.setmode === ui));
     }
@@ -161,8 +163,11 @@ const TYPE_LABEL = {
   exam: "Exam",
   chapter: "Chapter",
   section: "Section",
+  rule: "Rule",
   term: "Term",
+  question: "Question",
 };
+const TYPE_RANK = { course: 0, exam: 0, chapter: 1, section: 1, rule: 2, term: 2, question: 3 };
 
 export function initSearch() {
   let index = null;
@@ -245,7 +250,7 @@ export function initSearch() {
         else if (sub.includes(q)) score = 4;
         if (score < 99) scored.push({ item, score });
       }
-      scored.sort((a, b) => a.score - b.score || a.item.title.localeCompare(b.item.title, "en"));
+      scored.sort((a, b) => a.score - b.score || (TYPE_RANK[a.item.t] ?? 9) - (TYPE_RANK[b.item.t] ?? 9) || a.item.title.localeCompare(b.item.title, "en"));
       matches = scored.slice(0, 20).map((x) => x.item);
     }
     active = 0;
@@ -271,7 +276,7 @@ export function initSearch() {
     if (!index) {
       renderResults("");
       try {
-        index = await fetchJson("data/search-index.json");
+        index = await fetchJson("data/search-index.json?v=__BUILD__", { cache: "default" });
       } catch {
         index = [];
         list.replaceChildren(el("li", { class: "search-empty" }, "Search index unavailable"));
@@ -309,10 +314,10 @@ export class LoadError extends Error {
   }
 }
 
-export async function fetchJson(url) {
+export async function fetchJson(url, { cache = "no-cache" } = {}) {
   let response;
   try {
-    response = await fetch(url, { cache: "no-cache" });
+    response = await fetch(url, { cache });
   } catch {
     throw new LoadError({ kind: "network", url });
   }

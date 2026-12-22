@@ -216,24 +216,40 @@ function stopTimer() {
 }
 
 function updateTimerUI() {
-  if (!ui.timerEl) return;
-  if (state.timerLimit === 0) {
-    ui.timerEl.hidden = true;
-    return;
-  }
-  ui.timerEl.hidden = false;
+  const isHidden = state.timerLimit === 0;
   const remaining = state.timerLimit > 0 ? Math.max(0, state.timerLimit - state.elapsedSec) : state.elapsedSec;
-  ui.timerEl.replaceChildren(icon("clock", 13), el("span", {}, formatClock(remaining)));
-  ui.timerEl.classList.toggle("is-low", state.timerLimit > 0 && remaining <= 300 && !state.result);
+  const isLow = state.timerLimit > 0 && remaining <= 300 && !state.result;
+  const label = formatClock(remaining);
+  for (const node of [ui.timerEl, ui.mobileTimer]) {
+    if (!node) continue;
+    node.hidden = isHidden;
+    if (!isHidden) {
+      node.replaceChildren(icon("clock", 13), el("span", {}, label));
+      node.classList.toggle("is-low", isLow);
+    }
+  }
+}
+
+let warnedFiveMin = false;
+
+function announce(msg) {
+  if (!ui.liveRegion) return;
+  ui.liveRegion.textContent = "";
+  setTimeout(() => { if (ui.liveRegion) ui.liveRegion.textContent = msg; }, 20);
 }
 
 function startTimer() {
   stopTimer();
+  warnedFiveMin = false;
   updateTimerUI();
   if (state.timerLimit === 0 || state.result) return;
   timerHandle = setInterval(() => {
     state.elapsedSec += 1;
     updateTimerUI();
+    if (state.timerLimit > 0 && state.timerLimit - state.elapsedSec === 300 && !warnedFiveMin) {
+      warnedFiveMin = true;
+      announce("5 minutes remaining.");
+    }
     if (state.elapsedSec % 5 === 0) saveProgress();
     if (state.timerLimit > 0 && state.elapsedSec >= state.timerLimit) {
       stopTimer();
@@ -255,6 +271,7 @@ function updateProgress() {
   const flagged = state.qOrder.filter((i) => Boolean(state.flags[i])).length;
   const left = total - answered;
   if (ui.countLabel) ui.countLabel.textContent = `${answered} / ${total}`;
+  if (ui.mobileCount) ui.mobileCount.textContent = `${answered} / ${total}`;
   if (ui.progressFill) ui.progressFill.style.width = `${total ? Math.round((100 * answered) / total) : 0}%`;
   if (ui.filterBtns.all) ui.filterBtns.all.textContent = `All (${total})`;
   if (ui.filterBtns.flagged) ui.filterBtns.flagged.textContent = `Flagged (${flagged})`;
@@ -351,6 +368,7 @@ function switchMode(nextMode) {
   }
   saveProgress();
   render();
+  announce(nextMode === "rehearsal" ? "Switched to Rehearsal mode." : "Switched to Instant check mode.");
 }
 
 function render() {
@@ -388,7 +406,8 @@ function render() {
   const questionNodes = state.qOrder.map((origIdx, pos) => renderQuestion(origIdx, pos));
   const questions = el("div", { class: "questions" }, header, ui.summary, questionNodes);
   const side = el("div", { class: "side" }, renderMap(), renderNextCard(manifest));
-  main.replaceChildren(el("div", { class: "exam-layout" }, questions, side));
+  ui.liveRegion = el("div", { class: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true" });
+  main.replaceChildren(ui.liveRegion, el("div", { class: "exam-layout" }, questions, side), renderMobileBar());
 
   // Restore revealed states visually
   if (state.result) {
@@ -401,6 +420,7 @@ function render() {
       el("span", {}, `Unanswered ${state.result.unanswered}`),
     );
     ui.mainButton.replaceChildren("Retake full exam");
+    if (ui.mobileMainButton) ui.mobileMainButton.replaceChildren("Retake");
   } else {
     for (const idx of state.qOrder) {
       if (state.revealed[idx]) reveal(idx, { silent: true });
@@ -533,7 +553,7 @@ function renderMap() {
     onclick: () => { ui.keysPanel.hidden = !ui.keysPanel.hidden; },
   }, icon("keyboard", 13), "Shortcuts (?)");
 
-  return el("aside", { class: "map", "aria-label": "Question map" },
+  return el("aside", { class: "map", id: "exam-map", "aria-label": "Question map" },
     el("div", { class: "map-head" },
       el("div", { class: "map-head-row" },
         el("h2", { class: "map-title" }, "Questions"),
@@ -549,6 +569,25 @@ function renderMap() {
       el("div", { class: "map-grid" }, links)),
     keysBtn,
     ui.keysPanel);
+}
+
+function renderMobileBar() {
+  ui.mobileCount = el("span", { class: "mobile-bar-count" }, `0 / ${state.qOrder.length}`);
+  ui.mobileTimer = el("span", { class: "map-timer mobile-bar-timer", hidden: true });
+  const mapBtn = el("button", {
+    type: "button",
+    class: "button-secondary mobile-bar-map",
+    onclick: () => document.getElementById("exam-map")?.scrollIntoView({ behavior: "smooth", block: "start" }),
+  }, "Questions");
+  const mobileLabel = state.result ? "Retake" : state.mode === "rehearsal" ? "Submit" : "Finish";
+  ui.mobileMainButton = el("button", {
+    type: "button",
+    class: "button-primary mobile-bar-submit",
+    onclick: () => (state.result ? retake(false) : finish()),
+  }, mobileLabel);
+  return el("div", { class: "exam-mobile-bar", role: "region", "aria-label": "Exam status and actions" },
+    el("div", { class: "mobile-bar-info" }, ui.mobileCount, ui.mobileTimer),
+    el("div", { class: "mobile-bar-actions" }, mapBtn, ui.mobileMainButton));
 }
 
 function renderNextCard(manifest) {
@@ -736,8 +775,10 @@ function finish() {
     el("span", {}, `Unanswered ${state.result.unanswered}`),
   );
   ui.mainButton.replaceChildren("Retake full exam");
+  if (ui.mobileMainButton) ui.mobileMainButton.replaceChildren("Retake");
   updateTimerUI();
   saveProgress();
+  announce(`Exam graded. Score ${state.result.correct} out of ${state.result.total}, ${state.result.percent} percent.`);
   window.scrollTo({ top: 0, behavior: "smooth" });
   ui.summary.querySelector("h2")?.focus({ preventScroll: true });
 

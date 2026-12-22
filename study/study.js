@@ -6,7 +6,7 @@
 (() => {
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/, CH_RE = /^[0-9]{1,2}$/;
 const root = document.documentElement, main = document.getElementById("main");
-const { esc, fmtMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord } = window.BrovaStudy;
+const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter } = window.BrovaStudy;
 const chapterLink = (course, n) => `chapter?${new URLSearchParams({ course, ch: String(n) })}`;
 
 function fail(title, detail) {
@@ -84,6 +84,10 @@ function stats(ids) { const d = ids.filter(i => st.a[i]); return { ids, n: ids.l
 const quizStats = c => stats(quizOrder(c));
 const chStats = c => stats([...c.secIds, ...c.quizIds]);
 function missed() { return Object.keys(st.a).filter(id => !id.startsWith("r-") && Q[id] && !st.a[id].ok && !st.fx[id]); }
+function updateTabFade() {
+  const more = tabs.scrollWidth - tabs.scrollLeft - tabs.clientWidth > 4;
+  tabs.classList.toggle("fade-right", more);
+}
 function drawTabs(cur) {
   tabs.querySelectorAll(".tab").forEach(b => { const v = views.find(v => v.id === b.dataset.go), on = v.id === cur, cc = CH.find(x => x.id === v.id); let w = v.s, n = "";
     b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -91,13 +95,20 @@ function drawTabs(cur) {
     if (v.id === "review") { const m = missed().length; w = m ? m + " to redo" : "misses"; n = m ? String(m) : ""; }
     b.querySelector("small.w").textContent = w; b.querySelector("small.n").textContent = n; });
   const a = tabs.querySelector(".tab.on"); if (a) { const l = a.offsetLeft - tabs.offsetLeft, r = l + a.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = l - 8; else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 8; }
+  updateTabFade();
 }
+tabs.addEventListener("scroll", updateTabFade, { passive: true });
+addEventListener("resize", updateTabFade);
 const nextOf = id => views[views.findIndex(v => v.id === id) + 1];
 function pagerHTML() {
   if (prevCh === undefined && nextCh === undefined) return "";
   return `<nav class="pager" aria-label="Other chapters">${prevCh !== undefined ? `<a class="btn ghost" href="${esc(chapterLink(course, prevCh))}">← Ch ${prevCh}: ${esc(chTitle(prevCh))}</a>` : "<span></span>"}${nextCh !== undefined ? `<a class="btn" href="${esc(chapterLink(course, nextCh))}">Ch ${nextCh}: ${esc(chTitle(nextCh))} →</a>` : ""}</nav>`;
 }
-function crumb() { return crumbHTML(courseLink, `${D.course} ${courseName}`, full); }
+function crumb() {
+  if (D.label || siblings.length <= 1) return crumbHTML(courseLink, `${D.course} ${courseName}`, full);
+  const opts = siblings.map(n => `<option value="${n}"${n === c.n ? " selected" : ""}>Ch ${n}: ${esc(chTitle(n))}</option>`).join("");
+  return `<nav class="crumb" aria-label="Breadcrumb"><a href="../">All courses</a><span class="sep" aria-hidden="true"> / </span><a href="${esc(courseLink)}">${esc(`${D.course} ${courseName}`)}</a><span class="sep" aria-hidden="true"> / </span><select class="crumb-select" aria-label="Switch chapter">${opts}</select></nav>`;
+}
 function progHTML(c) { const s = quizStats(c); return `<div class="prog"><i data-prog="${c.id}" style="width:${s.done / s.n * 100}%"></i></div><p class="score" data-score="${c.id}">${s.ok} of ${s.done} correct · ${s.n - s.done} left</p>`; }
 function partHTML(p) { return `<div class="part"><div class="label">${esc(p.label)}</div><h2>${esc(p.title)}</h2>${p.intro ? `<p>${esc(p.intro)}</p>` : ""}</div>`; }
 
@@ -131,9 +142,9 @@ function termCardInner(k, showPin) {
   return `${showPin ? `<div class="ctl"><button type="button" class="pin" data-pin aria-pressed="${pin}">${pin ? "Pinned" : "Pin"}</button><button type="button" data-close aria-label="Close">✕</button></div>` : `<button type="button" class="margin-back" data-margin-close aria-label="Back to all key terms">← All terms</button>`}
   <h4 id="${showPin ? "poph" : "mrailh"}" tabindex="-1">${esc(g[0])}</h4>
   ${g[1] && g[1] !== g[0] ? `<p class="full">${esc(g[1])}</p>` : ""}
-  <div class="tfield"><span class="k2">What it is</span><p>${esc(g[2])}</p></div>
-  <div class="tfield"><span class="k2">In plain words</span><p>${esc(g[3])}</p></div>
-  <div class="tfield"><span class="k2">Background</span><p>${esc(g[4])}</p></div>
+  <div class="tfield"><span class="k2">What it is</span><p>${fmtGlossMath(g[2])}</p></div>
+  <div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div>
+  <div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(g[4])}</p></div>
   ${rel.length ? `<div class="rel">${rel.join("")}</div>` : ""}`;
 }
 
@@ -343,7 +354,7 @@ function relHTML(k) { return G[k][5].split(" ").filter(r => G[r]).map(r => `<spa
 const sample = Object.values(G).map(g => g[0]).filter(n => n.length <= 12).slice(0, 2);
 function drawGloss() { const ks = gfind(gq), l = document.getElementById("glist"), cn = document.getElementById("gcount"); if (!l) return;
   cn.textContent = gq.trim() ? `${ks.length} match${ks.length === 1 ? "" : "es"}` : "";
-  l.innerHTML = ks.length ? ks.map(k => { const g = G[k]; return `<div class="gitem"><h3>${esc(g[0])}${g[1] !== g[0] ? `<small>${esc(g[1])}</small>` : ""}</h3><p>${esc(g[2])}</p><div class="tfield"><span class="k2">In plain words</span><p>${esc(g[3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${esc(g[4])}</p></div>${relHTML(k).length ? `<div class="tfield"><span class="k2">Related</span><div class="rel">${relHTML(k).join("")}</div></div>` : ""}</div>`; }).join("") : `<p class="meta">No term matches that. Try an abbreviation or a single word.</p>`; }
+  l.innerHTML = ks.length ? ks.map(k => { const g = G[k]; return `<div class="gitem"><h3>${esc(g[0])}${g[1] !== g[0] ? `<small>${esc(g[1])}</small>` : ""}</h3><p>${fmtGlossMath(g[2])}</p><div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(g[4])}</p></div>${relHTML(k).length ? `<div class="tfield"><span class="k2">Related</span><div class="rel">${relHTML(k).join("")}</div></div>` : ""}</div>`; }).join("") : `<p class="meta">No term matches that. Try an abbreviation or a single word.</p>`; }
 function glossView() { return `${crumb()}<h1>Glossary</h1><p class="meta">${Object.keys(G).length} terms from ${lower}. Search by name, abbreviation or meaning; related terms open their own card.</p><input class="gsearch" id="gs" type="search" placeholder="Search a term${sample.length ? `, e.g. ${esc(sample.join(" or "))}` : ""}" value="${esc(gq)}" aria-label="Search glossary" autocomplete="off" spellcheck="false"><p class="score" id="gcount" aria-live="polite"></p><div id="glist"></div>`; }
 
 function setupTocObserver() {
@@ -440,6 +451,7 @@ document.addEventListener("keydown", e => {
 
 /* ---------- clicks & changes ---------- */
 document.addEventListener("change", e => {
+  if (e.target.classList.contains("crumb-select")) { location.href = chapterLink(course, e.target.value); return; }
   if (e.target.id === "show-all-checks") { st.showAllChecks = e.target.checked ? 1 : 0; save(); render(true); return; }
   if (e.target.id === "recall-toggle") { st.recall = e.target.checked ? 1 : 0; save(); render(true); return; }
 });
@@ -453,6 +465,19 @@ document.addEventListener("click", e => {
   const pn = e.target.closest("[data-pin]"); if (pn) { pmode = pmode === "pin" ? "click" : "pin"; pop.classList.toggle("pinned", pmode === "pin"); pn.textContent = pmode === "pin" ? "Pinned" : "Pin"; pn.setAttribute("aria-pressed", String(pmode === "pin")); return; }
   if (e.target.closest("[data-close]")) { closePop(); return; }
   if (pop.classList.contains("show") && !pop.contains(e.target) && pmode !== "pin") { hidePop(); if (sheetMQ.matches) return; }
+  const tocA = e.target.closest('.toc-mobile a[href^="#"]');
+  if (tocA) {
+    e.preventDefault();
+    const det = tocA.closest("details");
+    if (det) det.open = false;
+    const targetId = tocA.getAttribute("href").slice(1);
+    const target = document.getElementById(targetId);
+    if (target) {
+      history.replaceState(null, "", "#" + targetId);
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    return;
+  }
   const g = e.target.closest("[data-go]"); if (g) { const v = g.dataset.go; if (v === curView) scrollTo(0, 0); else location.hash = v; return; }
   const o = e.target.closest(".opt"); if (o && !o.disabled) { const oi = +o.dataset.o; answer(o.dataset.q, { p: oi, ok: oi === 0 }); return; }
   const xb = e.target.closest("[data-exnext],[data-exall],[data-exreset],[data-tpick],[data-trnext],[data-trall],[data-trreset]");
@@ -489,7 +514,7 @@ document.addEventListener("click", e => {
   const cl = e.target.closest("[data-clear]"); if (cl) { const chObj = CH.find(x => x.id === cl.dataset.clear), n = chStats(chObj).done;
     if (!n) { cl.textContent = "Nothing to clear yet"; return; }
     if (!cl.dataset.armed) { cl.dataset.armed = 1; cl.classList.add("warn"); cl.textContent = `Tap again to clear ${n} answer${n === 1 ? "" : "s"}`; setTimeout(() => { if (cl.isConnected && cl.dataset.armed) { delete cl.dataset.armed; cl.classList.remove("warn"); cl.textContent = "Clear my answers for this chapter"; } }, 5000); return; }
-    forget([...chObj.secIds, ...chObj.quizIds]); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); save(); render(); scrollTo(0, 0); return; }
+    forget([...chObj.secIds, ...chObj.quizIds]); srsForgetChapter(course, D.chapter); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); save(); render(); scrollTo(0, 0); return; }
   if (e.target.closest("[data-mix]")) { Object.keys(st.a).filter(k => k.startsWith("r-")).forEach(k => delete st.a[k]); Object.keys(st.ord).filter(k => k.startsWith("r-")).forEach(k => delete st.ord[k]);
     const m = missed(), rest = mix(Object.keys(Q).filter(i => !m.includes(i))); st.rv = mix([...m, ...rest.slice(0, Math.max(4, 10 - m.length))]); save(); render(); scrollTo(0, 0); }
 });

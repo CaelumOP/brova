@@ -1,9 +1,26 @@
 // Brova offline service worker: network-first with cache fallback for same-origin GETs.
 const CACHE = "brova-cache-__BUILD__";
 
+const SHELL = [
+  "./",
+  "exam.html",
+  "study/chapter.html",
+  "study/practice.html",
+  "css/fonts.css?v=__BUILD__",
+  "css/tokens.css?v=__BUILD__",
+  "css/style.css?v=__BUILD__",
+  "study/study.css?v=__BUILD__",
+  "study/core.js?v=__BUILD__",
+  "study/study.js?v=__BUILD__",
+  "study/practice.js?v=__BUILD__",
+  "favicon.svg?v=__BUILD__",
+  "favicon.png?v=__BUILD__",
+  "manifest.webmanifest?v=__BUILD__",
+];
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(["./", "favicon.svg", "favicon.png", "manifest.webmanifest"]).catch(() => {})),
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL).catch(() => {})),
   );
   self.skipWaiting();
 });

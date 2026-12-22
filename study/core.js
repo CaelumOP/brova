@@ -22,6 +22,32 @@ const fmtMath = s => esc(s).replace(/\[(-?[0-9a-zA-Z]+(?:[ \t]+-?[0-9a-zA-Z]+)+(
   const rows = inner.split(/[ \t]*;[ \t]*/).map(r => r.trim().split(/[ \t]+/));
   return `<span class="mat" aria-label="${esc(m)}">${rows.map(cells => `<span class="mat-r">${cells.map(c => `<span>${c}</span>`).join("")}</span>`).join("")}</span>`;
 });
+/* Safe post-escape formatter for glossary & term cards: superscripts and clear math fractions only,
+   strictly leaving protocol/prose slashes like TCP/IP, SSL/TLS, HTTP/1.1, GET/POST untouched. */
+const GLOSS_PROSE_SKIP = new Set(["and", "or", "true", "false", "read", "write", "get", "post", "put", "tcp", "udp", "ip", "ssl", "tls", "http", "https", "client", "server", "input", "output", "yes", "no", "on", "off", "in", "out", "best", "worst"]);
+const GLOSS_FRAC_RE = /(?<![a-zA-Z0-9_/])(\([0-9a-zA-Z+\-−*·! \t]+\)|[0-9a-zA-Z]+(?:\([0-9a-zA-Z+\-−*·! \t]+\))?!?)[ \t]*\/[ \t]*(\([0-9a-zA-Z+\-−*·! \t]+\)|[0-9a-zA-Z]+(?:\([0-9a-zA-Z+\-−*·! \t]+\))?!?)(?![a-zA-Z0-9_/])/g;
+function isGlossaryMathFrac(num, den) {
+  const nl = num.toLowerCase(), dl = den.toLowerCase();
+  if (GLOSS_PROSE_SKIP.has(nl) || GLOSS_PROSE_SKIP.has(dl)) return false;
+  if (nl === "n" && dl === "a") return false;
+  if (/^[A-Z]{2,}$/.test(num) || /^[A-Z]{2,}$/.test(den)) return false;
+  if (/^[0-9]+$/.test(num) && /^[0-9]+$/.test(den)) return num.length === 1 && den.length === 1 && Number(num) < Number(den);
+  if (/^[a-z]{3,}$/.test(num) && /^[a-z]{3,}$/.test(den)) return false;
+  if (/^[a-z]{2,}$/.test(num) && /^[a-z]{2,}$/.test(den) && !/[()!+\-−*]/.test(num + den)) return false;
+  return /[()!+\-−*]/.test(num) || /[()!+\-−*]/.test(den) || (/^[a-z]$/.test(num) && /^[0-9a-z]$/.test(den)) || (/^[0-9]$/.test(num) && /^[a-z]$/.test(den));
+}
+function fmtGlossMath(s) {
+  const saved = [];
+  const stash = html => `\u0000G${saved.push(html) - 1}\u0000`;
+  let h = fmtMath(s);
+  h = h.replace(GLOSS_FRAC_RE, (full, num, den) => {
+    if (!isGlossaryMathFrac(num, den)) return full;
+    return stash(`<math class="mml" display="inline"><mfrac>${mmlExpr(num)}${mmlExpr(den)}</mfrac></math>`);
+  });
+  h = h.replace(/([0-9a-zA-Z)])\^\(([^()]{1,16})\)/g, "$1<sup>$2</sup>");
+  h = h.replace(/([0-9a-zA-Z)])\^([0-9a-zA-Z]+)/g, "$1<sup>$2</sup>");
+  return h.replace(/\u0000G(\d+)\u0000/g, (_, idx) => saved[Number(idx)]);
+}
 const pad = n => String(n).padStart(2, "0");
 const canon = s => String(s).toLowerCase().replace(/[^a-z0-9^]/g, "");
 const words = s => " " + String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() + " ";
@@ -49,9 +75,14 @@ const toQ = j => j.type === "typed"
   ? { q: j.question, x: j.explanation, t: 1, s: j.answer, a: [j.answer, ...(j.accept || [])], h: j.hints || [] }
   : { q: j.question, x: j.explanation, o: [[j.answer, ""], ...j.wrong.map(w => [w.text, w.why])], h: j.hints || [] };
 
-async function getJson(url) {
+async function getJson(url, { cache = "no-cache" } = {}) {
   let r;
-  try { r = await fetch(url, { cache: "no-cache" }); } catch (e) { throw new Error("Could not reach the site. Check your connection."); }
+  try { r = await fetch(url, { cache }); } catch (e) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      throw new Error("You are offline and this page hasn't been cached on this device yet. Open chapters once while online to read them offline.");
+    }
+    throw new Error("Could not reach the site. Check your connection.");
+  }
   if (!r.ok) throw new Error(`Could not load ${url} (${r.status})`);
   try { return await r.json(); } catch (e) { throw new Error(`Could not read ${url}`); }
 }
@@ -71,6 +102,8 @@ const MODEKEY = "brova-study-mode";
 const SUN = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
 const MOON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>`;
 function applyUI() { const ui = root.dataset.mode || "dark", modeic = document.getElementById("modeic"); if (root.dataset.ui !== ui) root.dataset.ui = ui;
+  const tc = typeof document.querySelector === "function" ? document.querySelector('meta[name="theme-color"]') : null;
+  if (tc) tc.setAttribute("content", ui === "paper" ? "#f6f3ec" : "#151513");
   document.querySelectorAll(".seg [data-setmode]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setmode === ui)));
   if (!modeic) return;
   const to = ui === "dark" ? "paper" : "dark", lab = `Switch to ${to} mode`; modeic.dataset.setmode = to; modeic.setAttribute("aria-label", lab); modeic.title = lab; modeic.innerHTML = to === "paper" ? SUN : MOON; }
@@ -149,6 +182,15 @@ function srsDueForCourse(course) {
   out.sort((a, b) => a.box - b.box || a.due - b.due);
   return out;
 }
+function srsForgetChapter(course, ch) {
+  const prefix = `${String(course || "").toLowerCase()}:ch${pad(ch)}:`;
+  const m = srsLoad();
+  let changed = false;
+  for (const key of Object.keys(m)) {
+    if (key.startsWith(prefix)) { delete m[key]; changed = true; }
+  }
+  if (changed) srsSave(m);
+}
 
 /* ---------- Native MathML enhancement for .eq blocks ---------- */
 function mmlAtom(s) {
@@ -206,7 +248,8 @@ function enhanceMath(box) {
 /* ---------- Global Search modal (Ctrl/Cmd+K or "/" or #search-btn) ---------- */
 function initStudySearch() {
   if (typeof document === "undefined") return;
-  const TYPE_LABEL = { course: "Course", exam: "Exam", chapter: "Chapter", section: "Section", term: "Term" };
+  const TYPE_LABEL = { course: "Course", exam: "Exam", chapter: "Chapter", section: "Section", rule: "Rule", term: "Term", question: "Question" };
+  const TYPE_RANK = { course: 0, exam: 0, chapter: 1, section: 1, rule: 2, term: 2, question: 3 };
   let index = null, dialog = null, input = null, list = null, active = 0, matches = [];
   const mk = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -279,7 +322,7 @@ function initStudySearch() {
         else if (sub.includes(q)) s = 4;
         if (s < 99) scored.push({ item, s });
       }
-      scored.sort((a, b) => a.s - b.s || a.item.title.localeCompare(b.item.title, "en"));
+      scored.sort((a, b) => a.s - b.s || (TYPE_RANK[a.item.t] ?? 9) - (TYPE_RANK[b.item.t] ?? 9) || a.item.title.localeCompare(b.item.title, "en"));
       matches = scored.slice(0, 20).map(x => x.item);
     }
     active = 0;
@@ -303,7 +346,7 @@ function initStudySearch() {
     input.focus(); input.select();
     if (!index) {
       renderResults("");
-      try { index = await getJson("../data/search-index.json"); }
+      try { index = await getJson("../data/search-index.json?v=__BUILD__", { cache: "default" }); }
       catch (e) { index = []; list.replaceChildren(mk("li", "search-empty", "Search index unavailable")); return; }
     }
     renderResults(input.value);
@@ -332,5 +375,5 @@ function fitWide(box) {
 const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
 initStudySearch();
 
-return { esc, fmtMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, SRS_DAYS };
+return { esc, fmtMath, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
 })();

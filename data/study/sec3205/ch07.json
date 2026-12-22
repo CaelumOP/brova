@@ -1,0 +1,496 @@
+{
+  "course": "SEC3205",
+  "chapter": 7,
+  "title": "Attacking Identity & Access",
+  "short": "Identity & access",
+  "minutes": 35,
+  "source": "Lecture 7 (Dr. Ahmed Bukhari, 35 slides) · WAHH Ch 6–8 · Connolly & Hoar Ch 15–16",
+  "big": "Every protected action sits behind three linked doors: {auth|authentication} (<i>&quot;Who are you?&quot;</i>), {session|session management} (<i>&quot;How do we remember you?&quot;</i>), and {accessctrl|access control} (<i>&quot;What may you do?&quot;</i>). Break any single one—guess a password, steal a cookie, or edit an object ID—and the attacker wins. The root cause is always the same: <b>trusting the client</b> instead of checking identity, session, and permissions on the server.",
+  "map": [
+    ["auth", "issues a temporary", "session"],
+    ["session", "relies on cookie flags like", "httponly"],
+    ["session", "must be checked on server by", "accessctrl"],
+    ["accessctrl", "prevents", "idor"],
+    ["auth", "must resist", "enumeration"],
+    ["session", "fails under", "fixation"]
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "part": {
+        "label": "Part 1",
+        "title": "Attacking Authentication (WAHH Ch 6)",
+        "intro": "Proving who you are—and why login is only one small piece of the authentication attack surface."
+      },
+      "title": "The Three Questions & Beyond the Login Form",
+      "html": "<p>Identity and access security rests on three linked defenses. Break any one and the attacker gets in:</p><table><thead><tr><th>Door</th><th>Question it answers</th><th>Job</th><th>WAHH chapter</th></tr></thead><tbody><tr><td><b>1. {auth|Authentication}</b></td><td><i>&quot;Who are you?&quot;</i></td><td>Proving identity at login</td><td>Ch 6</td></tr><tr><td><b>2. {session|Session management}</b></td><td><i>&quot;How do we remember you?&quot;</i></td><td>Keeping you logged in</td><td>Ch 7</td></tr><tr><td><b>3. {accessctrl|Access control}</b></td><td><i>&quot;What may you do?&quot;</i></td><td>Enforcing permissions</td><td>Ch 8</td></tr></tbody></table><p>Authentication is the <b>front door</b> to everything—so it is the most visible and most attacked function. Crucially, it covers far more than the login form: <b>registration, password change, &quot;remember me&quot;, and password recovery</b> are all part of the attack surface. Most real-world authentication breaks come from <b>design and logic flaws</b>, not broken cryptography.</p>",
+      "cue": {
+        "q": "What are the three linked questions of Identity & Access, and why do most real-world auth breaks happen?",
+        "a": "Who are you? (Authentication), How do we remember you? (Session), What may you do? (Access control). Most real-world breaks come from design and logic flaws rather than broken math/crypto."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why does the lecture warn that &quot;authentication&quot; is more than just the main login form?",
+        "answer": "Signup, change, remember-me, and reset are all alternate doors",
+        "wrong": [
+          { "text": "CSS hover styles on the navbar can decrypt server-side password hashes", "why": "CSS only styles pages and cannot touch server hashes." },
+          { "text": "Browsers automatically delete login passwords after every single request", "why": "Login forms submit credentials cleanly; the extra risk comes from adjacent flows like recovery and remember-me." },
+          { "text": "Cryptography libraries only work inside the main login route", "why": "Crypto libraries work anywhere, yet adjacent features are often less guarded by design." }
+        ],
+        "hints": ["Think of the forgotten back doors around a login box."],
+        "explanation": "Attackers routinely target registration, password change, remember-me cookies, and forgot-password flows because they are often weaker than the main login."
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Core Authentication Flaws (Brute Force, Enumeration, Recovery & Storage)",
+      "html": "<p>Four classic weaknesses hit the main authentication flows over and over:</p><table><thead><tr><th>Flaw</th><th>How the attack works</th><th>Vulnerability</th><th>Fix / Test</th></tr></thead><tbody><tr><td><b>Weak passwords &amp; brute force</b></td><td>Automated lists of common/leaked passwords (credential stuffing)</td><td>No lockout/rate-limit; weak policy; no MFA</td><td>Strong policy, throttle/lock, <b>MFA</b> · Send many attempts to test</td></tr><tr><td><b>{enumeration|Username enumeration}</b></td><td>Login/reset replies differently for real vs fake usernames (text or timing)</td><td>&quot;User not found&quot; vs &quot;Wrong password&quot;; &quot;email already registered&quot;</td><td>One <b>generic message</b> + uniform timing · Compare valid vs fake</td></tr><tr><td><b>Flawed password recovery</b></td><td>Abusing guessable security questions or predictable reset links</td><td>Public answers; short/sequential/reusable/never-expiring tokens</td><td>Long random, <b>single-use, expiring token</b> · Check token reuse</td></tr><tr><td><b>Insecure credential handling</b></td><td>Sniffing HTTP/URL logins or cracking stolen weak hashes</td><td>Login over HTTP, creds in URL, plaintext or fast unsalted MD5</td><td><b>HTTPS + POST body</b>; <b>salted slow hash (bcrypt / Argon2)</b></td></tr></tbody></table>",
+      "cue": {
+        "q": "How can an attacker harvest valid usernames before guessing passwords, and how should passwords be stored?",
+        "a": "By spotting different error messages or response times for valid vs fake usernames (e.g., 'User not found' vs 'Wrong password'). Passwords must be sent via HTTPS POST and stored as salted slow hashes (bcrypt/Argon2)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A login page replies &quot;No such username&quot; for amal1 and &quot;Wrong password&quot; for amal. Which flaw is this?",
+        "answer": "Username enumeration via verbose errors",
+        "wrong": [
+          { "text": "Session fixation caused by an unrotated cookie", "why": "Session fixation involves planting a session token before login, not revealing account existence." },
+          { "text": "Horizontal escalation / IDOR on an account ID", "why": "IDOR lets a logged-in user access another user's object, not enumerate login errors." },
+          { "text": "Liberal cookie domain scoping", "why": "Cookie scope controls which subdomains receive a cookie." }
+        ],
+        "hints": ["The attacker learns which usernames actually exist before brute-forcing."],
+        "explanation": "Distinct error messages (or timing differences) reveal valid accounts. Fix by returning one uniform generic failure message."
+      }
+    },
+    {
+      "id": "s3",
+      "title": "Login-Adjacent, Issuing & Implementation Flaws",
+      "html": "<p>Even a solid login form can be bypassed by flaws in surrounding features or sloppy code:</p><ul><li><b>Password-change function:</b> Often a less-guarded second login surface (reveals valid usernames, accepts wrong current password). <i>Fix:</i> require current password, reuse main protections, generic errors.</li><li><b>&quot;Remember me&quot; cookies:</b> Predictable cookies like <code>RememberUser=daf</code> become passwords—edit to another username and walk right in! <i>Fix:</i> long random server-mapped token with <code>HttpOnly + Secure</code>, opt-out allowed.</li><li><b>User impersonation / master passwords:</b> Admin &quot;log in as user&quot; features exposed via hidden URL/param, or backdoor master passwords. <i>Fix:</i> strict authz, zero master passwords, log every use.</li><li><b>Predictable usernames:</b> Sequential names like <code>cust1001, cust1002...</code> hand attackers a free target list.</li><li><b>Predictable initial passwords:</b> Bulk formula (e.g., username + &quot;123&quot;) exposes every unchanged account. <i>Fix:</i> random initial passwords + forced change on first login.</li><li><b>Insecure credential distribution:</b> Emailed cleartext passwords or never-expiring activation links. <i>Fix:</i> one-time expiring link over a secure channel.</li><li><b>Fail-open login logic:</b> An exception handler silently falls through and grants access! <i>Fix:</i> <b>fail closed</b>—deny on any error.</li><li><b>Multistage-login defects:</b> Trusting that earlier steps (password → OTP → CAPTCHA) ran, letting users skip or swap usernames between stages. <i>Fix:</i> track state on server and re-verify identity at each stage.</li></ul>",
+      "cue": {
+        "q": "What does 'fail-open login logic' mean, and why is RememberUser=daf broken?",
+        "a": "Fail-open means an error or empty catch block accidentally lets the user log in instead of denying access. RememberUser=daf is predictable—changing daf to another username logs you in as them."
+      },
+      "extras": [
+        {
+          "kind": "bug",
+          "title": "Spot the fail-open login bug",
+          "intro": "Click the line that lets an attacker log in whenever a database error happens.",
+          "lang": "java",
+          "lines": [
+            "boolean ok = false;",
+            "try {",
+            "  User u = db.getUser(user, pass);",
+            "  if (u != null) ok = true;",
+            "} catch (Exception e) { }",
+            "grantAccess();"
+          ],
+          "bug": 4,
+          "hint": "What happens when db.getUser() throws an exception and nothing stops execution?",
+          "why": "Swallowing the exception with an empty catch block lets execution fall straight through instead of denying access (fail-open)!",
+          "fix": [
+            "try {",
+            "  User u = db.getUser(user, pass);",
+            "  if (u == null) return deny();",
+            "  return grantAccess(u);",
+            "} catch (Exception e) {",
+            "  log.error(e); return deny();",
+            "}"
+          ],
+          "fixWhy": "Always fail closed: on any error or missing user, log internally and explicitly deny access."
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "A &quot;Remember me&quot; cookie stores RememberUser=daf. Why is this a critical flaw?",
+        "answer": "Attackers can edit the cookie value to any username and log in",
+        "wrong": [
+          { "text": "Browsers automatically delete cookies containing three-letter strings", "why": "Browsers happily store short strings." },
+          { "text": "It forces the server to store passwords using slow Argon2 hashes", "why": "Predictable cookie values have nothing to do with Argon2 hashing." },
+          { "text": "It stops HTTPS from encrypting the cookie in transit", "why": "TLS still encrypts the request, yet the user can edit their own cookie." }
+        ],
+        "hints": ["Remember who controls cookie values inside the browser."],
+        "explanation": "A predictable Remember-Me cookie acts as an editable password. Replace it with a long, random server-mapped token marked HttpOnly and Secure."
+      }
+    },
+    {
+      "id": "s4",
+      "part": {
+        "label": "Part 2",
+        "title": "Attacking Session Management (WAHH Ch 7)",
+        "intro": "HTTP forgets you after every request—so the session token becomes a temporary password."
+      },
+      "title": "Session Tokens, Low Entropy & Worked Predictable Examples",
+      "html": "<p>HTTP is <b>stateless</b>: it forgets you after every request. After login, the server issues a {session|<b>session token</b>} (usually a cookie) that stands in for your password—steal or guess it, and you <b>become the user</b>.</p><p>Session security has two halves: <b>generating tokens that can't be guessed</b>, and <b>handling them so they can't be stolen</b>.</p><p><b>Weak token generation:</b> Tokens built from counters, timestamps, or usernames have <b>low entropy</b> (predictable). Worse, <b>meaningful tokens</b> encode data like <code>user=admin</code> so attackers simply decode and edit them. Test by collecting a sequence of tokens and analyzing with a tool like <b>Burp Sequencer</b>. <i>Fix:</i> long tokens from a cryptographically secure random generator—with zero embedded meaning.</p>",
+      "cue": {
+        "q": "What are the two halves of session security, and why should tokens carry zero embedded meaning?",
+        "a": "1) Generate unguessable tokens; 2) Protect them from theft in transit and browser storage. Embedded meaning (like user=daf) lets attackers decode and tamper with the token to become someone else."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "WAHH Worked Examples",
+          "title": "Two weak tokens cracked in seconds",
+          "problem": "Inspect these two real book patterns: (1) hex string <code>757365723d6461663b6170703d61646d696e3b646174653d31302f30392f3131</code>; (2) consecutive tokens <code>9708D524</code>, <code>2ECDC08E</code>, <code>C692ABF8</code>, <code>5E579762</code>.",
+          "answer": "(1) Decodes as ASCII to <code>user=daf; app=admin; date=10/09/11</code>. (2) Subtracting neighbors gives a constant step of <code>0x97C4EB6A</code>.",
+          "steps": [
+            { "ask": "What is Token 1 hiding?", "do": "Hex-decode to ASCII: <code>user=daf; app=admin; date=10/09/11</code>", "why": "It looks random at a glance, but encodes plaintext fields anyone can edit and re-encode!" },
+            { "ask": "How do you crack Token 2?", "do": "Subtract each token from the previous (hex): constant difference <code>0x97C4EB6A</code>", "why": "Even Base64-wrapped numbers reveal a fixed step when decoded and subtracted." },
+            { "ask": "How do you predict the next token?", "do": "Add <code>0x97C4EB6A</code> to the latest token", "why": "A concealed arithmetic sequence lets an attacker guess future valid sessions." },
+            { "ask": "What is the real fix?", "do": "Long, cryptographically random opaque lookup keys", "why": "Store all user details server-side—never inside the token itself." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "An attacker collects four session tokens, converts them from Base64 to hex, subtracts neighbors, and sees the exact same difference 0x97C4EB6A every time. What flaw exists?",
+        "answer": "Predictable token generation (low entropy)",
+        "wrong": [
+          { "text": "Missing Anti-CSRF token on a bank transfer form", "why": "CSRF abuses auto-attached cookies, whereas a constant step difference proves token predictability." },
+          { "text": "Horizontal IDOR in a download URL", "why": "IDOR involves altering object IDs in requests, not forecasting session tokens." },
+          { "text": "Directory listing enabled on Apache", "why": "Directory listing exposes folder contents, unrelated to token math." }
+        ],
+        "hints": ["Compare 'meaningful token' vs 'concealed sequence'."],
+        "explanation": "A constant step between consecutive tokens proves the generator follows a predictable sequence, allowing attackers to forecast other users' session tokens."
+      }
+    },
+    {
+      "id": "s5",
+      "title": "Token Theft, Cookie Flags, Fixation, Scope & Mapping",
+      "html": "<p>Even a perfectly random token is useless if it leaks along the way:</p><ul><li><b>Token theft &amp; handling:</b> Protect with {httponly|<code>HttpOnly</code>} (blocks JS <code>document.cookie</code>), <code>Secure</code> (HTTPS only), and <code>SameSite</code>. Keep tokens <b>out of URLs</b> (they leak in history, logs, and <code>Referer</code> headers!).</li><li><b>{fixation|Session fixation} &amp; lifecycle:</b> If an attacker plants a known token before login and the server keeps using it after login, the attacker rides in on the authenticated session! <i>Fix:</i> <b>issue a new token on login</b>, destroy it on logout, and enforce idle + absolute timeouts.</li><li><b>Liberal cookie scope:</b> Setting <code>domain=wahh-blogs.com</code> sends that cookie to <i>every</i> subdomain—including <code>evil.wahh-blogs.com</code>! <i>Fix:</i> scope tightly to the exact host/path.</li><li><b>Vulnerable token-to-session mapping:</b> Allowing Token #1, Token #2, and even an old logged-out token to all map to <b>one</b> server session keeps stale tokens alive! <i>Fix:</i> one fresh token → one server session; invalidate on logout.</li></ul><div class=\"note\"><b>The book's 5 session defenses:</b> (1) Strong random tokens, (2) Protect end-to-end (HTTPS + flags + no URLs), (3) Per-page tokens (optional extra defense against hijacking/out-of-sequence abuse), (4) Log, monitor &amp; alert on invalid-token floods, (5) Reactive termination + real server-side logout.</div><p><b>CSRF bridge:</b> Even without stealing the cookie, a malicious page can trigger a state-changing request because browsers auto-attach cookies! Defend with unpredictable per-session anti-CSRF tokens, <code>SameSite</code> cookies, and re-authentication for sensitive actions.</p>",
+      "cue": {
+        "q": "How does session fixation work, and why is domain=wahh-blogs.com dangerous?",
+        "a": "In fixation, the attacker plants a known token before login and reuses it once the victim logs in—fixed by regenerating tokens at login. Broad domain=wahh-blogs.com sends the cookie to every subdomain, including attacker-controlled ones like evil.wahh-blogs.com."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A user clicks Log Out, the browser redirects to home, yet replaying the old cookie still accesses their account. What failed?",
+        "answer": "No server-side invalidation on logout",
+        "wrong": [
+          { "text": "Weak initial password formula during bulk signup", "why": "Logout reuse is a session lifecycle flaw, not an account-creation flaw." },
+          { "text": "Verbose username enumeration on the login form", "why": "Enumeration reveals account existence, not stale session validity." },
+          { "text": "Unprotected HTTP DELETE method on static PDFs", "why": "That is an access-control flaw on static files." }
+        ],
+        "hints": ["A redirect alone only changes the visible page—what must happen on the server?"],
+        "explanation": "Logging out must destroy/invalidate the session on the server side so the old token can never be replayed."
+      }
+    },
+    {
+      "id": "s6",
+      "part": {
+        "label": "Part 3",
+        "title": "Attacking Access Controls (WAHH Ch 8)",
+        "intro": "You are logged in—but are you actually allowed to perform this action on this specific record?"
+      },
+      "title": "Vertical vs Horizontal Escalation (IDOR) & Other Flaws",
+      "html": "<p>After login and a valid session, the server must answer: <b>is this user allowed to do this action, on this resource?</b></p><table><thead><tr><th>Type</th><th>What happens</th><th>Example</th><th>Fix</th></tr></thead><tbody><tr><td><b>Vertical escalation</b></td><td>Normal user reaches <b>higher-privilege</b> functions (user → admin)</td><td>Forced browsing directly to <code>/admin/deleteUser</code></td><td>Enforce role checks on <b>every endpoint</b> server-side</td></tr><tr><td><b>Horizontal escalation / {idor|IDOR}</b></td><td>User reaches <b>another user's data</b> at the same privilege level</td><td>Changing <code>?id=123</code> → <code>?id=124</code></td><td>Check <b>object ownership</b> on every request</td></tr></tbody></table><p>The classic mistake: <b>the UI hides the button, yet the server never checks</b>—hiding is not enforcing! Remember: <b>the server is the bouncer, not the sign</b>.</p><p><b>Four more access-control flaws (all trust the client!):</b></p><ul><li><b>Parameter-based control:</b> Trusting <code>?admin=true</code> or a hidden role field sent by the user.</li><li><b>Referer-based control:</b> Checking the spoofable <code>Referer</code> header as proof of permission.</li><li><b>Direct static files:</b> Hiding a link while leaving <code>/reports/salary.pdf</code> freely downloadable by URL.</li><li><b>Unprotected HTTP methods:</b> Blocking <code>GET</code> while forgetting to check <code>PUT / DELETE / POST</code> on the same URL.</li></ul>",
+      "cue": {
+        "q": "Distinguish vertical escalation from horizontal escalation (IDOR), and explain 'the bouncer, not the sign'.",
+        "a": "Vertical = lower role reaching higher privilege (user → admin). Horizontal / IDOR = same role reaching another user's record (?id=123 → 124). The UI can hide a door (the sign), but only the server enforces who actually walks through (the bouncer)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A normal user notices /admin/deleteUser isn't shown in the menu, types it directly into the address bar, and succeeds. What is this?",
+        "answer": "Vertical privilege escalation via forced browsing",
+        "wrong": [
+          { "text": "Horizontal escalation / IDOR between two equal accounts", "why": "Reaching an admin endpoint as a normal user jumps privilege levels vertically." },
+          { "text": "Cross-site scripting reflected from a URL error message", "why": "No script injection occurred—the server simply omitted role enforcement." },
+          { "text": "Username enumeration from timing differences", "why": "The user already accessed an admin action directly." }
+        ],
+        "hints": ["Compare user → admin (up a level) vs user A → user B (same level)."],
+        "explanation": "Hiding the admin link in the UI never protects the endpoint. Directly hitting /admin/deleteUser is vertical privilege escalation."
+      }
+    },
+    {
+      "id": "s7",
+      "title": "Testing Method, Ethics & Breach Detective Case #2601",
+      "html": "<p>Security testers use the same disciplined four-step method across authentication, sessions, and access control—using an intercepting proxy (<b>Burp Suite / OWASP ZAP</b>), DevTools, and authorized labs (OWASP Juice Shop, PortSwigger Academy):</p><ol><li><b>Map:</b> Find every login, token, and privileged function.</li><li><b>Get two accounts:</b> One low-privilege user and one high-privilege user to compare.</li><li><b>Capture &amp; tamper:</b> Intercept requests and alter values, IDs, and tokens.</li><li><b>Compare &amp; document:</b> Did the server accept it? Record impact and the fix.</li></ol><div class=\"note\"><b>Ethics &amp; law:</b> Only test systems you own or have written permission to test. Running these attacks against a live site without authorization is illegal.</div><p><b>One line for the whole chapter:</b> the browser proves nothing—identity, the session, and permission are all decided, and must all be checked, on the server.</p>",
+      "cue": {
+        "q": "List the 4 steps of the security tester's method—and why do you need two accounts?",
+        "a": "1) Map, 2) Get two accounts, 3) Capture & tamper, 4) Compare & document. Two accounts (low and high privilege) let you prove whether one user can reach another's data or privileged functions."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Breach Detective — Case File #2601",
+          "intro": "Tag all 6 clues from Amal's compromised UQU e-wallet as Auth [A], Session [S], or Access Control [X].",
+          "bins": ["[A] Authentication", "[S] Session Mgmt", "[X] Access Control"],
+          "items": [
+            { "t": "Clue 1: Opening /admin/payouts worked even though Amal is a normal user", "bin": 2, "why": "Missing role check on an admin endpoint = vertical access-control flaw." },
+            { "t": "Clue 2: Login said 'no such username' for amal1 but 'wrong password' for amal", "bin": 0, "why": "Verbose error message leaks valid usernames = authentication enumeration." },
+            { "t": "Clue 3: The same session cookie still worked the next day after logout", "bin": 1, "why": "No server-side invalidation or timeout = session lifecycle flaw." },
+            { "t": "Clue 4: 7,000 password guesses in 3 min with a 4-digit PIN and no lockout", "bin": 0, "why": "Weak policy + no rate-limit/lockout = brute-force authentication flaw." },
+            { "t": "Clue 5: Cookie lacked HttpOnly so a comment script could read it", "bin": 1, "why": "Missing HttpOnly lets XSS steal the session token." },
+            { "t": "Clue 6: Changing ?account=4012 to 4013 showed another customer's balance", "bin": 2, "why": "Horizontal escalation / IDOR = missing object ownership check." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which step comes right after mapping every login, token, and privileged function in the tester's method?",
+        "answer": "Two accounts (low and high privilege) to compare",
+        "wrong": [
+          { "text": "Running brute-force attacks against unrelated public websites", "why": "Never test systems you do not own or lack written authorization to assess." },
+          { "text": "Writing the final fix report before observing server responses", "why": "Documenting happens at step 4 after testing and comparing responses." },
+          { "text": "Deleting the database schema immediately", "why": "Authorized testing compares permissions safely without destroying data." }
+        ],
+        "hints": ["Map → ? → Capture & tamper → Compare & document."],
+        "explanation": "Step 2 gets two accounts of different privilege levels so you can test both vertical and horizontal boundaries cleanly."
+      }
+    }
+  ],
+  "sheet": "Everything from Lecture 7 on one page: auth flaws, session security, cookie scope, access control, and Breach Detective.",
+  "rules": [
+    { "t": "Three Doors", "h": "<div class=\"note\">Auth = <i>Who are you?</i> · Session = <i>How do we remember you?</i> · Access control = <i>What may you do?</i></div>" },
+    { "t": "Strong Auth Rules", "h": "<div class=\"note\">Strong policy + throttle + MFA · Generic errors &amp; timing · Single-use expiring reset tokens · HTTPS POST · Salted slow hash (bcrypt/Argon2) · Fail closed.</div>" },
+    { "t": "Strong Session Rules", "h": "<div class=\"note\">Crypto-random opaque tokens · <code>HttpOnly</code> + <code>Secure</code> + <code>SameSite</code> · Never in URLs · Scope tightly · Rotate on login, destroy on logout + timeouts.</div>" },
+    { "t": "Vertical vs Horizontal", "h": "<div class=\"eq\">Vertical: user → admin &nbsp;·&nbsp; Horizontal (IDOR): id=123 → id=124</div>" },
+    { "t": "Access Control Checks", "h": "<div class=\"note\">Never trust UI hiding, <code>?admin=true</code>, <code>Referer</code>, or unprotected static files. Guard <b>every</b> HTTP method (GET/POST/PUT/DELETE).</div>" },
+    { "t": "Tester's 4-Step Method", "h": "<div class=\"flow\">1. Map → 2. Two accounts → 3. Capture &amp; tamper → 4. Compare &amp; document</div>" },
+    { "t": "The Golden Line", "h": "<div class=\"note\">The browser proves nothing — identity, session, and permission are all decided and checked on the server.</div>" }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "type": "mc",
+      "question": "Which question does Session Management answer in the Identity & Access chain?",
+      "answer": "How do we remember you after login?",
+      "wrong": [
+        { "text": "Who are you? (proving identity at login)", "why": "That question belongs to Authentication (Chapter 6)." },
+        { "text": "What may you do on this resource?", "why": "That question belongs to Access Control (Chapter 8)." },
+        { "text": "How fast does the database normalize tables?", "why": "Normalization is relational schema design, not Identity & Access." }
+      ],
+      "hints": ["Link Auth → Session → Access Control to their exact questions."],
+      "explanation": "Authentication proves identity, Session Management keeps you logged in across stateless HTTP, and Access Control enforces permissions."
+    },
+    {
+      "id": "q2",
+      "type": "mc",
+      "question": "Where do most real-world authentication breaks come from?",
+      "answer": "Design/logic flaws, not broken cryptography",
+      "wrong": [
+        { "text": "Breaking AES-256 math with a normal web browser", "why": "Modern cryptography math is rarely the weak link." },
+        { "text": "Browsers disabling HTML forms after 5 visits", "why": "Browsers do not disable forms like that." },
+        { "text": "Using HTTPS on POST requests during login", "why": "HTTPS POST is the safe practice, not a cause of breaks." }
+      ],
+      "hints": ["Think about RememberUser=daf, generic errors, and reset links."],
+      "explanation": "Most real-world authentication compromises stem from design and logic flaws (enumeration, weak recovery, fail-open code), not weak encryption algorithms."
+    },
+    {
+      "id": "q3",
+      "type": "mc",
+      "question": "Which pair of password-hashing algorithms is recommended by the lecture for storing credentials?",
+      "answer": "bcrypt or Argon2 (slow &amp; salted)",
+      "wrong": [
+        { "text": "Plain unsalted MD5", "why": "MD5 is far too fast and unsalted—stolen hashes crack quickly." },
+        { "text": "Plaintext inside VARCHAR", "why": "Plaintext immediately exposes every password if the DB leaks." },
+        { "text": "Base64 encoding", "why": "Base64 is easily reversible encoding, not hashing." }
+      ],
+      "hints": ["You want salted, slow, purpose-built password hashes."],
+      "explanation": "Store passwords with salted slow hashing algorithms like bcrypt or Argon2 so leaked databases cannot be cracked quickly."
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "How should a &quot;Forgot password&quot; flow securely issue reset access?",
+      "answer": "A random, single-use, expiring link with no account leak",
+      "wrong": [
+        { "text": "Email the user's old plaintext password back immediately", "why": "If the app can email the old password, passwords are stored recoverably instead of hashed." },
+        { "text": "Ask &quot;What is your pet's name?&quot; with unlimited retry attempts", "why": "Security questions have guessable/public answers and unlimited retries allow brute force." },
+        { "text": "Generate sequential reset IDs like reset=1001 that never expire", "why": "Sequential, permanent tokens let attackers guess and hijack resets." }
+      ],
+      "hints": ["Long, random, single-use, expiring, and silent on existence."],
+      "explanation": "Secure recovery sends a high-entropy, single-use, expiring token and uses one generic response so attackers cannot enumerate emails."
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "An admin bulk-creates new accounts with initial password = username + &quot;123&quot;. What happens if an attacker gets just two new accounts?",
+      "answer": "Infer the formula and hijack unchanged accounts",
+      "wrong": [
+        { "text": "Nothing, because PHP automatically adds Argon2 salt to initial passwords", "why": "Salting stored hashes never stops someone from logging in with a guessable formula password." },
+        { "text": "Only the administrator's browser cookie expires immediately", "why": "Predictable formulas affect user credentials, not admin cookie expiry." },
+        { "text": "The database rejects the formula using a FOREIGN KEY constraint", "why": "Foreign keys check table links, not password strength." }
+      ],
+      "hints": ["Compare the initial passwords of two freshly created accounts."],
+      "explanation": "Predictable initial passwords let anyone who spots the scheme log into every account still using its default password. Fix with random passwords + forced change on first login."
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "In a multistage login (Step 1: Password, Step 2: OTP), what flaw lets an attacker become admin?",
+      "answer": "Skip Step 2 or swap users via client-trusted state",
+      "wrong": [
+        { "text": "Setting HttpOnly and Secure on the session cookie", "why": "Those flags protect cookies from XSS and HTTP sniffing." },
+        { "text": "Tracking authentication stage progression strictly inside the server session", "why": "Server-side stage tracking is the fix, not the flaw." },
+        { "text": "Returning one uniform generic error for failed logins", "why": "Generic errors prevent username enumeration." }
+      ],
+      "hints": ["Pass stage 1 as a normal user, then swap who you claim to be at stage 2."],
+      "explanation": "Multistage logins break when the app assumes earlier stages ran cleanly or doesn't bind the same server-verified identity across every stage."
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "Which tool is highlighted in the lecture for collecting and analyzing session token randomness?",
+      "answer": "Burp Sequencer",
+      "wrong": [
+        { "text": "Nikto directory scanner", "why": "Nikto scans web server software and default files, not session entropy." },
+        { "text": "OWASP AntiSamy", "why": "AntiSamy sanitizes user-supplied HTML against XSS." },
+        { "text": "SQLite Row factory", "why": "That is a Python database helper, not an entropy analyzer." }
+      ],
+      "hints": ["Part of Burp Suite named after analyzing token sequences."],
+      "explanation": "Gather many session tokens in sequence and test for ordering, structure, or low entropy with a tool such as Burp Sequencer."
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "A session token looks like 757365723d646166... and decodes directly to user=daf; app=admin. What kind of weak token is this?",
+      "answer": "Structured user data an attacker can decode",
+      "wrong": [
+        { "text": "A cryptographically random opaque lookup key", "why": "Random opaque tokens contain zero encoded user fields." },
+        { "text": "A properly scoped SameSite=Strict anti-CSRF token", "why": "Encoding user/app roles in hex is a session token flaw, not a CSRF token." },
+        { "text": "A salted Argon2 password digest", "why": "Argon2 digests are one-way hashes, not hex-encoded ASCII strings." }
+      ],
+      "hints": ["Looks random at first, yet decodes straight to user=daf."],
+      "explanation": "Hex encoding is not security. A meaningful token exposes fields like user=daf and app=admin that attackers simply edit and re-encode."
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "Why should session IDs NEVER be placed inside the URL (e.g., /home;jsessionid=9F3A...)?",
+      "answer": "History, server logs, and HTTP Referer headers",
+      "wrong": [
+        { "text": "HTTPS refuses to encrypt anything placed after a semicolon in a URL", "why": "HTTPS encrypts URLs in transit, yet URLs still leak into logs, history, and Referer headers." },
+        { "text": "Browsers automatically broadcast URL session IDs inside DNS queries", "why": "DNS only resolves hostnames, not URL paths or query strings." },
+        { "text": "JavaScript cannot ever read document.location on HTTP pages", "why": "JavaScript reads document.location easily; the big leak is history, logs, and Referer." }
+      ],
+      "hints": ["Think of all the places a full URL gets saved or forwarded."],
+      "explanation": "Keep session tokens in protected cookies—never in URLs where they leak through history, Referer headers, bookmarks, and logs."
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "What attack succeeds when an app does NOT issue a fresh session token after login?",
+      "answer": "Session fixation (planted token reused later)",
+      "wrong": [
+        { "text": "SQL UNION injection inside an ORDER BY clause", "why": "That is a SQL injection flaw, not session fixation." },
+        { "text": "Path traversal reading /etc/passwd", "why": "Path traversal is a filesystem flaw." },
+        { "text": "Directory listing on /files/", "why": "Directory listing is a server configuration flaw." }
+      ],
+      "hints": ["Token born before login stays alive after login."],
+      "explanation": "Regenerating a brand-new session token upon login defeats session fixation immediately."
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "Why is setting a cookie with domain=wahh-blogs.com considered &quot;liberal cookie scope&quot;?",
+      "answer": "It is sent to every subdomain, including attacker ones",
+      "wrong": [
+        { "text": "It blocks the legitimate host wahh-blogs.com from receiving its own cookie", "why": "A parent domain sends the cookie everywhere underneath it, not away from itself." },
+        { "text": "It automatically enables HttpOnly and Secure on every subdomain", "why": "domain scope never enables security flags." },
+        { "text": "It destroys the session after 5 minutes of inactivity", "why": "Lifetimes are controlled by Expires/Max-Age and server timeouts, not domain." }
+      ],
+      "hints": ["Think about herman.wahh-blogs.com, solero.wahh-blogs.com, and evil.wahh-blogs.com."],
+      "explanation": "Always scope cookies to the exact host and path needed; parent-domain cookies leak to every subdomain."
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "What is the security risk of &quot;vulnerable mapping of tokens to sessions&quot; where multiple tokens point to ONE server session?",
+      "answer": "Old or second-login tokens keep working forever",
+      "wrong": [
+        { "text": "It prevents legitimate users from ever typing uppercase letters in passwords", "why": "Token mapping has no effect on password characters." },
+        { "text": "It stops CSS files from loading over HTTPS", "why": "Mapping only governs session lookup on the server." },
+        { "text": "It turns POST requests automatically into GET requests", "why": "HTTP methods are independent of session mapping." }
+      ],
+      "hints": ["One token → one server-side session."],
+      "explanation": "Mapping many tokens (including logged-out ones) to one session keeps stale credentials alive. Enforce one fresh token per session and invalidate on logout."
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "Changing ?id=123 to ?id=124 in a URL to read another customer's invoice is called:",
+      "answer": "Horizontal escalation / IDOR",
+      "wrong": [
+        { "text": "Session fixation", "why": "Fixation plants a pre-login session ID." },
+        { "text": "Username enumeration", "why": "Enumeration discovers valid usernames via login/reset differences." },
+        { "text": "Vertical escalation via master password", "why": "Reaching a peer's invoice keeps the same privilege level horizontally." }
+      ],
+      "hints": ["Same privilege level, someone else's data."],
+      "explanation": "When the server looks up records by ID without checking ownership, changing one number leaks another user's data (IDOR)."
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Why is checking the HTTP Referer header unsafe as your primary access-control defense?",
+      "answer": "Clients control Referer and can forge or drop it",
+      "wrong": [
+        { "text": "Referer headers are only supported in old Internet Explorer versions", "why": "Modern browsers send Referer, yet attackers control their own HTTP headers." },
+        { "text": "The Referer header permanently exposes database passwords inside URLs", "why": "It reveals the previous page URL, not DB passwords (unless tokens sit in URLs)." },
+        { "text": "Using Referer automatically triggers SQL syntax errors on GET requests", "why": "Referer checking fails because it trusts spoofable client headers." }
+      ],
+      "hints": ["Ask who controls every header in an intercepted HTTP request."],
+      "explanation": "Never rely on Referer for authorization—or CSRF alone—because attackers can spoof or strip client-supplied headers."
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "An app blocks unauthorized GET requests to /api/users/5, but forgets to check PUT and DELETE on the exact same URL. What flaw is this?",
+      "answer": "Unprotected HTTP methods (verb gap)",
+      "wrong": [
+        { "text": "Predictable remember-me cookie", "why": "This is an endpoint access-control omission across HTTP verbs." },
+        { "text": "Weak random number generator in Burp Sequencer", "why": "No token generation flaw is described." },
+        { "text": "Stored XSS inside user comments", "why": "No script injection occurred." }
+      ],
+      "hints": ["Check access control on every HTTP verb, not just the expected one."],
+      "explanation": "Enforce authorization on every HTTP method (GET, POST, PUT, DELETE) reaching a protected resource."
+    },
+    {
+      "id": "q16",
+      "type": "mc",
+      "question": "An HR PDF file (/reports/salary.pdf) has no link shown to normal users, yet anyone who guesses the URL can download it. What is the fix?",
+      "answer": "Check permissions on static files too, not just pages",
+      "wrong": [
+        { "text": "Rename salary.pdf to a longer file name and keep the link hidden", "why": "Obscure URLs are not security—direct URLs still bypass access control." },
+        { "text": "Use GET instead of POST to serve the PDF", "why": "Changing the verb does not add authorization checks." },
+        { "text": "Turn off HttpOnly on the session cookie", "why": "Turning off HttpOnly makes session theft easier via XSS." }
+      ],
+      "hints": ["Direct access to static files still needs a server-side bouncer."],
+      "explanation": "Protect downloadable static files with server-side authorization rather than relying on hidden links or obscure filenames."
+    },
+    {
+      "id": "q17",
+      "type": "mc",
+      "question": "In the lecture's design rule for access control, what three habits belong together?",
+      "answer": "Deny by default, least privilege, central checks",
+      "wrong": [
+        { "text": "Allow by default, hide admin links in CSS, and rely on Referer headers", "why": "All three are classic broken access-control mistakes." },
+        { "text": "Trust ?admin=true parameters, disable logout, and share one DB superuser", "why": "Those invite immediate total compromise." },
+        { "text": "Put session tokens in URLs, use MD5 hashes, and skip static file checks", "why": "Each of those creates a separate critical vulnerability." }
+      ],
+      "hints": ["Deny by default · Least privilege · Central check."],
+      "explanation": "Deny by default, apply least privilege, and funnel checks through one central server-side component—never hidden UI or obscure URLs."
+    },
+    {
+      "id": "q18",
+      "type": "mc",
+      "question": "In the &quot;bouncer, not the sign&quot; analogy for access control, what does the browser UI represent?",
+      "answer": "The sign (shows or hides, cannot block entry)",
+      "wrong": [
+        { "text": "The bouncer (the sole authoritative enforcer of permissions)", "why": "The server is the bouncer—never the browser UI." },
+        { "text": "The database backup tape", "why": "Backups are unrelated to this access-control analogy." },
+        { "text": "The random session token generator", "why": "Token generation happens on the server." }
+      ],
+      "hints": ["Only the server decides who actually walks through the door."],
+      "explanation": "The UI is merely a sign that shows or hides buttons; the server is the bouncer that must verify every request."
+    }
+  ],
+  "glossary": {
+    "auth": { "name": "Authentication", "full": "Proving identity (WAHH Ch 6)", "what": "Verifying 'Who are you?' at login and adjacent flows like recovery and remember-me.", "plain": "Checking your passport at the front door.", "background": "Most breaks come from design/logic flaws, not broken crypto.", "related": ["session", "enumeration"] },
+    "session": { "name": "Session management", "full": "Keeping you logged in (WAHH Ch 7)", "what": "Issuing and protecting temporary tokens over stateless HTTP.", "plain": "The wristband you get after showing your passport.", "background": "Steal or guess the wristband and you become the user.", "related": ["auth", "httponly", "fixation", "accessctrl"] },
+    "accessctrl": { "name": "Access control", "full": "Authorization (WAHH Ch 8)", "what": "Checking on the server whether this user may perform this action on this specific resource.", "plain": "The bouncer inside each room—not the sign on the door.", "background": "Must cover vertical roles, horizontal ownership, all verbs, and static files.", "related": ["session", "idor"] },
+    "enumeration": { "name": "Username enumeration", "full": "Account discovery flaw", "what": "Inferring valid usernames from different error messages or response times.", "plain": "Asking the receptionist who lives here before picking locks.", "background": "Fixed with one uniform generic failure message and timing.", "related": ["auth"] },
+    "httponly": { "name": "HttpOnly", "full": "Cookie security attribute", "what": "Blocks client-side JavaScript from reading the cookie via document.cookie.", "plain": "Locks the wristband away from page scripts.", "background": "Stops many XSS cookie-theft payloads; pair with Secure and SameSite.", "related": ["session"] },
+    "fixation": { "name": "Session fixation", "full": "Pre-login token reuse", "what": "Attack where a known token planted before login remains valid after the victim logs in.", "plain": "Slipping your duplicate wristband on someone before they check in.", "background": "Fixed by issuing a fresh token on login.", "related": ["session"] },
+    "idor": { "name": "IDOR", "full": "Insecure Direct Object Reference", "what": "Horizontal escalation caused by changing an object ID (?id=123 → 124) without server ownership checks.", "plain": "Changing your room key number to open your neighbor's door.", "background": "Always verify ownership server-side for every requested record.", "related": ["accessctrl"] }
+  }
+}

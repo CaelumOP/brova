@@ -1,0 +1,418 @@
+{
+  "course": "SEC3205",
+  "chapter": 10,
+  "title": "Attacking Application Logic",
+  "short": "App logic",
+  "minutes": 30,
+  "source": "Lecture 10 Part 1 (Dr. Ahmed Bukhari, Slides 1–13) · WAHH Ch 11",
+  "big": "A {logicflaw|<b>logic flaw</b>} is the application doing <i>exactly</i> what it was told—when what it was told was wrong. Unlike SQLi or XSS, there is no quote or <code>&lt;script&gt;</code> signature for automated scanners to grep. Every logic flaw starts with a {assumption|<b>flawed assumption</b>} about how users behave (the order of steps, the fields they send, or reusing a shared component). Finding and preventing them requires <b>lateral thinking</b>: list every assumption, then try to break it.",
+  "map": [
+    ["logicflaw", "starts from a", "assumption"],
+    ["logicflaw", "has no signature so needs", "lateralthink"],
+    ["encoracle", "breaks confidentiality via", "assumption"],
+    ["forcedbrowse", "skips stages in multi-step flows via", "logicflaw"],
+    ["sharedstate", "allows overwriting session objects via", "logicflaw"]
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "part": {
+        "label": "Part 1",
+        "title": "Nature & Root Cause of Logic Flaws",
+        "intro": "Why automated scanners miss logic flaws—and the single question designers forget to ask."
+      },
+      "title": "What Logic Flaws Are & the Flawed Assumption Pattern",
+      "html": "<p>A {logicflaw|<b>logic flaw</b>} is a mistake in how the application <b>reasons</b>—not in how it handles a special character. They span everything from an obvious coding oversight to subtle interactions across several components.</p><ul><li><b>No signature:</b> You cannot grep for a quote or <code>&lt;script&gt;</code> tag.</li><li><b>Not found by tools:</b> Automated scanners and standard tests routinely miss them.</li><li><b>Need {lateralthink|lateral thinking}:</b> You reason about the design, not just input characters.</li><li><b>Often app-specific:</b> Each flaw is unique to that application's workflow.</li></ul><div class=\"flow\"><b>How the designer reasoned:</b> &quot;If A happens → then B must be true → so I'll do C.&quot;</div><div class=\"note\"><b>The question the designer never asked:</b> <i>&quot;What if A does <b>not</b> happen—but the user reaches C anyway?&quot;</i> Because the user controls every HTTP request, any assumption about how the app will be used can be broken!</div>",
+      "cue": {
+        "q": "Why do automated vulnerability scanners miss application logic flaws?",
+        "a": "Because logic flaws have no universal syntax signature (like ' or <script>). They are app-specific mistakes in reasoning that require lateral thinking to discover."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which statement best defines an application logic flaw?",
+        "answer": "The code works as written, yet the design assumption is wrong",
+        "wrong": [
+          { "text": "A syntax error triggered by submitting an unescaped single quote into SQL", "why": "That describes SQL injection, which has a syntax signature." },
+          { "text": "A leftover sample page like /phpinfo.php on Apache", "why": "That is a server configuration flaw, not an application logic flaw." },
+          { "text": "A browser rendering a stored &lt;script&gt; tag inside a forum comment", "why": "That is Stored XSS, which has a clear script signature." }
+        ],
+        "hints": ["Recall the 'In one line' summary on slide 4."],
+        "explanation": "A logic flaw is a broken assumption in application reasoning—no quote, no tag, no scanner signature."
+      }
+    },
+    {
+      "id": "s2",
+      "part": {
+        "label": "Part 2",
+        "title": "Five Real-World Examples (WAHH Ch 11)",
+        "intro": "Five famous textbook cases showing how innocent-looking design shortcuts become critical takeovers."
+      },
+      "title": "Examples 1 & 2: Encryption Oracle & Password-Change Trick",
+      "html": "<p><b>Example 1 — Reusing an Encryption Function ({encoracle|Encryption Oracle}):</b> A site encrypted its <code>RememberMe</code> login token with a secret key. Developers reused the <b>exact same algorithm and key</b> to encrypt a <code>ScreenName</code> cookie used for greetings! <i>Flawed assumption:</i> &quot;The screen name is low-value, so sharing the lock is fine.&quot; <i>Attack:</i> Set your screen name to <code>admin|1|192.168.4.28...</code>, log out and back in so the app encrypts it into your <code>ScreenName</code> cookie, then copy that ciphertext into <code>RememberMe</code> → <b>account takeover!</b></p><p><b>Example 2 — Fooling a Password-Change Function:</b> One script handled password changes for both regular users (<code>username, existing_password, new, confirm</code>) and admins (no existing-password field). <i>Flawed assumption:</i> &quot;If <code>existing_password</code> is absent, the caller must be an admin!&quot; <i>Attack:</i> A regular user simply <b>removes the <code>existing_password</code> parameter</b> from the request → the server treats them as admin and resets <b>anyone's password!</b></p><div class=\"note\"><b>Lesson:</b> Never share one encryption key between attacker-controlled data and secret tokens—and never infer privilege from the shape/presence of request parameters. Decide privilege from the <b>server-side session</b>.</div>",
+      "cue": {
+        "q": "In Example 1, why did ScreenName break RememberMe? And in Example 2, how did a normal user reset anyone's password?",
+        "a": "1) Both shared the same encryption algorithm and key, turning ScreenName into a free encryption oracle. 2) Removing the existing_password parameter tricked the script into treating the caller as an admin."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Attack Trace",
+          "title": "Trace Example 1: ScreenName encryption oracle",
+          "problem": "How does an ordinary user forge a valid encrypted <code>RememberMe</code> cookie for <code>admin</code>?",
+          "answer": "Set ScreenName to the crafted admin token, let the server encrypt it, and paste the encrypted value into RememberMe.",
+          "steps": [
+            { "ask": "What plaintext does the attacker submit?", "do": "Set screen name to <code>admin|1|192.168.4.28...</code>", "why": "The attacker controls their own screen name completely." },
+            { "ask": "How does it get encrypted?", "do": "Log out and back in so the server writes the encrypted <code>ScreenName</code> cookie", "why": "The app mistakenly reuses the exact same key used for RememberMe." },
+            { "ask": "How is it turned into takeover?", "do": "Copy the encrypted value from <code>ScreenName</code> and submit it as <code>RememberMe</code>", "why": "The server decrypts it cleanly as a valid admin login token!" }
+          ]
+        },
+        {
+          "kind": "bug",
+          "title": "Spot the password-change logic flaw",
+          "intro": "Click the line that lets any ordinary user impersonate an administrator.",
+          "lang": "python",
+          "lines": [
+            "user = form.get(&quot;username&quot;)",
+            "new_pw = form.get(&quot;new_password&quot;)",
+            "if &quot;existing_password&quot; not in form:",
+            "  set_password(user, new_pw)  # admin reset",
+            "else:",
+            "  check_and_set(user, form[&quot;existing_password&quot;], new_pw)"
+          ],
+          "bug": 2,
+          "hint": "Users control every parameter sent in the request—even whether a field is omitted.",
+          "why": "Inferring admin status from the absence of existing_password lets any regular user drop that field and reset any user's password!",
+          "fix": [
+            "if session.role == &quot;admin&quot;:",
+            "  set_password(form[&quot;username&quot;], form[&quot;new_password&quot;])",
+            "else:",
+            "  check_and_set(session.user, form[&quot;existing_password&quot;], form[&quot;new_password&quot;])"
+          ],
+          "fixWhy": "Always determine privilege and identity from the server-side session—never from the presence or absence of request fields."
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "In Example 2 (fooling a password-change function), what exact flawed assumption caused full account takeover?",
+        "answer": "Assuming absent existing_password means admin",
+        "wrong": [
+          { "text": "Using HTTPS POST instead of GET for password forms", "why": "HTTPS POST is good practice and did not cause the logic bug." },
+          { "text": "Reusing the same database primary key across two tables", "why": "This flaw came from request-shape privilege inference, not DB keys." },
+          { "text": "Storing passwords using salted Argon2 hashes", "why": "Strong hashing cannot stop an admin-reset logic bypass." }
+        ],
+        "hints": ["Never infer privilege from the shape of the request."],
+        "explanation": "Because the user controls every request field, simply deleting existing_password made the script execute the admin branch."
+      }
+    },
+    {
+      "id": "s3",
+      "title": "Examples 3 & 4: Skipping Checkout & Rolling Your Own Insurance",
+      "html": "<p><b>Example 3 — Proceeding to Checkout ({forcedbrowse|Forced Browsing}):</b> An online retailer ran a 4-stage flow: <code>1 Add to basket → 2 Finalize order → 3 Payment → 4 Delivery</code>. <i>Flawed assumption:</i> &quot;Users follow our links in order, so anyone at Stage 4 must have paid!&quot; <i>Attack:</i> Jump straight from Stage 2 to Stage 4 → order finalized for delivery <b>without paying</b>.</p><p><b>Example 4 — Rolling Your Own Insurance ({sharedstate|Shared State}):</b> A 12-stage insurance flow used <b>one shared component</b> that blindly parsed every parameter in every request and updated stored state. <i>Flawed assumption:</i> &quot;Each request only contains the fields we put in that form.&quot; <i>Attack:</i> (1) Resubmit <code>premium</code> or <code>sum-insured</code> at a later stage to buy cover at <b>any price</b>; (2) Guess and submit the underwriter's approval parameter yourself to <b>self-approve</b> with zero underwriting!</p><div class=\"note\"><b>Lesson:</b> Enforce every stage on the server (a skipped step was never done) and restrict which parameters each user may supply at each stage.</div>",
+      "cue": {
+        "q": "In Example 4, why wouldn't simply editing visible form fields reveal the bug?",
+        "a": "Because the attacker has to ADD extra parameters the form never offered—like resubmitting premium at a later stage or guessing the underwriter approval field."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In Example 3 (online retailer checkout), what is the technique of jumping straight from Stage 2 to Stage 4 called?",
+        "answer": "Forced browsing (skipping steps)",
+        "wrong": [
+          { "text": "Encryption oracle reuse", "why": "Encryption oracle describes Example 1 (ScreenName / RememberMe)." },
+          { "text": "DOM-based XSS", "why": "No JavaScript is injected into the DOM." },
+          { "text": "Mail-service header injection", "why": "No SMTP headers are involved." }
+        ],
+        "hints": ["Navigating the sequence outside the paths the app hands you."],
+        "explanation": "Jumping directly from Stage 2 to Stage 4 bypasses Stage 3 Payment via forced browsing. Enforce stage completion server-side."
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Example 5: Breaking the Bank (Reused CCustomer Object)",
+      "html": "<p>Even a carefully layered design can crumble from one reused component! A bank let existing customers register for online access using a strong out-of-band flow (mailed secret + phone activation). Yet implementation reused the exact same <b><code>CCustomer</code></b> object that the main banking app used to identify the logged-in user—and stored it in the session!</p><p><i>Flawed assumption:</i> &quot;Reusing the <code>CCustomer</code> component in registration is harmless.&quot;</p><p><b>Lesson:</b> Reusing code across contexts can import a hidden flaw—a component is only as safe as the assumptions behind it.</p>",
+      "cue": {
+        "q": "Why did the bank's strong out-of-band verification fail to stop Example 5?",
+        "a": "Because the registration step overwrote the shared CCustomer object inside the authenticated user's session before the bank finished identifying them."
+      },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order the Breaking the Bank attack",
+          "intro": "Arrange the 3 steps from Example 5 showing how one shared session object causes account takeover.",
+          "result": "Reusing CCustomer across registration and banking lets you swap your own session into the victim's account.",
+          "steps": [
+            "Log in to the bank with your own valid credentials",
+            "Use that active session to open registration and submit another customer's details (overwriting CCustomer)",
+            "Return to the main banking app—which now reads CCustomer and serves you the victim's account"
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "What caused the takeover in Example 5 (&quot;Breaking the Bank&quot;)?",
+        "answer": "Signup reused the bank's trusted CCustomer session object",
+        "wrong": [
+          { "text": "The mailed activation secret was sent over plaintext HTTP", "why": "The lecture explicitly notes the out-of-band mailed secret and phone activation design was robust." },
+          { "text": "The customer's password was stored in a client-side CSS file", "why": "CSS files do not store bank passwords." },
+          { "text": "The bank allowed unescaped single quotes inside an ORDER BY clause", "why": "No SQL injection occurred; the flaw was shared session-object reuse." }
+        ],
+        "hints": ["One object served two different jobs in the same session."],
+        "explanation": "Submitting another customer's details in registration overwrote the shared CCustomer object stored in the session—causing the banking app to treat the attacker as the victim."
+      }
+    },
+    {
+      "id": "s5",
+      "part": {
+        "label": "Part 3",
+        "title": "Common Threads & Preventing Logic Flaws",
+        "intro": "Spotting the four recurring flawed assumptions—and the disciplined review habits that prevent them."
+      },
+      "title": "Four Common Threads & How to Avoid Logic Flaws",
+      "html": "<p>Different apps, different stories—yet all five examples boil down to <b>four broken assumptions</b>:</p><ol><li><b>The user obeys the flow</b> (Ex 3, 4) — assuming requests arrive in order or with only offered fields.</li><li><b>The request proves identity</b> (Ex 2) — inferring privilege from how a request looks instead of the session.</li><li><b>Shared state is trusted</b> (Ex 4, 5) — letting one component or session object be updated from anywhere.</li><li><b>Low-value = low-risk</b> (Ex 1) — guarding attacker-controlled data with the same secret as the crown jewels.</li></ol><p><b>Avoiding logic flaws</b> (no tool or safe API catches these—discipline does!):</p><ul><li><b>Write assumptions down:</b> Document design decisions and comment each component's purpose, assumptions, and callers.</li><li><b>Review against them:</b> In design review ask <i>how a user could break each assumption</i>; in code review think about unexpected inputs and side effects of shared code.</li><li><b>Concrete habits:</b> Drive identity/privilege <b>from the session only</b> · Never assume sequence or offered fields · Validate numeric limits strictly (<b>reject negative values!</b>) · Audit any component reused in a new context.</li></ul>",
+      "cue": {
+        "q": "Name the four common broken assumptions across the five WAHH Ch 11 examples.",
+        "a": "1) The user obeys the flow; 2) The request proves identity; 3) Shared state is trusted; 4) Low-value = low-risk."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match all 5 examples to their broken assumption",
+          "intro": "Classify each real-world example into the common thread it represents.",
+          "bins": ["User obeys the flow", "Request proves identity", "Shared state is trusted", "Low-value = low-risk"],
+          "items": [
+            { "t": "Ex 1: Reusing RememberMe's key to encrypt ScreenName", "bin": 3, "why": "Low-value attacker-controlled data shared the secret key of a high-value token." },
+            { "t": "Ex 2: Admin branch triggered when existing_password is omitted", "bin": 1, "why": "Server inferred privilege from request shape instead of the session." },
+            { "t": "Ex 3: Jumping from Checkout Stage 2 directly to Stage 4", "bin": 0, "why": "App assumed users would follow the linked steps in order." },
+            { "t": "Ex 4: Resubmitting premium or underwriter fields into a 12-stage component", "bin": 2, "why": "One shared component folded every submitted field into stored state." },
+            { "t": "Ex 5: Registration overwriting the CCustomer session object", "bin": 2, "why": "Main banking app trusted a shared session object writable from another flow." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which concrete coding habit specifically prevents attackers from getting paid money back by ordering -5 shirts?",
+        "answer": "Validate numeric limits and reject negative quantities",
+        "wrong": [
+          { "text": "Disable directory listings inside the web server", "why": "Directory listings protect folder contents, not negative quantities." },
+          { "text": "Encrypt the checkout greeting cookie with the RememberMe key", "why": "Sharing encryption keys creates an encryption oracle (Example 1)." },
+          { "text": "Run an automated XSS scanner over the footer HTML", "why": "Automated scanners miss business-logic flaws like negative quantities." }
+        ],
+        "hints": ["Check the third bullet under Concrete habits on slide 12."],
+        "explanation": "Strictly validate numeric bounds on the server—especially rejecting negative values—so business math cannot be inverted."
+      }
+    }
+  ],
+  "sheet": "Lecture 10 Part 1 (WAHH Ch 11) on one page: flawed assumptions, all 5 textbook examples, 4 threads, and prevention habits.",
+  "rules": [
+    { "t": "Root Cause", "h": "<div class=\"note\">A logic flaw = the code works as written, but the assumption behind it was wrong. Ask: <i>&quot;What if A doesn't happen, yet the user reaches C anyway?&quot;</i></div>" },
+    { "t": "Example 1 (Oracle)", "h": "<div class=\"note\">Never share an encryption key between attacker-controlled data (<code>ScreenName</code>) and secret tokens (<code>RememberMe</code>).</div>" },
+    { "t": "Example 2 (Shape)", "h": "<div class=\"note\">Never infer privilege from missing/extra request parameters (<code>existing_password</code>). Decide trust from the <b>session</b>.</div>" },
+    { "t": "Ex 3–5 (Flow &amp; State)", "h": "<div class=\"note\">Enforce step order server-side (no forced browsing). Restrict fields per stage. Audit shared objects (<code>CCustomer</code>) across contexts.</div>" },
+    { "t": "4 Common Threads", "h": "<div class=\"note\">User obeys flow · Request proves identity · Shared state is trusted · Low-value = low-risk.</div>" },
+    { "t": "Prevention Mindset", "h": "<div class=\"note\">Document assumptions → try to break each one in design/code review → validate numeric limits (reject negatives!).</div>" }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "type": "mc",
+      "question": "What makes application logic flaws fundamentally different from SQL injection or XSS?",
+      "answer": "They have no common syntax signature, so scanners miss them",
+      "wrong": [
+        { "text": "They only happen in offline spreadsheets, never in web applications", "why": "Logic flaws occur routinely inside live web applications." },
+        { "text": "They are completely solved by adding HttpOnly to session cookies", "why": "Cookie flags cannot fix broken workflow assumptions." },
+        { "text": "They are always detected automatically by basic quote probes (')", "why": "Quotes test SQL injection, not reasoning flaws." }
+      ],
+      "hints": ["Think about the 'How they differ' card on slide 4."],
+      "explanation": "Logic flaws lack a universal character signature and require lateral human reasoning about the design."
+    },
+    {
+      "id": "q2",
+      "type": "mc",
+      "question": "In the designer's reasoning chain 'If A happens → then B must be true → so I'll do C', what critical question must a tester ask?",
+      "answer": "What if A does not happen—but the user reaches C anyway?",
+      "wrong": [
+        { "text": "What color font should C use in dark mode?", "why": "Visual styling has nothing to do with breaking assumptions." },
+        { "text": "Can we compress C with gzip faster?", "why": "Compression is performance, not logic testing." },
+        { "text": "Does the user promise not to click the browser Back button?", "why": "Never trust users to behave as expected." }
+      ],
+      "hints": ["Check the red box on slide 5."],
+      "explanation": "Security testing for logic flaws asks how to bypass condition A and still trigger privileged or unintended action C."
+    },
+    {
+      "id": "q3",
+      "type": "mc",
+      "question": "In Example 1 (RememberMe + ScreenName), what exact mistake turned ScreenName into an encryption oracle?",
+      "answer": "Encrypting ScreenName with RememberMe's key",
+      "wrong": [
+        { "text": "Using a long random server-mapped token for RememberMe", "why": "Random opaque tokens would prevent forging." },
+        { "text": "Checking the user's role strictly inside the server session", "why": "Session checks prevent trusting forged tokens." },
+        { "text": "Putting a strict allowlist on ScreenName", "why": "Allowlists weren't stopping crafted admin|1|... strings from being encrypted with the secret key." }
+      ],
+      "hints": ["Low-value data and secret tokens shared one lock."],
+      "explanation": "Reusing the same encryption key allowed an attacker to get any crafted plaintext encrypted via ScreenName and replay it as RememberMe."
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "How should developers fix the password-change flaw in Example 2?",
+      "answer": "Check admin status in the server session only",
+      "wrong": [
+        { "text": "Hide the existing_password field in CSS for ordinary users", "why": "Users can add or omit any parameter in raw HTTP requests." },
+        { "text": "Rename existing_password to old_pw_secret", "why": "Security by obscurity still lets attackers omit the renamed parameter." },
+        { "text": "Require users to submit passwords over HTTP GET", "why": "GET leaks passwords in URLs and does not fix privilege inference." }
+      ],
+      "hints": ["Never infer privilege from the shape of the request."],
+      "explanation": "Check the authenticated user's real role from the server-side session (or split admin resets onto a strictly authorized endpoint)."
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "In Example 3 (online retailer checkout), what must the server enforce to stop someone skipping from Stage 2 to Stage 4?",
+      "answer": "Check server state to confirm Stage 3 passed",
+      "wrong": [
+        { "text": "Hide the Stage 4 URL link until Stage 3 loads in HTML", "why": "Attackers can type or request Stage 4 directly (forced browsing)." },
+        { "text": "Check the HTTP Referer header only", "why": "Referer can be forged or omitted." },
+        { "text": "Turn off TLS on Stage 3 so payment runs faster", "why": "Disabling TLS exposes payment data without enforcing sequence." }
+      ],
+      "hints": ["A step the user skipped was never actually completed."],
+      "explanation": "Server-side state must explicitly confirm every prior stage (especially Payment) completed before executing Delivery."
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "In Example 4 (12-stage insurance app), how could an applicant self-approve their own policy without real underwriting?",
+      "answer": "Submitting the underwriter's approval field",
+      "wrong": [
+        { "text": "By pressing Refresh twice on Stage 1", "why": "Refreshing wouldn't inject an unoffered underwriter parameter." },
+        { "text": "By changing the CSS theme from dark to light", "why": "Theme choices never alter server underwriting state." },
+        { "text": "By adding a SQL comment to the browser title bar", "why": "No SQL injection was involved in Example 4." }
+      ],
+      "hints": ["Don't blindly fold every submitted field into shared state."],
+      "explanation": "Because one shared component merged every parameter from any request into stored state, attackers could add unoffered fields like premium or underwriter approval."
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "Why does Example 5 ('Breaking the Bank') prove that a strong high-level design can still fail?",
+      "answer": "Reusing CCustomer let signup overwrite bank sessions",
+      "wrong": [
+        { "text": "Mailed secrets and phone activation are always weaker than passwords", "why": "The lecture notes the out-of-band design itself was robust—the implementation reuse broke it." },
+        { "text": "JavaScript frameworks cannot handle bank registrations over HTTPS", "why": "The bug was server-side session object reuse." },
+        { "text": "Banks never use sessions after customers log in", "why": "The attack specifically abused the active session." }
+      ],
+      "hints": ["A component is only as safe as the assumptions behind it."],
+      "explanation": "Even a solid out-of-band security design broke when registration overwrote the shared CCustomer session object relied on by the banking app."
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "Which two examples share the common thread 'Shared state is trusted'?",
+      "answer": "Example 4 (insurance code) and Example 5 (bank object)",
+      "wrong": [
+        { "text": "Example 1 (encryption oracle) and Example 2 (password change)", "why": "Ex 1 is low-value=low-risk; Ex 2 is request proves identity." },
+        { "text": "Example 2 (password change) and Example 3 (checkout skip)", "why": "Ex 2 is request proves identity; Ex 3 is user obeys flow." },
+        { "text": "Example 1 (encryption oracle) and Example 3 (checkout skip)", "why": "Neither is about one shared mutable state object." }
+      ],
+      "hints": ["Check the bottom-left card on slide 11."],
+      "explanation": "Both Example 4 (shared state updater) and Example 5 (shared CCustomer session object) failed because shared state was trusted across contexts."
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "Which single line summarizes all four common broken-assumption threads?",
+      "answer": "The app trusted user-controlled order, fields, or tokens",
+      "wrong": [
+        { "text": "Every logic flaw is caused by forgetting to minify CSS files", "why": "CSS minification has zero security impact." },
+        { "text": "Every logic flaw is caused by using SQLite instead of PostgreSQL", "why": "Logic flaws occur regardless of which DBMS is used." },
+        { "text": "Every logic flaw disappears as soon as you install a WAF", "why": "WAFs cannot understand app-specific business logic." }
+      ],
+      "hints": ["Check the dark bottom bar on slide 11."],
+      "explanation": "Across all five cases, the app trusted user-controlled elements: request order, submitted fields, cookie contents, or request shape."
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "What should developers write in code comments around each component to help prevent logic flaws?",
+      "answer": "Its purpose, key assumptions, and callers",
+      "wrong": [
+        { "text": "Only the date the laptop was purchased", "why": "That does not help reviewers spot broken assumptions." },
+        { "text": "Plaintext database admin passwords for convenience", "why": "Never put secrets inside source code or comments." },
+        { "text": "Lists of banned SQL keywords to strip once", "why": "Blacklists don't document component logic contracts." }
+      ],
+      "hints": ["Check the 'Write the assumptions down' card on slide 12."],
+      "explanation": "Documenting purpose, assumptions, and callers lets outsiders spot hidden flaws during design and code review."
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "During design review, how should a team test their written assumptions?",
+      "answer": "Ask how an attacker could break each one",
+      "wrong": [
+        { "text": "Assume users will always follow links honestly", "why": "That creates logic flaws instead of catching them." },
+        { "text": "Skip manual review and rely purely on Nikto", "why": "Automated scanners miss app-specific logic flaws." },
+        { "text": "Encrypt every variable with one shared global key", "why": "Sharing keys across contexts creates encryption oracles (Example 1)." }
+      ],
+      "hints": ["Think like the attacker: list assumptions, then try to prove each one false."],
+      "explanation": "Actively trying to violate every documented assumption during review exposes flaws before code ships."
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "Which mental skill is listed as essential for uncovering logic flaws?",
+      "answer": "Lateral thinking about design misuse",
+      "wrong": [
+        { "text": "Memorizing Apache default passwords only", "why": "That addresses server configuration, not app logic." },
+        { "text": "Running CSS validators on HTML headers", "why": "CSS validation cannot uncover business logic flaws." },
+        { "text": "Checking only single-quote SQL syntax errors", "why": "That tests SQLi, not logic flaws." }
+      ],
+      "hints": ["Check the 3rd bullet under 'How they differ' on slide 4."],
+      "explanation": "Logic flaws have no signature and vary per app, so finding them relies on lateral thinking about design assumptions."
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "In Example 4, why would simply clicking through the forms and editing existing visible input values NOT expose the bug?",
+      "answer": "Add unoffered fields from other stages",
+      "wrong": [
+        { "text": "Visible fields were encrypted using salted Argon2", "why": "The issue wasn't encryption—it was extra unexpected parameters." },
+        { "text": "The server blocked POST requests over HTTPS", "why": "The server processed every submitted parameter blindly." },
+        { "text": "Browsers forbid editing text boxes on 12-stage forms", "why": "Proxies let testers edit or add any parameter easily." }
+      ],
+      "hints": ["Check the italic note inside THE ATTACK box on slide 9."],
+      "explanation": "Some logic flaws only trigger when you inject parameters the current form never presented."
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Which statement matches the 'Low-value = low-risk' broken assumption?",
+      "answer": "Using one shared key for user data and login tokens",
+      "wrong": [
+        { "text": "Using a dedicated cryptographically random opaque session ID", "why": "Opaque random tokens avoid sharing keys or encoding data." },
+        { "text": "Checking order payment completion strictly on the server", "why": "That fixes flow-skipping (Example 3)." },
+        { "text": "Rejecting negative order quantities on the backend", "why": "That prevents numeric logic abuse." }
+      ],
+      "hints": ["Recall Example 1: ScreenName + RememberMe."],
+      "explanation": "Assuming a 'harmless' feature can safely share cryptographic keys with sensitive tokens lets attackers turn it into an oracle."
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "Why must you be extra careful when reusing a component in a brand-new context?",
+      "answer": "Its original safety assumptions fail in new contexts",
+      "wrong": [
+        { "text": "Reusing code always makes HTML pages load 50% slower", "why": "Security assumptions—not HTML speed—are the issue." },
+        { "text": "Browsers refuse to execute reused server-side classes", "why": "Server classes run on the server regardless of reuse." },
+        { "text": "PHP automatically turns reused objects into cookies", "why": "Code reuse never auto-creates cookies." }
+      ],
+      "hints": ["Recall Example 5 (CCustomer)."],
+      "explanation": "A component is only as safe as the assumptions behind it; reusing it in another workflow can silently break security guarantees."
+    }
+  ],
+  "glossary": {
+    "logicflaw": { "name": "Logic flaw", "full": "Application logic vulnerability", "what": "A defect in how an application reasons about workflows, state, or assumptions—not special characters.", "plain": "The code obeys instructions faithfully, yet the instructions make no safe sense.", "background": "No syntax signature; missed by automated scanners.", "related": ["assumption", "lateralthink"] },
+    "assumption": { "name": "Flawed assumption", "full": "Unquestioned design belief", "what": "A belief like 'users follow links in order' or 'missing field means admin' that attackers violate.", "plain": "Assuming every customer politely uses the front door.", "background": "Root cause of nearly every logic flaw.", "related": ["logicflaw", "forcedbrowse", "sharedstate"] },
+    "lateralthink": { "name": "Lateral thinking", "full": "Creative adversary reasoning", "what": "Questioning how a workflow, parameter, or reused component could be abused outside normal paths.", "plain": "Asking 'what if I do this sideways?' instead of following the manual.", "background": "Essential for finding and preventing app-specific logic bugs.", "related": ["logicflaw"] },
+    "encoracle": { "name": "Encryption oracle", "full": "Key-reuse flaw (Ex 1)", "what": "Letting an attacker feed chosen plaintext into an endpoint encrypted with the same key as a secret token.", "plain": "Using the bank's own stamp machine to forge a VIP pass.", "background": "Seen when ScreenName and RememberMe shared one encryption key.", "related": ["assumption", "logicflaw"] },
+    "forcedbrowse": { "name": "Forced browsing", "full": "Sequence skipping (Ex 3)", "what": "Requesting a later stage or hidden URL directly instead of completing earlier required steps.", "plain": "Sneaking straight to the exit pickup counter without paying.", "background": "Fix by verifying prior stages in server-side state.", "related": ["assumption", "logicflaw"] },
+    "sharedstate": { "name": "Shared state", "full": "Cross-context mutable state (Ex 4 & 5)", "what": "One component or session object updated from multiple flows without restricting fields or context.", "plain": "Two strangers writing over the same whiteboard at once.", "background": "Root cause of both the insurance self-approval and bank CCustomer takeovers.", "related": ["assumption", "logicflaw"] }
+  }
+}

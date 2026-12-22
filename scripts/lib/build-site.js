@@ -41,6 +41,11 @@ function buildManifest(config, exams) {
   return { semesters: config.semesters, courses: config.courses, exams: entries };
 }
 
+const trunc = (s, n) => {
+  const clean = String(s || "").replace(/\s+/g, " ").trim();
+  return clean.length > n ? `${clean.slice(0, n - 1).trimEnd()}…` : clean;
+};
+
 function buildSearchIndex(config, exams, study) {
   const items = [];
   for (const c of config.courses) {
@@ -59,6 +64,15 @@ function buildSearchIndex(config, exams, study) {
       title: e.data.title,
       sub: `${e.data.questions.length} questions`,
       url: `exam?id=${encodeURIComponent(e.id)}`,
+    });
+    e.data.questions.forEach((q, i) => {
+      items.push({
+        t: "question",
+        c: e.data.course,
+        title: trunc(q.question, 96),
+        sub: `${e.data.title} · Q${i + 1} · ${q.topic}`,
+        url: `exam?id=${encodeURIComponent(e.id)}#q-${i + 1}`,
+      });
     });
   }
   if (study) {
@@ -81,13 +95,42 @@ function buildSearchIndex(config, exams, study) {
           sub: `${chTag}: ${d.short || d.title}`,
           url: `${base}#ch${d.chapter}-${s.id}`,
         });
+        if (s.check?.question) {
+          items.push({
+            t: "question",
+            c: d.course,
+            title: trunc(s.check.question, 96),
+            sub: `${chTag} · quick check`,
+            url: `${base}#ch${d.chapter}-${s.id}`,
+          });
+        }
+      }
+      for (const r of d.rules || []) {
+        const rt = r.t || r.title || "";
+        if (!rt) continue;
+        items.push({
+          t: "rule",
+          c: d.course,
+          title: rt,
+          sub: `${chTag} · ${d.sheet ? "Summary" : "Rules & formulas"}`,
+          url: `${base}#rules`,
+        });
+      }
+      for (const q of d.quiz || []) {
+        items.push({
+          t: "question",
+          c: d.course,
+          title: trunc(q.question, 96),
+          sub: `${chTag} · quiz`,
+          url: `${base}#ch${d.chapter}-quiz`,
+        });
       }
       for (const entry of Object.values(d.glossary)) {
         items.push({
           t: "term",
           c: d.course,
           title: entry.name,
-          sub: `${entry.full ? `${entry.full} · ` : ""}${chTag} · ${entry.plain}`,
+          sub: trunc(`${entry.full ? `${entry.full} · ` : ""}${chTag} · ${entry.plain}`, 80),
           url: `${base}#glossary`,
         });
       }
@@ -100,7 +143,7 @@ async function stampFiles(dir, stamp) {
   for (const entry of await readdir(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) await stampFiles(full, stamp);
-    else if (/\.(html|js)$/.test(entry.name)) {
+    else if (/\.(html|js|webmanifest)$/.test(entry.name)) {
       const text = await readFile(full, "utf8");
       if (text.includes("__BUILD__")) await writeFile(full, text.replaceAll("__BUILD__", stamp));
     }

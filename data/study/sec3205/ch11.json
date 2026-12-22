@@ -1,0 +1,403 @@
+{
+  "course": "SEC3205",
+  "chapter": 11,
+  "title": "Attacking the Application Server",
+  "short": "App server",
+  "minutes": 30,
+  "source": "Lecture 10 Part 2 (Dr. Ahmed Bukhari, Slides 14–21) · WAHH Ch 18",
+  "big": "A perfectly written web application can still be completely owned through the stack underneath it. Because web and application servers (Apache, IIS, Tomcat) face the internet directly, attackers look for two openings: {misconfig|<b>vulnerable configuration</b>} (defaults, leftover pages, directory listings, risky methods) and {serverflaw|<b>vulnerable server software</b>} (buffer overflows, padding oracles, path traversal). A {waf|<b>WAF</b>} adds a helpful safety net, but it can be bypassed and never replaces hardening and patching.",
+  "map": [
+    ["misconfig", "is prevented by", "hardening"],
+    ["serverflaw", "is detected early by", "nikto"],
+    ["serverflaw", "is removed primarily by", "patching"],
+    ["waf", "never replaces", "hardening"],
+    ["traversal18", "escapes web root to read files unless fixed by", "patching"]
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "part": {
+        "label": "Part 1",
+        "title": "Stack Exposure & Vulnerable Configuration",
+        "intro": "Why even bug-free code inherits every weakness below it—and the six classic setup mistakes."
+      },
+      "title": "Why Attack the Application Server?",
+      "html": "<p>Your code is only as safe as the stack it runs on. From top to bottom:</p><div class=\"flow\"><b>Web Application</b> (pages &amp; logic) → <b>App / Web Server</b> (Apache, IIS, Tomcat) → <b>OS</b> (Linux, Windows) → <b>Network</b> (firewalls, routers)</div><p>Because servers face the internet directly, attackers need <b>no app bug at all</b> if a lower layer is exposed. Attackers look for two openings:</p><ol><li><b>{misconfig|1. Configuration}</b> — how the server was set up (easy wins!).</li><li><b>{serverflaw|2. Server software}</b> — bugs in the server software itself.</li></ol><div class=\"note\"><b>Key idea:</b> A perfectly written application can still be owned through the server it runs on.</div>",
+      "cue": {
+        "q": "What are the two categories of application-server vulnerability?",
+        "a": "1) Vulnerable configuration (how it was set up—defaults, leftover files, open listings), and 2) Vulnerable server software (bugs inside the server/framework itself)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "If an organization writes 100% bug-free application code, why can attackers STILL compromise the app?",
+        "answer": "It inherits flaws in the server, OS, and network below",
+        "wrong": [
+          { "text": "Bug-free code cannot support HTTPS encryption certificates", "why": "Application quality does not disable TLS." },
+          { "text": "Clean HTML forces browsers to delete session cookies automatically", "why": "Valid HTML works safely with cookies." },
+          { "text": "WAFs automatically inject SQL flaws into clean code", "why": "WAFs inspect traffic; they don't inject SQL flaws." }
+        ],
+        "hints": ["Look at the 4-layer stack diagram on slide 15."],
+        "explanation": "A web app runs on top of an app/web server, OS, and network; compromising any lower layer often compromises the app itself."
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Category 1 — Six Vulnerable Configuration Flaws",
+      "html": "<p>Servers are safe out of the box only if someone locks them down—and often nobody does. Every item below is something <b>left on, left open, or left at its default</b> (not a coding bug!):</p><table><thead><tr><th>Flaw</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><td><b>Default password</b></td><td>Admin login never changed from factory default</td><td><code>admin / admin</code> still works</td></tr><tr><td><b>Leftover test pages</b></td><td>Default/sample/setup pages left online</td><td><code>/phpinfo.php</code> exposes settings</td></tr><tr><td><b>Directory listing</b></td><td>No index page → server lists the entire folder</td><td><code>/files/</code> reveals every file</td></tr><tr><td><b>Risky request types</b></td><td>Dangerous HTTP/WebDAV methods enabled</td><td><code>PUT</code> uploads · <code>DELETE</code> erases</td></tr><tr><td><b>Open proxy</b></td><td>Server fetches other addresses on your behalf</td><td>Reaches an internal-only page</td></tr><tr><td><b>Unprotected extra site</b></td><td>Virtual-hosting mistake on shared machine</td><td>An old test site leaks files</td></tr></tbody></table>",
+      "cue": {
+        "q": "Name at least four of the six vulnerable server configuration flaws—and what pattern connects all six?",
+        "a": "Default passwords, leftover test pages (/phpinfo.php), directory listing (/files/), risky HTTP methods (PUT/DELETE), open proxy, and unprotected extra virtual-hosted sites. Pattern: each is left on, left open, or left at default."
+      },
+      "extras": [
+        {
+          "kind": "bug",
+          "title": "Spot the risky HTTP configuration",
+          "intro": "Click the server config line that lets strangers browse every file in /uploads/.",
+          "lang": "apache",
+          "lines": [
+            "&lt;VirtualHost *:443&gt;",
+            "  ServerName shop.example.edu",
+            "  Options +Indexes",
+            "  Require all granted",
+            "&lt;/VirtualHost&gt;"
+          ],
+          "bug": 2,
+          "hint": "Look for the Apache directive that turns on folder contents listing.",
+          "why": "Options +Indexes enables directory listing—letting anyone see every file inside folders that lack an index page!",
+          "fix": [
+            "&lt;VirtualHost *:443&gt;",
+            "  ServerName shop.example.edu",
+            "  Options -Indexes",
+            "  &lt;LimitExcept GET POST&gt; Deny from all &lt;/LimitExcept&gt;",
+            "&lt;/VirtualHost&gt;"
+          ],
+          "fixWhy": "Disable directory listing (Options -Indexes) and restrict HTTP methods to only what you need (usually GET and POST)."
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which configuration flaw happens when one machine hosts multiple websites and an old forgotten test site leaks sensitive files?",
+        "answer": "Unprotected extra virtual host",
+        "wrong": [
+          { "text": "Buffer overflow in framework C code", "why": "A buffer overflow is a server software bug, not a virtual-hosting setup mistake." },
+          { "text": "Directory listing on /files/", "why": "Directory listing shows folder contents when no home page exists." },
+          { "text": "Padding oracle inside .NET", "why": "That is a framework software flaw, not an extra virtual host." }
+        ],
+        "hints": ["Check the bottom-right card on slide 16."],
+        "explanation": "Virtual-hosting mistakes leave old or unprotected test sites running alongside production on the same machine."
+      }
+    },
+    {
+      "id": "s3",
+      "part": {
+        "label": "Part 2",
+        "title": "Server Software, WAFs & Hardening",
+        "intro": "Bugs in the server itself, why WAFs aren't a cure, and the disciplined hardening checklist."
+      },
+      "title": "Category 2 — Vulnerable Server Software",
+      "html": "<p>Server software is just code too—and code has bugs. A flaw in the server or framework itself can grant <b>remote code execution, file disclosure, or privilege escalation</b> without touching your app's code:</p><ul><li><b>Framework &amp; software flaws:</b> Classic memory bugs like a <b>buffer overflow</b> let attackers run their own commands. Frameworks have flaws too—such as the famous <b>.NET &quot;padding oracle&quot;</b> that let attackers decrypt and forge protected data.</li><li><b>{traversal18|Path traversal &amp; canonicalization}:</b> Encoding tricks (<code>../</code> or Unicode escapes) slip past path checks to read files outside the web root—source code, configs, even <code>/etc/passwd</code>!</li></ul><div class=\"note\"><b>Two practical points:</b> (1) Known flaws change by product and version, so automated scanners (like {nikto|<b>Nikto</b>}) are very effective at spotting known issues. (2) The single best defense is to <b>keep the server patched</b> (and run minimal software).</div>",
+      "cue": {
+        "q": "What is the famous .NET framework flaw cited in the lecture, and what tool spots known server issues well?",
+        "a": "The .NET padding oracle (decrypting and forging protected data). Automated scanners like Nikto are effective at spotting known server flaws and defaults."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which defense removes the majority of Category 2 (vulnerable server software) flaws before an attacker arrives?",
+        "answer": "Keeping server and framework software minimal and patched",
+        "wrong": [
+          { "text": "Leaving /phpinfo.php online so attackers can check the version", "why": "Sample pages disclose configuration details and help attackers." },
+          { "text": "Enabling HTTP PUT and DELETE across all folders", "why": "Risky HTTP methods widen the attack surface." },
+          { "text": "Turning on directory listing to inspect server logs publicly", "why": "Directory listing exposes files instead of patching bugs." }
+        ],
+        "hints": ["Recall the dark bottom bar on slide 17."],
+        "explanation": "Patched, minimal server software eliminates most known software vulnerabilities before attackers can exploit them."
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Web Application Firewalls (WAFs): Safety Net, Not a Cure",
+      "html": "<p>A {waf|<b>Web Application Firewall (WAF)</b>} is an external filter—either software on the web server or a separate network device (like an IDS/IPS)—that inspects incoming traffic and blocks requests matching known attack signatures.</p><table><thead><tr><th>✓ Where a WAF helps</th><th>✗ Where a WAF falls short</th></tr></thead><tbody><tr><td>Adds an extra layer in front of the app</td><td>Creates a <b>false sense of security</b> — hides the flaw instead of fixing it</td></tr><tr><td>Stops known, clearly defined attacks (worms, obvious payloads)</td><td><b>Signature-based → bypassed</b> via new encodings or moving input across GET / POST body / cookie</td></tr><tr><td>Buys time to detect and respond to an incident</td><td>Any unprotected input channel goes straight around it</td></tr></tbody></table><div class=\"note\"><b>Bottom line:</b> Treat a WAF as a <b>safety net over secure code</b>—never as a replacement for fixing the application.</div>",
+      "cue": {
+        "q": "Why can signature-based WAFs be bypassed—and what is their proper role?",
+        "a": "Attackers bypass signatures with new encodings or by sending the same input in GET, POST body, or a cookie (or an unprotected input). A WAF is a safety net that buys time, never a cure."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Bypass Walkthrough",
+          "title": "Why a WAF never fixes the underlying bug",
+          "problem": "A developer spots a SQLi payload in a GET query string, turns on a WAF rule blocking it, and skips fixing the code. What happens next?",
+          "answer": "An attacker encodes the payload differently or sends it via POST body/cookie, slipping straight past the signature rule to the unpatched code.",
+          "steps": [
+            { "ask": "Why did the WAF stop the first probe?", "do": "The request matched a known literal attack signature", "why": "WAFs shine at blocking obvious, known payloads and automated worms." },
+            { "ask": "How does an attacker get around it?", "do": "Try alternate encodings or move the input into a POST body, cookie, or header", "why": "Signature checks often miss variations or alternate channels." },
+            { "ask": "What actually solves the flaw?", "do": "Patch/fix the underlying code (e.g., parameterized SQL) and keep the WAF only as extra depth", "why": "A WAF hides a flaw and buys response time—it never repairs it." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which scenario shows why relying on a WAF alone is dangerous?",
+        "answer": "Signatures get bypassed by encoding or switching inputs",
+        "wrong": [
+          { "text": "A WAF automatically rewrites vulnerable PHP files into parameterized SQL", "why": "WAFs filter HTTP traffic externally and never edit application source code." },
+          { "text": "A WAF permanently removes the need for server patching", "why": "Patching remains essential against server and framework bugs." },
+          { "text": "A WAF only blocks traffic from inside locked local databases", "why": "WAFs sit in front of web traffic, not inside DB storage." }
+        ],
+        "hints": ["Think about encodings and alternate input channels."],
+        "explanation": "WAFs inspect traffic against signatures—new encodings, alternate channels (GET/POST/cookie), or unmonitored inputs bypass them."
+      }
+    },
+    {
+      "id": "s5",
+      "title": "Defending the Application Server (Hardening Checklist)",
+      "html": "<p>Most server-layer compromises are prevented by disciplined {hardening|<b>hardening</b>} and {patching|<b>patching</b>}:</p><table><thead><tr><th>Harden the configuration</th><th>Patch &amp; add depth</th></tr></thead><tbody><tr><td>Change every <b>default password</b>; remove unused default accounts</td><td>Keep server software <b>patched</b>; watch vendor/security advisories</td></tr><tr><td>Remove default &amp; sample content; keep only what business needs</td><td>Run with <b>least privilege</b> — lowest OS account possible</td></tr><tr><td>Lock down <b>admin interfaces</b> behind access controls or firewall</td><td>Use <b>defence in depth</b>: limit what server can reach (e.g., DB rights)</td></tr><tr><td>Disable <b>directory listings</b></td><td>Filter traffic at network layer &amp; watch anomalies with an IDS</td></tr><tr><td>Disable unused HTTP methods (usually keep only <b>GET and POST</b>)</td><td>Treat a <b>WAF</b> as one more layer, never the fix</td></tr><tr><td>Don't run the server as a <b>proxy</b></td><td>—</td></tr></tbody></table><div class=\"note\"><b>Mindset:</b> Reduce the attack surface — turn off what you don't need, lock down what you do, and keep it current.</div>",
+      "cue": {
+        "q": "Which two HTTP methods do most locked-down web servers keep enabled, and what OS account level should the server use?",
+        "a": "Usually keep only GET and POST (disabling PUT, DELETE, etc.). Run the server with least privilege—the lowest OS account it can operate under."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort the server security items",
+          "intro": "Classify each item into Vulnerable Configuration, Vulnerable Server Software, or WAF Limitation.",
+          "bins": ["Vulnerable Config", "Server Software", "WAF Limitation"],
+          "items": [
+            { "t": "Leaving /phpinfo.php sample page online", "bin": 0, "why": "Leftover sample content is a configuration mistake." },
+            { "t": "Default admin / admin login left unchanged", "bin": 0, "why": "Default credentials are a configuration mistake." },
+            { "t": ".NET padding oracle letting attackers decrypt/forge data", "bin": 1, "why": "A bug inside the framework software itself." },
+            { "t": "Unicode ../ escape reading /etc/passwd outside web root", "bin": 1, "why": "Path traversal/canonicalization flaw in server software." },
+            { "t": "Payload moved from GET query to cookie to dodge a signature", "bin": 2, "why": "Classic signature-based WAF bypass." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which HTTP methods should a hardened web server normally KEEP enabled while disabling unused risky ones?",
+        "answer": "GET and POST (disable risky PUT and DELETE)",
+        "wrong": [
+          { "text": "PUT and DELETE only, disabling GET and POST", "why": "Normal web browsing relies on GET/POST, while PUT/DELETE let clients upload or erase files." },
+          { "text": "All WebDAV and proxy methods simultaneously", "why": "Leaving unused methods open widens the attack surface." },
+          { "text": "CONNECT only so anyone can proxy to internal pages", "why": "Open proxies let attackers reach internal-only endpoints." }
+        ],
+        "hints": ["Check bullet 5 under Harden the configuration on slide 19."],
+        "explanation": "Disable unused risky HTTP/WebDAV methods—usually keeping only GET and POST unless an API explicitly needs and authorizes others."
+      }
+    }
+  ],
+  "sheet": "Lecture 10 Part 2 (WAHH Ch 18) on one page: 6 config flaws, server software bugs, WAF limits, and hardening checklist.",
+  "rules": [
+    { "t": "Stack Risk", "h": "<div class=\"flow\">Web App → App/Web Server → OS → Network (app inherits lower flaws)</div>" },
+    { "t": "6 Config Flaws", "h": "<div class=\"note\">Default creds · Sample pages (<code>/phpinfo.php</code>) · Directory listing · Risky methods (<code>PUT/DELETE</code>) · Open proxy · Unprotected virtual host.</div>" },
+    { "t": "Software Flaws", "h": "<div class=\"note\">Buffer overflow · .NET padding oracle · Path traversal (<code>../</code>, Unicode → <code>/etc/passwd</code>). Scan with <b>Nikto</b>; <b>patch</b> promptly!</div>" },
+    { "t": "WAF Reality", "h": "<div class=\"note\">Safety net, not a cure. Stops known worms &amp; buys time—yet bypassed via new encodings or GET/POST/cookie shifts.</div>" },
+    { "t": "Hardening Rule", "h": "<div class=\"note\">Change defaults · Delete samples · Lock admin · No directory listing · Keep only GET/POST · No proxy · Least privilege OS account.</div>" },
+    { "t": "Mindset", "h": "<div class=\"note\">Reduce the attack surface: turn off what you don't need, lock down what you do, and keep it current.</div>" }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "type": "mc",
+      "question": "Which server layer sits directly between the Web Application and the Operating System?",
+      "answer": "App / Web Server (Apache)",
+      "wrong": [
+        { "text": "Network cables and routers", "why": "Network infrastructure sits below the OS at the bottom of the stack." },
+        { "text": "Browser CSS stylesheets", "why": "CSS runs inside the client browser, not underneath the app on the server." },
+        { "text": "Client-side localStorage", "why": "localStorage is browser storage, not a server layer." }
+      ],
+      "hints": ["Check the 4-box stack on slide 15."],
+      "explanation": "Stack order: Web Application → Application/Web Server (Apache, IIS, Tomcat) → Operating System → Network Infrastructure."
+    },
+    {
+      "id": "q2",
+      "type": "mc",
+      "question": "Why does exposing /phpinfo.php count as a vulnerable configuration flaw?",
+      "answer": "It is a leftover sample page leaking server settings",
+      "wrong": [
+        { "text": "It is a C++ memory buffer overflow inside the CPU", "why": "Leftover test pages are setup mistakes, not buffer overflows." },
+        { "text": "It automatically turns every password into Argon2", "why": "phpinfo() reveals PHP configuration rather than securing passwords." },
+        { "text": "It prevents browsers from submitting POST requests", "why": "It simply leaks server configuration info." }
+      ],
+      "hints": ["Default & sample content left on the server."],
+      "explanation": "Remove default and sample pages like /phpinfo.php so they don't disclose internal paths, versions, and settings."
+    },
+    {
+      "id": "q3",
+      "type": "mc",
+      "question": "What happens when directory listing is left enabled on a folder like /files/ with no home page?",
+      "answer": "It displays a browsable list of all folder files",
+      "wrong": [
+        { "text": "The server deletes every file in the folder automatically", "why": "Directory listing exposes filenames; it does not delete them." },
+        { "text": "The server refuses connections with HTTP 500", "why": "With listing enabled, it returns a 200 index of files." },
+        { "text": "It blocks GET requests while enabling PUT and DELETE", "why": "HTTP method restrictions are configured separately." }
+      ],
+      "hints": ["With no index page, the server shows the whole folder."],
+      "explanation": "Disable directory listings so attackers cannot casually enumerate uploaded or hidden files."
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "Why are HTTP/WebDAV methods like PUT and DELETE dangerous if left enabled unnecessarily?",
+      "answer": "Attackers can upload or erase server files",
+      "wrong": [
+        { "text": "They only change font sizes in mobile Chrome", "why": "PUT and DELETE act on server resources, not CSS fonts." },
+        { "text": "They automatically patch known Apache bugs", "why": "Risky methods widen the attack surface instead of patching." },
+        { "text": "They prevent admin accounts from logging in over HTTPS", "why": "They allow unauthorized resource modification if left open." }
+      ],
+      "hints": ["Compare reading (GET) vs uploading (PUT) and erasing (DELETE)."],
+      "explanation": "Disable unused HTTP/WebDAV methods—keeping typically only GET and POST unless explicitly needed and authorized."
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "What can an attacker do when a web server is misconfigured as an open proxy?",
+      "answer": "Fetch other URLs, including internal-only pages",
+      "wrong": [
+        { "text": "Convert SQLite tables into normalized CSV spreadsheets", "why": "Open proxies forward HTTP requests, not normalize schemas." },
+        { "text": "Bypass browser Same-Origin Policy on offline laptops", "why": "Proxies abuse server outbound requests." },
+        { "text": "Disable bcrypt salting inside the OS kernel", "why": "Open proxies do not modify password hashing." }
+      ],
+      "hints": ["The server fetches other addresses on your behalf."],
+      "explanation": "Don't run a web server as a proxy, or attackers can bounce requests through it to reach internal-only resources."
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "Which vulnerability is a classic example of a memory flaw in web server software itself?",
+      "answer": "A buffer overflow running attacker commands",
+      "wrong": [
+        { "text": "Leaving admin / admin as the dashboard password", "why": "Default passwords are a configuration flaw, not a memory bug." },
+        { "text": "Forgetting to remove a sample setup page", "why": "Sample pages are leftover content configuration flaws." },
+        { "text": "Enabling folder listing on /files/", "why": "Directory listing is a setup mistake." }
+      ],
+      "hints": ["Check the left card on slide 17."],
+      "explanation": "Buffer overflows in server software can grant remote code execution without any bug in your web app code."
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "What did the famous .NET &quot;padding oracle&quot; flaw allow attackers to do?",
+      "answer": "Decrypt and forge protected data",
+      "wrong": [
+        { "text": "List directory contents only when no index.html exists", "why": "That describes directory listing." },
+        { "text": "Speed up static image caching on phones", "why": "Padding oracles break cryptographic confidentiality/integrity." },
+        { "text": "Automatically delete unused default accounts", "why": "Padding oracles are serious vulnerabilities, not hardening helpers." }
+      ],
+      "hints": ["Check the second sentence of the left card on slide 17."],
+      "explanation": "Even application frameworks have software bugs—the .NET padding oracle let attackers decrypt and forge protected data."
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "Which encoding trick can slip past naive server path checks to read /etc/passwd outside the web root?",
+      "answer": "../ or Unicode escapes past path checks",
+      "wrong": [
+        { "text": "Changing GET to POST on a static CSS file", "why": "HTTP verb changes don't traverse directories." },
+        { "text": "Adding a single space after -- in MySQL", "why": "That is SQL comment syntax, not path traversal." },
+        { "text": "Using double quotes instead of single quotes in PHP", "why": "Quote choice in PHP is unrelated to server path traversal." }
+      ],
+      "hints": ["Check the right card on slide 17."],
+      "explanation": "Path traversal uses ../ or encoded Unicode escapes to break past weak checks and disclose files like source code, configs, or /etc/passwd."
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "In which area of application-server testing are automated scanners like Nikto especially effective?",
+      "answer": "Known server software flaws and default exposures",
+      "wrong": [
+        { "text": "Discovering subtle app-specific multi-stage business-logic flaws", "why": "Scanners miss logic flaws (Ch 11); they excel at known server signatures and defaults." },
+        { "text": "Decrypting salted Argon2 password hashes offline", "why": "Nikto is a web server scanner, not a hash cracker." },
+        { "text": "Designing ER diagrams for many-to-many tables", "why": "Nikto inspects web servers, not database schemas." }
+      ],
+      "hints": ["Compare Ch 11 (scanners miss them) vs Ch 18 (scanners shine)."],
+      "explanation": "Unlike logic flaws, known server versions, default files, and misconfigurations are areas where automated scanners like Nikto shine."
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "What are the two ways a Web Application Firewall (WAF) can be deployed?",
+      "answer": "Server software or separate network device",
+      "wrong": [
+        { "text": "Inside each user's mobile cookie or HTML meta tag", "why": "WAFs run server-side or on the network, never inside client cookies." },
+        { "text": "Only inside an offline spreadsheet macro", "why": "WAFs inspect live HTTP traffic." },
+        { "text": "Inside CSS media queries", "why": "CSS styles layout; it cannot filter attacks." }
+      ],
+      "hints": ["Check the 'What it is' box on slide 18."],
+      "explanation": "A WAF runs as either an application-firewall module on the server or a separate network inspection device."
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "Which statement correctly lists a real benefit of deploying a WAF?",
+      "answer": "Blocks known worms and buys response time",
+      "wrong": [
+        { "text": "It permanently repairs flawed PHP and SQL source code", "why": "A WAF only masks flaws externally; it never fixes code." },
+        { "text": "It guarantees zero bypasses under every possible encoding", "why": "Signature-based WAFs can be bypassed with new encodings or channels." },
+        { "text": "It eliminates the need for least-privilege DB accounts", "why": "WAFs complement—never replace—least privilege and patching." }
+      ],
+      "hints": ["Check the green 'Where it helps' card on slide 18."],
+      "explanation": "A WAF adds depth, stops known worms and obvious signatures, and buys incident-response time."
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "Why must admin interfaces on an application server be locked down behind access controls or a firewall?",
+      "answer": "Exposed consoles let attackers change settings or host",
+      "wrong": [
+        { "text": "Admin pages run faster when public to the entire internet", "why": "Public admin consoles create massive exposure." },
+        { "text": "Firewall rules automatically change default admin / admin passwords", "why": "Passwords must still be changed manually." },
+        { "text": "Locking admin pages prevents users from loading images", "why": "Restricting admin pages leaves public site resources working normally." }
+      ],
+      "hints": ["Bullet 3 under Harden the configuration on slide 19."],
+      "explanation": "Keep server and app administration interfaces restricted behind strong access controls or network firewalls—never open to the public."
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "Which OS privilege level should an application/web server process run under?",
+      "answer": "Least privilege — lowest working OS account",
+      "wrong": [
+        { "text": "Root / SYSTEM so no file check ever fails", "why": "Running as root gives any server bug instant full OS takeover." },
+        { "text": "Shared DB superuser across every hosted customer", "why": "Sharing superuser accounts destroys both least privilege and tenant isolation." },
+        { "text": "Unauthenticated guest network proxy", "why": "Proxies expose internal endpoints." }
+      ],
+      "hints": ["Bullet 2 under Patch & add depth on slide 19."],
+      "explanation": "Running the server with a minimal OS account limits what an attacker can read or modify if the server is compromised."
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "What pattern connects ALL six Category 1 vulnerable configuration flaws?",
+      "answer": "Each is left on, open, or at its default",
+      "wrong": [
+        { "text": "Each requires reversing encrypted .NET padding math", "why": "That describes a Category 2 software flaw." },
+        { "text": "Each only happens when browsers disable JavaScript", "why": "Server setup flaws affect the server directly regardless of client JS." },
+        { "text": "Each can be fixed simply by adding a CSS reset", "why": "Server configuration must be hardened on the server." }
+      ],
+      "hints": ["Check the dark bottom bar on slide 16."],
+      "explanation": "Default creds, sample pages, directory listings, risky methods, open proxies, and extra virtual hosts are all setup omissions."
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "Which habit best summarizes defending the application server layer?",
+      "answer": "Disable extras, lock down, keep patched",
+      "wrong": [
+        { "text": "Enable every optional feature and hide links in CSS", "why": "Unused features widen the attack surface, and hiding links provides zero security." },
+        { "text": "Rely solely on a WAF while skipping vendor patches", "why": "WAFs can be bypassed and never replace patching." },
+        { "text": "Keep default sample sites online for convenience", "why": "Sample sites leak internal settings and create easy wins." }
+      ],
+      "hints": ["Check the dark Mindset bar on slide 19."],
+      "explanation": "Hardening, minimal software, least privilege, patching, and network/WAF depth all work together to shrink the attack surface."
+    }
+  ],
+  "glossary": {
+    "misconfig": { "name": "Vulnerable configuration", "full": "Server setup flaws (Category 1)", "what": "Defaults, leftover pages, directory listings, risky methods, open proxies, or forgotten virtual hosts.", "plain": "Leaving the back window unlocked after moving in.", "background": "Easy wins for attackers—not coding bugs.", "related": ["hardening", "serverflaw"] },
+    "serverflaw": { "name": "Vulnerable server software", "full": "Platform & framework bugs (Category 2)", "what": "Defects in Apache/IIS/Tomcat/frameworks like buffer overflows, padding oracles, or path traversal.", "plain": "A crack built into the building's own concrete.", "background": "Primary defense is keeping software minimal and patched.", "related": ["patching", "nikto", "traversal18"] },
+    "traversal18": { "name": "Path traversal", "full": "Canonicalization bypass", "what": "Using ../ or Unicode escapes to read files outside the web root (e.g., /etc/passwd).", "plain": "Slipping past the lobby door into the basement records.", "background": "Fixed through patching, canonicalization, and permissions.", "related": ["serverflaw", "patching"] },
+    "nikto": { "name": "Nikto", "full": "Automated web server scanner", "what": "Scanner effective at spotting known server flaws, outdated versions, and default/sample files.", "plain": "An inspector checking the building against a known fault list.", "background": "Great for server bugs; poor at app-specific logic flaws.", "related": ["serverflaw"] },
+    "waf": { "name": "WAF", "full": "Web Application Firewall", "what": "External signature-based filter blocking known attack payloads in front of a web app.", "plain": "A metal detector at the entrance—useful, yet bypassable.", "background": "Buys time against obvious worms; never replaces fixing code or patching.", "related": ["hardening"] },
+    "hardening": { "name": "Hardening", "full": "Configuration lockdown", "what": "Changing defaults, removing samples, disabling directory listing/unused methods/proxy, locking admin.", "plain": "Locking every door and removing spare keys.", "background": "Shrinks the attack surface dramatically.", "related": ["misconfig", "patching", "waf"] },
+    "patching": { "name": "Patching", "full": "Security updates", "what": "Applying vendor fixes promptly to eliminate known server and framework flaws.", "plain": "Fixing cracks in the wall before burglars arrive.", "background": "Single best defense against Category 2 server flaws.", "related": ["serverflaw", "hardening"] }
+  }
+}
