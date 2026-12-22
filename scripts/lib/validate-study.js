@@ -159,17 +159,32 @@ export async function validateStudy({ root, config }) {
     }
   }
 
+  const semesters = config?.semesters ?? [];
+  const archivedAtBySemester = new Map();
+  for (let i = 0; i < semesters.length; i++) {
+    let earliest = Infinity;
+    for (let j = i + 1; j < semesters.length; j++) {
+      const t = semesters[j].startsAt ? Date.parse(semesters[j].startsAt) : NaN;
+      if (!Number.isNaN(t) && t < earliest) earliest = t;
+    }
+    if (Number.isFinite(earliest)) archivedAtBySemester.set(semesters[i].id, earliest);
+  }
+
   const index = {
     courses: [...courses.values()]
-      .map((c) => ({
-        code: c.code,
-        name: c.name,
-        ...(Array.isArray(c.finalChapters) && c.finalChapters.length ? { finalChapters: c.finalChapters } : {}),
-        chapters: chapters
-          .filter((ch) => ch.course === c.code)
-          .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
-          .sort((a, b) => a.chapter - b.chapter),
-      }))
+      .map((c) => {
+        const archivedAt = c.semester ? archivedAtBySemester.get(c.semester) : undefined;
+        return {
+          code: c.code,
+          name: c.name,
+          ...(archivedAt ? { archivedAt } : {}),
+          ...(Array.isArray(c.finalChapters) && c.finalChapters.length ? { finalChapters: c.finalChapters } : {}),
+          chapters: chapters
+            .filter((ch) => ch.course === c.code)
+            .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
+            .sort((a, b) => a.chapter - b.chapter),
+        };
+      })
       .filter((c) => c.chapters.length > 0),
   };
   return { problems, chapters, index };

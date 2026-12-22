@@ -48,13 +48,22 @@ const trunc = (s, n) => {
 
 function buildSearchIndex(config, exams, study) {
   const items = [];
+  const semesterStart = new Map();
+  for (const s of config.semesters || []) {
+    if (s.startsAt) {
+      const ms = Date.parse(s.startsAt);
+      if (Number.isFinite(ms)) semesterStart.set(s.id, ms);
+    }
+  }
   for (const c of config.courses) {
+    const after = c.semester ? semesterStart.get(c.semester) : undefined;
     items.push({
       t: "course",
       c: c.code,
       title: `${c.code} · ${c.name.en}`,
       sub: c.name.ar,
       url: `./?course=${encodeURIComponent(c.code)}`,
+      ...(after ? { after } : {}),
     });
   }
   for (const e of exams) {

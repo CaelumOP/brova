@@ -59,6 +59,7 @@ const ICONS = {
   x: [["path", { d: "M18 6 6 18" }], ["path", { d: "m6 6 12 12" }]],
   dash: [["path", { d: "M5 12h14" }]],
   flag: [["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" }], ["line", { x1: 4, x2: 4, y1: 22, y2: 15 }]],
+  archive: [["rect", { width: 20, height: 5, x: 2, y: 3, rx: 1 }], ["path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" }], ["path", { d: "M10 12h4" }]],
   folder: [["path", { d: "M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" }]],
   bookmark: [["path", { d: "m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" }]],
   search: [["circle", { cx: 11, cy: 11, r: 8 }], ["path", { d: "m21 21-4.3-4.3" }]],
@@ -234,12 +235,14 @@ export function initSearch() {
       list.replaceChildren(el("li", { class: "search-empty" }, "Loading index…"));
       return;
     }
+    const nowMs = Date.now();
+    const visible = index.filter((item) => !(item.after && nowMs < item.after));
     const q = query.trim().toLowerCase();
     if (!q) {
-      matches = index.filter((x) => x.t === "course" || x.t === "exam").slice(0, 12);
+      matches = visible.filter((x) => x.t === "course" || x.t === "exam").slice(0, 12);
     } else {
       const scored = [];
-      for (const item of index) {
+      for (const item of visible) {
         const title = item.title.toLowerCase();
         const sub = (item.sub || "").toLowerCase();
         const code = (item.c || "").toLowerCase();

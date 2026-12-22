@@ -26,12 +26,17 @@ Course codes:
 | `SEC3204` | Software Security |
 | `SEC3205` | Web Development & Security |
 | `SEC3302` | Network Security |
+| `SEC3103` | Technical Report Writing in Cybersecurity |
+| `SEC3106` | Cybersecurity Operations |
+| `SEC3206` | Digital Forensics |
+| `SEC3214` | Advanced Cryptography |
 
 Semester IDs:
 
 | ID | Semester |
 | --- | --- |
 | `first-2026-27` | First Semester 2026/27 |
+| `second-2026-27` | Second Semester 2026/27 |
 
 **Rules**
 

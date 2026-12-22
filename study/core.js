@@ -318,11 +318,13 @@ function initStudySearch() {
   };
   const renderResults = query => {
     if (!index) { list.replaceChildren(mk("li", "search-empty", "Loading index…")); return; }
+    const nowMs = Date.now();
+    const visible = index.filter(item => !(item.after && nowMs < item.after));
     const q = query.trim().toLowerCase();
-    if (!q) { matches = index.filter(x => x.t === "course" || x.t === "exam").slice(0, 12); }
+    if (!q) { matches = visible.filter(x => x.t === "course" || x.t === "exam").slice(0, 12); }
     else {
       const scored = [];
-      for (const item of index) {
+      for (const item of visible) {
         const title = item.title.toLowerCase(), sub = (item.sub || "").toLowerCase(), code = (item.c || "").toLowerCase();
         let s = 99;
         if (title === q || code === q) s = 0;

@@ -21,17 +21,23 @@ async function start() {
   const found = index.courses.find(c => c.code.toLowerCase() === course);
   const info = found && { ...found, chapters: found.chapters.filter(ch => !ch.label) };
   if (!info || !info.chapters.length) { fail("No chapters to practise yet", "This course has no study chapters on Brova yet."); return; }
-  try { run(info, course, mode); } catch (e) { console.error(e); fail("The practice page could not be displayed", String(e && e.message || e)); }
+  try { run(info, course, mode, params); } catch (e) { console.error(e); fail("The practice page could not be displayed", String(e && e.message || e)); }
 }
 
-function run(info, course, mode) {
-const courseLink = `../?${new URLSearchParams({ course: info.code })}`;
+function run(info, course, mode, params) {
+const asOfRaw = params.get("asOf");
+const asOf = asOfRaw && /^\d{4}-\d{2}-\d{2}$/.test(asOfRaw) && !Number.isNaN(Date.parse(`${asOfRaw}T00:00:00+03:00`)) ? asOfRaw : "";
+const nowMs = asOf ? Date.parse(`${asOf}T00:00:00+03:00`) : Date.now();
+const isArchived = Boolean(info.archivedAt && nowMs >= info.archivedAt);
+const courseQs = new URLSearchParams({ course: info.code });
+if (asOf) courseQs.set("asOf", asOf);
+const courseLink = `../?${courseQs}`;
 document.querySelector(".top .home").href = courseLink;
 document.getElementById("ttl").textContent = mode === "due" ? `Due for review · ${info.code}` : mode === "missed" ? `Review missed · ${info.code}` : `Practice · ${info.code}`;
 document.title = `${mode === "due" ? "Due for review" : mode === "missed" ? "Review missed" : "Practice"} · ${info.code} ${info.name.en} · Brova`;
 root.style.setProperty("--c", "var(--acc)");
 const CHS = info.chapters.map(ch => ch.chapter);
-const FINAL_CHS = Array.isArray(info.finalChapters) ? info.finalChapters.filter(n => CHS.includes(n)) : [];
+const FINAL_CHS = !isArchived && Array.isArray(info.finalChapters) ? info.finalChapters.filter(n => CHS.includes(n)) : [];
 const FINAL_SET = FINAL_CHS.length ? new Set(FINAL_CHS) : null;
 const chInfo = n => info.chapters.find(c => c.chapter === n);
 

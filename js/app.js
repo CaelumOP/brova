@@ -31,8 +31,9 @@ async function start() {
   const course = manifest.courses.find((c) => c.code === wanted);
   if (wanted && !course) showBanner("That course is not on Brova. Here are all the courses.", { kind: "notice" });
   const draw = () => {
-    if (course) renderCourse(manifest, study, course);
-    else renderHome(manifest, study);
+    const state = semesterState(manifest, effectiveNow());
+    if (course) renderCourse(manifest, study, course, state);
+    else renderHome(manifest, study, state);
   };
   draw();
   window.addEventListener("pageshow", (event) => {
@@ -40,14 +41,40 @@ async function start() {
   });
 }
 
-const courseLink = (code) => `./?${new URLSearchParams({ course: code })}`;
-const courseAllLink = (code) => `./?${new URLSearchParams({ course: code, view: "all" })}`;
+const asOfParam = () => {
+  const raw = new URLSearchParams(location.search).get("asOf");
+  return raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(`${raw}T00:00:00+03:00`)) ? raw : "";
+};
+const effectiveNow = () => {
+  const raw = asOfParam();
+  return raw ? Date.parse(`${raw}T00:00:00+03:00`) : Date.now();
+};
+const withAsOf = (url) => {
+  const raw = asOfParam();
+  if (!raw) return url;
+  const sep = url.includes("?") ? "&" : "?";
+  return `${url}${sep}${new URLSearchParams({ asOf: raw })}`;
+};
+function semesterState(manifest, nowMs) {
+  const all = manifest.semesters || [];
+  const byId = new Map(all.map((s) => [s.id, s]));
+  const startOf = (s) => (s.startsAt ? Date.parse(s.startsAt) : 0);
+  const started = all.filter((s) => startOf(s) <= nowMs);
+  const active = started.at(-1) || all[0];
+  const archived = started.slice(0, -1).reverse();
+  const futureIds = new Set(all.filter((s) => s.startsAt && startOf(s) > nowMs).map((s) => s.id));
+  return { active, archived, futureIds, byId };
+}
+const homeLink = () => withAsOf("./");
+const archiveLink = () => withAsOf("./?view=archive");
+const courseLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code })}`);
+const courseAllLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code, view: "all" })}`);
 const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
 const chapterLink = (code, n) => `study/chapter?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
 const practiceLink = (code, mode) => {
   const qs = new URLSearchParams({ course: code.toLowerCase() });
   if (mode) qs.set("mode", mode);
-  return `study/practice?${qs}`;
+  return withAsOf(`study/practice?${qs}`);
 };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const studyCourseOf = (study, code) => study?.courses?.find((c) => c.code === code) ?? null;
@@ -226,11 +253,17 @@ function courseMastery(code, chapters, exams) {
   return { percent, label, okQ, doneQ, totalQ };
 }
 
-// ---- Home: Continue bar + Course Directory Ledger ----
+// ---- Home: Continue bar + Course Directory Ledger (+ Archive after term rollover) ----
 
-function renderHome(manifest, study) {
+function renderHome(manifest, study, state) {
+  const view = (new URLSearchParams(location.search).get("view") ?? "").toLowerCase();
+  if (view === "archive" && state.archived.length) {
+    renderArchive(manifest, study, state);
+    return;
+  }
   document.title = "Brova · بروفة";
-  const courses = manifest.courses.map((course) => {
+  const activeCourses = manifest.courses.filter((course) => !course.semester || course.semester === state.active?.id);
+  const courses = activeCourses.map((course) => {
     const sc = studyCourseOf(study, course.code);
     return {
       course,
@@ -243,8 +276,8 @@ function renderHome(manifest, study) {
   const empty = courses.filter((c) => !c.chapters.length && !c.exams.length);
 
   const totalChapters = courses.reduce((sum, c) => sum + c.chapters.filter((ch) => !ch.label).length, 0);
-  const totalExams = manifest.exams.length;
-  const stats = [plural(courses.length, "course")];
+  const totalExams = courses.reduce((sum, c) => sum + c.exams.length, 0);
+  const stats = [state.active?.name, plural(courses.length, "course")].filter(Boolean);
   if (totalChapters) stats.push(plural(totalChapters, "study chapter"));
   if (totalExams) stats.push(plural(totalExams, "mock exam"));
 
@@ -280,6 +313,25 @@ function renderHome(manifest, study) {
         icon("arrow-right", 16))
     : null;
 
+  const archiveSection = state.archived.length
+    ? (() => {
+        const archIds = new Set(state.archived.map((s) => s.id));
+        const archCourses = manifest.courses.filter((c) => c.semester && archIds.has(c.semester));
+        const archChapters = archCourses.reduce((sum, c) => sum + chaptersOf(study, c.code).filter((ch) => !ch.label).length, 0);
+        const archExams = manifest.exams.filter((e) => archCourses.some((c) => c.code === e.course)).length;
+        const metaParts = [plural(archCourses.length, "course")];
+        if (archChapters) metaParts.push(plural(archChapters, "chapter"));
+        if (archExams) metaParts.push(plural(archExams, "exam"));
+        return el("section", { class: "course-block archive-section", id: "archive" },
+          el("a", { class: "action-card archive-card", href: archiveLink() },
+            el("div", { class: "action-card-top" },
+              el("span", { class: "action-title" }, "Archive"),
+              icon("archive", 16)),
+            el("p", { class: "action-desc" }, state.archived.map((s) => s.name).join(" · ")),
+            el("p", { class: "action-meta" }, metaParts.join(" · "))));
+      })()
+    : null;
+
   const deskStatus = totalDue > 0
     ? `Spaced repetition · ${totalDue} due`
     : hasAnySrs(courses)
@@ -290,8 +342,42 @@ function renderHome(manifest, study) {
     el("span", { class: "home-foot-meta" }, deskStatus));
 
   main.replaceChildren(
-    ...[header, dueBar, continueBar, el("ul", { class: "ledger course-ledger" }, [...ready, ...empty].map((c) => el("li", {}, courseRow(c)))), deskFoot].filter(Boolean),
+    ...[header, dueBar, continueBar, el("ul", { class: "ledger course-ledger" }, [...ready, ...empty].map((c) => el("li", {}, courseRow(c)))), archiveSection, deskFoot].filter(Boolean),
   );
+}
+
+function renderArchive(manifest, study, state) {
+  document.title = "Archive — Brova · بروفة";
+  const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, "/"));
+  const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
+    el("ol", {},
+      crumb(el("a", { href: homeLink() }, "All courses")),
+      crumb(el("span", { "aria-current": "page" }, "Archive"), true)));
+  const header = el("header", { class: "page-head" },
+    breadcrumb,
+    el("h1", {}, "Archive"),
+    el("p", { class: "lede" }, "Completed terms and their study chapters"));
+  const back = el("p", { class: "folder-back" },
+    el("a", { class: "button-secondary", href: homeLink() }, `← Back to ${state.active?.name || "current term"}`));
+  const sections = state.archived.map((sem) => {
+    const semCourses = manifest.courses
+      .filter((course) => course.semester === sem.id)
+      .map((course) => {
+        const sc = studyCourseOf(study, course.code);
+        return {
+          course,
+          chapters: sc?.chapters ?? [],
+          finalChapters: null,
+          exams: manifest.exams.filter((e) => e.course === course.code),
+        };
+      });
+    return el("section", { class: "course-block" },
+      el("div", { class: "section-head" },
+        el("h2", {}, sem.name),
+        el("span", { class: "section-count" }, plural(semCourses.length, "course"))),
+      el("ul", { class: "ledger course-ledger" }, semCourses.map((c) => el("li", {}, courseRow(c)))));
+  });
+  main.replaceChildren(header, back, ...sections);
 }
 
 function courseRow({ course, chapters, finalChapters, exams }) {
@@ -317,17 +403,19 @@ function courseRow({ course, chapters, finalChapters, exams }) {
             el("span", { class: "row-progress" }, `${mastery.percent}%`),
             progressBar(mastery.percent))
         : null,
-      el("span", { class: "row-meta" }, isEmpty ? "No content yet" : parts.join(" · ")),
+      el("span", { class: "row-meta" }, isEmpty ? "No chapters yet" : parts.join(" · ")),
       icon("arrow-right", 16)));
 }
 
 // ---- Course page: workbench (practice, review missed, prep), chapters, exams ----
 
-function renderCourse(manifest, study, course) {
+function renderCourse(manifest, study, course, state) {
   const view = (new URLSearchParams(location.search).get("view") ?? "").toLowerCase();
   const sc = studyCourseOf(study, course.code);
   const chapters = sc?.chapters ?? [];
-  const finalSet = Array.isArray(sc?.finalChapters) && sc.finalChapters.length ? new Set(sc.finalChapters) : null;
+  const archivedSem = course.semester ? state.archived.find((s) => s.id === course.semester) : null;
+  const isArchived = Boolean(archivedSem);
+  const finalSet = !isArchived && Array.isArray(sc?.finalChapters) && sc.finalChapters.length ? new Set(sc.finalChapters) : null;
   const showAll = Boolean(finalSet && view === "all");
   const exams = manifest.exams.filter((e) => e.course === course.code);
   document.title = showAll ? `All chapters · ${course.name.en} — Brova · بروفة` : `${course.name.en} — Brova · بروفة`;
@@ -335,12 +423,14 @@ function renderCourse(manifest, study, course) {
   const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, "/"));
   const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
     el("ol", {},
-      crumb(el("a", { href: "./" }, "All courses")),
+      crumb(el("a", { href: homeLink() }, "All courses")),
+      isArchived ? crumb(el("a", { href: archiveLink() }, "Archive")) : null,
       showAll
         ? crumb(el("a", { href: courseLink(course.code) }, course.code))
         : crumb(el("span", { "aria-current": "page" }, course.code), true),
       showAll ? crumb(el("span", { "aria-current": "page" }, "All chapters"), true) : null));
 
+  const archiveBadge = isArchived ? el("span", { class: "archive-pill" }, `Archived · ${archivedSem.name}`) : null;
   const header = showAll
     ? el("header", { class: "page-head" },
         breadcrumb,
@@ -350,7 +440,8 @@ function renderCourse(manifest, study, course) {
           el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
           el("span", {}, course.name.en),
           el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
-          el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar)),
+          el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar),
+          archiveBadge),
       )
     : el("header", { class: "page-head" },
         breadcrumb,
@@ -358,7 +449,8 @@ function renderCourse(manifest, study, course) {
         el("p", { class: "course-sub" },
           el("span", { class: "course-code" }, course.code),
           el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
-          el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar)),
+          el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar),
+          archiveBadge),
       );
 
   const blocks = [];
@@ -440,7 +532,7 @@ function renderCourse(manifest, study, course) {
             }
             if (timer) clearTimeout(timer);
             clearCourseSrs(course.code);
-            renderCourse(manifest, study, course);
+            renderCourse(manifest, study, course, state);
           });
           return el("div", { class: "srs-strip" },
             el("span", { class: "srs-strip-text" },
