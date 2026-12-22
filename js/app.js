@@ -41,6 +41,7 @@ async function start() {
 }
 
 const courseLink = (code) => `./?${new URLSearchParams({ course: code })}`;
+const courseAllLink = (code) => `./?${new URLSearchParams({ course: code, view: "all" })}`;
 const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
 const chapterLink = (code, n) => `study/chapter?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
 const practiceLink = (code, mode) => {
@@ -49,7 +50,8 @@ const practiceLink = (code, mode) => {
   return `study/practice?${qs}`;
 };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const chaptersOf = (study, code) => study?.courses?.find((c) => c.code === code)?.chapters ?? [];
+const studyCourseOf = (study, code) => study?.courses?.find((c) => c.code === code) ?? null;
+const chaptersOf = (study, code) => studyCourseOf(study, code)?.chapters ?? [];
 
 function progressBar(percent) {
   const fill = el("span", { class: "bar-fill" });
@@ -81,8 +83,9 @@ function studyProgress(code, n, total) {
   return { ok, done: ids.length, missed, total };
 }
 
-function courseSrsStats(code) {
+function courseSrsStats(code, chapters) {
   const stats = { total: 0, due: 0, boxes: [0, 0, 0, 0, 0, 0], nextDueMs: Infinity };
+  const validSet = Array.isArray(chapters) ? new Set(chapters.map((c) => Number(c.chapter))) : null;
   try {
     const raw = localStorage.getItem("brova-srs");
     if (!raw) return stats;
@@ -90,14 +93,25 @@ function courseSrsStats(code) {
     if (!map || typeof map !== "object") return stats;
     const prefix = `${code.toLowerCase()}:`;
     const now = Date.now();
+    let pruned = false;
     for (const [k, v] of Object.entries(map)) {
-      if (!k.startsWith(prefix) || !v || typeof v.due !== "number") continue;
+      if (!k.startsWith(prefix)) continue;
+      if (validSet) {
+        const cm = /^ch(\d+)$/.exec(k.split(":")[1] || "");
+        if (!cm || !validSet.has(Number(cm[1]))) {
+          delete map[k];
+          pruned = true;
+          continue;
+        }
+      }
+      if (!v || typeof v.due !== "number") continue;
       stats.total += 1;
       const b = Math.min(5, Math.max(1, Number(v.box) || 1));
       stats.boxes[b] += 1;
       if (v.due <= now) stats.due += 1;
       else if (v.due < stats.nextDueMs) stats.nextDueMs = v.due;
     }
+    if (pruned) localStorage.setItem("brova-srs", JSON.stringify(map));
   } catch {
     // Ignore storage read errors.
   }
@@ -129,16 +143,43 @@ function formatNextDue(ms) {
   return `next review in ${Math.round(diffHr / 24)}d`;
 }
 
-function courseDueCount(code) {
-  return courseSrsStats(code).due;
+function courseDueCount(code, chapters) {
+  return courseSrsStats(code, chapters).due;
 }
 
-function hasAnySrs() {
+function hasAnySrs(courses) {
+  if (Array.isArray(courses)) {
+    return courses.some((c) => courseSrsStats(c.course.code, c.chapters).total > 0);
+  }
   try {
     const raw = localStorage.getItem("brova-srs");
     if (!raw) return false;
     const map = JSON.parse(raw);
     return map && typeof map === "object" && Object.keys(map).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+function isValidLastVisit(last, manifest, study) {
+  if (!last || typeof last.url !== "string") return false;
+  try {
+    const u = new URL(last.url, location.href);
+    const p = u.pathname;
+    if (/\/study\/chapter(\.html)?$/.test(p)) {
+      const code = (u.searchParams.get("course") || "").toUpperCase();
+      const ch = Number(u.searchParams.get("ch"));
+      return chaptersOf(study, code).some((c) => c.chapter === ch);
+    }
+    if (/\/study\/practice(\.html)?$/.test(p)) {
+      const code = (u.searchParams.get("course") || "").toUpperCase();
+      return chaptersOf(study, code).length > 0;
+    }
+    if (/\/exam(\.html)?$/.test(p)) {
+      const id = u.searchParams.get("id") || "";
+      return manifest.exams.some((e) => e.id === id);
+    }
+    return true;
   } catch {
     return false;
   }
@@ -189,11 +230,15 @@ function courseMastery(code, chapters, exams) {
 
 function renderHome(manifest, study) {
   document.title = "Brova · بروفة";
-  const courses = manifest.courses.map((course) => ({
-    course,
-    chapters: chaptersOf(study, course.code),
-    exams: manifest.exams.filter((e) => e.course === course.code),
-  }));
+  const courses = manifest.courses.map((course) => {
+    const sc = studyCourseOf(study, course.code);
+    return {
+      course,
+      chapters: sc?.chapters ?? [],
+      finalChapters: Array.isArray(sc?.finalChapters) ? sc.finalChapters : null,
+      exams: manifest.exams.filter((e) => e.course === course.code),
+    };
+  });
   const ready = courses.filter((c) => c.chapters.length || c.exams.length);
   const empty = courses.filter((c) => !c.chapters.length && !c.exams.length);
 
@@ -210,7 +255,7 @@ function renderHome(manifest, study) {
   );
 
   const dueByCourse = courses
-    .map((c) => ({ code: c.course.code, count: c.chapters.length ? courseDueCount(c.course.code) : 0 }))
+    .map((c) => ({ code: c.course.code, count: c.chapters.length ? courseDueCount(c.course.code, c.chapters) : 0 }))
     .filter((d) => d.count > 0)
     .sort((a, b) => b.count - a.count);
   const totalDue = dueByCourse.reduce((sum, d) => sum + d.count, 0);
@@ -222,7 +267,11 @@ function renderHome(manifest, study) {
         icon("arrow-right", 16))
     : null;
 
-  const last = loadLastVisit();
+  let last = loadLastVisit();
+  if (last && !isValidLastVisit(last, manifest, study)) {
+    try { localStorage.removeItem("brova-last-visited"); } catch {}
+    last = null;
+  }
   const continueBar = last
     ? el("a", { class: "continue-bar has-index", href: last.url },
         el("span", { class: "continue-label" }, "Continue"),
@@ -233,7 +282,7 @@ function renderHome(manifest, study) {
 
   const deskStatus = totalDue > 0
     ? `Spaced repetition · ${totalDue} due`
-    : hasAnySrs()
+    : hasAnySrs(courses)
       ? "Spaced repetition · all caught up"
       : "Press / anywhere to jump to a topic";
   const deskFoot = el("footer", { class: "home-foot" },
@@ -245,9 +294,13 @@ function renderHome(manifest, study) {
   );
 }
 
-function courseRow({ course, chapters, exams }) {
+function courseRow({ course, chapters, finalChapters, exams }) {
   const parts = [];
   const numbered = chapters.filter((ch) => !ch.label).length;
+  if (finalChapters?.length) {
+    const fc = chapters.filter((ch) => !ch.label && finalChapters.includes(ch.chapter)).length;
+    if (fc) parts.push(`${fc} final`);
+  }
   if (numbered) parts.push(plural(numbered, "chapter"));
   if (exams.length) parts.push(plural(exams.length, "exam"));
   const isEmpty = parts.length === 0;
@@ -271,41 +324,82 @@ function courseRow({ course, chapters, exams }) {
 // ---- Course page: workbench (practice, review missed, prep), chapters, exams ----
 
 function renderCourse(manifest, study, course) {
-  document.title = `${course.name.en} — Brova · بروفة`;
-  const chapters = chaptersOf(study, course.code);
+  const view = (new URLSearchParams(location.search).get("view") ?? "").toLowerCase();
+  const sc = studyCourseOf(study, course.code);
+  const chapters = sc?.chapters ?? [];
+  const finalSet = Array.isArray(sc?.finalChapters) && sc.finalChapters.length ? new Set(sc.finalChapters) : null;
+  const showAll = Boolean(finalSet && view === "all");
   const exams = manifest.exams.filter((e) => e.course === course.code);
+  document.title = showAll ? `All chapters · ${course.name.en} — Brova · بروفة` : `${course.name.en} — Brova · بروفة`;
 
   const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, "/"));
   const breadcrumb = el("nav", { "aria-label": "Breadcrumb", class: "breadcrumb" },
     el("ol", {},
       crumb(el("a", { href: "./" }, "All courses")),
-      crumb(el("span", { "aria-current": "page" }, course.code), true)));
+      showAll
+        ? crumb(el("a", { href: courseLink(course.code) }, course.code))
+        : crumb(el("span", { "aria-current": "page" }, course.code), true),
+      showAll ? crumb(el("span", { "aria-current": "page" }, "All chapters"), true) : null));
 
-  const header = el("header", { class: "page-head" },
-    breadcrumb,
-    el("h1", {}, course.name.en),
-    el("p", { class: "course-sub" },
-      el("span", { class: "course-code" }, course.code),
-      el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
-      el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar)),
-  );
+  const header = showAll
+    ? el("header", { class: "page-head" },
+        breadcrumb,
+        el("h1", {}, "All chapters"),
+        el("p", { class: "course-sub" },
+          el("span", { class: "course-code" }, course.code),
+          el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
+          el("span", {}, course.name.en),
+          el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
+          el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar)),
+      )
+    : el("header", { class: "page-head" },
+        breadcrumb,
+        el("h1", {}, course.name.en),
+        el("p", { class: "course-sub" },
+          el("span", { class: "course-code" }, course.code),
+          el("span", { class: "meta-dot", "aria-hidden": "true" }, "·"),
+          el("span", { lang: "ar", dir: "rtl", class: "name-ar" }, course.name.ar)),
+      );
 
   const blocks = [];
-  if (chapters.length) {
+  if (chapters.length && showAll) {
     const numbered = chapters.filter((ch) => !ch.label);
+    const finalCount = numbered.filter((ch) => finalSet.has(ch.chapter)).length;
+    blocks.push(el("p", { class: "folder-back" },
+      el("a", { class: "button-secondary", href: courseLink(course.code) }, `← Back to final exam chapters (${finalCount})`)));
+    blocks.push(el("section", { class: "course-block", id: "study" },
+      el("div", { class: "section-head" },
+        el("h2", {}, "Full course folder"),
+        el("span", { class: "section-count" }, plural(numbered.length, "chapter"))),
+      el("p", { class: "block-note" }, "All chapters from the semester. Final exam chapters are marked below."),
+      el("ul", { class: "ledger chapter-ledger" }, numbered.map((ch) => el("li", {}, chapterRow(course.code, ch, finalSet.has(ch.chapter)))))));
+  } else if (chapters.length) {
+    const numbered = chapters.filter((ch) => !ch.label);
+    const shown = finalSet ? numbered.filter((ch) => finalSet.has(ch.chapter)) : numbered;
     const prep = chapters.filter((ch) => ch.label);
     const total = numbered.reduce((n, ch) => n + ch.questions, 0);
+    const finalTotal = shown.reduce((n, ch) => n + ch.questions, 0);
     const missedTotal = courseMissedCount(course.code, chapters);
-    const dueTotal = courseDueCount(course.code);
+    const dueTotal = courseDueCount(course.code, chapters);
 
     const practiceCard = el("a", { class: "action-card has-index", href: practiceLink(course.code) },
       el("div", { class: "action-card-top" },
         el("span", { class: "action-title" }, "Practice round"),
         icon("arrow-right", 16)),
       el("p", { class: "action-desc" }, "Mix questions across any chapters into one shuffled round"),
-      el("p", { class: "action-meta" }, `${total} questions across ${plural(numbered.length, "chapter")}`));
+      el("p", { class: "action-meta" }, finalSet
+        ? `${finalTotal} final questions · ${total} total across ${plural(numbered.length, "chapter")}`
+        : `${total} questions across ${plural(numbered.length, "chapter")}`));
 
     const workbenchCards = [practiceCard];
+    if (finalSet) {
+      workbenchCards.push(el("a", { class: "action-card folder-card", href: courseAllLink(course.code) },
+        el("div", { class: "action-card-top" },
+          el("span", { class: "action-title" }, "All chapters"),
+          icon("folder", 16)),
+        el("p", { class: "action-desc" }, `Open the full course folder to browse all ${numbered.length} chapters`),
+        el("p", { class: "action-meta" }, `${plural(numbered.length, "chapter")} · ${total} questions`)));
+    }
     if (dueTotal > 0) {
       workbenchCards.push(el("a", { class: "action-card", href: practiceLink(course.code, "due") },
         el("div", { class: "action-card-top" },
@@ -324,7 +418,7 @@ function renderCourse(manifest, study, course) {
     }
     for (const ch of prep) workbenchCards.push(prepCard(course.code, ch));
 
-    const srsStats = courseSrsStats(course.code);
+    const srsStats = courseSrsStats(course.code, chapters);
     const srsStrip = srsStats.total > 0
       ? (() => {
           let timer = null;
@@ -363,14 +457,14 @@ function renderCourse(manifest, study, course) {
 
     blocks.push(el("section", { class: "course-block", id: "study" },
       el("div", { class: "section-head" },
-        el("h2", {}, "Study chapters"),
-        el("span", { class: "section-count" }, plural(numbered.length, "chapter"))),
+        el("h2", {}, finalSet ? "Final exam chapters" : "Study chapters"),
+        el("span", { class: "section-count" }, plural(shown.length, "chapter"))),
       el("p", { class: "block-note" }, "Chapter summary, quick checks, margin term explanations, glossary and quiz"),
-      el("ul", { class: "ledger chapter-ledger" }, numbered.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
+      el("ul", { class: "ledger chapter-ledger" }, shown.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
   }
 
   const sections = [];
-  if (exams.length) {
+  if (exams.length && !showAll) {
     sections.push(...manifest.semesters
       .filter((semester) => exams.some((e) => e.semester === semester.id))
       .map((semester) => {
@@ -411,13 +505,13 @@ function prepCard(code, ch) {
       p ? `${p.ok}/${p.total} correct · ${ch.questions} questions · ${ch.minutes} min` : `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`));
 }
 
-function chapterRow(code, ch) {
+function chapterRow(code, ch, isFinal = false) {
   const p = studyProgress(code, ch.chapter, ch.questions);
   const num = String(ch.chapter).padStart(2, "0");
   return el("a", { class: "ledger-row chapter-row", href: chapterLink(code, ch.chapter) },
     el("span", { class: "chapter-idx" }, ch.label ? "Prep" : num),
     el("span", { class: "chapter-info" },
-      el("span", { class: "chapter-title" }, ch.title),
+      el("span", { class: "chapter-title" }, ch.title, isFinal ? el("span", { class: "final-pill" }, "Final") : null),
       el("span", { class: "row-meta" }, `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`)),
     el("span", { class: "chapter-side" },
       p

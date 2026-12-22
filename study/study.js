@@ -140,7 +140,7 @@ function termCardInner(k, showPin) {
   const g = G[k], pin = pmode === "pin";
   const rel = relHTML(k);
   return `${showPin ? `<div class="ctl"><button type="button" class="pin" data-pin aria-pressed="${pin}">${pin ? "Pinned" : "Pin"}</button><button type="button" data-close aria-label="Close">✕</button></div>` : `<button type="button" class="margin-back" data-margin-close aria-label="Back to all key terms">← All terms</button>`}
-  <h4 id="${showPin ? "poph" : "mrailh"}" tabindex="-1">${esc(g[0])}</h4>
+  ${showPin ? `<h4 id="poph" tabindex="-1">${esc(g[0])}</h4>` : `<h3 id="mrailh" tabindex="-1">${esc(g[0])}</h3>`}
   ${g[1] && g[1] !== g[0] ? `<p class="full">${esc(g[1])}</p>` : ""}
   <div class="tfield"><span class="k2">What it is</span><p>${fmtGlossMath(g[2])}</p></div>
   <div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div>
@@ -156,7 +156,7 @@ function chapterView(c) {
   <p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for its note</p>
   <details class="toc-mobile"><summary>Jump to section (${secs.length})</summary><nav class="toc-list" aria-label="Chapter sections">${links}</nav></details>
   <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${T(c.big)}</div>
-  <div class="cmap"><h3>How the key ideas connect</h3>${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
+  <div class="cmap"><h2>How the key ideas connect</h2>${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
   <div class="study-opts"><label class="tog-sm"><input type="checkbox" id="show-all-checks"${st.showAllChecks ? " checked" : ""}> Always expand quick checks</label></div>
   ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
     ${checkBlockHTML(c.id + "-" + k)}

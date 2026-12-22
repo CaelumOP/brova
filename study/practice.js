@@ -31,6 +31,8 @@ document.getElementById("ttl").textContent = mode === "due" ? `Due for review ·
 document.title = `${mode === "due" ? "Due for review" : mode === "missed" ? "Review missed" : "Practice"} · ${info.code} ${info.name.en} · Brova`;
 root.style.setProperty("--c", "var(--acc)");
 const CHS = info.chapters.map(ch => ch.chapter);
+const FINAL_CHS = Array.isArray(info.finalChapters) ? info.finalChapters.filter(n => CHS.includes(n)) : [];
+const FINAL_SET = FINAL_CHS.length ? new Set(FINAL_CHS) : null;
 const chInfo = n => info.chapters.find(c => c.chapter === n);
 
 recordVisit({
@@ -107,7 +109,7 @@ function summaryText() {
   return `${n} question${n === 1 ? "" : "s"} from ${st.sel.length === 1 ? "chapter " + st.sel[0] : st.sel.length + " chapters"} (${avail} available).`;
 }
 function builderView() {
-  const dueList = srsDueForCourse(course);
+  const dueList = srsDueForCourse(course, CHS);
   const dueCard = dueList.length
     ? `<div class="result missed-banner"><div><strong>${dueList.length} card${dueList.length === 1 ? "" : "s"} due for review</strong><p class="score">Spaced repetition queue — right answers step up 1d → 3d → 7d → 14d</p></div><button class="btn fill" type="button" data-start-due>Review due (${dueList.length})</button></div>`
     : "";
@@ -119,8 +121,8 @@ function builderView() {
   <p class="meta">Pick the chapters you want and get one shuffled round mixing their questions. Every wrong answer tells you why it's wrong.</p>
   ${dueCard}${missedCard}
   <fieldset class="picks"><legend class="label">Chapters</legend>
-  <div class="row pickall"><button class="btn ghost sm" type="button" data-all>Select all</button><button class="btn ghost sm" type="button" data-none>Clear</button></div>
-  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}</span><span class="m">${ch.questions - ch.sections} quiz questions · ${ch.sections} quick checks</span></span></label>`).join("")}
+  <div class="row pickall">${FINAL_SET ? `<button class="btn ghost sm" type="button" data-final>Select final (${FINAL_CHS.length})</button>` : ""}<button class="btn ghost sm" type="button" data-all>Select all</button><button class="btn ghost sm" type="button" data-none>Clear</button></div>
+  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}${FINAL_SET && FINAL_SET.has(ch.chapter) ? ` <span class="final-pill">Final</span>` : ""}</span><span class="m">${ch.questions - ch.sections} quiz questions · ${ch.sections} quick checks</span></span></label>`).join("")}
   </fieldset>
   <div class="opts2"><div><div class="label" id="szl">How many questions</div><div class="sizes" role="group" aria-labelledby="szl">${SIZES.map(s => `<button type="button" data-size="${s}" aria-pressed="${st.size === s}">${sizeLabel(s)}</button>`).join("")}</div></div>
   <label class="tog"><input type="checkbox" id="checks"${st.checks ? " checked" : ""}> Include quick checks</label>
@@ -170,7 +172,7 @@ function answer(id, rec) {
 }
 
 async function launchDue() {
-  const dueList = srsDueForCourse(course);
+  const dueList = srsDueForCourse(course, CHS);
   if (!dueList.length) {
     st.round = null;
     st.roundMode = "";
@@ -179,7 +181,7 @@ async function launchDue() {
     main.innerHTML = `${crumb("Due for review")}<h1>All caught up</h1><p class="meta">No spaced-repetition cards are due in ${esc(info.code)} right now. Missed questions reappear immediately; correct ones step up 1d → 3d → 7d → 14d.</p><p><a class="btn" href="${esc(courseLink)}">Back to ${esc(info.code)}</a></p>`;
     return;
   }
-  const chs = [...new Set(dueList.map(m => m.ch))];
+  const chs = [...new Set(dueList.map(m => m.ch))].filter(n => CHS.includes(n));
   try { await loadChapters(chs); } catch (err) { fail("Could not load these chapters", err.message); return; }
   const ids = dueList.map(m => m.id).filter(id => Q[id]);
   if (!ids.length) { main.innerHTML = builderView(); return; }
@@ -235,6 +237,7 @@ document.addEventListener("click", async e => {
   if (e.target.closest("[data-start-due]")) { await launchDue(); return; }
   if (e.target.closest("[data-start-missed]")) { await launchMissed(); return; }
   const ro = e.target.closest("[data-reveal-opts]"); if (ro) { const id = ro.dataset.revealOpts; revealOpts(id); const q = document.getElementById("q-" + id); if (q) q.outerHTML = qHTML(id); return; }
+  if (e.target.closest("[data-final]") && FINAL_SET) { st.sel = [...FINAL_CHS]; save(); refreshBuilder(); return; }
   if (e.target.closest("[data-all]")) { st.sel = [...CHS]; save(); refreshBuilder(); return; }
   if (e.target.closest("[data-none]")) { st.sel = []; save(); refreshBuilder(); return; }
   const sz = e.target.closest("[data-size]"); if (sz) { st.size = +sz.dataset.size; save(); refreshBuilder(); return; }

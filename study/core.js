@@ -169,16 +169,26 @@ function srsRecord(course, ch, qid, ok) {
   srsSave(m);
   return { box, days, due };
 }
-function srsDueForCourse(course) {
+function srsDueForCourse(course, validChapters) {
   const prefix = `${String(course || "").toLowerCase()}:`;
+  const validSet = validChapters ? new Set([...validChapters].map(Number)) : null;
   const now = Date.now(), m = srsLoad(), out = [];
+  let pruned = false;
   for (const [key, rec] of Object.entries(m)) {
-    if (!key.startsWith(prefix) || !rec || typeof rec.due !== "number" || rec.due > now) continue;
+    if (!key.startsWith(prefix)) continue;
     const parts = key.split(":");
     const cm = /^ch(\d+)$/.exec(parts[1] || "");
+    const chNum = cm ? Number(cm[1]) : NaN;
+    if (validSet && (!cm || !validSet.has(chNum))) {
+      delete m[key];
+      pruned = true;
+      continue;
+    }
+    if (!rec || typeof rec.due !== "number" || rec.due > now) continue;
     const qid = parts.slice(2).join(":");
-    if (cm && qid) out.push({ ch: Number(cm[1]), id: qid, box: rec.box || 1, due: rec.due });
+    if (cm && qid) out.push({ ch: chNum, id: qid, box: rec.box || 1, due: rec.due });
   }
+  if (pruned) srsSave(m);
   out.sort((a, b) => a.box - b.box || a.due - b.due);
   return out;
 }

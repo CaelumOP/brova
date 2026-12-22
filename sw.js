@@ -9,10 +9,15 @@ const SHELL = [
   "css/fonts.css?v=__BUILD__",
   "css/tokens.css?v=__BUILD__",
   "css/style.css?v=__BUILD__",
+  "js/common.js?v=__BUILD__",
+  "js/app.js?v=__BUILD__",
+  "js/exam.js?v=__BUILD__",
   "study/study.css?v=__BUILD__",
   "study/core.js?v=__BUILD__",
   "study/study.js?v=__BUILD__",
   "study/practice.js?v=__BUILD__",
+  "data/manifest.json",
+  "data/study/index.json",
   "favicon.svg?v=__BUILD__",
   "favicon.png?v=__BUILD__",
   "manifest.webmanifest?v=__BUILD__",
@@ -46,6 +51,14 @@ self.addEventListener("fetch", (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match(url.pathname))),
+      .catch(async () => {
+        const hit = (await caches.match(req)) || (await caches.match(url.pathname));
+        if (hit) return hit;
+        if (!/\.[^/]+$/.test(url.pathname) && !url.pathname.endsWith("/")) {
+          const htmlHit = await caches.match(`${url.pathname}.html`);
+          if (htmlHit) return htmlHit;
+        }
+        return undefined;
+      }),
   );
 });

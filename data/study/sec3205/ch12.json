@@ -43,7 +43,7 @@
     {
       "id": "s2",
       "title": "Six Layers Where Tenant Isolation Fails",
-      "html": "<p>A weakness in just <b>one</b> layer can expose resources belonging to another tenant:</p><table><thead><tr><th>Layer</th><th>Common isolation failure</th></tr></thead><tbody><tr><td><b>Filesystem</b></td><td>Predictable paths, weak permissions, or shared writable directories</td></tr><tr><td><b>Process boundary</b></td><td>Applications running under the same OS identity or overly broad privileges</td></tr><tr><td><b>Configuration &amp; secrets</b></td><td>Readable environment files, backups, logs, or control-panel credentials</td></tr><tr><td><b>Database</b></td><td>Shared credentials, weak schema separation, or cross-tenant authorization flaws</td></tr><tr><td><b>Network</b></td><td>Unrestricted east-west traffic or exposed internal management services</td></tr><tr><td><b>Control plane</b></td><td>Weak account separation in hosting dashboards, deployment tools, or APIs</td></tr></tbody></table><div class=\"note\"><b>Remember:</b> Teams often isolate live databases carefully yet overlook shared backup buckets, logs, or temp directories.</div>",
+      "html": "<p>A weakness in just <b>one</b> layer can expose resources belonging to another tenant:</p><table><thead><tr><th>Layer</th><th>Common isolation failure</th></tr></thead><tbody><tr><td><b>Filesystem</b></td><td>Predictable paths, weak permissions, or shared writable directories</td></tr><tr><td><b>Process boundary</b></td><td>Applications running under the same OS identity or overly broad privileges</td></tr><tr><td><b>Configuration &amp; secrets</b></td><td>Readable environment files, backups, logs, or control-panel credentials</td></tr><tr><td><b>Database</b></td><td>Shared credentials, weak schema separation, or cross-tenant authorization flaws</td></tr><tr><td><b>Network</b></td><td>Unrestricted {eastwest|east-west traffic} or exposed internal management services</td></tr><tr><td><b>Control plane</b></td><td>Weak account separation in hosting dashboards, deployment tools, or APIs</td></tr></tbody></table><div class=\"note\"><b>Remember:</b> Teams often isolate live databases carefully yet overlook shared backup buckets, logs, or temp directories.</div>",
       "cue": {
         "q": "Name the six layers where tenant isolation can fail in shared hosting.",
         "a": "Filesystem, process boundary, configuration & secrets, database, network (east-west/internal management), and control plane (dashboards, deploy tools, APIs)."
@@ -132,7 +132,7 @@
         "wrong": [
           { "text": "Separate containers/VMs, quotas, and hardened OS runtimes", "why": "Those belong under Workload isolation." },
           { "text": "Unique service IDs, admin MFA, and tenant-scoped roles", "why": "Those belong under Identity isolation." },
-          { "text": "Changing button colors and removing CSS comments", "why": "UI styling is unrelated to platform visibility or incident response." }
+          { "text": "Disabling HTTP compression and stripping server banners", "why": "Banner removal and compression do not provide platform visibility or incident response." }
         ],
         "hints": ["Think about detection, backups, and incident handling."],
         "explanation": "Visibility & response covers centralized logs, tenant-aware monitoring, anomaly detection, backup isolation, incident playbooks, and evidence retention."
@@ -190,7 +190,7 @@
       "answer": "Lateral traffic moving between tenants or internal apps",
       "wrong": [
         { "text": "Public HTTPS requests from visitors to a marketing page", "why": "External user-to-app traffic is perimeter (north-south) traffic." },
-        { "text": "Static CSS files cached locally in a user's phone browser", "why": "Browser caching is not lateral internal network traffic." },
+        { "text": "DNS queries cached locally inside a browser's resolver", "why": "Client DNS caching is not lateral internal network traffic." },
         { "text": "Vendor patch advisories delivered over email newsletters", "why": "Newsletters are updates, not internal network flows." }
       ],
       "hints": ["Think about lateral movement between workloads."],
@@ -216,8 +216,8 @@
       "answer": "Separate containers/VMs, hardened runtimes, and quotas",
       "wrong": [
         { "text": "Admin MFA, unique service IDs, and tenant-scoped IAM roles", "why": "Those belong to Identity isolation." },
-        { "text": "Central logs, anomaly detection, and evidence retention", "why": "Those belong to Visibility & response." },
-        { "text": "Reviewing marketing copy for consistent font styling", "why": "Styling is unrelated to workload isolation." }
+        { "text": "Central logs, anomaly detection, and evidence retention", "why": "Logs, monitoring, and evidence retention belong to Visibility &amp; response." },
+        { "text": "Auditing third-party analytics tags on public pages", "why": "Public analytics tags are unrelated to server workload isolation." }
       ],
       "hints": ["Check the middle column on slide 24."],
       "explanation": "Workload isolation separates running workloads using processes, containers/VMs, hardened runtimes, filesystem boundaries, quotas, and patching."
@@ -228,7 +228,7 @@
       "question": "What is a 'noisy-neighbor' problem in shared infrastructure?",
       "answer": "One tenant drains shared resources and slows others down",
       "wrong": [
-        { "text": "Forgetting to minify JavaScript before deploying CSS", "why": "Unminified JS affects page weight, not cross-tenant resource fairness." },
+        { "text": "Forgetting to enable HTTP/2 multiplexing on a CDN edge", "why": "CDN multiplexing affects latency, not cross-tenant host resource fairness." },
         { "text": "A browser blocking cross-site cookies via SameSite=Strict", "why": "SameSite is a CSRF defense, not a shared resource issue." },
         { "text": "Rotating short-lived OAuth tokens on a regular schedule", "why": "Token rotation improves security rather than degrading neighbors." }
       ],
@@ -241,9 +241,9 @@
       "question": "Which shared artifacts besides live databases must be verified as strictly tenant-scoped?",
       "answer": "Secrets, backups, logs, and temporary files on disk",
       "wrong": [
-        { "text": "Public marketing icons and open-source CSS reset files", "why": "Public static assets are intentionally shared." },
-        { "text": "Browser dark-mode preference flags on client laptops", "why": "Client UI preferences are not server tenant artifacts." },
-        { "text": "Printed classroom syllabi handed out on paper", "why": "Physical handouts are unrelated to hosting artifacts." }
+        { "text": "Public favicon files and open-source JS libraries", "why": "Public static assets are intentionally shared." },
+        { "text": "Client-side language preference cookies on browsers", "why": "Client UI preferences are not server tenant artifacts." },
+        { "text": "Public DNS zone records and WHOIS contact listings", "why": "Public domain records are not private tenant hosting artifacts." }
       ],
       "hints": ["Check bullet 3 on slide 25."],
       "explanation": "Teams often isolate databases yet forget shared backups, logs, secrets, or temp folders—all of which must be tenant-scoped."
@@ -345,8 +345,8 @@
       "question": "Which provider evidence should reviewers examine in checklist item 7 (slide 25)?",
       "answer": "Independent assurance, vuln management, breach notification",
       "wrong": [
-        { "text": "Exact office furniture brand used inside provider buildings", "why": "Office furniture has no relevance to security assurance." },
-        { "text": "The provider's personal social media follower count", "why": "Social media popularity is not security evidence." },
+        { "text": "Exact CPU clock vendor brand used in cooling hardware", "why": "Cooling hardware specs are not security assurance evidence." },
+        { "text": "The provider's marketing uptime slogan on homepages", "why": "Marketing slogans are not independent security assurance evidence." },
         { "text": "Public screenshots of raw customer backup files", "why": "Exposing customer backups is a severe breach, not assurance." }
       ],
       "hints": ["Check the final bullet on slide 25."],
@@ -359,7 +359,7 @@
       "answer": "One tenant could read another tenant's secrets or data",
       "wrong": [
         { "text": "Browsers automatically disable HTTPS on static images", "why": "Server log scoping does not alter browser TLS behavior." },
-        { "text": "CSS layouts lose their dark-mode background variables", "why": "Log scoping is unrelated to front-end CSS." },
+        { "text": "CDN nodes fail to cache public static image assets", "why": "Log scoping is unrelated to public static asset caching." },
         { "text": "The app automatically upgrades to hardware MFA keys", "why": "Unscoped logs create exposure rather than stronger auth." }
       ],
       "hints": ["Check item 3 on slide 25 and Config & secrets on slide 22."],

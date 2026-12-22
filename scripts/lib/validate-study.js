@@ -164,6 +164,7 @@ export async function validateStudy({ root, config }) {
       .map((c) => ({
         code: c.code,
         name: c.name,
+        ...(Array.isArray(c.finalChapters) && c.finalChapters.length ? { finalChapters: c.finalChapters } : {}),
         chapters: chapters
           .filter((ch) => ch.course === c.code)
           .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
