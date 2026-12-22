@@ -1,25 +1,55 @@
 {
   "course": "SEC3205",
   "chapter": 10,
-  "title": "Attacking Application Logic",
-  "short": "App logic",
-  "minutes": 30,
-  "source": "Lecture 10 Part 1 (Dr. Ahmed Bukhari, Slides 1–13) · WAHH Ch 11",
-  "big": "A {logicflaw|<b>logic flaw</b>} is the application doing <i>exactly</i> what it was told—when what it was told was wrong. Unlike SQLi or XSS, there is no quote or <code>&lt;script&gt;</code> signature for automated scanners to grep. Every logic flaw starts with a {assumption|<b>flawed assumption</b>} about how users behave (the order of steps, the fields they send, or reusing a shared component). Finding and preventing them requires <b>lateral thinking</b>: list every assumption, then try to break it.",
+  "title": "Attacking Application Logic & the Application Server",
+  "short": "Logic & server",
+  "minutes": 45,
+  "source": "Lecture 10 (Dr. Ahmed Bukhari, 21 slides) · WAHH Ch 11 & Ch 18",
+  "big": "Two very different ways attackers break web apps without a classic injection quote: first, a {logicflaw|<b>logic flaw</b>} in how the app reasons (a {assumption|<b>flawed assumption</b>} about step order, request fields, or shared state—invisible to scanners and caught with {lateralthink|<b>lateral thinking</b>}); second, attacking the stack beneath bug-free code through {misconfig|<b>vulnerable configuration</b>} (defaults, leftover pages, listings, risky methods) or {serverflaw|<b>vulnerable server software</b>}. A {waf|<b>WAF</b>} adds depth, yet never replaces sound logic, hardening, and patching.",
   "map": [
-    ["logicflaw", "starts from a", "assumption"],
-    ["logicflaw", "has no signature so needs", "lateralthink"],
-    ["encoracle", "breaks confidentiality via", "assumption"],
-    ["forcedbrowse", "skips stages in multi-step flows via", "logicflaw"],
-    ["sharedstate", "allows overwriting session objects via", "logicflaw"]
+    [
+      "logicflaw",
+      "starts from a",
+      "assumption"
+    ],
+    [
+      "logicflaw",
+      "has no signature so needs",
+      "lateralthink"
+    ],
+    [
+      "encoracle",
+      "breaks confidentiality via",
+      "assumption"
+    ],
+    [
+      "sharedstate",
+      "allows overwriting session objects via",
+      "logicflaw"
+    ],
+    [
+      "misconfig",
+      "is prevented by",
+      "hardening"
+    ],
+    [
+      "serverflaw",
+      "is removed primarily by",
+      "patching"
+    ],
+    [
+      "waf",
+      "never replaces",
+      "hardening"
+    ]
   ],
   "sections": [
     {
       "id": "s1",
       "part": {
         "label": "Part 1",
-        "title": "Nature & Root Cause of Logic Flaws",
-        "intro": "Why automated scanners miss logic flaws—and the single question designers forget to ask."
+        "title": "Attacking Application Logic (WAHH Ch 11)",
+        "intro": "Why automated scanners miss logic flaws, five real-world cases, and how to prevent broken assumptions."
       },
       "title": "What Logic Flaws Are & the Flawed Assumption Pattern",
       "html": "<p>A {logicflaw|<b>logic flaw</b>} is a mistake in how the application <b>reasons</b>—not in how it handles a special character. They span everything from an obvious coding oversight to subtle interactions across several components.</p><ul><li><b>No signature:</b> You cannot grep for a quote or <code>&lt;script&gt;</code> tag.</li><li><b>Not found by tools:</b> Automated scanners and standard tests routinely miss them.</li><li><b>Need {lateralthink|lateral thinking}:</b> You reason about the design, not just input characters.</li><li><b>Often app-specific:</b> Each flaw is unique to that application's workflow.</li></ul><div class=\"flow\"><b>How the designer reasoned:</b> &quot;If A happens → then B must be true → so I'll do C.&quot;</div><div class=\"note\"><b>The question the designer never asked:</b> <i>&quot;What if A does <b>not</b> happen—but the user reaches C anyway?&quot;</i> Because the user controls every HTTP request, any assumption about how the app will be used can be broken!</div>",
@@ -32,21 +62,27 @@
         "question": "Which statement best defines an application logic flaw?",
         "answer": "The code works as written, yet the design assumption is wrong",
         "wrong": [
-          { "text": "A syntax error triggered by submitting an unescaped single quote into SQL", "why": "That describes SQL injection, which has a syntax signature." },
-          { "text": "A leftover sample page like /phpinfo.php on Apache", "why": "That is a server configuration flaw, not an application logic flaw." },
-          { "text": "A browser rendering a stored &lt;script&gt; tag inside a forum comment", "why": "That is Stored XSS, which has a clear script signature." }
+          {
+            "text": "A syntax error triggered by submitting an unescaped single quote into SQL",
+            "why": "That describes SQL injection, which has a syntax signature."
+          },
+          {
+            "text": "A leftover sample page like /phpinfo.php on Apache",
+            "why": "That is a server configuration flaw, not an application logic flaw."
+          },
+          {
+            "text": "A browser rendering a stored &lt;script&gt; tag inside a forum comment",
+            "why": "That is Stored XSS, which has a clear script signature."
+          }
         ],
-        "hints": ["Recall the 'In one line' summary on slide 4."],
+        "hints": [
+          "Recall the 'In one line' summary on slide 4."
+        ],
         "explanation": "A logic flaw is a broken assumption in application reasoning—no quote, no tag, no scanner signature."
       }
     },
     {
       "id": "s2",
-      "part": {
-        "label": "Part 2",
-        "title": "Five Real-World Examples (WAHH Ch 11)",
-        "intro": "Five famous textbook cases showing how innocent-looking design shortcuts become critical takeovers."
-      },
       "title": "Examples 1 & 2: Encryption Oracle & Password-Change Trick",
       "html": "<p><b>Example 1 — Reusing an Encryption Function ({encoracle|Encryption Oracle}):</b> A site encrypted its <code>RememberMe</code> login token with a secret key. Developers reused the <b>exact same algorithm and key</b> to encrypt a <code>ScreenName</code> cookie used for greetings! <i>Flawed assumption:</i> &quot;The screen name is low-value, so sharing the lock is fine.&quot; <i>Attack:</i> Set your screen name to <code>admin|1|192.168.4.28...</code>, log out and back in so the app encrypts it into your <code>ScreenName</code> cookie, then copy that ciphertext into <code>RememberMe</code> → <b>account takeover!</b></p><p><b>Example 2 — Fooling a Password-Change Function:</b> One script handled password changes for both regular users (<code>username, existing_password, new, confirm</code>) and admins (no existing-password field). <i>Flawed assumption:</i> &quot;If <code>existing_password</code> is absent, the caller must be an admin!&quot; <i>Attack:</i> A regular user simply <b>removes the <code>existing_password</code> parameter</b> from the request → the server treats them as admin and resets <b>anyone's password!</b></p><div class=\"note\"><b>Lesson:</b> Never share one encryption key between attacker-controlled data and secret tokens—and never infer privilege from the shape/presence of request parameters. Decide privilege from the <b>server-side session</b>.</div>",
       "cue": {
@@ -61,9 +97,21 @@
           "problem": "How does an ordinary user forge a valid encrypted <code>RememberMe</code> cookie for <code>admin</code>?",
           "answer": "Set ScreenName to the crafted admin token, let the server encrypt it, and paste the encrypted value into RememberMe.",
           "steps": [
-            { "ask": "What plaintext does the attacker submit?", "do": "Set screen name to <code>admin|1|192.168.4.28...</code>", "why": "The attacker controls their own screen name completely." },
-            { "ask": "How does it get encrypted?", "do": "Log out and back in so the server writes the encrypted <code>ScreenName</code> cookie", "why": "The app mistakenly reuses the exact same key used for RememberMe." },
-            { "ask": "How is it turned into takeover?", "do": "Copy the encrypted value from <code>ScreenName</code> and submit it as <code>RememberMe</code>", "why": "The server decrypts it cleanly as a valid admin login token!" }
+            {
+              "ask": "What plaintext does the attacker submit?",
+              "do": "Set screen name to <code>admin|1|192.168.4.28...</code>",
+              "why": "The attacker controls their own screen name completely."
+            },
+            {
+              "ask": "How does it get encrypted?",
+              "do": "Log out and back in so the server writes the encrypted <code>ScreenName</code> cookie",
+              "why": "The app mistakenly reuses the exact same key used for RememberMe."
+            },
+            {
+              "ask": "How is it turned into takeover?",
+              "do": "Copy the encrypted value from <code>ScreenName</code> and submit it as <code>RememberMe</code>",
+              "why": "The server decrypts it cleanly as a valid admin login token!"
+            }
           ]
         },
         {
@@ -96,11 +144,22 @@
         "question": "In Example 2 (fooling a password-change function), what exact flawed assumption caused full account takeover?",
         "answer": "Assuming absent existing_password means admin",
         "wrong": [
-          { "text": "Using HTTPS POST instead of GET for password forms", "why": "HTTPS POST is good practice and did not cause the logic bug." },
-          { "text": "Reusing the same database primary key across two tables", "why": "This flaw came from request-shape privilege inference, not DB keys." },
-          { "text": "Storing passwords using salted Argon2 hashes", "why": "Strong hashing cannot stop an admin-reset logic bypass." }
+          {
+            "text": "Using HTTPS POST instead of GET for password forms",
+            "why": "HTTPS POST is good practice and did not cause the logic bug."
+          },
+          {
+            "text": "Reusing the same database primary key across two tables",
+            "why": "This flaw came from request-shape privilege inference, not DB keys."
+          },
+          {
+            "text": "Storing passwords using salted Argon2 hashes",
+            "why": "Strong hashing cannot stop an admin-reset logic bypass."
+          }
         ],
-        "hints": ["Never infer privilege from the shape of the request."],
+        "hints": [
+          "Never infer privilege from the shape of the request."
+        ],
         "explanation": "Because the user controls every request field, simply deleting existing_password made the script execute the admin branch."
       }
     },
@@ -117,11 +176,22 @@
         "question": "In Example 3 (online retailer checkout), what is the technique of jumping straight from Stage 2 to Stage 4 called?",
         "answer": "Forced browsing (skipping steps)",
         "wrong": [
-          { "text": "Encryption oracle reuse", "why": "Encryption oracle describes Example 1 (ScreenName / RememberMe)." },
-          { "text": "DOM-based XSS", "why": "No JavaScript is injected into the DOM." },
-          { "text": "Mail-service header injection", "why": "No SMTP headers are involved." }
+          {
+            "text": "Encryption oracle reuse",
+            "why": "Encryption oracle describes Example 1 (ScreenName / RememberMe)."
+          },
+          {
+            "text": "DOM-based XSS",
+            "why": "No JavaScript is injected into the DOM."
+          },
+          {
+            "text": "Mail-service header injection",
+            "why": "No SMTP headers are involved."
+          }
         ],
-        "hints": ["Navigating the sequence outside the paths the app hands you."],
+        "hints": [
+          "Navigating the sequence outside the paths the app hands you."
+        ],
         "explanation": "Jumping directly from Stage 2 to Stage 4 bypasses Stage 3 Payment via forced browsing. Enforce stage completion server-side."
       }
     },
@@ -151,21 +221,27 @@
         "question": "What caused the takeover in Example 5 (&quot;Breaking the Bank&quot;)?",
         "answer": "Signup reused the bank's trusted CCustomer session object",
         "wrong": [
-          { "text": "The mailed activation secret was sent over plaintext HTTP", "why": "The lecture explicitly notes the out-of-band mailed secret and phone activation design was robust." },
-          { "text": "The customer's password was stored in a client-side CSS file", "why": "CSS files do not store bank passwords." },
-          { "text": "The bank allowed unescaped single quotes inside an ORDER BY clause", "why": "No SQL injection occurred; the flaw was shared session-object reuse." }
+          {
+            "text": "The mailed activation secret was sent over plaintext HTTP",
+            "why": "The lecture explicitly notes the out-of-band mailed secret and phone activation design was robust."
+          },
+          {
+            "text": "The customer's password was stored in a client-side CSS file",
+            "why": "CSS files do not store bank passwords."
+          },
+          {
+            "text": "The bank allowed unescaped single quotes inside an ORDER BY clause",
+            "why": "No SQL injection occurred; the flaw was shared session-object reuse."
+          }
         ],
-        "hints": ["One object served two different jobs in the same session."],
+        "hints": [
+          "One object served two different jobs in the same session."
+        ],
         "explanation": "Submitting another customer's details in registration overwrote the shared CCustomer object stored in the session—causing the banking app to treat the attacker as the victim."
       }
     },
     {
       "id": "s5",
-      "part": {
-        "label": "Part 3",
-        "title": "Common Threads & Preventing Logic Flaws",
-        "intro": "Spotting the four recurring flawed assumptions—and the disciplined review habits that prevent them."
-      },
       "title": "Four Common Threads & How to Avoid Logic Flaws",
       "html": "<p>Different apps, different stories—yet all five examples boil down to <b>four broken assumptions</b>:</p><ol><li><b>The user obeys the flow</b> (Ex 3, 4) — assuming requests arrive in order or with only offered fields.</li><li><b>The request proves identity</b> (Ex 2) — inferring privilege from how a request looks instead of the session.</li><li><b>Shared state is trusted</b> (Ex 4, 5) — letting one component or session object be updated from anywhere.</li><li><b>Low-value = low-risk</b> (Ex 1) — guarding attacker-controlled data with the same secret as the crown jewels.</li></ol><p><b>Avoiding logic flaws</b> (no tool or safe API catches these—discipline does!):</p><ul><li><b>Write assumptions down:</b> Document design decisions and comment each component's purpose, assumptions, and callers.</li><li><b>Review against them:</b> In design review ask <i>how a user could break each assumption</i>; in code review think about unexpected inputs and side effects of shared code.</li><li><b>Concrete habits:</b> Drive identity/privilege <b>from the session only</b> · Never assume sequence or offered fields · Validate numeric limits strictly (<b>reject negative values!</b>) · Audit any component reused in a new context.</li></ul>",
       "cue": {
@@ -177,13 +253,38 @@
           "kind": "sort",
           "title": "Match all 5 examples to their broken assumption",
           "intro": "Classify each real-world example into the common thread it represents.",
-          "bins": ["User obeys the flow", "Request proves identity", "Shared state is trusted", "Low-value = low-risk"],
+          "bins": [
+            "User obeys the flow",
+            "Request proves identity",
+            "Shared state is trusted",
+            "Low-value = low-risk"
+          ],
           "items": [
-            { "t": "Ex 1: Reusing RememberMe's key to encrypt ScreenName", "bin": 3, "why": "Low-value attacker-controlled data shared the secret key of a high-value token." },
-            { "t": "Ex 2: Admin branch triggered when existing_password is omitted", "bin": 1, "why": "Server inferred privilege from request shape instead of the session." },
-            { "t": "Ex 3: Jumping from Checkout Stage 2 directly to Stage 4", "bin": 0, "why": "App assumed users would follow the linked steps in order." },
-            { "t": "Ex 4: Resubmitting premium or underwriter fields into a 12-stage component", "bin": 2, "why": "One shared component folded every submitted field into stored state." },
-            { "t": "Ex 5: Registration overwriting the CCustomer session object", "bin": 2, "why": "Main banking app trusted a shared session object writable from another flow." }
+            {
+              "t": "Ex 1: Reusing RememberMe's key to encrypt ScreenName",
+              "bin": 3,
+              "why": "Low-value attacker-controlled data shared the secret key of a high-value token."
+            },
+            {
+              "t": "Ex 2: Admin branch triggered when existing_password is omitted",
+              "bin": 1,
+              "why": "Server inferred privilege from request shape instead of the session."
+            },
+            {
+              "t": "Ex 3: Jumping from Checkout Stage 2 directly to Stage 4",
+              "bin": 0,
+              "why": "App assumed users would follow the linked steps in order."
+            },
+            {
+              "t": "Ex 4: Resubmitting premium or underwriter fields into a 12-stage component",
+              "bin": 2,
+              "why": "One shared component folded every submitted field into stored state."
+            },
+            {
+              "t": "Ex 5: Registration overwriting the CCustomer session object",
+              "bin": 2,
+              "why": "Main banking app trusted a shared session object writable from another flow."
+            }
           ]
         }
       ],
@@ -192,23 +293,324 @@
         "question": "Which concrete coding habit specifically prevents attackers from getting paid money back by ordering -5 shirts?",
         "answer": "Validate numeric limits and reject negative quantities",
         "wrong": [
-          { "text": "Disable directory listings inside the web server", "why": "Directory listings protect folder contents, not negative quantities." },
-          { "text": "Encrypt the checkout greeting cookie with the RememberMe key", "why": "Sharing encryption keys creates an encryption oracle (Example 1)." },
-          { "text": "Run an automated XSS scanner over the footer HTML", "why": "Automated scanners miss business-logic flaws like negative quantities." }
+          {
+            "text": "Disable directory listings inside the web server",
+            "why": "Directory listings protect folder contents, not negative quantities."
+          },
+          {
+            "text": "Encrypt the checkout greeting cookie with the RememberMe key",
+            "why": "Sharing encryption keys creates an encryption oracle (Example 1)."
+          },
+          {
+            "text": "Run an automated XSS scanner over the footer HTML",
+            "why": "Automated scanners miss business-logic flaws like negative quantities."
+          }
         ],
-        "hints": ["Check the third bullet under Concrete habits on slide 12."],
+        "hints": [
+          "Check the third bullet under Concrete habits on slide 12."
+        ],
         "explanation": "Strictly validate numeric bounds on the server—especially rejecting negative values—so business math cannot be inverted."
+      }
+    },
+    {
+      "id": "s6",
+      "part": {
+        "label": "Part 2",
+        "title": "Attacking the Application Server (WAHH Ch 18)",
+        "intro": "Why bug-free code still inherits server flaws, six config mistakes, WAF limits, and hardening."
+      },
+      "title": "Why Attack the Application Server?",
+      "html": "<p>Your code is only as safe as the stack it runs on. From top to bottom:</p><div class=\"flow\"><b>Web Application</b> (pages &amp; logic) → <b>App / Web Server</b> (Apache, IIS, Tomcat) → <b>OS</b> (Linux, Windows) → <b>Network</b> (firewalls, routers)</div><p>Because servers face the internet directly, attackers need <b>no app bug at all</b> if a lower layer is exposed. Attackers look for two openings:</p><ol><li><b>{misconfig|1. Configuration}</b> — how the server was set up (easy wins!).</li><li><b>{serverflaw|2. Server software}</b> — bugs in the server software itself.</li></ol><div class=\"note\"><b>Key idea:</b> A perfectly written application can still be owned through the server it runs on.</div>",
+      "cue": {
+        "q": "What are the two categories of application-server vulnerability?",
+        "a": "1) Vulnerable configuration (how it was set up—defaults, leftover files, open listings), and 2) Vulnerable server software (bugs inside the server/framework itself)."
+      },
+      "check": {
+        "type": "mc",
+        "question": "If an organization writes 100% bug-free application code, why can attackers STILL compromise the app?",
+        "answer": "It inherits flaws in the server, OS, and network below",
+        "wrong": [
+          {
+            "text": "Bug-free code cannot support HTTPS encryption certificates",
+            "why": "Application quality does not disable TLS."
+          },
+          {
+            "text": "Clean HTML forces browsers to delete session cookies automatically",
+            "why": "Valid HTML works safely with cookies."
+          },
+          {
+            "text": "WAFs automatically inject SQL flaws into clean code",
+            "why": "WAFs inspect traffic; they don't inject SQL flaws."
+          }
+        ],
+        "hints": [
+          "Look at the 4-layer stack diagram on slide 15."
+        ],
+        "explanation": "A web app runs on top of an app/web server, OS, and network; compromising any lower layer often compromises the app itself."
+      }
+    },
+    {
+      "id": "s7",
+      "title": "Category 1 — Six Vulnerable Configuration Flaws",
+      "html": "<p>Servers are safe out of the box only if someone locks them down—and often nobody does. Every item below is something <b>left on, left open, or left at its default</b> (not a coding bug!):</p><table><thead><tr><th>Flaw</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><td><b>Default password</b></td><td>Admin login never changed from factory default</td><td><code>admin / admin</code> still works</td></tr><tr><td><b>Leftover test pages</b></td><td>Default/sample/setup pages left online</td><td><code>/phpinfo.php</code> exposes settings</td></tr><tr><td><b>Directory listing</b></td><td>No index page → server lists the entire folder</td><td><code>/files/</code> reveals every file</td></tr><tr><td><b>Risky request types</b></td><td>Dangerous HTTP/WebDAV methods enabled</td><td><code>PUT</code> uploads · <code>DELETE</code> erases</td></tr><tr><td><b>Open proxy</b></td><td>Server fetches other addresses on your behalf</td><td>Reaches an internal-only page</td></tr><tr><td><b>Unprotected extra site</b></td><td>Virtual-hosting mistake on shared machine</td><td>An old test site leaks files</td></tr></tbody></table>",
+      "cue": {
+        "q": "Name at least four of the six vulnerable server configuration flaws—and what pattern connects all six?",
+        "a": "Default passwords, leftover test pages (/phpinfo.php), directory listing (/files/), risky HTTP methods (PUT/DELETE), open proxy, and unprotected extra virtual-hosted sites. Pattern: each is left on, left open, or left at default."
+      },
+      "extras": [
+        {
+          "kind": "bug",
+          "title": "Spot the risky HTTP configuration",
+          "intro": "Click the server config line that lets strangers browse every file in /uploads/.",
+          "lang": "apache",
+          "lines": [
+            "&lt;VirtualHost *:443&gt;",
+            "  ServerName shop.example.edu",
+            "  Options +Indexes",
+            "  Require all granted",
+            "&lt;/VirtualHost&gt;"
+          ],
+          "bug": 2,
+          "hint": "Look for the Apache directive that turns on folder contents listing.",
+          "why": "Options +Indexes enables directory listing—letting anyone see every file inside folders that lack an index page!",
+          "fix": [
+            "&lt;VirtualHost *:443&gt;",
+            "  ServerName shop.example.edu",
+            "  Options -Indexes",
+            "  &lt;LimitExcept GET POST&gt; Deny from all &lt;/LimitExcept&gt;",
+            "&lt;/VirtualHost&gt;"
+          ],
+          "fixWhy": "Disable directory listing (Options -Indexes) and restrict HTTP methods to only what you need (usually GET and POST)."
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which configuration flaw happens when one machine hosts multiple websites and an old forgotten test site leaks sensitive files?",
+        "answer": "Unprotected extra virtual host",
+        "wrong": [
+          {
+            "text": "Buffer overflow in framework C code",
+            "why": "A buffer overflow is a server software bug, not a virtual-hosting setup mistake."
+          },
+          {
+            "text": "Directory listing on /files/",
+            "why": "Directory listing shows folder contents when no home page exists."
+          },
+          {
+            "text": "Padding oracle inside .NET",
+            "why": "That is a framework software flaw, not an extra virtual host."
+          }
+        ],
+        "hints": [
+          "Check the bottom-right card on slide 16."
+        ],
+        "explanation": "Virtual-hosting mistakes leave old or unprotected test sites running alongside production on the same machine."
+      }
+    },
+    {
+      "id": "s8",
+      "title": "Category 2 — Vulnerable Server Software",
+      "html": "<p>Server software is just code too—and code has bugs. A flaw in the server or framework itself can grant <b>remote code execution, file disclosure, or privilege escalation</b> without touching your app's code:</p><ul><li><b>Framework &amp; software flaws:</b> Classic memory bugs like a <b>buffer overflow</b> let attackers run their own commands. Frameworks have flaws too—such as the famous <b>.NET &quot;padding oracle&quot;</b> that let attackers decrypt and forge protected data.</li><li><b>{traversal18|Path traversal &amp; canonicalization}:</b> Encoding tricks (<code>../</code> or Unicode escapes) slip past path checks to read files outside the web root—source code, configs, even <code>/etc/passwd</code>!</li></ul><div class=\"note\"><b>Two practical points:</b> (1) Known flaws change by product and version, so automated scanners (like {nikto|<b>Nikto</b>}) are very effective at spotting known issues. (2) The single best defense is to <b>keep the server patched</b> (and run minimal software).</div>",
+      "cue": {
+        "q": "What is the famous .NET framework flaw cited in the lecture, and what tool spots known server issues well?",
+        "a": "The .NET padding oracle (decrypting and forging protected data). Automated scanners like Nikto are effective at spotting known server flaws and defaults."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which defense removes the majority of Category 2 (vulnerable server software) flaws before an attacker arrives?",
+        "answer": "Keeping server and framework software minimal and patched",
+        "wrong": [
+          {
+            "text": "Leaving /phpinfo.php online so attackers can check the version",
+            "why": "Sample pages disclose configuration details and help attackers."
+          },
+          {
+            "text": "Enabling HTTP PUT and DELETE across all folders",
+            "why": "Risky HTTP methods widen the attack surface."
+          },
+          {
+            "text": "Turning on directory listing to inspect server logs publicly",
+            "why": "Directory listing exposes files instead of patching bugs."
+          }
+        ],
+        "hints": [
+          "Recall the dark bottom bar on slide 17."
+        ],
+        "explanation": "Patched, minimal server software eliminates most known software vulnerabilities before attackers can exploit them."
+      }
+    },
+    {
+      "id": "s9",
+      "title": "Web Application Firewalls (WAFs): Safety Net, Not a Cure",
+      "html": "<p>A {waf|<b>Web Application Firewall (WAF)</b>} is an external filter—either software on the web server or a separate network device (like an IDS/IPS)—that inspects incoming traffic and blocks requests matching known attack signatures.</p><table><thead><tr><th>✓ Where a WAF helps</th><th>✗ Where a WAF falls short</th></tr></thead><tbody><tr><td>Adds an extra layer in front of the app</td><td>Creates a <b>false sense of security</b> — hides the flaw instead of fixing it</td></tr><tr><td>Stops known, clearly defined attacks (worms, obvious payloads)</td><td><b>Signature-based → bypassed</b> via new encodings or moving input across GET / POST body / cookie</td></tr><tr><td>Buys time to detect and respond to an incident</td><td>Any unprotected input channel goes straight around it</td></tr></tbody></table><div class=\"note\"><b>Bottom line:</b> Treat a WAF as a <b>safety net over secure code</b>—never as a replacement for fixing the application.</div>",
+      "cue": {
+        "q": "Why can signature-based WAFs be bypassed—and what is their proper role?",
+        "a": "Attackers bypass signatures with new encodings or by sending the same input in GET, POST body, or a cookie (or an unprotected input). A WAF is a safety net that buys time, never a cure."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Bypass Walkthrough",
+          "title": "Why a WAF never fixes the underlying bug",
+          "problem": "A developer spots a SQLi payload in a GET query string, turns on a WAF rule blocking it, and skips fixing the code. What happens next?",
+          "answer": "An attacker encodes the payload differently or sends it via POST body/cookie, slipping straight past the signature rule to the unpatched code.",
+          "steps": [
+            {
+              "ask": "Why did the WAF stop the first probe?",
+              "do": "The request matched a known literal attack signature",
+              "why": "WAFs shine at blocking obvious, known payloads and automated worms."
+            },
+            {
+              "ask": "How does an attacker get around it?",
+              "do": "Try alternate encodings or move the input into a POST body, cookie, or header",
+              "why": "Signature checks often miss variations or alternate channels."
+            },
+            {
+              "ask": "What actually solves the flaw?",
+              "do": "Patch/fix the underlying code (e.g., parameterized SQL) and keep the WAF only as extra depth",
+              "why": "A WAF hides a flaw and buys response time—it never repairs it."
+            }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which scenario shows why relying on a WAF alone is dangerous?",
+        "answer": "Signatures get bypassed by encoding or switching inputs",
+        "wrong": [
+          {
+            "text": "A WAF automatically rewrites vulnerable PHP files into parameterized SQL",
+            "why": "WAFs filter HTTP traffic externally and never edit application source code."
+          },
+          {
+            "text": "A WAF permanently removes the need for server patching",
+            "why": "Patching remains essential against server and framework bugs."
+          },
+          {
+            "text": "A WAF only blocks traffic from inside locked local databases",
+            "why": "WAFs sit in front of web traffic, not inside DB storage."
+          }
+        ],
+        "hints": [
+          "Think about encodings and alternate input channels."
+        ],
+        "explanation": "WAFs inspect traffic against signatures—new encodings, alternate channels (GET/POST/cookie), or unmonitored inputs bypass them."
+      }
+    },
+    {
+      "id": "s10",
+      "title": "Defending the Application Server (Hardening Checklist)",
+      "html": "<p>Most server-layer compromises are prevented by disciplined {hardening|<b>hardening</b>} and {patching|<b>patching</b>}:</p><table><thead><tr><th>Harden the configuration</th><th>Patch &amp; add depth</th></tr></thead><tbody><tr><td>Change every <b>default password</b>; remove unused default accounts</td><td>Keep server software <b>patched</b>; watch vendor/security advisories</td></tr><tr><td>Remove default &amp; sample content; keep only what business needs</td><td>Run with <b>least privilege</b> — lowest OS account possible</td></tr><tr><td>Lock down <b>admin interfaces</b> behind access controls or firewall</td><td>Use <b>defence in depth</b>: limit what server can reach (e.g., DB rights)</td></tr><tr><td>Disable <b>directory listings</b></td><td>Filter traffic at network layer &amp; watch anomalies with an IDS</td></tr><tr><td>Disable unused HTTP methods (usually keep only <b>GET and POST</b>)</td><td>Treat a <b>WAF</b> as one more layer, never the fix</td></tr><tr><td>Don't run the server as a <b>proxy</b></td><td>—</td></tr></tbody></table><div class=\"note\"><b>Mindset:</b> Reduce the attack surface — turn off what you don't need, lock down what you do, and keep it current.</div>",
+      "cue": {
+        "q": "Which two HTTP methods do most locked-down web servers keep enabled, and what OS account level should the server use?",
+        "a": "Usually keep only GET and POST (disabling PUT, DELETE, etc.). Run the server with least privilege—the lowest OS account it can operate under."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Sort the server security items",
+          "intro": "Classify each item into Vulnerable Configuration, Vulnerable Server Software, or WAF Limitation.",
+          "bins": [
+            "Vulnerable Config",
+            "Server Software",
+            "WAF Limitation"
+          ],
+          "items": [
+            {
+              "t": "Leaving /phpinfo.php sample page online",
+              "bin": 0,
+              "why": "Leftover sample content is a configuration mistake."
+            },
+            {
+              "t": "Default admin / admin login left unchanged",
+              "bin": 0,
+              "why": "Default credentials are a configuration mistake."
+            },
+            {
+              "t": ".NET padding oracle letting attackers decrypt/forge data",
+              "bin": 1,
+              "why": "A bug inside the framework software itself."
+            },
+            {
+              "t": "Unicode ../ escape reading /etc/passwd outside web root",
+              "bin": 1,
+              "why": "Path traversal/canonicalization flaw in server software."
+            },
+            {
+              "t": "Payload moved from GET query to cookie to dodge a signature",
+              "bin": 2,
+              "why": "Classic signature-based WAF bypass."
+            }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which HTTP methods should a hardened web server normally KEEP enabled while disabling unused risky ones?",
+        "answer": "GET and POST (disable risky PUT and DELETE)",
+        "wrong": [
+          {
+            "text": "PUT and DELETE only, disabling GET and POST",
+            "why": "Normal web browsing relies on GET/POST, while PUT/DELETE let clients upload or erase files."
+          },
+          {
+            "text": "All WebDAV and proxy methods simultaneously",
+            "why": "Leaving unused methods open widens the attack surface."
+          },
+          {
+            "text": "CONNECT only so anyone can proxy to internal pages",
+            "why": "Open proxies let attackers reach internal-only endpoints."
+          }
+        ],
+        "hints": [
+          "Check bullet 5 under Harden the configuration on slide 19."
+        ],
+        "explanation": "Disable unused risky HTTP/WebDAV methods—usually keeping only GET and POST unless an API explicitly needs and authorizes others."
       }
     }
   ],
-  "sheet": "Lecture 10 Part 1 (WAHH Ch 11) on one page: flawed assumptions, all 5 textbook examples, 4 threads, and prevention habits.",
+  "sheet": "Lecture 10 (WAHH Ch 11 & Ch 18) on one page: logic flaws, 5 real-world cases, server config/software flaws, WAF limits, and hardening.",
   "rules": [
-    { "t": "Root Cause", "h": "<div class=\"note\">A logic flaw = the code works as written, but the assumption behind it was wrong. Ask: <i>&quot;What if A doesn't happen, yet the user reaches C anyway?&quot;</i></div>" },
-    { "t": "Example 1 (Oracle)", "h": "<div class=\"note\">Never share an encryption key between attacker-controlled data (<code>ScreenName</code>) and secret tokens (<code>RememberMe</code>).</div>" },
-    { "t": "Example 2 (Shape)", "h": "<div class=\"note\">Never infer privilege from missing/extra request parameters (<code>existing_password</code>). Decide trust from the <b>session</b>.</div>" },
-    { "t": "Ex 3–5 (Flow &amp; State)", "h": "<div class=\"note\">Enforce step order server-side (no forced browsing). Restrict fields per stage. Audit shared objects (<code>CCustomer</code>) across contexts.</div>" },
-    { "t": "4 Common Threads", "h": "<div class=\"note\">User obeys flow · Request proves identity · Shared state is trusted · Low-value = low-risk.</div>" },
-    { "t": "Prevention Mindset", "h": "<div class=\"note\">Document assumptions → try to break each one in design/code review → validate numeric limits (reject negatives!).</div>" }
+    {
+      "t": "Root Cause",
+      "h": "<div class=\"note\">A logic flaw = the code works as written, but the assumption behind it was wrong. Ask: <i>&quot;What if A doesn't happen, yet the user reaches C anyway?&quot;</i></div>"
+    },
+    {
+      "t": "Example 1 (Oracle)",
+      "h": "<div class=\"note\">Never share an encryption key between attacker-controlled data (<code>ScreenName</code>) and secret tokens (<code>RememberMe</code>).</div>"
+    },
+    {
+      "t": "Example 2 (Shape)",
+      "h": "<div class=\"note\">Never infer privilege from missing/extra request parameters (<code>existing_password</code>). Decide trust from the <b>session</b>.</div>"
+    },
+    {
+      "t": "Ex 3–5 (Flow &amp; State)",
+      "h": "<div class=\"note\">Enforce step order server-side (no forced browsing). Restrict fields per stage. Audit shared objects (<code>CCustomer</code>) across contexts.</div>"
+    },
+    {
+      "t": "4 Common Threads",
+      "h": "<div class=\"note\">User obeys flow · Request proves identity · Shared state is trusted · Low-value = low-risk.</div>"
+    },
+    {
+      "t": "Stack Risk",
+      "h": "<div class=\"flow\">Web App → App/Web Server → OS → Network (app inherits lower flaws)</div>"
+    },
+    {
+      "t": "6 Config Flaws",
+      "h": "<div class=\"note\">Default creds · Sample pages (<code>/phpinfo.php</code>) · Directory listing · Risky methods (<code>PUT/DELETE</code>) · Open proxy · Unprotected virtual host.</div>"
+    },
+    {
+      "t": "Software Flaws",
+      "h": "<div class=\"note\">Buffer overflow · .NET padding oracle · Path traversal (<code>../</code>, Unicode → <code>/etc/passwd</code>). Scan with <b>Nikto</b>; <b>patch</b> promptly!</div>"
+    },
+    {
+      "t": "WAF Reality",
+      "h": "<div class=\"note\">Safety net, not a cure. Stops known worms &amp; buys time—yet bypassed via new encodings or GET/POST/cookie shifts.</div>"
+    },
+    {
+      "t": "Hardening Rule",
+      "h": "<div class=\"note\">Change defaults · Delete samples · Lock admin · No directory listing · Keep only GET/POST · No proxy · Least privilege OS account.</div>"
+    }
   ],
   "quiz": [
     {
@@ -217,11 +619,22 @@
       "question": "What makes application logic flaws fundamentally different from SQL injection or XSS?",
       "answer": "They have no common syntax signature, so scanners miss them",
       "wrong": [
-        { "text": "They only happen in offline spreadsheets, never in web applications", "why": "Logic flaws occur routinely inside live web applications." },
-        { "text": "They are completely solved by adding HttpOnly to session cookies", "why": "Cookie flags cannot fix broken workflow assumptions." },
-        { "text": "They are always detected automatically by basic quote probes (')", "why": "Quotes test SQL injection, not reasoning flaws." }
+        {
+          "text": "They only happen in offline spreadsheets, never in web applications",
+          "why": "Logic flaws occur routinely inside live web applications."
+        },
+        {
+          "text": "They are completely solved by adding HttpOnly to session cookies",
+          "why": "Cookie flags cannot fix broken workflow assumptions."
+        },
+        {
+          "text": "They are always detected automatically by basic quote probes (')",
+          "why": "Quotes test SQL injection, not reasoning flaws."
+        }
       ],
-      "hints": ["Think about the 'How they differ' card on slide 4."],
+      "hints": [
+        "Think about the 'How they differ' card on slide 4."
+      ],
       "explanation": "Logic flaws lack a universal character signature and require lateral human reasoning about the design."
     },
     {
@@ -230,11 +643,22 @@
       "question": "In the designer's reasoning chain 'If A happens → then B must be true → so I'll do C', what critical question must a tester ask?",
       "answer": "What if A does not happen—but the user reaches C anyway?",
       "wrong": [
-        { "text": "What color font should C use in dark mode?", "why": "Visual styling has nothing to do with breaking assumptions." },
-        { "text": "Can we compress C with gzip faster?", "why": "Compression is performance, not logic testing." },
-        { "text": "Does the user promise not to click the browser Back button?", "why": "Never trust users to behave as expected." }
+        {
+          "text": "What color font should C use in dark mode?",
+          "why": "Visual styling has nothing to do with breaking assumptions."
+        },
+        {
+          "text": "Can we compress C with gzip faster?",
+          "why": "Compression is performance, not logic testing."
+        },
+        {
+          "text": "Does the user promise not to click the browser Back button?",
+          "why": "Never trust users to behave as expected."
+        }
       ],
-      "hints": ["Check the red box on slide 5."],
+      "hints": [
+        "Check the red box on slide 5."
+      ],
       "explanation": "Security testing for logic flaws asks how to bypass condition A and still trigger privileged or unintended action C."
     },
     {
@@ -243,11 +667,22 @@
       "question": "In Example 1 (RememberMe + ScreenName), what exact mistake turned ScreenName into an encryption oracle?",
       "answer": "Encrypting ScreenName with RememberMe's key",
       "wrong": [
-        { "text": "Using a long random server-mapped token for RememberMe", "why": "Random opaque tokens would prevent forging." },
-        { "text": "Checking the user's role strictly inside the server session", "why": "Session checks prevent trusting forged tokens." },
-        { "text": "Putting a strict allowlist on ScreenName", "why": "Allowlists weren't stopping crafted admin|1|... strings from being encrypted with the secret key." }
+        {
+          "text": "Using a long random server-mapped token for RememberMe",
+          "why": "Random opaque tokens would prevent forging."
+        },
+        {
+          "text": "Checking the user's role strictly inside the server session",
+          "why": "Session checks prevent trusting forged tokens."
+        },
+        {
+          "text": "Putting a strict allowlist on ScreenName",
+          "why": "Allowlists weren't stopping crafted admin|1|... strings from being encrypted with the secret key."
+        }
       ],
-      "hints": ["Low-value data and secret tokens shared one lock."],
+      "hints": [
+        "Low-value data and secret tokens shared one lock."
+      ],
       "explanation": "Reusing the same encryption key allowed an attacker to get any crafted plaintext encrypted via ScreenName and replay it as RememberMe."
     },
     {
@@ -256,11 +691,22 @@
       "question": "How should developers fix the password-change flaw in Example 2?",
       "answer": "Check admin status in the server session only",
       "wrong": [
-        { "text": "Hide the existing_password field in CSS for ordinary users", "why": "Users can add or omit any parameter in raw HTTP requests." },
-        { "text": "Rename existing_password to old_pw_secret", "why": "Security by obscurity still lets attackers omit the renamed parameter." },
-        { "text": "Require users to submit passwords over HTTP GET", "why": "GET leaks passwords in URLs and does not fix privilege inference." }
+        {
+          "text": "Hide the existing_password field in CSS for ordinary users",
+          "why": "Users can add or omit any parameter in raw HTTP requests."
+        },
+        {
+          "text": "Rename existing_password to old_pw_secret",
+          "why": "Security by obscurity still lets attackers omit the renamed parameter."
+        },
+        {
+          "text": "Require users to submit passwords over HTTP GET",
+          "why": "GET leaks passwords in URLs and does not fix privilege inference."
+        }
       ],
-      "hints": ["Never infer privilege from the shape of the request."],
+      "hints": [
+        "Never infer privilege from the shape of the request."
+      ],
       "explanation": "Check the authenticated user's real role from the server-side session (or split admin resets onto a strictly authorized endpoint)."
     },
     {
@@ -269,11 +715,22 @@
       "question": "In Example 3 (online retailer checkout), what must the server enforce to stop someone skipping from Stage 2 to Stage 4?",
       "answer": "Check server state to confirm Stage 3 passed",
       "wrong": [
-        { "text": "Hide the Stage 4 URL link until Stage 3 loads in HTML", "why": "Attackers can type or request Stage 4 directly (forced browsing)." },
-        { "text": "Check the HTTP Referer header only", "why": "Referer can be forged or omitted." },
-        { "text": "Turn off TLS on Stage 3 so payment runs faster", "why": "Disabling TLS exposes payment data without enforcing sequence." }
+        {
+          "text": "Hide the Stage 4 URL link until Stage 3 loads in HTML",
+          "why": "Attackers can type or request Stage 4 directly (forced browsing)."
+        },
+        {
+          "text": "Check the HTTP Referer header only",
+          "why": "Referer can be forged or omitted."
+        },
+        {
+          "text": "Turn off TLS on Stage 3 so payment runs faster",
+          "why": "Disabling TLS exposes payment data without enforcing sequence."
+        }
       ],
-      "hints": ["A step the user skipped was never actually completed."],
+      "hints": [
+        "A step the user skipped was never actually completed."
+      ],
       "explanation": "Server-side state must explicitly confirm every prior stage (especially Payment) completed before executing Delivery."
     },
     {
@@ -282,11 +739,22 @@
       "question": "In Example 4 (12-stage insurance app), how could an applicant self-approve their own policy without real underwriting?",
       "answer": "Submitting the underwriter's approval field",
       "wrong": [
-        { "text": "By pressing Refresh twice on Stage 1", "why": "Refreshing wouldn't inject an unoffered underwriter parameter." },
-        { "text": "By changing the CSS theme from dark to light", "why": "Theme choices never alter server underwriting state." },
-        { "text": "By adding a SQL comment to the browser title bar", "why": "No SQL injection was involved in Example 4." }
+        {
+          "text": "By pressing Refresh twice on Stage 1",
+          "why": "Refreshing wouldn't inject an unoffered underwriter parameter."
+        },
+        {
+          "text": "By changing the CSS theme from dark to light",
+          "why": "Theme choices never alter server underwriting state."
+        },
+        {
+          "text": "By adding a SQL comment to the browser title bar",
+          "why": "No SQL injection was involved in Example 4."
+        }
       ],
-      "hints": ["Don't blindly fold every submitted field into shared state."],
+      "hints": [
+        "Don't blindly fold every submitted field into shared state."
+      ],
       "explanation": "Because one shared component merged every parameter from any request into stored state, attackers could add unoffered fields like premium or underwriter approval."
     },
     {
@@ -295,11 +763,22 @@
       "question": "Why does Example 5 ('Breaking the Bank') prove that a strong high-level design can still fail?",
       "answer": "Reusing CCustomer let signup overwrite bank sessions",
       "wrong": [
-        { "text": "Mailed secrets and phone activation are always weaker than passwords", "why": "The lecture notes the out-of-band design itself was robust—the implementation reuse broke it." },
-        { "text": "JavaScript frameworks cannot handle bank registrations over HTTPS", "why": "The bug was server-side session object reuse." },
-        { "text": "Banks never use sessions after customers log in", "why": "The attack specifically abused the active session." }
+        {
+          "text": "Mailed secrets and phone activation are always weaker than passwords",
+          "why": "The lecture notes the out-of-band design itself was robust—the implementation reuse broke it."
+        },
+        {
+          "text": "JavaScript frameworks cannot handle bank registrations over HTTPS",
+          "why": "The bug was server-side session object reuse."
+        },
+        {
+          "text": "Banks never use sessions after customers log in",
+          "why": "The attack specifically abused the active session."
+        }
       ],
-      "hints": ["A component is only as safe as the assumptions behind it."],
+      "hints": [
+        "A component is only as safe as the assumptions behind it."
+      ],
       "explanation": "Even a solid out-of-band security design broke when registration overwrote the shared CCustomer session object relied on by the banking app."
     },
     {
@@ -308,11 +787,22 @@
       "question": "Which two examples share the common thread 'Shared state is trusted'?",
       "answer": "Example 4 (insurance code) and Example 5 (bank object)",
       "wrong": [
-        { "text": "Example 1 (encryption oracle) and Example 2 (password change)", "why": "Ex 1 is low-value=low-risk; Ex 2 is request proves identity." },
-        { "text": "Example 2 (password change) and Example 3 (checkout skip)", "why": "Ex 2 is request proves identity; Ex 3 is user obeys flow." },
-        { "text": "Example 1 (encryption oracle) and Example 3 (checkout skip)", "why": "Neither is about one shared mutable state object." }
+        {
+          "text": "Example 1 (encryption oracle) and Example 2 (password change)",
+          "why": "Ex 1 is low-value=low-risk; Ex 2 is request proves identity."
+        },
+        {
+          "text": "Example 2 (password change) and Example 3 (checkout skip)",
+          "why": "Ex 2 is request proves identity; Ex 3 is user obeys flow."
+        },
+        {
+          "text": "Example 1 (encryption oracle) and Example 3 (checkout skip)",
+          "why": "Neither is about one shared mutable state object."
+        }
       ],
-      "hints": ["Check the bottom-left card on slide 11."],
+      "hints": [
+        "Check the bottom-left card on slide 11."
+      ],
       "explanation": "Both Example 4 (shared state updater) and Example 5 (shared CCustomer session object) failed because shared state was trusted across contexts."
     },
     {
@@ -321,11 +811,22 @@
       "question": "Which single line summarizes all four common broken-assumption threads?",
       "answer": "The app trusted user-controlled order, fields, or tokens",
       "wrong": [
-        { "text": "Every logic flaw is caused by forgetting to minify CSS files", "why": "CSS minification has zero security impact." },
-        { "text": "Every logic flaw is caused by using SQLite instead of PostgreSQL", "why": "Logic flaws occur regardless of which DBMS is used." },
-        { "text": "Every logic flaw disappears as soon as you install a WAF", "why": "WAFs cannot understand app-specific business logic." }
+        {
+          "text": "Every logic flaw is caused by forgetting to minify CSS files",
+          "why": "CSS minification has zero security impact."
+        },
+        {
+          "text": "Every logic flaw is caused by using SQLite instead of PostgreSQL",
+          "why": "Logic flaws occur regardless of which DBMS is used."
+        },
+        {
+          "text": "Every logic flaw disappears as soon as you install a WAF",
+          "why": "WAFs cannot understand app-specific business logic."
+        }
       ],
-      "hints": ["Check the dark bottom bar on slide 11."],
+      "hints": [
+        "Check the dark bottom bar on slide 11."
+      ],
       "explanation": "Across all five cases, the app trusted user-controlled elements: request order, submitted fields, cookie contents, or request shape."
     },
     {
@@ -334,11 +835,22 @@
       "question": "What should developers write in code comments around each component to help prevent logic flaws?",
       "answer": "Its purpose, key assumptions, and callers",
       "wrong": [
-        { "text": "Only the date the laptop was purchased", "why": "That does not help reviewers spot broken assumptions." },
-        { "text": "Plaintext database admin passwords for convenience", "why": "Never put secrets inside source code or comments." },
-        { "text": "Lists of banned SQL keywords to strip once", "why": "Blacklists don't document component logic contracts." }
+        {
+          "text": "Only the date the laptop was purchased",
+          "why": "That does not help reviewers spot broken assumptions."
+        },
+        {
+          "text": "Plaintext database admin passwords for convenience",
+          "why": "Never put secrets inside source code or comments."
+        },
+        {
+          "text": "Lists of banned SQL keywords to strip once",
+          "why": "Blacklists don't document component logic contracts."
+        }
       ],
-      "hints": ["Check the 'Write the assumptions down' card on slide 12."],
+      "hints": [
+        "Check the 'Write the assumptions down' card on slide 12."
+      ],
       "explanation": "Documenting purpose, assumptions, and callers lets outsiders spot hidden flaws during design and code review."
     },
     {
@@ -347,11 +859,22 @@
       "question": "During design review, how should a team test their written assumptions?",
       "answer": "Ask how an attacker could break each one",
       "wrong": [
-        { "text": "Assume users will always follow links honestly", "why": "That creates logic flaws instead of catching them." },
-        { "text": "Skip manual review and rely purely on Nikto", "why": "Automated scanners miss app-specific logic flaws." },
-        { "text": "Encrypt every variable with one shared global key", "why": "Sharing keys across contexts creates encryption oracles (Example 1)." }
+        {
+          "text": "Assume users will always follow links honestly",
+          "why": "That creates logic flaws instead of catching them."
+        },
+        {
+          "text": "Skip manual review and rely purely on Nikto",
+          "why": "Automated scanners miss app-specific logic flaws."
+        },
+        {
+          "text": "Encrypt every variable with one shared global key",
+          "why": "Sharing keys across contexts creates encryption oracles (Example 1)."
+        }
       ],
-      "hints": ["Think like the attacker: list assumptions, then try to prove each one false."],
+      "hints": [
+        "Think like the attacker: list assumptions, then try to prove each one false."
+      ],
       "explanation": "Actively trying to violate every documented assumption during review exposes flaws before code ships."
     },
     {
@@ -360,11 +883,22 @@
       "question": "Which mental skill is listed as essential for uncovering logic flaws?",
       "answer": "Lateral thinking about design misuse",
       "wrong": [
-        { "text": "Memorizing Apache default passwords only", "why": "That addresses server configuration, not app logic." },
-        { "text": "Running CSS validators on HTML headers", "why": "CSS validation cannot uncover business logic flaws." },
-        { "text": "Checking only single-quote SQL syntax errors", "why": "That tests SQLi, not logic flaws." }
+        {
+          "text": "Memorizing Apache default passwords only",
+          "why": "That addresses server configuration, not app logic."
+        },
+        {
+          "text": "Running CSS validators on HTML headers",
+          "why": "CSS validation cannot uncover business logic flaws."
+        },
+        {
+          "text": "Checking only single-quote SQL syntax errors",
+          "why": "That tests SQLi, not logic flaws."
+        }
       ],
-      "hints": ["Check the 3rd bullet under 'How they differ' on slide 4."],
+      "hints": [
+        "Check the 3rd bullet under 'How they differ' on slide 4."
+      ],
       "explanation": "Logic flaws have no signature and vary per app, so finding them relies on lateral thinking about design assumptions."
     },
     {
@@ -373,11 +907,22 @@
       "question": "In Example 4, why would simply clicking through the forms and editing existing visible input values NOT expose the bug?",
       "answer": "Add unoffered fields from other stages",
       "wrong": [
-        { "text": "Visible fields were encrypted using salted Argon2", "why": "The issue wasn't encryption—it was extra unexpected parameters." },
-        { "text": "The server blocked POST requests over HTTPS", "why": "The server processed every submitted parameter blindly." },
-        { "text": "Browsers forbid editing text boxes on 12-stage forms", "why": "Proxies let testers edit or add any parameter easily." }
+        {
+          "text": "Visible fields were encrypted using salted Argon2",
+          "why": "The issue wasn't encryption—it was extra unexpected parameters."
+        },
+        {
+          "text": "The server blocked POST requests over HTTPS",
+          "why": "The server processed every submitted parameter blindly."
+        },
+        {
+          "text": "Browsers forbid editing text boxes on 12-stage forms",
+          "why": "Proxies let testers edit or add any parameter easily."
+        }
       ],
-      "hints": ["Check the italic note inside THE ATTACK box on slide 9."],
+      "hints": [
+        "Check the italic note inside THE ATTACK box on slide 9."
+      ],
       "explanation": "Some logic flaws only trigger when you inject parameters the current form never presented."
     },
     {
@@ -386,11 +931,22 @@
       "question": "Which statement matches the 'Low-value = low-risk' broken assumption?",
       "answer": "Using one shared key for user data and login tokens",
       "wrong": [
-        { "text": "Using a dedicated cryptographically random opaque session ID", "why": "Opaque random tokens avoid sharing keys or encoding data." },
-        { "text": "Checking order payment completion strictly on the server", "why": "That fixes flow-skipping (Example 3)." },
-        { "text": "Rejecting negative order quantities on the backend", "why": "That prevents numeric logic abuse." }
+        {
+          "text": "Using a dedicated cryptographically random opaque session ID",
+          "why": "Opaque random tokens avoid sharing keys or encoding data."
+        },
+        {
+          "text": "Checking order payment completion strictly on the server",
+          "why": "That fixes flow-skipping (Example 3)."
+        },
+        {
+          "text": "Rejecting negative order quantities on the backend",
+          "why": "That prevents numeric logic abuse."
+        }
       ],
-      "hints": ["Recall Example 1: ScreenName + RememberMe."],
+      "hints": [
+        "Recall Example 1: ScreenName + RememberMe."
+      ],
       "explanation": "Assuming a 'harmless' feature can safely share cryptographic keys with sensitive tokens lets attackers turn it into an oracle."
     },
     {
@@ -399,20 +955,528 @@
       "question": "Why must you be extra careful when reusing a component in a brand-new context?",
       "answer": "Its original safety assumptions fail in new contexts",
       "wrong": [
-        { "text": "Reusing code always makes HTML pages load 50% slower", "why": "Security assumptions—not HTML speed—are the issue." },
-        { "text": "Browsers refuse to execute reused server-side classes", "why": "Server classes run on the server regardless of reuse." },
-        { "text": "PHP automatically turns reused objects into cookies", "why": "Code reuse never auto-creates cookies." }
+        {
+          "text": "Reusing code always makes HTML pages load 50% slower",
+          "why": "Security assumptions—not HTML speed—are the issue."
+        },
+        {
+          "text": "Browsers refuse to execute reused server-side classes",
+          "why": "Server classes run on the server regardless of reuse."
+        },
+        {
+          "text": "PHP automatically turns reused objects into cookies",
+          "why": "Code reuse never auto-creates cookies."
+        }
       ],
-      "hints": ["Recall Example 5 (CCustomer)."],
+      "hints": [
+        "Recall Example 5 (CCustomer)."
+      ],
       "explanation": "A component is only as safe as the assumptions behind it; reusing it in another workflow can silently break security guarantees."
+    },
+    {
+      "id": "q16",
+      "type": "mc",
+      "question": "Which server layer sits directly between the Web Application and the Operating System?",
+      "answer": "App / Web Server (Apache)",
+      "wrong": [
+        {
+          "text": "Network cables and routers",
+          "why": "Network infrastructure sits below the OS at the bottom of the stack."
+        },
+        {
+          "text": "Browser CSS stylesheets",
+          "why": "CSS runs inside the client browser, not underneath the app on the server."
+        },
+        {
+          "text": "Client-side localStorage",
+          "why": "localStorage is browser storage, not a server layer."
+        }
+      ],
+      "hints": [
+        "Check the 4-box stack on slide 15."
+      ],
+      "explanation": "Stack order: Web Application → Application/Web Server (Apache, IIS, Tomcat) → Operating System → Network Infrastructure."
+    },
+    {
+      "id": "q17",
+      "type": "mc",
+      "question": "Why does exposing /phpinfo.php count as a vulnerable configuration flaw?",
+      "answer": "It is a leftover sample page leaking server settings",
+      "wrong": [
+        {
+          "text": "It is a C++ memory buffer overflow inside the CPU",
+          "why": "Leftover test pages are setup mistakes, not buffer overflows."
+        },
+        {
+          "text": "It automatically turns every password into Argon2",
+          "why": "phpinfo() reveals PHP configuration rather than securing passwords."
+        },
+        {
+          "text": "It prevents browsers from submitting POST requests",
+          "why": "It simply leaks server configuration info."
+        }
+      ],
+      "hints": [
+        "Default & sample content left on the server."
+      ],
+      "explanation": "Remove default and sample pages like /phpinfo.php so they don't disclose internal paths, versions, and settings."
+    },
+    {
+      "id": "q18",
+      "type": "mc",
+      "question": "What happens when directory listing is left enabled on a folder like /files/ with no home page?",
+      "answer": "It displays a browsable list of all folder files",
+      "wrong": [
+        {
+          "text": "The server deletes every file in the folder automatically",
+          "why": "Directory listing exposes filenames; it does not delete them."
+        },
+        {
+          "text": "The server refuses connections with HTTP 500",
+          "why": "With listing enabled, it returns a 200 index of files."
+        },
+        {
+          "text": "It blocks GET requests while enabling PUT and DELETE",
+          "why": "HTTP method restrictions are configured separately."
+        }
+      ],
+      "hints": [
+        "With no index page, the server shows the whole folder."
+      ],
+      "explanation": "Disable directory listings so attackers cannot casually enumerate uploaded or hidden files."
+    },
+    {
+      "id": "q19",
+      "type": "mc",
+      "question": "Why are HTTP/WebDAV methods like PUT and DELETE dangerous if left enabled unnecessarily?",
+      "answer": "Attackers can upload or erase server files",
+      "wrong": [
+        {
+          "text": "They only change font sizes in mobile Chrome",
+          "why": "PUT and DELETE act on server resources, not CSS fonts."
+        },
+        {
+          "text": "They automatically patch known Apache bugs",
+          "why": "Risky methods widen the attack surface instead of patching."
+        },
+        {
+          "text": "They prevent admin accounts from logging in over HTTPS",
+          "why": "They allow unauthorized resource modification if left open."
+        }
+      ],
+      "hints": [
+        "Compare reading (GET) vs uploading (PUT) and erasing (DELETE)."
+      ],
+      "explanation": "Disable unused HTTP/WebDAV methods—keeping typically only GET and POST unless explicitly needed and authorized."
+    },
+    {
+      "id": "q20",
+      "type": "mc",
+      "question": "What can an attacker do when a web server is misconfigured as an open proxy?",
+      "answer": "Fetch other URLs, including internal-only pages",
+      "wrong": [
+        {
+          "text": "Convert SQLite tables into normalized CSV spreadsheets",
+          "why": "Open proxies forward HTTP requests, not normalize schemas."
+        },
+        {
+          "text": "Bypass browser Same-Origin Policy on offline laptops",
+          "why": "Proxies abuse server outbound requests."
+        },
+        {
+          "text": "Disable bcrypt salting inside the OS kernel",
+          "why": "Open proxies do not modify password hashing."
+        }
+      ],
+      "hints": [
+        "The server fetches other addresses on your behalf."
+      ],
+      "explanation": "Don't run a web server as a proxy, or attackers can bounce requests through it to reach internal-only resources."
+    },
+    {
+      "id": "q21",
+      "type": "mc",
+      "question": "Which vulnerability is a classic example of a memory flaw in web server software itself?",
+      "answer": "A buffer overflow running attacker commands",
+      "wrong": [
+        {
+          "text": "Leaving admin / admin as the dashboard password",
+          "why": "Default passwords are a configuration flaw, not a memory bug."
+        },
+        {
+          "text": "Forgetting to remove a sample setup page",
+          "why": "Sample pages are leftover content configuration flaws."
+        },
+        {
+          "text": "Enabling folder listing on /files/",
+          "why": "Directory listing is a setup mistake."
+        }
+      ],
+      "hints": [
+        "Check the left card on slide 17."
+      ],
+      "explanation": "Buffer overflows in server software can grant remote code execution without any bug in your web app code."
+    },
+    {
+      "id": "q22",
+      "type": "mc",
+      "question": "What did the famous .NET &quot;padding oracle&quot; flaw allow attackers to do?",
+      "answer": "Decrypt and forge protected data",
+      "wrong": [
+        {
+          "text": "List directory contents only when no index.html exists",
+          "why": "That describes directory listing."
+        },
+        {
+          "text": "Speed up static image caching on phones",
+          "why": "Padding oracles break cryptographic confidentiality/integrity."
+        },
+        {
+          "text": "Automatically delete unused default accounts",
+          "why": "Padding oracles are serious vulnerabilities, not hardening helpers."
+        }
+      ],
+      "hints": [
+        "Check the second sentence of the left card on slide 17."
+      ],
+      "explanation": "Even application frameworks have software bugs—the .NET padding oracle let attackers decrypt and forge protected data."
+    },
+    {
+      "id": "q23",
+      "type": "mc",
+      "question": "Which encoding trick can slip past naive server path checks to read /etc/passwd outside the web root?",
+      "answer": "../ or Unicode escapes past path checks",
+      "wrong": [
+        {
+          "text": "Changing GET to POST on a static CSS file",
+          "why": "HTTP verb changes don't traverse directories."
+        },
+        {
+          "text": "Adding a single space after -- in MySQL",
+          "why": "That is SQL comment syntax, not path traversal."
+        },
+        {
+          "text": "Using double quotes instead of single quotes in PHP",
+          "why": "Quote choice in PHP is unrelated to server path traversal."
+        }
+      ],
+      "hints": [
+        "Check the right card on slide 17."
+      ],
+      "explanation": "Path traversal uses ../ or encoded Unicode escapes to break past weak checks and disclose files like source code, configs, or /etc/passwd."
+    },
+    {
+      "id": "q24",
+      "type": "mc",
+      "question": "In which area of application-server testing are automated scanners like Nikto especially effective?",
+      "answer": "Known server software flaws and default exposures",
+      "wrong": [
+        {
+          "text": "Discovering subtle app-specific multi-stage business-logic flaws",
+          "why": "Scanners miss logic flaws (Ch 11); they excel at known server signatures and defaults."
+        },
+        {
+          "text": "Decrypting salted Argon2 password hashes offline",
+          "why": "Nikto is a web server scanner, not a hash cracker."
+        },
+        {
+          "text": "Designing ER diagrams for many-to-many tables",
+          "why": "Nikto inspects web servers, not database schemas."
+        }
+      ],
+      "hints": [
+        "Compare Ch 11 (scanners miss them) vs Ch 18 (scanners shine)."
+      ],
+      "explanation": "Unlike logic flaws, known server versions, default files, and misconfigurations are areas where automated scanners like Nikto shine."
+    },
+    {
+      "id": "q25",
+      "type": "mc",
+      "question": "What are the two ways a Web Application Firewall (WAF) can be deployed?",
+      "answer": "Server software or separate network device",
+      "wrong": [
+        {
+          "text": "Inside each user's mobile cookie or HTML meta tag",
+          "why": "WAFs run server-side or on the network, never inside client cookies."
+        },
+        {
+          "text": "Only inside an offline spreadsheet macro",
+          "why": "WAFs inspect live HTTP traffic."
+        },
+        {
+          "text": "Inside CSS media queries",
+          "why": "CSS styles layout; it cannot filter attacks."
+        }
+      ],
+      "hints": [
+        "Check the 'What it is' box on slide 18."
+      ],
+      "explanation": "A WAF runs as either an application-firewall module on the server or a separate network inspection device."
+    },
+    {
+      "id": "q26",
+      "type": "mc",
+      "question": "Which statement correctly lists a real benefit of deploying a WAF?",
+      "answer": "Blocks known worms and buys response time",
+      "wrong": [
+        {
+          "text": "It permanently repairs flawed PHP and SQL source code",
+          "why": "A WAF only masks flaws externally; it never fixes code."
+        },
+        {
+          "text": "It guarantees zero bypasses under every possible encoding",
+          "why": "Signature-based WAFs can be bypassed with new encodings or channels."
+        },
+        {
+          "text": "It eliminates the need for least-privilege DB accounts",
+          "why": "WAFs complement—never replace—least privilege and patching."
+        }
+      ],
+      "hints": [
+        "Check the green 'Where it helps' card on slide 18."
+      ],
+      "explanation": "A WAF adds depth, stops known worms and obvious signatures, and buys incident-response time."
+    },
+    {
+      "id": "q27",
+      "type": "mc",
+      "question": "Why must admin interfaces on an application server be locked down behind access controls or a firewall?",
+      "answer": "Exposed consoles let attackers change settings or host",
+      "wrong": [
+        {
+          "text": "Admin pages run faster when public to the entire internet",
+          "why": "Public admin consoles create massive exposure."
+        },
+        {
+          "text": "Firewall rules automatically change default admin / admin passwords",
+          "why": "Passwords must still be changed manually."
+        },
+        {
+          "text": "Locking admin pages prevents users from loading images",
+          "why": "Restricting admin pages leaves public site resources working normally."
+        }
+      ],
+      "hints": [
+        "Bullet 3 under Harden the configuration on slide 19."
+      ],
+      "explanation": "Keep server and app administration interfaces restricted behind strong access controls or network firewalls—never open to the public."
+    },
+    {
+      "id": "q28",
+      "type": "mc",
+      "question": "Which OS privilege level should an application/web server process run under?",
+      "answer": "Least privilege — lowest working OS account",
+      "wrong": [
+        {
+          "text": "Root / SYSTEM so no file check ever fails",
+          "why": "Running as root gives any server bug instant full OS takeover."
+        },
+        {
+          "text": "Shared DB superuser across every hosted customer",
+          "why": "Sharing superuser accounts destroys both least privilege and tenant isolation."
+        },
+        {
+          "text": "Unauthenticated guest network proxy",
+          "why": "Proxies expose internal endpoints."
+        }
+      ],
+      "hints": [
+        "Bullet 2 under Patch & add depth on slide 19."
+      ],
+      "explanation": "Running the server with a minimal OS account limits what an attacker can read or modify if the server is compromised."
+    },
+    {
+      "id": "q29",
+      "type": "mc",
+      "question": "What pattern connects ALL six Category 1 vulnerable configuration flaws?",
+      "answer": "Each is left on, open, or at its default",
+      "wrong": [
+        {
+          "text": "Each requires reversing encrypted .NET padding math",
+          "why": "That describes a Category 2 software flaw."
+        },
+        {
+          "text": "Each only happens when browsers disable JavaScript",
+          "why": "Server setup flaws affect the server directly regardless of client JS."
+        },
+        {
+          "text": "Each can be fixed simply by adding a CSS reset",
+          "why": "Server configuration must be hardened on the server."
+        }
+      ],
+      "hints": [
+        "Check the dark bottom bar on slide 16."
+      ],
+      "explanation": "Default creds, sample pages, directory listings, risky methods, open proxies, and extra virtual hosts are all setup omissions."
+    },
+    {
+      "id": "q30",
+      "type": "mc",
+      "question": "Which habit best summarizes defending the application server layer?",
+      "answer": "Disable extras, lock down, keep patched",
+      "wrong": [
+        {
+          "text": "Enable every optional feature and hide links in CSS",
+          "why": "Unused features widen the attack surface, and hiding links provides zero security."
+        },
+        {
+          "text": "Rely solely on a WAF while skipping vendor patches",
+          "why": "WAFs can be bypassed and never replace patching."
+        },
+        {
+          "text": "Keep default sample sites online for convenience",
+          "why": "Sample sites leak internal settings and create easy wins."
+        }
+      ],
+      "hints": [
+        "Check the dark Mindset bar on slide 19."
+      ],
+      "explanation": "Hardening, minimal software, least privilege, patching, and network/WAF depth all work together to shrink the attack surface."
     }
   ],
   "glossary": {
-    "logicflaw": { "name": "Logic flaw", "full": "Application logic vulnerability", "what": "A defect in how an application reasons about workflows, state, or assumptions—not special characters.", "plain": "The code obeys instructions faithfully, yet the instructions make no safe sense.", "background": "No syntax signature; missed by automated scanners.", "related": ["assumption", "lateralthink"] },
-    "assumption": { "name": "Flawed assumption", "full": "Unquestioned design belief", "what": "A belief like 'users follow links in order' or 'missing field means admin' that attackers violate.", "plain": "Assuming every customer politely uses the front door.", "background": "Root cause of nearly every logic flaw.", "related": ["logicflaw", "forcedbrowse", "sharedstate"] },
-    "lateralthink": { "name": "Lateral thinking", "full": "Creative adversary reasoning", "what": "Questioning how a workflow, parameter, or reused component could be abused outside normal paths.", "plain": "Asking 'what if I do this sideways?' instead of following the manual.", "background": "Essential for finding and preventing app-specific logic bugs.", "related": ["logicflaw"] },
-    "encoracle": { "name": "Encryption oracle", "full": "Key-reuse flaw (Ex 1)", "what": "Letting an attacker feed chosen plaintext into an endpoint encrypted with the same key as a secret token.", "plain": "Using the bank's own stamp machine to forge a VIP pass.", "background": "Seen when ScreenName and RememberMe shared one encryption key.", "related": ["assumption", "logicflaw"] },
-    "forcedbrowse": { "name": "Forced browsing", "full": "Sequence skipping (Ex 3)", "what": "Requesting a later stage or hidden URL directly instead of completing earlier required steps.", "plain": "Sneaking straight to the exit pickup counter without paying.", "background": "Fix by verifying prior stages in server-side state.", "related": ["assumption", "logicflaw"] },
-    "sharedstate": { "name": "Shared state", "full": "Cross-context mutable state (Ex 4 & 5)", "what": "One component or session object updated from multiple flows without restricting fields or context.", "plain": "Two strangers writing over the same whiteboard at once.", "background": "Root cause of both the insurance self-approval and bank CCustomer takeovers.", "related": ["assumption", "logicflaw"] }
+    "logicflaw": {
+      "name": "Logic flaw",
+      "full": "Application logic vulnerability",
+      "what": "A defect in how an application reasons about workflows, state, or assumptions—not special characters.",
+      "plain": "The code obeys instructions faithfully, yet the instructions make no safe sense.",
+      "background": "No syntax signature; missed by automated scanners.",
+      "related": [
+        "assumption",
+        "lateralthink"
+      ]
+    },
+    "assumption": {
+      "name": "Flawed assumption",
+      "full": "Unquestioned design belief",
+      "what": "A belief like 'users follow links in order' or 'missing field means admin' that attackers violate.",
+      "plain": "Assuming every customer politely uses the front door.",
+      "background": "Root cause of nearly every logic flaw.",
+      "related": [
+        "logicflaw",
+        "forcedbrowse",
+        "sharedstate"
+      ]
+    },
+    "lateralthink": {
+      "name": "Lateral thinking",
+      "full": "Creative adversary reasoning",
+      "what": "Questioning how a workflow, parameter, or reused component could be abused outside normal paths.",
+      "plain": "Asking 'what if I do this sideways?' instead of following the manual.",
+      "background": "Essential for finding and preventing app-specific logic bugs.",
+      "related": [
+        "logicflaw"
+      ]
+    },
+    "encoracle": {
+      "name": "Encryption oracle",
+      "full": "Key-reuse flaw (Ex 1)",
+      "what": "Letting an attacker feed chosen plaintext into an endpoint encrypted with the same key as a secret token.",
+      "plain": "Using the bank's own stamp machine to forge a VIP pass.",
+      "background": "Seen when ScreenName and RememberMe shared one encryption key.",
+      "related": [
+        "assumption",
+        "logicflaw"
+      ]
+    },
+    "forcedbrowse": {
+      "name": "Forced browsing",
+      "full": "Sequence skipping (Ex 3)",
+      "what": "Requesting a later stage or hidden URL directly instead of completing earlier required steps.",
+      "plain": "Sneaking straight to the exit pickup counter without paying.",
+      "background": "Fix by verifying prior stages in server-side state.",
+      "related": [
+        "assumption",
+        "logicflaw"
+      ]
+    },
+    "sharedstate": {
+      "name": "Shared state",
+      "full": "Cross-context mutable state (Ex 4 & 5)",
+      "what": "One component or session object updated from multiple flows without restricting fields or context.",
+      "plain": "Two strangers writing over the same whiteboard at once.",
+      "background": "Root cause of both the insurance self-approval and bank CCustomer takeovers.",
+      "related": [
+        "assumption",
+        "logicflaw"
+      ]
+    },
+    "misconfig": {
+      "name": "Vulnerable configuration",
+      "full": "Server setup flaws (Category 1)",
+      "what": "Defaults, leftover pages, directory listings, risky methods, open proxies, or forgotten virtual hosts.",
+      "plain": "Leaving the back window unlocked after moving in.",
+      "background": "Easy wins for attackers—not coding bugs.",
+      "related": [
+        "hardening",
+        "serverflaw"
+      ]
+    },
+    "serverflaw": {
+      "name": "Vulnerable server software",
+      "full": "Platform & framework bugs (Category 2)",
+      "what": "Defects in Apache/IIS/Tomcat/frameworks like buffer overflows, padding oracles, or path traversal.",
+      "plain": "A crack built into the building's own concrete.",
+      "background": "Primary defense is keeping software minimal and patched.",
+      "related": [
+        "patching",
+        "nikto",
+        "traversal18"
+      ]
+    },
+    "traversal18": {
+      "name": "Path traversal",
+      "full": "Canonicalization bypass",
+      "what": "Using ../ or Unicode escapes to read files outside the web root (e.g., /etc/passwd).",
+      "plain": "Slipping past the lobby door into the basement records.",
+      "background": "Fixed through patching, canonicalization, and permissions.",
+      "related": [
+        "serverflaw",
+        "patching"
+      ]
+    },
+    "nikto": {
+      "name": "Nikto",
+      "full": "Automated web server scanner",
+      "what": "Scanner effective at spotting known server flaws, outdated versions, and default/sample files.",
+      "plain": "An inspector checking the building against a known fault list.",
+      "background": "Great for server bugs; poor at app-specific logic flaws.",
+      "related": [
+        "serverflaw"
+      ]
+    },
+    "waf": {
+      "name": "WAF",
+      "full": "Web Application Firewall",
+      "what": "External signature-based filter blocking known attack payloads in front of a web app.",
+      "plain": "A metal detector at the entrance—useful, yet bypassable.",
+      "background": "Buys time against obvious worms; never replaces fixing code or patching.",
+      "related": [
+        "hardening"
+      ]
+    },
+    "hardening": {
+      "name": "Hardening",
+      "full": "Configuration lockdown",
+      "what": "Changing defaults, removing samples, disabling directory listing/unused methods/proxy, locking admin.",
+      "plain": "Locking every door and removing spare keys.",
+      "background": "Shrinks the attack surface dramatically.",
+      "related": [
+        "misconfig",
+        "patching",
+        "waf"
+      ]
+    },
+    "patching": {
+      "name": "Patching",
+      "full": "Security updates",
+      "what": "Applying vendor fixes promptly to eliminate known server and framework flaws.",
+      "plain": "Fixing cracks in the wall before burglars arrive.",
+      "background": "Single best defense against Category 2 server flaws.",
+      "related": [
+        "serverflaw",
+        "hardening"
+      ]
+    }
   }
 }

@@ -1,403 +1,831 @@
 {
   "course": "SEC3205",
   "chapter": 11,
-  "title": "Attacking the Application Server",
-  "short": "App server",
-  "minutes": 30,
-  "source": "Lecture 10 Part 2 (Dr. Ahmed Bukhari, Slides 14–21) · WAHH Ch 18",
-  "big": "A perfectly written web application can still be completely owned through the stack underneath it. Because web and application servers (Apache, IIS, Tomcat) face the internet directly, attackers look for two openings: {misconfig|<b>vulnerable configuration</b>} (defaults, leftover pages, directory listings, risky methods) and {serverflaw|<b>vulnerable server software</b>} (buffer overflows, padding oracles, path traversal). A {waf|<b>WAF</b>} adds a helpful safety net, but it can be bypassed and never replaces hardening and patching.",
+  "title": "Function-Specific Input & Browser Attacks",
+  "short": "Input & browser",
+  "minutes": 35,
+  "source": "Lecture 11 (Lect11_Lect13 Part 1, Dr. Ahmed Bukhari, Slides 1–20) · WAHH Ch 10 (related Ch 7, 12, 13, 21)",
+  "big": "An input that looks completely harmless as plain text becomes dangerous the moment it enters a specialized destination—a shell, filesystem path, XML parser, server-side HTTP fetcher, mail service, or browser DOM. Security must be designed for the <b>destination context</b>, pairing safe APIs and {canonical|canonicalization} with {ssrf|SSRF} egress controls, safe DOM sinks like <code>textContent</code>, hardened {cookieattr|cookie attributes}, and a safe 5-step testing workflow.",
   "map": [
-    ["misconfig", "is prevented by", "hardening"],
-    ["serverflaw", "is detected early by", "nikto"],
-    ["serverflaw", "is removed primarily by", "patching"],
-    ["waf", "never replaces", "hardening"],
-    ["traversal18", "escapes web root to read files unless fixed by", "patching"]
+    [
+      "cmdinj",
+      "is prevented by avoiding shell via",
+      "allowlist"
+    ],
+    [
+      "traversal",
+      "is stopped by",
+      "canonical"
+    ],
+    [
+      "ssrf",
+      "abuses server-side URL fetches to reach",
+      "xxe"
+    ],
+    [
+      "cookieattr",
+      "limits damage from",
+      "domsink"
+    ],
+    [
+      "domsink",
+      "can defeat CSRF defenses if not paired with",
+      "csp"
+    ]
   ],
   "sections": [
     {
       "id": "s1",
       "part": {
         "label": "Part 1",
-        "title": "Stack Exposure & Vulnerable Configuration",
-        "intro": "Why even bug-free code inherits every weakness below it—and the six classic setup mistakes."
+        "title": "Function-Specific Back-End Input Attacks",
+        "intro": "Why risk depends on what the application does with a value—not merely where it came from."
       },
-      "title": "Why Attack the Application Server?",
-      "html": "<p>Your code is only as safe as the stack it runs on. From top to bottom:</p><div class=\"flow\"><b>Web Application</b> (pages &amp; logic) → <b>App / Web Server</b> (Apache, IIS, Tomcat) → <b>OS</b> (Linux, Windows) → <b>Network</b> (firewalls, routers)</div><p>Because servers face the internet directly, attackers need <b>no app bug at all</b> if a lower layer is exposed. Attackers look for two openings:</p><ol><li><b>{misconfig|1. Configuration}</b> — how the server was set up (easy wins!).</li><li><b>{serverflaw|2. Server software}</b> — bugs in the server software itself.</li></ol><div class=\"note\"><b>Key idea:</b> A perfectly written application can still be owned through the server it runs on.</div>",
+      "title": "Destination Context & Six Attack Families",
+      "html": "<div class=\"flow\"><b>Model:</b> Untrusted input → Application function → Interpreter / service → Impact</div><p>A value harmless as plain text becomes dangerous when embedded into a command, file path, XML document, HTTP request, LDAP query, or email header. Different sinks demand different validation and safe construction.</p><table><thead><tr><th>Attack family</th><th>What goes wrong</th></tr></thead><tbody><tr><td><b>1. {cmdinj|OS command injection}</b></td><td>Untrusted data reaches a shell or command interpreter</td></tr><tr><td><b>2. {traversal|Path manipulation}</b></td><td>A supplied path escapes an intended directory or picks an unintended file</td></tr><tr><td><b>3. {xxe|XML / parser injection}</b></td><td>Attacker XML alters parser behavior or triggers unsafe external resolution</td></tr><tr><td><b>4. {ssrf|Back-end HTTP request injection}</b></td><td>A server-side fetch is redirected or malformed by user input</td></tr><tr><td><b>5. Mail-service injection</b></td><td>Input alters SMTP commands, headers, recipients, or message structure</td></tr><tr><td><b>6. Protocol / directory injection</b></td><td>LDAP, XPath, SOAP, or similar structured queries are modified by crafted input</td></tr></tbody></table><div class=\"note\"><b>Textbook reading map (2nd ed.):</b> <b>WAHH Ch 10</b> covers Attacking Back-End Components (OS commands, paths, XML, back-end HTTP, mail). Shared hosting is in <b>Ch 17</b> (covered separately in Chapter 12 here), while XSS/client-side/sessions link to <b>Ch 7, 12, 13</b>.</div>",
       "cue": {
-        "q": "What are the two categories of application-server vulnerability?",
-        "a": "1) Vulnerable configuration (how it was set up—defaults, leftover files, open listings), and 2) Vulnerable server software (bugs inside the server/framework itself)."
-      },
-      "check": {
-        "type": "mc",
-        "question": "If an organization writes 100% bug-free application code, why can attackers STILL compromise the app?",
-        "answer": "It inherits flaws in the server, OS, and network below",
-        "wrong": [
-          { "text": "Bug-free code cannot support HTTPS encryption certificates", "why": "Application quality does not disable TLS." },
-          { "text": "Clean HTML forces browsers to delete session cookies automatically", "why": "Valid HTML works safely with cookies." },
-          { "text": "WAFs automatically inject SQL flaws into clean code", "why": "WAFs inspect traffic; they don't inject SQL flaws." }
-        ],
-        "hints": ["Look at the 4-layer stack diagram on slide 15."],
-        "explanation": "A web app runs on top of an app/web server, OS, and network; compromising any lower layer often compromises the app itself."
-      }
-    },
-    {
-      "id": "s2",
-      "title": "Category 1 — Six Vulnerable Configuration Flaws",
-      "html": "<p>Servers are safe out of the box only if someone locks them down—and often nobody does. Every item below is something <b>left on, left open, or left at its default</b> (not a coding bug!):</p><table><thead><tr><th>Flaw</th><th>What it is</th><th>Example</th></tr></thead><tbody><tr><td><b>Default password</b></td><td>Admin login never changed from factory default</td><td><code>admin / admin</code> still works</td></tr><tr><td><b>Leftover test pages</b></td><td>Default/sample/setup pages left online</td><td><code>/phpinfo.php</code> exposes settings</td></tr><tr><td><b>Directory listing</b></td><td>No index page → server lists the entire folder</td><td><code>/files/</code> reveals every file</td></tr><tr><td><b>Risky request types</b></td><td>Dangerous HTTP/WebDAV methods enabled</td><td><code>PUT</code> uploads · <code>DELETE</code> erases</td></tr><tr><td><b>Open proxy</b></td><td>Server fetches other addresses on your behalf</td><td>Reaches an internal-only page</td></tr><tr><td><b>Unprotected extra site</b></td><td>Virtual-hosting mistake on shared machine</td><td>An old test site leaks files</td></tr></tbody></table>",
-      "cue": {
-        "q": "Name at least four of the six vulnerable server configuration flaws—and what pattern connects all six?",
-        "a": "Default passwords, leftover test pages (/phpinfo.php), directory listing (/files/), risky HTTP methods (PUT/DELETE), open proxy, and unprotected extra virtual-hosted sites. Pattern: each is left on, left open, or left at default."
-      },
-      "extras": [
-        {
-          "kind": "bug",
-          "title": "Spot the risky HTTP configuration",
-          "intro": "Click the server config line that lets strangers browse every file in /uploads/.",
-          "lang": "apache",
-          "lines": [
-            "&lt;VirtualHost *:443&gt;",
-            "  ServerName shop.example.edu",
-            "  Options +Indexes",
-            "  Require all granted",
-            "&lt;/VirtualHost&gt;"
-          ],
-          "bug": 2,
-          "hint": "Look for the Apache directive that turns on folder contents listing.",
-          "why": "Options +Indexes enables directory listing—letting anyone see every file inside folders that lack an index page!",
-          "fix": [
-            "&lt;VirtualHost *:443&gt;",
-            "  ServerName shop.example.edu",
-            "  Options -Indexes",
-            "  &lt;LimitExcept GET POST&gt; Deny from all &lt;/LimitExcept&gt;",
-            "&lt;/VirtualHost&gt;"
-          ],
-          "fixWhy": "Disable directory listing (Options -Indexes) and restrict HTTP methods to only what you need (usually GET and POST)."
-        }
-      ],
-      "check": {
-        "type": "mc",
-        "question": "Which configuration flaw happens when one machine hosts multiple websites and an old forgotten test site leaks sensitive files?",
-        "answer": "Unprotected extra virtual host",
-        "wrong": [
-          { "text": "Buffer overflow in framework C code", "why": "A buffer overflow is a server software bug, not a virtual-hosting setup mistake." },
-          { "text": "Directory listing on /files/", "why": "Directory listing shows folder contents when no home page exists." },
-          { "text": "Padding oracle inside .NET", "why": "That is a framework software flaw, not an extra virtual host." }
-        ],
-        "hints": ["Check the bottom-right card on slide 16."],
-        "explanation": "Virtual-hosting mistakes leave old or unprotected test sites running alongside production on the same machine."
-      }
-    },
-    {
-      "id": "s3",
-      "part": {
-        "label": "Part 2",
-        "title": "Server Software, WAFs & Hardening",
-        "intro": "Bugs in the server itself, why WAFs aren't a cure, and the disciplined hardening checklist."
-      },
-      "title": "Category 2 — Vulnerable Server Software",
-      "html": "<p>Server software is just code too—and code has bugs. A flaw in the server or framework itself can grant <b>remote code execution, file disclosure, or privilege escalation</b> without touching your app's code:</p><ul><li><b>Framework &amp; software flaws:</b> Classic memory bugs like a <b>buffer overflow</b> let attackers run their own commands. Frameworks have flaws too—such as the famous <b>.NET &quot;padding oracle&quot;</b> that let attackers decrypt and forge protected data.</li><li><b>{traversal18|Path traversal &amp; canonicalization}:</b> Encoding tricks (<code>../</code> or Unicode escapes) slip past path checks to read files outside the web root—source code, configs, even <code>/etc/passwd</code>!</li></ul><div class=\"note\"><b>Two practical points:</b> (1) Known flaws change by product and version, so automated scanners (like {nikto|<b>Nikto</b>}) are very effective at spotting known issues. (2) The single best defense is to <b>keep the server patched</b> (and run minimal software).</div>",
-      "cue": {
-        "q": "What is the famous .NET framework flaw cited in the lecture, and what tool spots known server issues well?",
-        "a": "The .NET padding oracle (decrypting and forging protected data). Automated scanners like Nikto are effective at spotting known server flaws and defaults."
-      },
-      "check": {
-        "type": "mc",
-        "question": "Which defense removes the majority of Category 2 (vulnerable server software) flaws before an attacker arrives?",
-        "answer": "Keeping server and framework software minimal and patched",
-        "wrong": [
-          { "text": "Leaving /phpinfo.php online so attackers can check the version", "why": "Sample pages disclose configuration details and help attackers." },
-          { "text": "Enabling HTTP PUT and DELETE across all folders", "why": "Risky HTTP methods widen the attack surface." },
-          { "text": "Turning on directory listing to inspect server logs publicly", "why": "Directory listing exposes files instead of patching bugs." }
-        ],
-        "hints": ["Recall the dark bottom bar on slide 17."],
-        "explanation": "Patched, minimal server software eliminates most known software vulnerabilities before attackers can exploit them."
-      }
-    },
-    {
-      "id": "s4",
-      "title": "Web Application Firewalls (WAFs): Safety Net, Not a Cure",
-      "html": "<p>A {waf|<b>Web Application Firewall (WAF)</b>} is an external filter—either software on the web server or a separate network device (like an IDS/IPS)—that inspects incoming traffic and blocks requests matching known attack signatures.</p><table><thead><tr><th>✓ Where a WAF helps</th><th>✗ Where a WAF falls short</th></tr></thead><tbody><tr><td>Adds an extra layer in front of the app</td><td>Creates a <b>false sense of security</b> — hides the flaw instead of fixing it</td></tr><tr><td>Stops known, clearly defined attacks (worms, obvious payloads)</td><td><b>Signature-based → bypassed</b> via new encodings or moving input across GET / POST body / cookie</td></tr><tr><td>Buys time to detect and respond to an incident</td><td>Any unprotected input channel goes straight around it</td></tr></tbody></table><div class=\"note\"><b>Bottom line:</b> Treat a WAF as a <b>safety net over secure code</b>—never as a replacement for fixing the application.</div>",
-      "cue": {
-        "q": "Why can signature-based WAFs be bypassed—and what is their proper role?",
-        "a": "Attackers bypass signatures with new encodings or by sending the same input in GET, POST body, or a cookie (or an unprotected input). A WAF is a safety net that buys time, never a cure."
-      },
-      "extras": [
-        {
-          "kind": "example",
-          "label": "Bypass Walkthrough",
-          "title": "Why a WAF never fixes the underlying bug",
-          "problem": "A developer spots a SQLi payload in a GET query string, turns on a WAF rule blocking it, and skips fixing the code. What happens next?",
-          "answer": "An attacker encodes the payload differently or sends it via POST body/cookie, slipping straight past the signature rule to the unpatched code.",
-          "steps": [
-            { "ask": "Why did the WAF stop the first probe?", "do": "The request matched a known literal attack signature", "why": "WAFs shine at blocking obvious, known payloads and automated worms." },
-            { "ask": "How does an attacker get around it?", "do": "Try alternate encodings or move the input into a POST body, cookie, or header", "why": "Signature checks often miss variations or alternate channels." },
-            { "ask": "What actually solves the flaw?", "do": "Patch/fix the underlying code (e.g., parameterized SQL) and keep the WAF only as extra depth", "why": "A WAF hides a flaw and buys response time—it never repairs it." }
-          ]
-        }
-      ],
-      "check": {
-        "type": "mc",
-        "question": "Which scenario shows why relying on a WAF alone is dangerous?",
-        "answer": "Signatures get bypassed by encoding or switching inputs",
-        "wrong": [
-          { "text": "A WAF automatically rewrites vulnerable PHP files into parameterized SQL", "why": "WAFs filter HTTP traffic externally and never edit application source code." },
-          { "text": "A WAF permanently removes the need for server patching", "why": "Patching remains essential against server and framework bugs." },
-          { "text": "A WAF only blocks traffic from inside locked local databases", "why": "WAFs sit in front of web traffic, not inside DB storage." }
-        ],
-        "hints": ["Think about encodings and alternate input channels."],
-        "explanation": "WAFs inspect traffic against signatures—new encodings, alternate channels (GET/POST/cookie), or unmonitored inputs bypass them."
-      }
-    },
-    {
-      "id": "s5",
-      "title": "Defending the Application Server (Hardening Checklist)",
-      "html": "<p>Most server-layer compromises are prevented by disciplined {hardening|<b>hardening</b>} and {patching|<b>patching</b>}:</p><table><thead><tr><th>Harden the configuration</th><th>Patch &amp; add depth</th></tr></thead><tbody><tr><td>Change every <b>default password</b>; remove unused default accounts</td><td>Keep server software <b>patched</b>; watch vendor/security advisories</td></tr><tr><td>Remove default &amp; sample content; keep only what business needs</td><td>Run with <b>least privilege</b> — lowest OS account possible</td></tr><tr><td>Lock down <b>admin interfaces</b> behind access controls or firewall</td><td>Use <b>defence in depth</b>: limit what server can reach (e.g., DB rights)</td></tr><tr><td>Disable <b>directory listings</b></td><td>Filter traffic at network layer &amp; watch anomalies with an IDS</td></tr><tr><td>Disable unused HTTP methods (usually keep only <b>GET and POST</b>)</td><td>Treat a <b>WAF</b> as one more layer, never the fix</td></tr><tr><td>Don't run the server as a <b>proxy</b></td><td>—</td></tr></tbody></table><div class=\"note\"><b>Mindset:</b> Reduce the attack surface — turn off what you don't need, lock down what you do, and keep it current.</div>",
-      "cue": {
-        "q": "Which two HTTP methods do most locked-down web servers keep enabled, and what OS account level should the server use?",
-        "a": "Usually keep only GET and POST (disabling PUT, DELETE, etc.). Run the server with least privilege—the lowest OS account it can operate under."
+        "q": "Why is an input vulnerability called 'function-specific'?",
+        "a": "Because the risk depends on the destination function/interpreter consuming the value (shell, file API, XML parser, HTTP fetcher, mail library, LDAP), not merely where the input originated."
       },
       "extras": [
         {
           "kind": "sort",
-          "title": "Sort the server security items",
-          "intro": "Classify each item into Vulnerable Configuration, Vulnerable Server Software, or WAF Limitation.",
-          "bins": ["Vulnerable Config", "Server Software", "WAF Limitation"],
+          "title": "Diagnose the boundary (Knowledge Check)",
+          "intro": "Match each scenario from the lecture's Knowledge Check to the right attack class or defense.",
+          "bins": [
+            "OS command inj.",
+            "Stored XSS",
+            "HttpOnly cookie",
+            "SSRF"
+          ],
           "items": [
-            { "t": "Leaving /phpinfo.php sample page online", "bin": 0, "why": "Leftover sample content is a configuration mistake." },
-            { "t": "Default admin / admin login left unchanged", "bin": 0, "why": "Default credentials are a configuration mistake." },
-            { "t": ".NET padding oracle letting attackers decrypt/forge data", "bin": 1, "why": "A bug inside the framework software itself." },
-            { "t": "Unicode ../ escape reading /etc/passwd outside web root", "bin": 1, "why": "Path traversal/canonicalization flaw in server software." },
-            { "t": "Payload moved from GET query to cookie to dodge a signature", "bin": 2, "why": "Classic signature-based WAF bypass." }
+            {
+              "t": "Q1: A filename is concatenated straight into a shell command",
+              "bin": 0,
+              "why": "Untrusted filename reaches a shell interpreter."
+            },
+            {
+              "t": "Q2: User comments are saved and rendered later as raw HTML",
+              "bin": 1,
+              "why": "Stored payload executes in victims' browsers."
+            },
+            {
+              "t": "Q3: Attribute blocking JavaScript from reading document.cookie",
+              "bin": 2,
+              "why": "HttpOnly blocks direct JS cookie theft (though XSS can still make requests)."
+            },
+            {
+              "t": "Q4: Preview service fetches arbitrary user-supplied URLs",
+              "bin": 3,
+              "why": "Server acts as an attacker-steered HTTP client."
+            }
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "Which HTTP methods should a hardened web server normally KEEP enabled while disabling unused risky ones?",
-        "answer": "GET and POST (disable risky PUT and DELETE)",
+        "question": "What determines the exact risk of an untrusted input value in function-specific attacks?",
+        "answer": "The destination interpreter or back-end service used",
         "wrong": [
-          { "text": "PUT and DELETE only, disabling GET and POST", "why": "Normal web browsing relies on GET/POST, while PUT/DELETE let clients upload or erase files." },
-          { "text": "All WebDAV and proxy methods simultaneously", "why": "Leaving unused methods open widens the attack surface." },
-          { "text": "CONNECT only so anyone can proxy to internal pages", "why": "Open proxies let attackers reach internal-only endpoints." }
+          {
+            "text": "Whether the input arrived via GET instead of POST over HTTPS",
+            "why": "Changing HTTP method or encrypting transit doesn't protect a dangerous back-end sink."
+          },
+          {
+            "text": "The color theme chosen inside the user's browser",
+            "why": "Client visual styling has zero effect on server interpreters."
+          },
+          {
+            "text": "Whether the database uses DECIMAL or INTEGER for prices",
+            "why": "Column types do not neutralize shell, XML, or mail sinks."
+          }
         ],
-        "hints": ["Check bullet 5 under Harden the configuration on slide 19."],
-        "explanation": "Disable unused risky HTTP/WebDAV methods—usually keeping only GET and POST unless an API explicitly needs and authorizes others."
+        "hints": [
+          "Follow the arrow: Input → App function → ? → Impact."
+        ],
+        "explanation": "A harmless plain-text value becomes dangerous when passed unsafely into a shell, file path, XML parser, HTTP client, LDAP query, or mail header."
+      }
+    },
+    {
+      "id": "s2",
+      "title": "OS Command Injection & Path Manipulation",
+      "html": "<p><b>{cmdinj|OS command injection}:</b> Building executable commands by concatenating untrusted strings (like a user-supplied hostname or filename) fails because shell metacharacters change command structure, quoting rules differ across shells/platforms, and blacklists are brittle.</p><ul><li><b>Safer design:</b> Avoid invoking a shell where possible · Use library APIs instead of external commands · Pass arguments as a <b>structured array</b> · Enforce strict {allowlist|allowlists} &amp; type constraints · Run with least privilege and isolate the process.</li></ul><div class=\"note\"><b>Teaching point:</b> Escaping is <b>not</b> a substitute for avoiding a shell boundary.</div><p><b>{traversal|Path manipulation &amp; traversal}:</b> A user-controlled path must never grant unrestricted filesystem access (reaching sensitive files or other tenants).</p><ul><li><b>{canonical|Canonicalize}</b> the resolved path and verify it stays beneath the approved base directory.</li><li>Prefer <b>opaque identifiers</b> mapped to server-side resources instead of accepting raw paths.</li><li>Apply strict <b>filesystem permissions</b> so the app process cannot read unrelated secrets.</li></ul>",
+      "cue": {
+        "q": "Why isn't escaping enough for OS command injection—and how do you fix path traversal?",
+        "a": "Quoting/escaping differs across shells and platforms and is brittle; avoid invoking a shell completely by using library APIs or structured argument arrays. For path traversal, canonicalize and verify paths stay inside the approved base directory, prefer opaque IDs, and restrict filesystem permissions."
+      },
+      "extras": [
+        {
+          "kind": "bug",
+          "title": "Spot the unsafe shell boundary",
+          "intro": "Click the line that lets untrusted input alter an OS command's structure.",
+          "lang": "python",
+          "lines": [
+            "import subprocess",
+            "host = request.args.get(&quot;host&quot;, &quot;&quot;)",
+            "cmd = &quot;ping -c 1 &quot; + host",
+            "subprocess.run(cmd, shell=True)"
+          ],
+          "bug": 3,
+          "hint": "Look for the option that hands a concatenated string straight to an OS shell.",
+          "why": "Passing a concatenated string with shell=True lets shell metacharacters in host inject arbitrary OS commands.",
+          "fix": [
+            "import subprocess, re",
+            "host = request.args.get(&quot;host&quot;, &quot;&quot;)",
+            "if not re.fullmatch(r&quot;[a-zA-Z0-9.-]+&quot;, host): abort(400)",
+            "subprocess.run([&quot;ping&quot;, &quot;-c&quot;, &quot;1&quot;, host], shell=False)"
+          ],
+          "fixWhy": "Allowlist the input shape and pass arguments as a structured array with shell=False (or use a library API)."
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which design best prevents OS command injection when an app must invoke a system utility?",
+        "answer": "Avoid the shell, use argument arrays, allowlists, least priv",
+        "wrong": [
+          {
+            "text": "Concatenate strings into shell=True after stripping one semicolon character",
+            "why": "Shells have many metacharacters and platform-specific quoting rules; blacklists break easily."
+          },
+          {
+            "text": "Rely exclusively on client-side JavaScript regex checks before submitting",
+            "why": "Attackers can bypass browser checks with raw HTTP requests."
+          },
+          {
+            "text": "Run the web server as root so commands execute faster",
+            "why": "Running as root maximizes blast radius if compromised."
+          }
+        ],
+        "hints": [
+          "Remember: escaping is not a substitute for avoiding a shell boundary."
+        ],
+        "explanation": "Prefer library APIs over external commands; if required, pass structured argument arrays without a shell, enforce strict allowlists, and apply least privilege."
+      }
+    },
+    {
+      "id": "s3",
+      "title": "XML Parsers, Server-Side Request Injection (SSRF) & Mail Injection",
+      "html": "<p><b>{xxe|XML &amp; parser-related injection}:</b> When untrusted XML is parsed with dangerous features enabled (or values enter XML unencoded), consequences include <b>unauthorized file/network access, data disclosure, server-side requests, and parser resource exhaustion</b>. <i>Defend:</i> disable external entity resolution when not needed, use hardened parser settings, validate expected schema &amp; size, and keep parsers patched.</p><p><b>{ssrf|Server-side request injection (SSRF)}:</b> Whenever a feature fetches a URL, <b>the server becomes a network client on the user's behalf</b> (<code>User URL → App fetch → Internal services → Response</code>). Attackers can hit internal endpoints, cloud metadata services, or unexpected protocols! <i>Defend:</i> destination allowlists, strict URL parsing, <b>DNS/IP validation at connection time</b>, redirect controls, egress filtering, and network segmentation.</p><p><b>Mail-service injection:</b> Contact forms, password resets, bulk mail, and user-controlled recipient/subject fields can alter SMTP headers or commands when built from raw input. <i>Defend:</i> mature mail libraries &amp; structured fields, <b>reject CR/LF characters</b> in header values, fix sender/routing server-side, limit recipients &amp; volume, and monitor anomalies.</p>",
+      "cue": {
+        "q": "Why must SSRF defenses validate the resolved IP at connection time—and what two characters must mail headers reject?",
+        "a": "Validating a few suspicious strings fails against redirects or DNS resolution tricks—validate the actual resolved IP at connection time. Mail headers must reject CR (\\r) and LF (\\n) line breaks."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why does an email contact form need to reject CR/LF characters in user-supplied header fields like Subject?",
+        "answer": "CR/LF injects extra SMTP headers or alters the message layout",
+        "wrong": [
+          {
+            "text": "CR/LF characters automatically enable XML external entity resolution",
+            "why": "XXE is an XML parser issue, not an SMTP header issue."
+          },
+          {
+            "text": "Mail libraries cannot transmit messages longer than 10 characters with CR/LF",
+            "why": "The threat is header/command injection, not a 10-character limit."
+          },
+          {
+            "text": "CR/LF bypasses SameSite=Strict browser cookies automatically",
+            "why": "Mail injection targets SMTP services, not browser cookie policies."
+          }
+        ],
+        "hints": [
+          "Think about what separates one HTTP or SMTP header line from the next."
+        ],
+        "explanation": "Injecting carriage-return/line-feed (CR/LF) breaks out of the header value to add forged recipients or SMTP headers."
+      }
+    },
+    {
+      "id": "s4",
+      "part": {
+        "label": "Part 2",
+        "title": "JavaScript, Cookies & Safe Testing",
+        "intro": "How browser trust boundaries interact with XSS, cookies, and CSRF—plus a safe 5-step workflow."
+      },
+      "title": "The JavaScript Security Boundary & XSS Bridge",
+      "html": "<div class=\"flow\"><b>Boundary:</b> Untrusted data (URL, form, API) → DOM / script context → Browser security model → User data / session impact</div><p>JavaScript isn't inherently unsafe—risk emerges when untrusted data enters executable or privileged browser contexts through unsafe {domsink|DOM sinks} such as <code>innerHTML</code> or <code>document.write</code>.</p><ul><li>Use <code>textContent</code>, safe DOM APIs, context-aware output encoding, and a strict {csp|Content Security Policy (CSP)}.</li><li>Treat <b>third-party scripts and browser extensions</b> as part of your client-side attack surface too.</li></ul><p>All three XSS classes cross this bridge: <b>Reflected</b> (returned in request response), <b>Stored</b> (saved and rendered to other users), and <b>DOM-based</b> (client JS writes untrusted data into an unsafe DOM/HTML sink).</p>",
+      "cue": {
+        "q": "What besides your own code is part of the client-side attack surface?",
+        "a": "Third-party scripts and browser extensions, alongside unsafe DOM sinks like innerHTML and document.write."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which defensive tool restricts which scripts a browser is allowed to load and execute on a page?",
+        "answer": "A strict Content Security Policy",
+        "wrong": [
+          {
+            "text": "Rejecting CR/LF inside mail headers",
+            "why": "That protects SMTP mail services, not browser script execution."
+          },
+          {
+            "text": "Canonicalizing filesystem paths",
+            "why": "That protects server files from path traversal, not client DOM execution."
+          },
+          {
+            "text": "Disabling XML external entities",
+            "why": "That protects XML parsers against XXE."
+          }
+        ],
+        "hints": [
+          "Think of the three-letter browser security policy header paired with textContent."
+        ],
+        "explanation": "Use safe DOM APIs (textContent), context-aware encoding, and a strict Content Security Policy (CSP) to limit script execution."
+      }
+    },
+    {
+      "id": "s5",
+      "title": "Cookies, Attributes & JS/Cookie/CSRF Interaction",
+      "html": "<p>A session cookie often acts as a <b>bearer token</b>: possession grants access. <b>Session cookies</b> live until the browser closes; <b>persistent cookies</b> survive until expiry or deletion (longer lifetimes increase exposure if stolen).</p><table><thead><tr><th>{cookieattr|Attribute}</th><th>What it does</th><th>Security note</th></tr></thead><tbody><tr><td><code>Secure</code></td><td>Send only over HTTPS</td><td>Stops exposure over plaintext HTTP</td></tr><tr><td><code>HttpOnly</code></td><td>Block JS access via <code>document.cookie</code></td><td>Stops many XSS thefts; <b>does NOT stop XSS itself</b></td></tr><tr><td><code>SameSite</code></td><td>Control cross-site cookie sending</td><td>Choose <code>Lax / Strict / None</code> deliberately to cut CSRF</td></tr><tr><td><code>Domain / Path</code></td><td>Limit hosts &amp; URL paths receiving it</td><td>Avoid broad scope unless required</td></tr><tr><td><code>Expires / Max-Age</code></td><td>Set cookie lifetime</td><td>Prefer short-lived session credentials</td></tr></tbody></table><div class=\"note\"><b>Critical nuance:</b> If XSS exists, <code>HttpOnly</code> blocks reading the cookie directly—<b>yet the injected script can still read page content, capture form input, and send authenticated requests using the victim's active session!</b> XSS can also defeat CSRF protections because the script runs inside the trusted origin.</div>",
+      "cue": {
+        "q": "If a site has XSS, does setting HttpOnly make the app safe?",
+        "a": "No! HttpOnly blocks direct reading via document.cookie, but injected JavaScript can still read page data, capture form inputs, and perform authenticated actions—and can even defeat CSRF tokens."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A site enables HttpOnly, Secure, and SameSite=Lax on session cookies, yet still contains a Stored XSS bug. What can an attacker's script STILL do?",
+        "answer": "Read pages, capture input, and send requests as the victim",
+        "wrong": [
+          {
+            "text": "Nothing at all, because HttpOnly prevents any JavaScript from running on the page",
+            "why": "HttpOnly only blocks document.cookie; it does not stop injected script execution."
+          },
+          {
+            "text": "Read the raw session cookie straight from document.cookie",
+            "why": "HttpOnly specifically prevents JavaScript from reading document.cookie."
+          },
+          {
+            "text": "Decrypt HTTPS network packets from unrelated websites",
+            "why": "XSS operates only inside the vulnerable site's own origin."
+          }
+        ],
+        "hints": [
+          "Remember: HttpOnly reduces cookie readability; it does not fix XSS itself."
+        ],
+        "explanation": "HttpOnly stops document.cookie theft, yet an XSS payload inside the trusted origin can still act as the victim, steal visible page data, and bypass CSRF checks."
+      }
+    },
+    {
+      "id": "s6",
+      "title": "Safe 5-Step Testing Workflow & Image Preview Case Study",
+      "html": "<p>Test only systems you own or are explicitly authorized to assess. Follow this disciplined 5-step workflow for function-specific inputs:</p><ol><li><b>Map:</b> Identify every input and the server-side function consuming it.</li><li><b>Trace:</b> Follow data from source to sink (shell, file API, parser, URL fetch, mail library).</li><li><b>Bound:</b> Use benign boundary and malformed-input tests in a controlled environment.</li><li><b>Verify:</b> Confirm observed behavior and impact without accessing unrelated data.</li><li><b>Fix:</b> Apply context-specific controls, retest, and add regression tests.</li></ol>",
+      "cue": {
+        "q": "List the 5 steps of the safe testing workflow and the key SSRF IP ranges an image preview fetcher must block.",
+        "a": "Map → Trace → Bound → Verify → Fix. Block private, loopback, link-local, and cloud metadata IP ranges—plus restrict protocols, redirects, response sizes, and timeouts."
+      },
+      "extras": [
+        {
+          "kind": "order",
+          "title": "Order the safe function-specific testing workflow",
+          "intro": "Arrange the 5 steps from mapping inputs to adding regression tests.",
+          "result": "Map → Trace → Bound → Verify → Fix.",
+          "steps": [
+            "Map every input and the server-side function consuming it",
+            "Trace data from source to sink (shell, file, parser, URL fetch, mail)",
+            "Bound tests using benign boundary/malformed inputs in a controlled environment",
+            "Verify behavior and impact without touching unrelated data",
+            "Fix with context-specific controls, retest, and add regression tests"
+          ]
+        },
+        {
+          "kind": "example",
+          "label": "Mini Case Study",
+          "title": "Secure redesign: the image preview feature",
+          "problem": "A user pastes an image URL; the server downloads, resizes, and previews it. Right now it accepts arbitrary destinations and follows redirects. How do you redesign it safely?",
+          "answer": "Allowlist approved image hosts, resolve/validate IPs, block private/loopback/link-local/metadata ranges, cap redirects/size/timeouts, and isolate fetches with egress controls.",
+          "steps": [
+            {
+              "ask": "Why is the current design risky?",
+              "do": "The server acts as a user-steered HTTP client (SSRF)",
+              "why": "Attackers can reach internal services or cloud metadata endpoints, including via redirects."
+            },
+            {
+              "ask": "How do you restrict destinations?",
+              "do": "Allow only approved public image hosts / vetted domains",
+              "why": "Strict allowlisting blocks arbitrary internal hosts upfront."
+            },
+            {
+              "ask": "How do you stop IP/DNS tricks?",
+              "do": "Resolve &amp; validate IPs; block private, loopback, link-local &amp; metadata ranges",
+              "why": "Prevents DNS/encoding tricks from hitting internal network addresses."
+            },
+            {
+              "ask": "How do you contain residual risk?",
+              "do": "Restrict protocols, redirects, response size &amp; timeouts; run in an isolated service with egress controls",
+              "why": "Even a bypassed parser cannot reach sensitive internal systems or stall resources."
+            }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which IP ranges must a secure server-side image preview fetcher explicitly block after resolving DNS?",
+        "answer": "Private, loopback, link-local, metadata IPs",
+        "wrong": [
+          {
+            "text": "Only public CDN image hostnames over HTTPS",
+            "why": "Approved public image hosts are what you allow, not block."
+          },
+          {
+            "text": "Only IPv4 addresses ending in .jpg or .png",
+            "why": "IP addresses do not end in file extensions."
+          },
+          {
+            "text": "All external traffic except port 22 SSH",
+            "why": "Image fetchers should block internal/metadata ranges and allow only approved HTTP/HTTPS image hosts."
+          }
+        ],
+        "hints": [
+          "Recall the 5-bullet secure redesign box on slide 19."
+        ],
+        "explanation": "Resolve and validate destination IPs to block private, loopback, link-local, and cloud metadata ranges, and restrict redirects, size, and timeouts."
       }
     }
   ],
-  "sheet": "Lecture 10 Part 2 (WAHH Ch 18) on one page: 6 config flaws, server software bugs, WAF limits, and hardening checklist.",
+  "sheet": "Lecture 11 on one page: function-specific sinks, OS/path/XML/SSRF/mail defenses, cookies, and safe testing.",
   "rules": [
-    { "t": "Stack Risk", "h": "<div class=\"flow\">Web App → App/Web Server → OS → Network (app inherits lower flaws)</div>" },
-    { "t": "6 Config Flaws", "h": "<div class=\"note\">Default creds · Sample pages (<code>/phpinfo.php</code>) · Directory listing · Risky methods (<code>PUT/DELETE</code>) · Open proxy · Unprotected virtual host.</div>" },
-    { "t": "Software Flaws", "h": "<div class=\"note\">Buffer overflow · .NET padding oracle · Path traversal (<code>../</code>, Unicode → <code>/etc/passwd</code>). Scan with <b>Nikto</b>; <b>patch</b> promptly!</div>" },
-    { "t": "WAF Reality", "h": "<div class=\"note\">Safety net, not a cure. Stops known worms &amp; buys time—yet bypassed via new encodings or GET/POST/cookie shifts.</div>" },
-    { "t": "Hardening Rule", "h": "<div class=\"note\">Change defaults · Delete samples · Lock admin · No directory listing · Keep only GET/POST · No proxy · Least privilege OS account.</div>" },
-    { "t": "Mindset", "h": "<div class=\"note\">Reduce the attack surface: turn off what you don't need, lock down what you do, and keep it current.</div>" }
+    {
+      "t": "Input Trust Model",
+      "h": "<div class=\"flow\">Untrusted input → App function → Interpreter / service → Impact</div>"
+    },
+    {
+      "t": "OS Command &amp; Path",
+      "h": "<div class=\"note\">Avoid shells (use libraries / arg arrays + allowlists). Canonicalize paths, use opaque IDs, and enforce filesystem permissions.</div>"
+    },
+    {
+      "t": "XML, SSRF &amp; Mail",
+      "h": "<div class=\"note\">XML: disable external entities + schema/size check. SSRF: allowlist + validate resolved IP + block metadata/private. Mail: reject CR/LF.</div>"
+    },
+    {
+      "t": "Cookie Security Flags",
+      "h": "<div class=\"note\"><code>Secure</code> (HTTPS) · <code>HttpOnly</code> (no JS read) · <code>SameSite</code> (CSRF) · tight <code>Domain/Path</code> · short <code>Expires/Max-Age</code>.</div>"
+    },
+    {
+      "t": "HttpOnly Nuance",
+      "h": "<div class=\"note\"><code>HttpOnly</code> blocks <code>document.cookie</code>—it does <b>not</b> stop XSS from acting in the user's session or beating CSRF tokens.</div>"
+    },
+    {
+      "t": "5-Step Testing Flow",
+      "h": "<div class=\"flow\">1. Map → 2. Trace → 3. Bound → 4. Verify → 5. Fix</div>"
+    }
   ],
   "quiz": [
     {
       "id": "q1",
       "type": "mc",
-      "question": "Which server layer sits directly between the Web Application and the Operating System?",
-      "answer": "App / Web Server (Apache)",
+      "question": "Which WAHH (2nd ed.) chapter directly supports function-specific back-end input attacks like OS commands, paths, XML, and mail?",
+      "answer": "Chapter 10 — Attacking Back-End Components",
       "wrong": [
-        { "text": "Network cables and routers", "why": "Network infrastructure sits below the OS at the bottom of the stack." },
-        { "text": "Browser CSS stylesheets", "why": "CSS runs inside the client browser, not underneath the app on the server." },
-        { "text": "Client-side localStorage", "why": "localStorage is browser storage, not a server layer." }
+        {
+          "text": "Chapter 17 — Attacking Application Architecture",
+          "why": "Chapter 17 supports tiered architectures and shared hosting (covered in Chapter 12 here)."
+        },
+        {
+          "text": "Chapter 7 — Attacking Session Management",
+          "why": "Chapter 7 covers session tokens and cookies."
+        },
+        {
+          "text": "Chapter 12 — Attacking Users: Cross-Site Scripting",
+          "why": "Chapter 12 covers XSS in the browser."
+        }
       ],
-      "hints": ["Check the 4-box stack on slide 15."],
-      "explanation": "Stack order: Web Application → Application/Web Server (Apache, IIS, Tomcat) → Operating System → Network Infrastructure."
+      "hints": [
+        "Recall the Reading Map on slide 4."
+      ],
+      "explanation": "WAHH Ch 10 directly covers OS command injection, file-path manipulation, XML interpreter injection, back-end HTTP request injection, and mail-service injection."
     },
     {
       "id": "q2",
       "type": "mc",
-      "question": "Why does exposing /phpinfo.php count as a vulnerable configuration flaw?",
-      "answer": "It is a leftover sample page leaking server settings",
+      "question": "Why does escaping user input fail as the sole defense against OS command injection?",
+      "answer": "Escaping differs by shell and stays brittle; skip the shell entirely",
       "wrong": [
-        { "text": "It is a C++ memory buffer overflow inside the CPU", "why": "Leftover test pages are setup mistakes, not buffer overflows." },
-        { "text": "It automatically turns every password into Argon2", "why": "phpinfo() reveals PHP configuration rather than securing passwords." },
-        { "text": "It prevents browsers from submitting POST requests", "why": "It simply leaks server configuration info." }
+        {
+          "text": "Operating systems ignore escaping when commands run inside HTTPS",
+          "why": "HTTPS encrypts transit; shells still parse metacharacters locally."
+        },
+        {
+          "text": "Library APIs are always slower and forbidden inside Python and PHP",
+          "why": "Library APIs are faster and strongly recommended over shell calls."
+        },
+        {
+          "text": "Structured argument arrays automatically execute shell metacharacters",
+          "why": "Passing structured argument arrays without a shell avoids shell interpretation altogether."
+        }
       ],
-      "hints": ["Default & sample content left on the server."],
-      "explanation": "Remove default and sample pages like /phpinfo.php so they don't disclose internal paths, versions, and settings."
+      "hints": [
+        "Recall the orange teaching point on slide 7."
+      ],
+      "explanation": "Escaping is not a substitute for avoiding a shell boundary. Prefer library APIs or structured argument arrays with strict allowlists."
     },
     {
       "id": "q3",
       "type": "mc",
-      "question": "What happens when directory listing is left enabled on a folder like /files/ with no home page?",
-      "answer": "It displays a browsable list of all folder files",
+      "question": "Instead of accepting a raw file path from a user to download a document, what safer identifier pattern should the server use?",
+      "answer": "Opaque IDs mapped server-side plus strict path verification",
       "wrong": [
-        { "text": "The server deletes every file in the folder automatically", "why": "Directory listing exposes filenames; it does not delete them." },
-        { "text": "The server refuses connections with HTTP 500", "why": "With listing enabled, it returns a 200 index of files." },
-        { "text": "It blocks GET requests while enabling PUT and DELETE", "why": "HTTP method restrictions are configured separately." }
+        {
+          "text": "Full absolute paths passed inside visible URL query strings",
+          "why": "Raw user paths expose directory layout and invite path traversal."
+        },
+        {
+          "text": "Base64-encoded ../ sequences checked only by client JavaScript",
+          "why": "Client checks are easily bypassed and encoded paths still traverse."
+        },
+        {
+          "text": "Storing all tenants' files inside one world-readable /tmp directory",
+          "why": "Shared writable/readable folders destroy tenant isolation."
+        }
       ],
-      "hints": ["With no index page, the server shows the whole folder."],
-      "explanation": "Disable directory listings so attackers cannot casually enumerate uploaded or hidden files."
+      "hints": [
+        "Map a harmless token/ID on the server to the real file path."
+      ],
+      "explanation": "Use opaque server-mapped IDs, canonicalize resolved paths to verify they remain inside the approved base directory, and enforce strict filesystem permissions."
     },
     {
       "id": "q4",
       "type": "mc",
-      "question": "Why are HTTP/WebDAV methods like PUT and DELETE dangerous if left enabled unnecessarily?",
-      "answer": "Attackers can upload or erase server files",
+      "question": "Which consequence can arise when an XML parser processes untrusted XML with external entity resolution enabled?",
+      "answer": "Unauthorized access, data leaks, SSRF, and exhaustion",
       "wrong": [
-        { "text": "They only change font sizes in mobile Chrome", "why": "PUT and DELETE act on server resources, not CSS fonts." },
-        { "text": "They automatically patch known Apache bugs", "why": "Risky methods widen the attack surface instead of patching." },
-        { "text": "They prevent admin accounts from logging in over HTTPS", "why": "They allow unauthorized resource modification if left open." }
+        {
+          "text": "Automatic upgrading of plain HTTP cookies to SameSite=Strict",
+          "why": "XML parsers cannot harden browser cookie attributes."
+        },
+        {
+          "text": "Instant password rotation inside bcrypt storage",
+          "why": "XXE leaks or abuses server access rather than rotating hashes."
+        },
+        {
+          "text": "Only minor CSS alignment shifts inside mobile headers",
+          "why": "XML parser flaws are severe back-end vulnerabilities."
+        }
       ],
-      "hints": ["Compare reading (GET) vs uploading (PUT) and erasing (DELETE)."],
-      "explanation": "Disable unused HTTP/WebDAV methods—keeping typically only GET and POST unless explicitly needed and authorized."
+      "hints": [
+        "Check the 'Potential consequences' card on slide 9."
+      ],
+      "explanation": "Unsafe XML parser features enable file/network access, data disclosure, SSRF-like behavior, and parser resource exhaustion."
     },
     {
       "id": "q5",
       "type": "mc",
-      "question": "What can an attacker do when a web server is misconfigured as an open proxy?",
-      "answer": "Fetch other URLs, including internal-only pages",
+      "question": "Which XML parser setting is a primary defense against unsafe external resolution?",
+      "answer": "Disable external entities, limit size, and patch",
       "wrong": [
-        { "text": "Convert SQLite tables into normalized CSV spreadsheets", "why": "Open proxies forward HTTP requests, not normalize schemas." },
-        { "text": "Bypass browser Same-Origin Policy on offline laptops", "why": "Proxies abuse server outbound requests." },
-        { "text": "Disable bcrypt salting inside the OS kernel", "why": "Open proxies do not modify password hashing." }
+        {
+          "text": "Turning on directory listing to inspect uploaded XML files publicly",
+          "why": "Directory listing exposes files to attackers."
+        },
+        {
+          "text": "Adding HttpOnly to XML response bodies",
+          "why": "HttpOnly is a Set-Cookie attribute, not an XML parser control."
+        },
+        {
+          "text": "Stripping the word SELECT once from XML tags",
+          "why": "That neither stops XXE nor parser resource exhaustion."
+        }
       ],
-      "hints": ["The server fetches other addresses on your behalf."],
-      "explanation": "Don't run a web server as a proxy, or attackers can bounce requests through it to reach internal-only resources."
+      "hints": [
+        "Turn off the risky parser feature you don't need."
+      ],
+      "explanation": "Disable external entity resolution, use hardened parser defaults, validate expected schema and size, and keep parsers patched."
     },
     {
       "id": "q6",
       "type": "mc",
-      "question": "Which vulnerability is a classic example of a memory flaw in web server software itself?",
-      "answer": "A buffer overflow running attacker commands",
+      "question": "When an application fetches a user-supplied URL, what role does the server take on?",
+      "answer": "It acts as a server-side client reaching internal hosts too",
       "wrong": [
-        { "text": "Leaving admin / admin as the dashboard password", "why": "Default passwords are a configuration flaw, not a memory bug." },
-        { "text": "Forgetting to remove a sample setup page", "why": "Sample pages are leftover content configuration flaws." },
-        { "text": "Enabling folder listing on /files/", "why": "Directory listing is a setup mistake." }
+        {
+          "text": "It becomes a passive CSS renderer running offline inside the user's phone",
+          "why": "The server actively initiates outbound network connections."
+        },
+        {
+          "text": "It automatically enforces the browser's Same-Origin Policy on internal LAN hosts",
+          "why": "Server HTTP clients do not enforce browser SOP."
+        },
+        {
+          "text": "It blocks all redirects and loopback addresses automatically by default",
+          "why": "HTTP libraries often follow redirects and reach internal IPs unless explicitly restricted."
+        }
       ],
-      "hints": ["Check the left card on slide 17."],
-      "explanation": "Buffer overflows in server software can grant remote code execution without any bug in your web app code."
+      "hints": [
+        "Recall the subtitle of slide 10."
+      ],
+      "explanation": "URL-fetching features turn the server into an outbound client—enabling SSRF against internal endpoints and cloud metadata unless destination IPs, redirects, and egress are controlled."
     },
     {
       "id": "q7",
       "type": "mc",
-      "question": "What did the famous .NET &quot;padding oracle&quot; flaw allow attackers to do?",
-      "answer": "Decrypt and forge protected data",
+      "question": "Which feature list matches the common risky targets for mail-service injection?",
+      "answer": "Contact forms, reset mails, subjects, forwarding",
       "wrong": [
-        { "text": "List directory contents only when no index.html exists", "why": "That describes directory listing." },
-        { "text": "Speed up static image caching on phones", "why": "Padding oracles break cryptographic confidentiality/integrity." },
-        { "text": "Automatically delete unused default accounts", "why": "Padding oracles are serious vulnerabilities, not hardening helpers." }
+        {
+          "text": "Static CSS color variables and SVG brand logos",
+          "why": "Static assets never talk to SMTP mail services."
+        },
+        {
+          "text": "Offline spreadsheet formulas on a personal laptop",
+          "why": "SMTP mail injection targets server-side email workflows."
+        },
+        {
+          "text": "Database foreign keys and primary keys",
+          "why": "Keys enforce table integrity, not SMTP protocol headers."
+        }
       ],
-      "hints": ["Check the second sentence of the left card on slide 17."],
-      "explanation": "Even application frameworks have software bugs—the .NET padding oracle let attackers decrypt and forge protected data."
+      "hints": [
+        "Check slide 11: Common risky features."
+      ],
+      "explanation": "Any workflow passing raw user input into SMTP commands, headers, recipients, or subjects can be abused for mail-service injection."
     },
     {
       "id": "q8",
       "type": "mc",
-      "question": "Which encoding trick can slip past naive server path checks to read /etc/passwd outside the web root?",
-      "answer": "../ or Unicode escapes past path checks",
+      "question": "Which protocol/directory technologies are grouped under the sixth function-specific attack family?",
+      "answer": "LDAP, XPath, SOAP, and structured queries",
       "wrong": [
-        { "text": "Changing GET to POST on a static CSS file", "why": "HTTP verb changes don't traverse directories." },
-        { "text": "Adding a single space after -- in MySQL", "why": "That is SQL comment syntax, not path traversal." },
-        { "text": "Using double quotes instead of single quotes in PHP", "why": "Quote choice in PHP is unrelated to server path traversal." }
+        {
+          "text": "Ethernet, Wi-Fi, and fiber-optic cables",
+          "why": "Those are Link-layer physical transmission media."
+        },
+        {
+          "text": "PNG, SVG, and WebP image formats",
+          "why": "Image formats are not directory query protocols."
+        },
+        {
+          "text": "HTML margin, padding, and border-radius rules",
+          "why": "Those are CSS layout properties."
+        }
       ],
-      "hints": ["Check the right card on slide 17."],
-      "explanation": "Path traversal uses ../ or encoded Unicode escapes to break past weak checks and disclose files like source code, configs, or /etc/passwd."
+      "hints": [
+        "Check the bottom-right card of slide 6."
+      ],
+      "explanation": "Structured directory/protocol queries like LDAP, XPath, and SOAP share the exact same injection risk when raw input shapes the query."
     },
     {
       "id": "q9",
       "type": "mc",
-      "question": "In which area of application-server testing are automated scanners like Nikto especially effective?",
-      "answer": "Known server software flaws and default exposures",
+      "question": "Which cookie attribute restricts a cookie so browsers only send it over encrypted HTTPS connections?",
+      "answer": "Secure",
       "wrong": [
-        { "text": "Discovering subtle app-specific multi-stage business-logic flaws", "why": "Scanners miss logic flaws (Ch 11); they excel at known server signatures and defaults." },
-        { "text": "Decrypting salted Argon2 password hashes offline", "why": "Nikto is a web server scanner, not a hash cracker." },
-        { "text": "Designing ER diagrams for many-to-many tables", "why": "Nikto inspects web servers, not database schemas." }
+        {
+          "text": "HttpOnly",
+          "why": "HttpOnly blocks JavaScript access via document.cookie."
+        },
+        {
+          "text": "SameSite",
+          "why": "SameSite controls cross-site cookie sending behavior."
+        },
+        {
+          "text": "Max-Age",
+          "why": "Max-Age controls how long the cookie persists."
+        }
       ],
-      "hints": ["Compare Ch 11 (scanners miss them) vs Ch 18 (scanners shine)."],
-      "explanation": "Unlike logic flaws, known server versions, default files, and misconfigurations are areas where automated scanners like Nikto shine."
+      "hints": [
+        "Reduces exposure over plaintext transport."
+      ],
+      "explanation": "The Secure attribute tells the browser never to send the cookie over unencrypted HTTP."
     },
     {
       "id": "q10",
       "type": "mc",
-      "question": "What are the two ways a Web Application Firewall (WAF) can be deployed?",
-      "answer": "Server software or separate network device",
+      "question": "What is the security trade-off of using a long-lived persistent cookie instead of a short-lived session cookie?",
+      "answer": "Long lifetimes widen the window if stolen",
       "wrong": [
-        { "text": "Inside each user's mobile cookie or HTML meta tag", "why": "WAFs run server-side or on the network, never inside client cookies." },
-        { "text": "Only inside an offline spreadsheet macro", "why": "WAFs inspect live HTTP traffic." },
-        { "text": "Inside CSS media queries", "why": "CSS styles layout; it cannot filter attacks." }
+        {
+          "text": "Persistent cookies automatically disable HTTPS on the server",
+          "why": "Persistent cookies still obey the Secure flag."
+        },
+        {
+          "text": "Persistent cookies cannot ever carry the HttpOnly attribute",
+          "why": "Both session and persistent cookies support HttpOnly."
+        },
+        {
+          "text": "Browsers delete persistent cookies before the user leaves the page",
+          "why": "Session cookies end with the browser session; persistent ones survive until expiry."
+        }
       ],
-      "hints": ["Check the 'What it is' box on slide 18."],
-      "explanation": "A WAF runs as either an application-firewall module on the server or a separate network inspection device."
+      "hints": [
+        "Check the middle card on slide 14."
+      ],
+      "explanation": "Prefer short-lived session credentials where practical because long lifetimes widen exposure after compromise."
     },
     {
       "id": "q11",
       "type": "mc",
-      "question": "Which statement correctly lists a real benefit of deploying a WAF?",
-      "answer": "Blocks known worms and buys response time",
+      "question": "How can XSS defeat CSRF protections even when anti-CSRF tokens and SameSite cookies are enabled?",
+      "answer": "Injected script runs in the origin and reads tokens",
       "wrong": [
-        { "text": "It permanently repairs flawed PHP and SQL source code", "why": "A WAF only masks flaws externally; it never fixes code." },
-        { "text": "It guarantees zero bypasses under every possible encoding", "why": "Signature-based WAFs can be bypassed with new encodings or channels." },
-        { "text": "It eliminates the need for least-privilege DB accounts", "why": "WAFs complement—never replace—least privilege and patching." }
+        {
+          "text": "Because XSS physically cuts the server's Ethernet cable",
+          "why": "XSS runs inside the browser origin."
+        },
+        {
+          "text": "Because anti-CSRF tokens always turn off the Same-Origin Policy",
+          "why": "CSRF tokens rely on SOP; XSS breaks that assumption by running inside the origin."
+        },
+        {
+          "text": "Because SameSite=Strict only works on mail-service SMTP headers",
+          "why": "SameSite is a browser cookie attribute."
+        }
       ],
-      "hints": ["Check the green 'Where it helps' card on slide 18."],
-      "explanation": "A WAF adds depth, stops known worms and obvious signatures, and buys incident-response time."
+      "hints": [
+        "Same origin = trusted script execution."
+      ],
+      "explanation": "An XSS script runs from inside the app's trusted origin, allowing it to make authenticated state-changing requests and defeat CSRF defenses."
     },
     {
       "id": "q12",
       "type": "mc",
-      "question": "Why must admin interfaces on an application server be locked down behind access controls or a firewall?",
-      "answer": "Exposed consoles let attackers change settings or host",
+      "question": "In the 5-step safe testing workflow, what should happen during Step 3 (Bound)?",
+      "answer": "Benign boundary tests in a controlled lab",
       "wrong": [
-        { "text": "Admin pages run faster when public to the entire internet", "why": "Public admin consoles create massive exposure." },
-        { "text": "Firewall rules automatically change default admin / admin passwords", "why": "Passwords must still be changed manually." },
-        { "text": "Locking admin pages prevents users from loading images", "why": "Restricting admin pages leaves public site resources working normally." }
+        {
+          "text": "Exfiltrate real customer credit cards to prove maximum severity",
+          "why": "Step 4 explicitly says verify WITHOUT accessing unrelated data."
+        },
+        {
+          "text": "Run unthrottled destructive attacks against third-party sites",
+          "why": "Test only systems you own or have written permission to assess."
+        },
+        {
+          "text": "Delete production logs so no alerts trigger during testing",
+          "why": "Never tamper with production security logs."
+        }
       ],
-      "hints": ["Bullet 3 under Harden the configuration on slide 19."],
-      "explanation": "Keep server and app administration interfaces restricted behind strong access controls or network firewalls—never open to the public."
+      "hints": [
+        "Map → Trace → Bound → Verify → Fix."
+      ],
+      "explanation": "Bound uses benign boundary/malformed inputs in a controlled environment to test safely without destructive impact."
     },
     {
       "id": "q13",
       "type": "mc",
-      "question": "Which OS privilege level should an application/web server process run under?",
-      "answer": "Least privilege — lowest working OS account",
+      "question": "In the image preview SSRF case study, why should you restrict redirects and timeouts alongside IP checks?",
+      "answer": "Redirects reach internal IPs; big files drain resources",
       "wrong": [
-        { "text": "Root / SYSTEM so no file check ever fails", "why": "Running as root gives any server bug instant full OS takeover." },
-        { "text": "Shared DB superuser across every hosted customer", "why": "Sharing superuser accounts destroys both least privilege and tenant isolation." },
-        { "text": "Unauthenticated guest network proxy", "why": "Proxies expose internal endpoints." }
+        {
+          "text": "Redirects automatically upgrade images to 4K resolution",
+          "why": "HTTP redirects send the server's fetcher to another URL—potentially internal."
+        },
+        {
+          "text": "Timeouts encrypt the image preview with Argon2",
+          "why": "Timeouts cap resource hangs, not encryption."
+        },
+        {
+          "text": "Restricting redirects removes the need for destination allowlists",
+          "why": "Allowlists, IP validation, redirect limits, and egress controls work together."
+        }
       ],
-      "hints": ["Bullet 2 under Patch & add depth on slide 19."],
-      "explanation": "Running the server with a minimal OS account limits what an attacker can read or modify if the server is compromised."
+      "hints": [
+        "Think about an attacker passing a public URL that replies with 302 Location: http://169.254.169.254/..."
+      ],
+      "explanation": "Attackers use HTTP redirects to sidestep initial URL checks and slow/huge payloads to stall the fetcher service."
     },
     {
       "id": "q14",
       "type": "mc",
-      "question": "What pattern connects ALL six Category 1 vulnerable configuration flaws?",
-      "answer": "Each is left on, open, or at its default",
+      "question": "Which Cookie attribute deliberately controls cross-site cookie sending using values Lax, Strict, or None?",
+      "answer": "SameSite",
       "wrong": [
-        { "text": "Each requires reversing encrypted .NET padding math", "why": "That describes a Category 2 software flaw." },
-        { "text": "Each only happens when browsers disable JavaScript", "why": "Server setup flaws affect the server directly regardless of client JS." },
-        { "text": "Each can be fixed simply by adding a CSS reset", "why": "Server configuration must be hardened on the server." }
+        {
+          "text": "HttpOnly",
+          "why": "HttpOnly hides cookies from document.cookie."
+        },
+        {
+          "text": "Domain",
+          "why": "Domain specifies which hostnames/subdomains match."
+        },
+        {
+          "text": "Expires",
+          "why": "Expires sets a timestamp for cookie expiration."
+        }
       ],
-      "hints": ["Check the dark bottom bar on slide 16."],
-      "explanation": "Default creds, sample pages, directory listings, risky methods, open proxies, and extra virtual hosts are all setup omissions."
+      "hints": [
+        "Choose Lax, Strict, or None deliberately."
+      ],
+      "explanation": "SameSite controls whether browsers attach cookies on cross-site requests, reducing CSRF risks."
     },
     {
       "id": "q15",
       "type": "mc",
-      "question": "Which habit best summarizes defending the application server layer?",
-      "answer": "Disable extras, lock down, keep patched",
+      "question": "What does a safe regression test at Step 5 (Fix) of the testing workflow guarantee?",
+      "answer": "Context fixes stay and block regressions in future edits",
       "wrong": [
-        { "text": "Enable every optional feature and hide links in CSS", "why": "Unused features widen the attack surface, and hiding links provides zero security." },
-        { "text": "Rely solely on a WAF while skipping vendor patches", "why": "WAFs can be bypassed and never replace patching." },
-        { "text": "Keep default sample sites online for convenience", "why": "Sample sites leak internal settings and create easy wins." }
+        {
+          "text": "No user can ever upload an image over HTTPS again",
+          "why": "Proper fixes keep features working safely."
+        },
+        {
+          "text": "Third-party browser extensions are permanently uninstalled from all user laptops",
+          "why": "Server tests cannot uninstall client extensions."
+        },
+        {
+          "text": "The application no longer needs authentication or session cookies",
+          "why": "Input fixes complement—never replace—auth and sessions."
+        }
       ],
-      "hints": ["Check the dark Mindset bar on slide 19."],
-      "explanation": "Hardening, minimal software, least privilege, patching, and network/WAF depth all work together to shrink the attack surface."
+      "hints": [
+        "Fix → retest → regression test."
+      ],
+      "explanation": "After applying context-specific controls and retesting, regression tests ensure the vulnerability stays fixed across future changes."
     }
   ],
   "glossary": {
-    "misconfig": { "name": "Vulnerable configuration", "full": "Server setup flaws (Category 1)", "what": "Defaults, leftover pages, directory listings, risky methods, open proxies, or forgotten virtual hosts.", "plain": "Leaving the back window unlocked after moving in.", "background": "Easy wins for attackers—not coding bugs.", "related": ["hardening", "serverflaw"] },
-    "serverflaw": { "name": "Vulnerable server software", "full": "Platform & framework bugs (Category 2)", "what": "Defects in Apache/IIS/Tomcat/frameworks like buffer overflows, padding oracles, or path traversal.", "plain": "A crack built into the building's own concrete.", "background": "Primary defense is keeping software minimal and patched.", "related": ["patching", "nikto", "traversal18"] },
-    "traversal18": { "name": "Path traversal", "full": "Canonicalization bypass", "what": "Using ../ or Unicode escapes to read files outside the web root (e.g., /etc/passwd).", "plain": "Slipping past the lobby door into the basement records.", "background": "Fixed through patching, canonicalization, and permissions.", "related": ["serverflaw", "patching"] },
-    "nikto": { "name": "Nikto", "full": "Automated web server scanner", "what": "Scanner effective at spotting known server flaws, outdated versions, and default/sample files.", "plain": "An inspector checking the building against a known fault list.", "background": "Great for server bugs; poor at app-specific logic flaws.", "related": ["serverflaw"] },
-    "waf": { "name": "WAF", "full": "Web Application Firewall", "what": "External signature-based filter blocking known attack payloads in front of a web app.", "plain": "A metal detector at the entrance—useful, yet bypassable.", "background": "Buys time against obvious worms; never replaces fixing code or patching.", "related": ["hardening"] },
-    "hardening": { "name": "Hardening", "full": "Configuration lockdown", "what": "Changing defaults, removing samples, disabling directory listing/unused methods/proxy, locking admin.", "plain": "Locking every door and removing spare keys.", "background": "Shrinks the attack surface dramatically.", "related": ["misconfig", "patching", "waf"] },
-    "patching": { "name": "Patching", "full": "Security updates", "what": "Applying vendor fixes promptly to eliminate known server and framework flaws.", "plain": "Fixing cracks in the wall before burglars arrive.", "background": "Single best defense against Category 2 server flaws.", "related": ["serverflaw", "hardening"] }
+    "cmdinj": {
+      "name": "OS command injection",
+      "full": "Shell injection",
+      "what": "Untrusted input alters or appends commands executed by an operating-system shell.",
+      "plain": "Sneaking an extra order onto a terminal command.",
+      "background": "Fix by avoiding the shell, using library APIs or structured argument arrays + allowlists.",
+      "related": [
+        "allowlist",
+        "traversal"
+      ]
+    },
+    "traversal": {
+      "name": "Path manipulation",
+      "full": "Path traversal",
+      "what": "User-supplied filenames/paths escape the intended folder to read or affect unintended files.",
+      "plain": "Using ../ to sneak out of the public folder.",
+      "background": "Fix with canonicalization, base-directory checks, opaque IDs, and filesystem permissions.",
+      "related": [
+        "canonical",
+        "cmdinj"
+      ]
+    },
+    "canonical": {
+      "name": "Canonicalization",
+      "full": "Path normalization",
+      "what": "Resolving a path to its single real location (removing ../ and symlinks) before checking permissions.",
+      "plain": "Simplifying the directions before checking the address.",
+      "background": "Always verify the canonical path stays beneath the approved base directory.",
+      "related": [
+        "traversal"
+      ]
+    },
+    "xxe": {
+      "name": "XML / parser injection",
+      "full": "Unsafe XML resolution",
+      "what": "Crafted XML alters parser behavior, triggers external entities (files/network), or exhausts resources.",
+      "plain": "Tricking a document reader into fetching secret files.",
+      "background": "Disable external entities, validate schema/size, and keep parsers patched.",
+      "related": [
+        "ssrf"
+      ]
+    },
+    "ssrf": {
+      "name": "SSRF",
+      "full": "Server-Side Request Forgery",
+      "what": "Forcing a server's URL fetcher to contact internal endpoints, cloud metadata, or unexpected protocols.",
+      "plain": "Making the security guard knock on locked doors for you.",
+      "background": "Fix with allowlists, connection-time IP validation, redirect limits, and egress filtering.",
+      "related": [
+        "xxe",
+        "allowlist"
+      ]
+    },
+    "allowlist": {
+      "name": "Allowlist",
+      "full": "Strict valid-input list",
+      "what": "Accepting only explicitly approved hosts, commands, types, or values.",
+      "plain": "Only letting approved names past the gate.",
+      "background": "Far stronger than blacklists or string escaping.",
+      "related": [
+        "cmdinj",
+        "ssrf"
+      ]
+    },
+    "domsink": {
+      "name": "DOM sink",
+      "full": "Unsafe JavaScript output sink",
+      "what": "Browser APIs like innerHTML or document.write that parse strings as executable HTML/JS.",
+      "plain": "A megaphone that executes whatever text you hand it.",
+      "background": "Replace with textContent and safe DOM APIs.",
+      "related": [
+        "csp",
+        "cookieattr"
+      ]
+    },
+    "csp": {
+      "name": "CSP",
+      "full": "Content Security Policy",
+      "what": "HTTP response header restricting which script and resource sources a browser may run.",
+      "plain": "A strict rulebook telling the browser which scripts to trust.",
+      "background": "Adds defense in depth alongside encoding and safe DOM APIs.",
+      "related": [
+        "domsink",
+        "cookieattr"
+      ]
+    },
+    "cookieattr": {
+      "name": "Cookie attributes",
+      "full": "Secure, HttpOnly, SameSite, Domain/Path, Expires",
+      "what": "Flags governing when and how browsers transmit or expose a cookie.",
+      "plain": "Rules stamped onto the session wristband.",
+      "background": "HttpOnly stops document.cookie theft, yet cannot stop XSS from making authenticated requests.",
+      "related": [
+        "domsink",
+        "csp"
+      ]
+    }
   }
 }

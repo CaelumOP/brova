@@ -1,74 +1,100 @@
 {
   "course": "SEC3205",
   "chapter": 12,
-  "title": "Shared Hosting & Emerging Attack Trends",
-  "short": "Hosting & trends",
-  "minutes": 35,
-  "source": "Advanced Topics Parts 2–3 (Dr. Ahmed Bukhari, Slides 21–35) · WAHH Ch 17 & 2026 Threat Reports",
-  "big": "Modern applications rarely run alone: they share infrastructure with other customers and connect to external packages, APIs, and SaaS tools. Security therefore depends on strong {isolation|<b>tenant isolation</b>} across files, processes, databases, networks, and the {controlplane|<b>control plane</b>}—plus adapting to 2025–2026 threats: faster vulnerability exploitation, {tokentheft|<b>identity &amp; token theft</b>}, {supplychain|<b>supply-chain abuse</b>}, and AI-accelerated attacks. The goal is simple: control trust boundaries, not just filter suspicious strings.",
+  "title": "Shared Hosting & Tenant Isolation",
+  "short": "Shared hosting",
+  "minutes": 25,
+  "source": "Lecture 12 (Lect11_Lect13 Part 2, Dr. Ahmed Bukhari, Slides 21–25) · WAHH Ch 17",
+  "big": "In {sharedhosting|<b>shared hosting</b>}, one platform and {controlplane|<b>control plane</b>} serve Tenant A, Tenant B, and Tenant C side by side. Efficiency rises—but every shared layer becomes a high-value boundary. Strong {isolation|<b>tenant isolation</b>} is a platform property spanning files, processes, memory, credentials, databases, networks, and management APIs. Always ask one blunt defensive question: <b>if one tenant is fully compromised, what prevents reaching any other tenant?</b>",
   "map": [
+    ["sharedhosting", "requires strict", "isolation"],
     ["isolation", "protects against", "crosstenant"],
-    ["controlplane", "must enforce strict separation for", "isolation"],
-    ["leastpriv", "helps enforce", "isolation"],
-    ["tokentheft", "is reduced by", "phishmfa"],
-    ["supplychain", "requires strong", "federation"]
+    ["controlplane", "must enforce account separation for", "isolation"],
+    ["leastpriv", "strengthens", "isolation"],
+    ["noisyneighbor", "is prevented by quotas alongside", "isolation"]
   ],
   "sections": [
     {
       "id": "s1",
       "part": {
         "label": "Part 1",
-        "title": "Shared Hosting & Tenant Isolation",
-        "intro": "How one shared platform separates multiple customers—and the six layers where boundaries can fail."
+        "title": "Shared Platforms & Isolation Boundaries",
+        "intro": "Why running multiple tenants on one platform turns every shared layer into a security boundary."
       },
-      "title": "One Platform, Multiple Tenants — Six Failure Layers",
-      "html": "<p>In {sharedhosting|<b>shared hosting</b>}, one host and {controlplane|<b>control plane</b>} run separate applications for Tenant A, Tenant B, and Tenant C side by side. Efficiency goes up—but the platform becomes a high-value isolation boundary.</p><p>The core security objective is strong {isolation|<b>tenant isolation</b>} across files, processes, memory, credentials, databases, network access, and management interfaces. A weakness in just one layer can expose another tenant:</p><table><thead><tr><th>Layer</th><th>How isolation fails</th></tr></thead><tbody><tr><td><b>Filesystem</b></td><td>Predictable paths, weak permissions, or shared writable directories</td></tr><tr><td><b>Process boundary</b></td><td>Apps running under the same OS identity or overly broad privileges</td></tr><tr><td><b>Config &amp; secrets</b></td><td>Readable environment files, backups, logs, or control-panel credentials</td></tr><tr><td><b>Database</b></td><td>Shared credentials, weak schema separation, or cross-tenant authorization flaws</td></tr><tr><td><b>Network</b></td><td>Unrestricted east-west traffic or exposed internal management services</td></tr><tr><td><b>Control plane</b></td><td>Weak account separation in hosting dashboards, deploy tools, or APIs</td></tr></tbody></table><div class=\"note\"><b>Key idea:</b> Isolation is only as strong as the weakest layer—one shared writable folder or weak API boundary can undo separation everywhere else.</div>",
+      "title": "One Platform, Multiple Tenants",
+      "html": "<p>In {sharedhosting|<b>shared hosting</b>}, one host and {controlplane|<b>control plane</b>} run applications for multiple independent customers—<b>Tenant A, Tenant B, and Tenant C</b>—on common infrastructure.</p><div class=\"flow\"><b>Shared host / control plane</b> → Tenant A app · Tenant B app · Tenant C app</div><p>Sharing saves cost and simplifies operations, yet creates a high-value boundary. The security objective is strong {isolation|<b>tenant isolation</b>} across seven dimensions:</p><ul><li><b>Files</b> and storage directories</li><li><b>Processes</b> and runtime identities</li><li><b>Memory</b> and execution environments</li><li><b>Credentials</b> and secrets</li><li><b>Databases</b> and schemas</li><li><b>Network access</b> and internal ports</li><li><b>Management interfaces</b> (dashboards, deploy tools, APIs)</li></ul><div class=\"note\"><b>Key idea:</b> Isolation is a <b>platform property</b>—an individual tenant cannot fully defend itself if the underlying shared platform leaks across boundaries.</div>",
+      "cue": {
+        "q": "Across which seven areas must shared hosting enforce strong tenant isolation?",
+        "a": "Files, processes, memory, credentials, databases, network access, and management interfaces."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In shared hosting, what is the primary security objective when multiple tenants share one platform?",
+        "answer": "Isolate files, processes, memory, creds, DBs, and networks",
+        "wrong": [
+          { "text": "Sharing one admin database login to simplify customer backups", "why": "Shared credentials eliminate database-level tenant isolation." },
+          { "text": "Allowing tenants to browse each other's writable temp folders", "why": "Shared writable folders break filesystem isolation." },
+          { "text": "Leaving internal management ports open on flat tenant networks", "why": "Exposed management interfaces enable cross-tenant abuse." }
+        ],
+        "hints": ["Check the caption under the Tenant A / B / C diagram on slide 21."],
+        "explanation": "Shared hosting must isolate files, processes, memory, credentials, databases, network access, and management interfaces."
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Six Layers Where Tenant Isolation Fails",
+      "html": "<p>A weakness in just <b>one</b> layer can expose resources belonging to another tenant:</p><table><thead><tr><th>Layer</th><th>Common isolation failure</th></tr></thead><tbody><tr><td><b>Filesystem</b></td><td>Predictable paths, weak permissions, or shared writable directories</td></tr><tr><td><b>Process boundary</b></td><td>Applications running under the same OS identity or overly broad privileges</td></tr><tr><td><b>Configuration &amp; secrets</b></td><td>Readable environment files, backups, logs, or control-panel credentials</td></tr><tr><td><b>Database</b></td><td>Shared credentials, weak schema separation, or cross-tenant authorization flaws</td></tr><tr><td><b>Network</b></td><td>Unrestricted east-west traffic or exposed internal management services</td></tr><tr><td><b>Control plane</b></td><td>Weak account separation in hosting dashboards, deployment tools, or APIs</td></tr></tbody></table><div class=\"note\"><b>Remember:</b> Teams often isolate live databases carefully yet overlook shared backup buckets, logs, or temp directories.</div>",
       "cue": {
         "q": "Name the six layers where tenant isolation can fail in shared hosting.",
-        "a": "Filesystem, process boundary, configuration & secrets, database, network (east-west/internal mgmt), and control plane (dashboards, deploy tools, APIs)."
+        "a": "Filesystem, process boundary, configuration & secrets, database, network (east-west/internal management), and control plane (dashboards, deploy tools, APIs)."
       },
       "extras": [
         {
           "kind": "sort",
           "title": "Group the six isolation failure layers",
-          "intro": "Sort each concrete weakness into the right platform category.",
+          "intro": "Sort each shared-hosting weakness into the right platform category.",
           "bins": ["Host & Runtime", "Data & Secrets", "Network & Control Plane"],
           "items": [
-            { "t": "Shared writable directories and predictable file paths", "bin": 0, "why": "Filesystem permissions belong to the host and runtime layer." },
-            { "t": "Multiple apps sharing the same OS user identity", "bin": 0, "why": "Process boundaries isolate running workloads on the host." },
+            { "t": "Shared writable directories and predictable file paths", "bin": 0, "why": "Filesystem paths and permissions belong to host &amp; runtime isolation." },
+            { "t": "Multiple apps sharing the same OS user identity", "bin": 0, "why": "Process boundaries separate running tenant workloads." },
             { "t": "Readable environment files, backups, and logs", "bin": 1, "why": "Configuration files and secrets protect sensitive tenant data." },
             { "t": "Shared DB credentials or weak schema separation", "bin": 1, "why": "Database isolation separates tenant records and credentials." },
-            { "t": "Unrestricted east-west traffic between tenants", "bin": 2, "why": "Network segmentation controls lateral movement inside the platform." },
-            { "t": "Weak account separation in hosting dashboards and APIs", "bin": 2, "why": "Control-plane APIs manage all tenants and must isolate accounts strictly." }
+            { "t": "Unrestricted east-west traffic between tenants", "bin": 2, "why": "Network segmentation blocks lateral movement across tenants." },
+            { "t": "Weak account separation in hosting dashboards and APIs", "bin": 2, "why": "Control-plane APIs govern all tenants and require strict account separation." }
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "Which shared-hosting flaw represents a control-plane failure rather than a filesystem failure?",
-        "answer": "Weak account separation in dashboards, deploy tools, or APIs",
+        "question": "Which shared-hosting mistake represents a control-plane isolation failure?",
+        "answer": "Weak separation in dashboards, deploy tools, or APIs",
         "wrong": [
-          { "text": "Predictable directory paths with overly broad folder permissions", "why": "Directory paths and permissions are filesystem-layer failures." },
-          { "text": "Applications sharing the same OS process user identity", "why": "Shared OS users are process-boundary failures." },
-          { "text": "Unrestricted east-west traffic reaching internal management ports", "why": "East-west traffic restrictions belong to the network layer." }
+          { "text": "Predictable directory paths with overly broad permissions", "why": "Paths and permissions are filesystem-layer failures." },
+          { "text": "Apps running under the exact same OS user identity", "why": "Shared OS identities are process-boundary failures." },
+          { "text": "Unrestricted east-west traffic reaching internal ports", "why": "East-west traffic belongs to the network layer." }
         ],
-        "hints": ["Think about the dashboards and APIs used to manage the hosting platform."],
-        "explanation": "The control plane covers hosting dashboards, deployment tools, and management APIs—weak separation there lets one account affect another."
+        "hints": ["Think about hosting dashboards and management APIs."],
+        "explanation": "Control-plane failures come from weak account separation in hosting dashboards, deployment tools, or APIs."
       }
     },
     {
-      "id": "s2",
-      "title": "Cross-Tenant Risk Model & Provider Responsibilities",
-      "html": "<p>To threat-model shared infrastructure conceptually, ask one blunt defensive question: <b>if one tenant is fully compromised, what prevents the attacker from reaching any other tenant?</b></p><div class=\"flow\"><b>Initial foothold</b> (low-priv app) → <b>Local discovery</b> (shared paths/configs) → <b>Boundary weakness</b> (broad perms) → <b>Cross-tenant impact</b> (other tenant's data) → <b>Persistence / abuse</b> (control plane)</div><p>Because {isolation|<b>tenant isolation</b>} is a platform property—not just a single app setting—hosting providers carry three core responsibilities:</p><table><thead><tr><th>Responsibility</th><th>Core controls</th></tr></thead><tbody><tr><td><b>Identity isolation</b></td><td>Unique service identities · {leastpriv|least privilege} · MFA for admins · tenant-scoped roles · secure secrets management</td></tr><tr><td><b>Workload isolation</b></td><td>Separate processes and containers/VMs · hardened runtime · filesystem boundaries · resource quotas · patch management</td></tr><tr><td><b>Visibility &amp; response</b></td><td>Centralized logs · tenant-aware monitoring · anomaly detection · backup isolation · incident playbooks &amp; evidence retention</td></tr></tbody></table>",
+      "id": "s3",
+      "part": {
+        "label": "Part 2",
+        "title": "Threat Modeling, Provider Duties & Assessments",
+        "intro": "How cross-tenant compromise unfolds conceptually—and how providers defend and verify isolation."
+      },
+      "title": "Cross-Tenant Attack Path (Conceptual Threat Model)",
+      "html": "<p>To threat-model shared infrastructure conceptually—not as an exploitation recipe—trace five stages:</p><div class=\"flow\"><b>Initial foothold</b> (low-priv app) → <b>Local discovery</b> (shared paths/configs) → <b>Boundary weakness</b> (broad perms) → <b>Cross-tenant impact</b> (other tenant's data) → <b>Persistence / abuse</b> (control plane)</div><p>Use one anchor defensive question during architecture review: <b>if one tenant is fully compromised, what prevents the attacker from reaching any other tenant?</b></p>",
       "cue": {
-        "q": "What is the single defensive question for shared hosting—and what are the provider's three responsibility pillars?",
-        "a": "Question: If one tenant is fully compromised, what prevents reaching any other tenant? Pillars: Identity isolation, Workload isolation, and Visibility & response."
+        "q": "List the 5 conceptual stages from one tenant to another—and the anchor defensive question.",
+        "a": "Initial foothold → Local discovery → Boundary weakness → Cross-tenant impact → Persistence/abuse. Question: If one tenant is fully compromised, what prevents reaching any other tenant?"
       },
       "extras": [
         {
           "kind": "order",
           "title": "Order the conceptual cross-tenant attack path",
-          "intro": "Arrange the 5 threat-modeling stages from first step to lasting impact.",
+          "intro": "Arrange the 5 threat-modeling stages from initial compromise to lasting impact.",
           "steps": [
             "Initial foothold — compromise a low-privilege hosted application",
             "Local discovery — identify shared paths, identities, or exposed config",
@@ -80,356 +106,273 @@
       ],
       "check": {
         "type": "mc",
-        "question": "Which set of controls belongs under a provider's Visibility & Response responsibility?",
-        "answer": "Centralized logs, monitoring, backup isolation, and playbooks",
+        "question": "In the 5-stage cross-tenant attack path, which stage immediately follows 'Local discovery'?",
+        "answer": "Boundary weakness — overly broad permissions found",
         "wrong": [
-          { "text": "Separate containers/VMs, resource quotas, and hardened OS runtimes", "why": "Those controls belong under workload isolation." },
-          { "text": "Unique service identities, admin MFA, and tenant-scoped IAM roles", "why": "Those controls belong under identity isolation." },
-          { "text": "Removing HTML comments and changing button colors in CSS", "why": "UI styling is unrelated to platform visibility or incident response." }
+          { "text": "Initial foothold — compromising a low-privilege hosted app", "why": "Initial foothold comes first, before local discovery." },
+          { "text": "Persistence / abuse — misusing the hosting control plane", "why": "Persistence/abuse is the final stage after cross-tenant impact." },
+          { "text": "Emergency patching — closing the flaw before any breach", "why": "Patching is a defense, not a stage in the attack path." }
         ],
-        "hints": ["Think about detection, recovery, and evidence retention."],
-        "explanation": "Visibility & response covers centralized logs, tenant-aware monitoring, anomaly detection, backup isolation, incident playbooks, and evidence retention."
-      }
-    },
-    {
-      "id": "s3",
-      "title": "Shared-Infrastructure Assessment Checklist",
-      "html": "<p>When reviewing shared infrastructure under a <b>documented, authorized assessment scope</b>, defenders verify seven concrete areas (aligned with WAHH Ch 17 and Ch 21 §10):</p><ol><li><b>Confirm tenant boundaries:</b> identities, directories, processes, databases, storage, and networks.</li><li><b>Permission inheritance:</b> review inherited permissions and any shared writable locations.</li><li><b>Scoped artifacts:</b> verify that secrets, backups, logs, and temporary files are strictly tenant-scoped.</li><li><b>Control-panel &amp; API authorization:</b> verify strict authorization between customer accounts.</li><li><b>Availability controls:</b> assess resource-exhaustion protections and {noisyneighbor|<b>noisy-neighbor</b>} limits.</li><li><b>Incident containment test:</b> verify one tenant's compromise can be contained without exposing others.</li><li><b>Provider evidence:</b> review independent assurance, vulnerability management, and incident notification terms.</li></ol><div class=\"note\"><b>Remember:</b> Always check shared backups, logs, and temp files—teams often isolate live databases carefully yet forget a shared backup bucket or temp directory.</div>",
-      "cue": {
-        "q": "Why do assessments specifically check noisy-neighbor controls and provider evidence?",
-        "a": "Noisy-neighbor controls stop one tenant from exhausting shared CPU/disk/memory and disrupting others; provider evidence verifies independent assurance, patching, and incident notification."
-      },
-      "check": {
-        "type": "mc",
-        "question": "Why should a shared-hosting security review test incident isolation specifically?",
-        "answer": "Confirm one tenant breach stays contained from other tenants",
-        "wrong": [
-          { "text": "To prove every customer shares identical backup encryption keys", "why": "Shared keys break tenant isolation; backups must be tenant-scoped." },
-          { "text": "To disable resource quotas so busy apps never slow down", "why": "Removing quotas increases noisy-neighbor and exhaustion risk." },
-          { "text": "To allow customer APIs to read neighboring dashboards directly", "why": "Cross-account dashboard access is an authorization failure." }
-        ],
-        "hints": ["Recall checklist item 6 on slide 25."],
-        "explanation": "Containment testing checks whether an incident affecting one tenant stays isolated instead of spilling across shared infrastructure."
+        "hints": ["Trace the 5 boxes left-to-right on slide 23."],
+        "explanation": "Sequence: Initial foothold → Local discovery → Boundary weakness → Cross-tenant impact → Persistence / abuse."
       }
     },
     {
       "id": "s4",
-      "part": {
-        "label": "Part 2",
-        "title": "2025–2026 Attack Trends & Layered Synthesis",
-        "intro": "How familiar weaknesses are exploited faster today—and how four defense layers fit together."
-      },
-      "title": "Faster Exploitation & Identity / Token Theft",
-      "html": "<p>Recent reporting (Google Cloud Threat Horizons H1 2026, Unit 42 Global IR Report 2026, CrowdStrike 2026 Threat Hunting Report) highlights a clear shift: <b>familiar weaknesses, faster exploitation</b>. Attackers increasingly combine three paths: <b>software exploitation</b> (third-party software overtaking weak credentials in Google Cloud's observed H2 2025 subset), <b>identity compromise</b> (present in <b>83%</b> of cloud/SaaS incidents in that H2 2025 IR analysis), and <b>trusted integrations</b>.</p><table><thead><tr><th>Trend</th><th>What is happening</th><th>Defensive priorities</th></tr></thead><tbody><tr><td><b>Trend 1: Faster exploitation</b></td><td>The disclosure-to-exploitation window is shrinking rapidly. A sharp H1→H2 2025 jump appeared in Google Cloud's observed subset <i>(caveat: not a universal industry-wide rate)</i>.</td><td>Asset &amp; dependency inventory · exposure-based prioritization · emergency patch pathways · temporary mitigations &amp; WAF rules · continuous verification</td></tr><tr><td><b>Trend 2: {tokentheft|Identity, tokens &amp; session theft}</b></td><td>Attackers favor valid access over noisy attacks—targeting passwords, MFA recovery, browser cookies/tokens, OAuth/SaaS grants, service accounts, API keys, CI/CD secrets, help-desk &amp; federation.</td><td>{phishmfa|Phishing-resistant MFA} for privileged users · short-lived, scoped, rotating tokens · conditional access &amp; device posture · revoke sessions after signals · monitor token use &amp; data export</td></tr></tbody></table><div class=\"note\"><b>Key nuance:</b> Treat report percentages and jumps as <b>observed subsets</b>, not universal rates across every industry—use them to sharpen risk-based patching and identity defense.</div>",
+      "title": "Provider Responsibilities: Three Pillars",
+      "html": "<p>Because tenant {isolation|<b>isolation</b>} is a platform property—not merely an application setting—shared-hosting providers carry three core responsibilities:</p><table><thead><tr><th>Pillar</th><th>Core controls</th></tr></thead><tbody><tr><td><b>Identity isolation</b></td><td>Unique service identities · {leastpriv|<b>least privilege</b>} · MFA for administrators · tenant-scoped roles · secure secrets management</td></tr><tr><td><b>Workload isolation</b></td><td>Separate processes and containers/VMs · hardened runtime · filesystem boundaries · resource quotas · patch management</td></tr><tr><td><b>Visibility &amp; response</b></td><td>Centralized logs · tenant-aware monitoring · anomaly detection · backup isolation · incident playbooks &amp; evidence retention</td></tr></tbody></table>",
       "cue": {
-        "q": "In Trend 2, name four targets beyond plain passwords—and what important caveat applies to Trend 1's chart?",
-        "a": "Targets: MFA recovery, session cookies/tokens, OAuth/SaaS grants, service accounts/API keys/CI-CD secrets, help-desk & federation. Caveat: Trend 1 reflects Google Cloud's observed subset, not a universal industry-wide rate."
+        "q": "Name the provider's three responsibility pillars and two controls inside each.",
+        "a": "Identity isolation (unique service IDs, least privilege, admin MFA, tenant-scoped roles, secrets mgmt); Workload isolation (separate containers/VMs, hardened runtime, filesystem boundaries, quotas, patching); Visibility & response (centralized logs, tenant-aware monitoring, anomaly detection, backup isolation, playbooks/evidence retention)."
       },
       "check": {
         "type": "mc",
-        "question": "Which caveat should you remember when citing the sharp H1→H2 2025 jump in known-vulnerability exploitation?",
-        "answer": "An observed subset in Google Cloud data, not a universal rate",
+        "question": "Which set of controls belongs under a provider's Visibility & Response pillar?",
+        "answer": "Central logs, monitoring, backup isolation, playbooks",
         "wrong": [
-          { "text": "It proves patching is no longer helpful against public software flaws", "why": "Shrinking windows make rapid, risk-based patching more important, not less." },
-          { "text": "It means weak credentials no longer exist anywhere in cloud apps", "why": "Identity issues still appeared in 83% of cloud/SaaS IR incidents." },
-          { "text": "It applies solely to isolated offline desktop spreadsheets", "why": "The report covers cloud, SaaS, and internet-facing software." }
+          { "text": "Separate containers/VMs, quotas, and hardened OS runtimes", "why": "Those belong under Workload isolation." },
+          { "text": "Unique service IDs, admin MFA, and tenant-scoped roles", "why": "Those belong under Identity isolation." },
+          { "text": "Changing button colors and removing CSS comments", "why": "UI styling is unrelated to platform visibility or incident response." }
         ],
-        "hints": ["Check the red caveat label under the Trend 1 interpretation box."],
-        "explanation": "The lecture emphasizes accurately scoping report findings: the H1→H2 2025 jump is an observed subset, not a universal industry-wide rate."
+        "hints": ["Think about detection, backups, and incident handling."],
+        "explanation": "Visibility & response covers centralized logs, tenant-aware monitoring, anomaly detection, backup isolation, incident playbooks, and evidence retention."
       }
     },
     {
       "id": "s5",
-      "title": "Supply-Chain Abuse, API Trust & AI Force Multiplier",
-      "html": "<p>Two more 2025–2026 trends widen the attack surface far beyond your own app code:</p><p><b>Trend 3 — {supplychain|Supply-chain &amp; API trust abuse}:</b> Compromised dependencies and connected services create indirect entry paths into cloud and SaaS environments:</p><div class=\"flow\"><b>Compromised package / vendor</b> → <b>Developer or CI/CD workflow</b> → <b>Cloud / SaaS identity token</b> → <b>Data, APIs &amp; downstream tenants</b></div><ul><li>Pin and verify dependencies; protect package publishing and build pipelines.</li><li>Use {federation|<b>workload identity federation</b>} carefully; scope CI/CD permissions and avoid long-lived secrets.</li><li>Inventory APIs and OAuth integrations; review grants, scopes, owners, and data access.</li></ul><p><b>Trend 4 — AI as an attacker force multiplier:</b> AI accelerates discovery, tailored lures, and adaptation—<b>but does not replace basic security failures</b>:</p><table><thead><tr><th>Speed &amp; scale</th><th>Human targeting</th><th>Defensive response</th></tr></thead><tbody><tr><td>Shortens discovery-to-exploit timelines and scales tailored attempts</td><td>Voice impersonation, convincing lures, and identity-recovery manipulation</td><td>Automate asset discovery, patch prioritization, identity anomaly detection &amp; containment</td></tr></tbody></table>",
+      "title": "Shared-Infrastructure Security Assessment Checklist",
+      "html": "<p>Under a <b>documented, authorized assessment scope</b>, review seven areas aligned with WAHH Ch 17 and Ch 21 §10:</p><ol><li><b>Confirm tenant boundaries:</b> identities, directories, processes, databases, storage, and networks.</li><li><b>Permission inheritance:</b> review inherited permissions and shared writable locations.</li><li><b>Scoped artifacts:</b> verify secrets, backups, logs, and temporary files are strictly tenant-scoped.</li><li><b>Control-panel &amp; API authorization:</b> verify strict authorization between customer accounts.</li><li><b>Availability controls:</b> assess resource-exhaustion protections and {noisyneighbor|<b>noisy-neighbor</b>} limits.</li><li><b>Incident containment test:</b> verify one tenant's compromise stays contained without exposing others.</li><li><b>Provider evidence:</b> review independent assurance, vulnerability management, and incident notification terms.</li></ol>",
       "cue": {
-        "q": "Trace the 4-step supply-chain trust path—and explain what AI changes (and doesn't change) for attackers.",
-        "a": "Path: Compromised package/vendor → Dev or CI/CD workflow → Cloud/SaaS identity token → Data/APIs/downstream tenants. AI boosts speed, scale, and human targeting, yet does not replace basic security failures."
+        "q": "Why does the assessment checklist check both noisy-neighbor controls and provider evidence?",
+        "a": "Noisy-neighbor controls keep one tenant from exhausting shared resources and degrading others; provider evidence verifies independent assurance, vulnerability management, and incident notification."
       },
-      "extras": [
-        {
-          "kind": "sort",
-          "title": "Match each defense to its 2025–2026 trend",
-          "intro": "Place each defensive action under the trend it primarily counters.",
-          "bins": ["Fast Vuln Exploitation", "Identity & Token Theft", "Supply Chain & API Trust"],
-          "items": [
-            { "t": "Emergency patch pathways and temporary WAF rules", "bin": 0, "why": "Shrinking disclosure-to-exploit windows require rapid patching and temporary mitigations." },
-            { "t": "Asset and dependency inventory with exposure prioritization", "bin": 0, "why": "Knowing what is exposed tells teams what to patch first." },
-            { "t": "Phishing-resistant MFA and conditional access checks", "bin": 1, "why": "Stronger authentication resists credential, recovery, and session abuse." },
-            { "t": "Short-lived rotating tokens and rapid session revocation", "bin": 1, "why": "Limiting token lifetime reduces damage from stolen credentials or cookies." },
-            { "t": "Pinning dependencies and protecting CI/CD build pipelines", "bin": 2, "why": "Build integrity stops compromised packages from poisoning deployments." },
-            { "t": "Inventorying OAuth grants, scopes, owners, and API access", "bin": 2, "why": "Reviewing integrations prevents silent abuse of connected SaaS trust." }
-          ]
-        }
-      ],
       "check": {
         "type": "mc",
-        "question": "Which defense specifically reduces long-lived credential risk in CI/CD build pipelines?",
-        "answer": "Scoped CI/CD rights and federation without long-lived secrets",
+        "question": "Why should a shared-hosting security review test incident isolation specifically?",
+        "answer": "To confirm one breach stays contained from other tenants",
         "wrong": [
-          { "text": "Sharing one permanent admin API key across every developer repo", "why": "Shared long-lived keys maximize blast radius if leaked." },
-          { "text": "Granting every third-party OAuth integration full tenant ownership", "why": "Excessive OAuth scopes widen supply-chain and API trust abuse." },
-          { "text": "Skipping dependency pinning so builds always pull unverified updates", "why": "Unpinned dependencies expose pipelines directly to tampered packages." }
+          { "text": "To prove every tenant shares identical backup encryption keys", "why": "Shared backup keys break tenant isolation." },
+          { "text": "To disable resource quotas so busy apps never slow down", "why": "Removing quotas increases noisy-neighbor and exhaustion risk." },
+          { "text": "To let customer APIs read neighboring dashboards directly", "why": "Cross-account dashboard access is an authorization flaw." }
         ],
-        "hints": ["Check bullet 2 under Trend 3 on slide 29."],
-        "explanation": "Use workload identity federation carefully, scope CI/CD permissions tightly, and avoid storing long-lived secrets in pipelines."
-      }
-    },
-    {
-      "id": "s6",
-      "title": "Four-Layer Defense Model & Key Takeaways",
-      "html": "<p>Bringing both parts of Advanced Topics together gives a clean {layereddefense|<b>four-layer defense model</b>}:</p><table><thead><tr><th>Layer</th><th>What you enforce</th></tr></thead><tbody><tr><td><b>1. Input &amp; interpreter safety</b></td><td>Context-aware validation · safe APIs · parameterization · hardened parsers</td></tr><tr><td><b>2. Browser &amp; session safety</b></td><td>XSS prevention · secure cookie attributes · CSRF defenses · token lifecycle controls</td></tr><tr><td><b>3. Tenant &amp; workload isolation</b></td><td>{leastpriv|Least privilege} · per-tenant identities · runtime isolation · network segmentation</td></tr><tr><td><b>4. Ecosystem &amp; operations</b></td><td>Dependency governance · API inventory · rapid patching · monitoring · response readiness</td></tr></tbody></table><p><b>Three takeaways to carry into any review:</b></p><ul><li><b>Input is contextual:</b> understand the destination (shell, file system, parser, HTTP client, or mail service).</li><li><b>Browser state is sensitive:</b> JavaScript, XSS, cookies, and CSRF interact—one control never replaces the others.</li><li><b>Isolation must be enforced:</b> shared platforms need tenant-aware identities, permissions, runtime boundaries, and monitoring.</li></ul>",
-      "cue": {
-        "q": "Name the four layers of the synthesis defense model and the three key takeaways.",
-        "a": "Layers: (1) Input & interpreter safety, (2) Browser & session safety, (3) Tenant & workload isolation, (4) Ecosystem & operations. Takeaways: Input is contextual; Browser state is sensitive; Isolation must be enforced."
-      },
-      "extras": [
-        {
-          "kind": "example",
-          "label": "Design Discussion",
-          "title": "Multi-tenant hosted app: image previews, support emails & dashboards",
-          "problem": "A multi-tenant platform offers image previews, support emails, and user dashboards. How do you review its key trust boundaries?",
-          "answer": "Map every input to its destination, restrict outbound preview fetches, protect cookies/CSRF, isolate every tenant layer, and alert on cross-tenant or token anomalies.",
-          "steps": [
-            { "ask": "Which inputs cross into interpreters or back-end services?", "do": "Image URLs/files (HTTP client &amp; image parser), support email fields (mail service), and dashboard filters (DB/templates)", "why": "Input is contextual—each destination has its own injection risk." },
-            { "ask": "How does image preview prevent arbitrary server-side requests?", "do": "Allowlist approved domains/schemes, block internal networks/metadata IPs, and validate after resolution", "why": "Stops the preview fetcher from reaching internal-only services." },
-            { "ask": "Which cookie and anti-CSRF controls apply to dashboards?", "do": "HttpOnly, Secure, SameSite attributes plus server-verified CSRF tokens and XSS output encoding", "why": "Browser state controls work together; one cannot replace the others." },
-            { "ask": "What keeps one compromised tenant away from another?", "do": "Per-tenant identities, scoped DB/storage/backups, isolated runtimes, segmented network, and control-plane authz", "why": "Enforces defense at every shared-platform boundary." },
-            { "ask": "Which logs and alerts reveal active abuse early?", "do": "Unusual token use, large data exports, cross-tenant authorization denials, and unexpected outbound calls", "why": "Fast detection and containment limit blast radius when controls are tested." }
-          ]
-        }
-      ],
-      "check": {
-        "type": "mc",
-        "question": "Which defense layer directly covers dependency governance, API inventory, and rapid patching?",
-        "answer": "Ecosystem & operations",
-        "wrong": [
-          { "text": "Input & interpreter safety", "why": "That layer covers context-aware validation, safe APIs, parameterization, and hardened parsers." },
-          { "text": "Browser & session safety", "why": "That layer covers XSS prevention, cookie attributes, CSRF defenses, and token lifecycle." },
-          { "text": "Tenant & workload isolation", "why": "That layer covers least privilege, per-tenant identities, runtime isolation, and segmentation." }
-        ],
-        "hints": ["Check the fourth card in the synthesis model on slide 31."],
-        "explanation": "Ecosystem & operations addresses dependencies, connected APIs, rapid patching, monitoring, and incident-response readiness."
+        "hints": ["Check checklist item 6 on slide 25."],
+        "explanation": "Containment testing verifies that compromising one tenant does not expose other tenants sharing the infrastructure."
       }
     }
   ],
-  "sheet": "Advanced Topics Parts 2–3 on one page: shared-hosting isolation, cross-tenant threat model, 2025–2026 trends, and 4-layer defense.",
+  "sheet": "Lecture 12 (WAHH Ch 17) on one page: shared-hosting model, 6 isolation failure layers, cross-tenant path, provider pillars, and 7-point checklist.",
   "rules": [
-    { "t": "6 Isolation Layers", "h": "<div class=\"note\">Filesystem · Process boundary · Config &amp; secrets · Database · Network (east-west) · Control plane (dashboards/APIs).</div>" },
-    { "t": "Cross-Tenant Path", "h": "<div class=\"flow\">Foothold → Local discovery → Boundary weakness → Cross-tenant impact → Persistence/abuse</div>" },
-    { "t": "Provider 3 Pillars", "h": "<div class=\"note\"><b>Identity</b> (unique IDs, MFA, least priv) · <b>Workload</b> (containers/VMs, quotas, patching) · <b>Visibility</b> (central logs, backup isolation, playbooks).</div>" },
-    { "t": "2025–2026 Shift", "h": "<div class=\"note\">Faster exploitation (<i>observed subset caveat!</i>) · Identity/token theft (83% cloud/SaaS IR subset) · Supply-chain &amp; API trust · AI multiplier.</div>" },
-    { "t": "Supply-Chain Path", "h": "<div class=\"flow\">Compromised package/vendor → Dev/CI-CD → Cloud/SaaS token → Data, APIs &amp; tenants</div>" },
-    { "t": "4 Defense Layers", "h": "<div class=\"note\">1. Input &amp; interpreter · 2. Browser &amp; session · 3. Tenant &amp; workload · 4. Ecosystem &amp; operations.</div>" }
+    { "t": "Anchor Question", "h": "<div class=\"note\">If one tenant is fully compromised, what prevents the attacker from reaching any other tenant?</div>" },
+    { "t": "6 Failure Layers", "h": "<div class=\"note\">Filesystem · Process boundary · Config &amp; secrets · Database · Network (east-west) · Control plane (dashboards/APIs).</div>" },
+    { "t": "Cross-Tenant Path", "h": "<div class=\"flow\">Foothold → Local discovery → Boundary weakness → Cross-tenant impact → Persistence / abuse</div>" },
+    { "t": "Identity Pillar", "h": "<div class=\"note\">Unique service IDs · Least privilege · Admin MFA · Tenant-scoped roles · Secure secrets management.</div>" },
+    { "t": "Workload Pillar", "h": "<div class=\"note\">Separate containers/VMs · Hardened runtime · Filesystem boundaries · Resource quotas · Patch management.</div>" },
+    { "t": "Visibility &amp; Review", "h": "<div class=\"note\">Centralized logs · Tenant-aware monitoring · Backup isolation · Playbooks · Noisy-neighbor limits · Provider assurance.</div>" }
   ],
   "quiz": [
     {
       "id": "q1",
       "type": "mc",
-      "question": "In shared hosting, what is the primary security objective when Tenant A, B, and C share one platform?",
-      "answer": "Isolate files, processes, memory, creds, DBs, and network access",
+      "question": "Which shared-hosting flaw represents a process-boundary isolation failure?",
+      "answer": "Multiple apps sharing one OS identity or broad rights",
       "wrong": [
-        { "text": "Sharing a single admin database login to simplify customer backups", "why": "Shared credentials eliminate database-level tenant isolation." },
-        { "text": "Letting tenants browse each other's writable temp folders for debugging", "why": "Shared writable directories break filesystem isolation." },
-        { "text": "Leaving internal management ports reachable over flat tenant networks", "why": "Exposed management services enable cross-tenant network abuse." }
+        { "text": "Unrestricted east-west traffic between internal subnets", "why": "East-west traffic is a network-layer isolation failure." },
+        { "text": "Weak account separation inside a deployment dashboard", "why": "Dashboards and APIs belong to the control plane." },
+        { "text": "Readable .env secrets and backup archives on disk", "why": "Readable secrets and backups are config/secrets failures." }
       ],
-      "hints": ["Recall the caption under the Tenant A / B / C diagram on slide 21."],
-      "explanation": "Shared platforms must enforce isolation across files, processes, memory, credentials, databases, network access, and management interfaces."
+      "hints": ["Check row 2 of the six failure layers on slide 22."],
+      "explanation": "Process-boundary failures happen when hosted tenant apps share an OS identity or overly broad runtime privileges."
     },
     {
       "id": "q2",
       "type": "mc",
-      "question": "Which mistake is an example of a process-boundary isolation failure?",
-      "answer": "Multiple hosted apps sharing one OS identity or broad privileges",
+      "question": "What does 'east-west traffic' mean inside a shared-hosting network?",
+      "answer": "Lateral traffic moving between tenants or internal apps",
       "wrong": [
-        { "text": "Allowing unrestricted east-west traffic between internal subnets", "why": "Unrestricted east-west traffic is a network-layer failure." },
-        { "text": "Using weak account separation inside a hosting deployment dashboard", "why": "Dashboard and API account separation belong to the control plane." },
-        { "text": "Leaving backup archives and .env secrets readable across folders", "why": "Readable secrets and backups are config/secrets failures." }
+        { "text": "Public HTTPS requests from visitors to a marketing page", "why": "External user-to-app traffic is perimeter (north-south) traffic." },
+        { "text": "Static CSS files cached locally in a user's phone browser", "why": "Browser caching is not lateral internal network traffic." },
+        { "text": "Vendor patch advisories delivered over email newsletters", "why": "Newsletters are updates, not internal network flows." }
       ],
-      "hints": ["Check row 2 of the six failure layers on slide 22."],
-      "explanation": "Process-boundary failures occur when different tenant workloads share an OS identity or hold overly broad runtime privileges."
+      "hints": ["Think about lateral movement between workloads."],
+      "explanation": "Unrestricted east-west traffic lets a compromised workload reach neighboring tenants or exposed internal management services."
     },
     {
       "id": "q3",
       "type": "mc",
-      "question": "What does 'east-west traffic' refer to in shared-hosting network isolation?",
-      "answer": "Traffic moving laterally between tenants or internal platform apps",
+      "question": "Which defensive question best anchors threat modeling for a multi-tenant platform?",
+      "answer": "If one tenant falls, what stops reaching any other tenant?",
       "wrong": [
-        { "text": "Public HTTPS requests sent by normal browsers to a marketing page", "why": "External user-to-app traffic is perimeter (north-south) traffic." },
-        { "text": "Static CSS files cached locally inside a visitor's smartphone browser", "why": "Browser caching does not involve lateral server traffic." },
-        { "text": "Manual vendor patch notes sent over a corporate email newsletter", "why": "Newsletters are administrative updates, not internal network flows." }
+        { "text": "How can we reuse one permanent token across every tenant?", "why": "Shared permanent tokens maximize blast radius across all tenants." },
+        { "text": "Can one WAF rule permanently replace isolation and logging?", "why": "WAFs never replace tenant isolation, permissions, or logs." },
+        { "text": "Will hiding dashboard links prevent control-plane API flaws?", "why": "Hiding links does not enforce API authorization." }
       ],
-      "hints": ["Think about lateral movement between hosted workloads."],
-      "explanation": "Unrestricted east-west traffic allows one compromised workload to reach neighboring tenants or internal management services."
+      "hints": ["Check the dark bottom bar on slide 23."],
+      "explanation": "Assume one tenant is compromised first, then verify every boundary preventing reach to any other tenant."
     },
     {
       "id": "q4",
       "type": "mc",
-      "question": "Which defensive question best anchors threat modeling for a multi-tenant platform?",
-      "answer": "If one tenant is fully compromised, what stops reaching any other tenant?",
+      "question": "Which control belongs specifically to a provider's Workload Isolation pillar?",
+      "answer": "Separate containers/VMs, hardened runtimes, and quotas",
       "wrong": [
-        { "text": "How can we reuse one long-lived service token across every tenant?", "why": "Shared long-lived tokens expand blast radius across all tenants." },
-        { "text": "Can a single WAF rule permanently replace runtime isolation and logs?", "why": "A WAF never replaces tenant isolation, permissions, or monitoring." },
-        { "text": "Will hiding dashboard links prevent control-plane API authorization bugs?", "why": "Hiding links does not enforce authorization on APIs." }
+        { "text": "Admin MFA, unique service IDs, and tenant-scoped IAM roles", "why": "Those belong to Identity isolation." },
+        { "text": "Central logs, anomaly detection, and evidence retention", "why": "Those belong to Visibility & response." },
+        { "text": "Reviewing marketing copy for consistent font styling", "why": "Styling is unrelated to workload isolation." }
       ],
-      "hints": ["Check the dark bottom bar on slide 23."],
-      "explanation": "Assume one tenant is compromised first, then verify every boundary that blocks lateral reach to any other tenant."
+      "hints": ["Check the middle column on slide 24."],
+      "explanation": "Workload isolation separates running workloads using processes, containers/VMs, hardened runtimes, filesystem boundaries, quotas, and patching."
     },
     {
       "id": "q5",
       "type": "mc",
-      "question": "In the 5-stage cross-tenant attack path, which stage immediately follows 'Local discovery'?",
-      "answer": "Boundary weakness — overly broad permissions or isolation found",
+      "question": "What is a 'noisy-neighbor' problem in shared infrastructure?",
+      "answer": "One tenant drains shared resources and slows others down",
       "wrong": [
-        { "text": "Initial foothold — compromising a low-privilege hosted application", "why": "Initial foothold is the very first stage before local discovery." },
-        { "text": "Persistence / abuse — misusing the hosting control plane long-term", "why": "Persistence/abuse is the final stage after cross-tenant impact." },
-        { "text": "Emergency patching — closing the exposure before an incident occurs", "why": "Patching is a defensive action, not an attack-path stage." }
+        { "text": "Forgetting to minify JavaScript before deploying CSS", "why": "Unminified JS affects page weight, not cross-tenant resource fairness." },
+        { "text": "A browser blocking cross-site cookies via SameSite=Strict", "why": "SameSite is a CSRF defense, not a shared resource issue." },
+        { "text": "Rotating short-lived OAuth tokens on a regular schedule", "why": "Token rotation improves security rather than degrading neighbors." }
       ],
-      "hints": ["Trace the 5 boxes left-to-right on slide 23."],
-      "explanation": "Sequence: Initial foothold → Local discovery → Boundary weakness → Cross-tenant impact → Persistence / abuse."
+      "hints": ["Check bullet 5 of the assessment checklist on slide 25."],
+      "explanation": "Noisy-neighbor protections and quotas prevent one busy or abused tenant from starving other tenants on the shared host."
     },
     {
       "id": "q6",
       "type": "mc",
-      "question": "Which control belongs specifically to a provider's Workload Isolation pillar?",
-      "answer": "Separate containers/VMs, hardened runtimes, quotas, and patches",
+      "question": "Which shared artifacts besides live databases must be verified as strictly tenant-scoped?",
+      "answer": "Secrets, backups, logs, and temporary files on disk",
       "wrong": [
-        { "text": "MFA for administrators, unique service IDs, and tenant-scoped roles", "why": "Those belong to Identity isolation." },
-        { "text": "Centralized logs, anomaly detection, and incident evidence retention", "why": "Those belong to Visibility & response." },
-        { "text": "Reviewing third-party marketing copy for grammar consistency", "why": "Marketing copy is unrelated to runtime workload isolation." }
+        { "text": "Public marketing icons and open-source CSS reset files", "why": "Public static assets are intentionally shared." },
+        { "text": "Browser dark-mode preference flags on client laptops", "why": "Client UI preferences are not server tenant artifacts." },
+        { "text": "Printed classroom syllabi handed out on paper", "why": "Physical handouts are unrelated to hosting artifacts." }
       ],
-      "hints": ["Check the middle column on slide 24."],
-      "explanation": "Workload isolation separates running workloads via processes, containers/VMs, hardened runtimes, filesystem boundaries, quotas, and patching."
+      "hints": ["Check bullet 3 on slide 25."],
+      "explanation": "Teams often isolate databases yet forget shared backups, logs, secrets, or temp folders—all of which must be tenant-scoped."
     },
     {
       "id": "q7",
       "type": "mc",
-      "question": "What is a 'noisy-neighbor' problem in shared infrastructure?",
-      "answer": "One tenant consumes excessive shared resources and slows others",
+      "question": "Which layer fails when hosting dashboards or deployment APIs lack strict account separation?",
+      "answer": "The control plane (management layer)",
       "wrong": [
-        { "text": "A developer forgets to minify JavaScript before deploying CSS", "why": "Unminified JS affects page weight, not cross-tenant resource fairness." },
-        { "text": "A browser blocks third-party cookies using strict SameSite settings", "why": "SameSite is a CSRF defense, not a shared-host resource issue." },
-        { "text": "An admin rotates short-lived OAuth tokens on a regular schedule", "why": "Token rotation improves security rather than degrading neighbors." }
+        { "text": "Browser stylesheet caching", "why": "CSS caching is client-side and unrelated to management APIs." },
+        { "text": "Physical disk platters only", "why": "Account separation in APIs is a logical control-plane boundary." },
+        { "text": "DNS domain name spelling", "why": "Control-plane APIs govern tenant accounts and resources." }
       ],
-      "hints": ["Think about resource exhaustion protections on slide 25."],
-      "explanation": "Assessments verify resource-exhaustion protections and noisy-neighbor quotas so one busy or abused tenant cannot starve others."
+      "hints": ["Check row 6 on slide 22."],
+      "explanation": "The control plane covers hosting dashboards, deployment tools, and APIs—weak separation there threatens every tenant account."
     },
     {
       "id": "q8",
       "type": "mc",
-      "question": "Which 2025–2026 finding did Google Cloud report in its H2 2025 incident-response analysis?",
-      "answer": "Identity issues appeared in 83% of analyzed cloud/SaaS incidents",
+      "question": "Which stage comes FIRST in the 5-stage conceptual cross-tenant attack path?",
+      "answer": "Initial foothold in a low-privilege hosted app",
       "wrong": [
-        { "text": "Zero cloud incidents involved compromised tokens or session cookies", "why": "Identity and token compromise dominated the analyzed incidents." },
-        { "text": "Every single web attack used custom zero-day CPU hardware bugs", "why": "Reporting highlighted familiar software, identity, and integration paths." },
-        { "text": "OAuth integrations were retired from all enterprise SaaS ecosystems", "why": "OAuth and SaaS grants remain common—and frequently abused." }
+        { "text": "Cross-tenant impact on another customer's database", "why": "Cross-tenant impact is stage 4, after discovery and boundary weakness." },
+        { "text": "Persistence and misuse of the hosting control plane", "why": "Persistence/abuse is the final stage (stage 5)." },
+        { "text": "Local discovery of shared paths and exposed configs", "why": "Local discovery is stage 2, right after initial foothold." }
       ],
-      "hints": ["Check the middle metric card on slide 26."],
-      "explanation": "Google Cloud reported identity issues in 83% of cloud/SaaS incidents in its H2 2025 IR analysis, alongside third-party software exploitation overtaking weak credentials in its observed subset."
+      "hints": ["Check the leftmost box on slide 23."],
+      "explanation": "Sequence: Initial foothold → Local discovery → Boundary weakness → Cross-tenant impact → Persistence / abuse."
     },
     {
       "id": "q9",
       "type": "mc",
-      "question": "Which action helps defenders survive a shrinking disclosure-to-exploitation window?",
-      "answer": "Maintain asset inventories, prioritize by exposure, and patch rapidly",
+      "question": "Why does slide 24 state that isolation is 'a platform property, not merely an application setting'?",
+      "answer": "Single apps cannot stop leaks in the host OS or network",
       "wrong": [
-        { "text": "Wait for a yearly audit cycle before reviewing internet-facing versions", "why": "Annual reviews are far too slow against fast exploitation of known flaws." },
-        { "text": "Disable logging so patch alerts stop crowding the operations inbox", "why": "Disabling visibility blinds detection and containment teams." },
-        { "text": "Remove temporary mitigations before verifying the underlying patch", "why": "Continuous verification ensures fixes actually closed the exposure." }
+        { "text": "Applications never need authentication or input checks", "why": "Apps still need strong security; platform controls complement them." },
+        { "text": "Operating systems automatically fix SQL injection bugs", "why": "OS isolation stops cross-tenant reach, not app SQLi." },
+        { "text": "Only desktop laptops support multi-tenant web hosting", "why": "Shared hosting runs primarily on cloud and server platforms." }
       ],
-      "hints": ["Check the five bullet points under Trend 1 on slide 27."],
-      "explanation": "Trend 1 calls for asset/dependency inventory, exposure-based prioritization, emergency patch pathways, temporary mitigations/WAF rules, and continuous verification."
+      "hints": ["Read the subtitle of slide 24."],
+      "explanation": "True tenant isolation requires provider-enforced identity, workload, and visibility controls underneath the hosted apps."
     },
     {
       "id": "q10",
       "type": "mc",
-      "question": "Why are attackers focusing heavily on session cookies, OAuth grants, and CI/CD secrets?",
-      "answer": "Valid tokens grant quiet access without noisy exploitation attempts",
+      "question": "Which control belongs under a provider's Identity Isolation pillar?",
+      "answer": "Unique service IDs, admin MFA, and tenant-scoped roles",
       "wrong": [
-        { "text": "Valid tokens automatically trigger phishing-resistant MFA prompts", "why": "Stolen valid session tokens can bypass interactive login and MFA prompts." },
-        { "text": "Browser cookies cannot be read or reused outside one offline laptop", "why": "Stolen cookies or tokens can often be replayed until revoked or expired." },
-        { "text": "OAuth grants expire every three seconds across all SaaS platforms", "why": "Long-lived grants remain dangerous unless short-lived, scoped, and rotated." }
+        { "text": "Centralized logs and incident evidence retention rules", "why": "Those belong to Visibility & response." },
+        { "text": "Container runtime hardening and CPU resource quotas", "why": "Those belong to Workload isolation." },
+        { "text": "Removing HTML comments from public landing pages", "why": "HTML comments are unrelated to platform identity isolation." }
       ],
-      "hints": ["Check the subtitle on slide 28."],
-      "explanation": "Attackers increasingly abuse valid access (cookies, OAuth grants, API keys, service accounts, help-desk recovery) instead of noisy exploitation."
+      "hints": ["Check the left column on slide 24."],
+      "explanation": "Identity isolation covers unique service identities, least privilege, MFA for administrators, tenant-scoped roles, and secrets management."
     },
     {
       "id": "q11",
       "type": "mc",
-      "question": "Which MFA approach does the lecture recommend specifically for privileged users?",
-      "answer": "Phishing-resistant MFA paired with conditional access checks",
+      "question": "Which filesystem weakness is highlighted on slide 22 as an isolation failure?",
+      "answer": "Predictable paths, weak perms, and shared writable dirs",
       "wrong": [
-        { "text": "Shared team passwords stored inside an unencrypted public wiki", "why": "Shared plain passwords defeat accountability and invite credential theft." },
-        { "text": "Security questions based on public social media profile information", "why": "Guessable recovery flows are directly targeted in identity attacks." },
-        { "text": "Permanent bearer tokens with no expiration or revocation mechanism", "why": "Tokens should be short-lived, scoped, rotated, and revocable." }
+        { "text": "Enforcing strict per-tenant container file permissions", "why": "Strict permissions strengthen rather than break isolation." },
+        { "text": "Separating customer uploads into isolated object buckets", "why": "Per-tenant storage buckets protect tenant data." },
+        { "text": "Requiring MFA for hosting platform administrators", "why": "Admin MFA protects identity, not filesystem paths." }
       ],
-      "hints": ["Check the 'What defenders should do' column on slide 28."],
-      "explanation": "Privileged users need phishing-resistant MFA, conditional access, device posture checks, short-lived rotating tokens, and rapid revocation."
+      "hints": ["Check the Filesystem card on slide 22."],
+      "explanation": "Predictable paths, weak permissions, and shared writable directories let one tenant inspect or tamper with another's files."
     },
     {
       "id": "q12",
       "type": "mc",
-      "question": "In the Trend 3 supply-chain path, what typically sits right after 'Developer or CI/CD workflow'?",
-      "answer": "A cloud or SaaS identity token reaching data, APIs, and tenants",
+      "question": "What kind of scope is required before conducting the shared-infrastructure assessment on slide 25?",
+      "answer": "A documented, explicitly authorized assessment scope",
       "wrong": [
-        { "text": "A printed physical manual mailed to end-user home addresses", "why": "Supply-chain attacks flow through digital build and identity systems." },
-        { "text": "A local browser font cache that deletes server database schemas", "why": "Font caches have no build or cloud identity authority." },
-        { "text": "An automatic firmware downgrade triggered by HTML table layouts", "why": "HTML layouts do not compromise CI/CD pipelines or cloud identities." }
+        { "text": "Testing any neighbor tenant silently without permission", "why": "Unauthorized testing violates boundaries and laws." },
+        { "text": "Running destructive stress tests on live customer data", "why": "Assessments must stay authorized, bounded, and safe." },
+        { "text": "Copying other tenants' backups onto a personal laptop", "why": "Never exfiltrate unrelated tenant data during an assessment." }
       ],
-      "hints": ["Trace the 4 arrows at the top of slide 29."],
-      "explanation": "Chain: Compromised package/vendor → Developer or CI/CD workflow → Cloud/SaaS identity token → Data, APIs, downstream tenants."
+      "hints": ["Read the subtitle of slide 25."],
+      "explanation": "Shared-infrastructure assessments must always operate within a documented, authorized scope."
     },
     {
       "id": "q13",
       "type": "mc",
-      "question": "Which statement accurately reflects Trend 4 (AI as an attacker force multiplier)?",
-      "answer": "It speeds lures and discovery, yet basic security hygiene still matters",
+      "question": "Which database mistake can break tenant isolation on a shared platform?",
+      "answer": "Shared credentials, weak schema split, or cross-tenant authz",
       "wrong": [
-        { "text": "AI renders basic patching, MFA, and least privilege completely obsolete", "why": "Basic hygiene failures remain the core root cause that AI accelerates." },
-        { "text": "AI only affects physical hardware cables and never social engineering", "why": "Voice impersonation, lures, and recovery manipulation are explicitly highlighted." },
-        { "text": "Defenders must avoid automation and rely solely on manual log reading", "why": "Defenders should automate discovery, prioritization, anomaly detection, and containment." }
+        { "text": "Giving each tenant unique scoped DB credentials and schemas", "why": "Scoped credentials and schemas enforce strong DB isolation." },
+        { "text": "Using parameterized queries on every tenant lookup", "why": "Parameterization prevents SQL injection." },
+        { "text": "Isolating database backups per customer account", "why": "Isolated backups preserve confidentiality across tenants." }
       ],
-      "hints": ["Check the subtitle and right card on slide 30."],
-      "explanation": "AI increases speed, scale, and human targeting (e.g., voice lures, recovery manipulation), while defenders respond with automated detection and containment."
+      "hints": ["Check the Database card on slide 22."],
+      "explanation": "Shared DB credentials, weak schema separation, and cross-tenant authorization flaws expose another tenant's records."
     },
     {
       "id": "q14",
       "type": "mc",
-      "question": "Why should a platform review check OAuth integrations' owners, grants, and scopes?",
-      "answer": "Trusted integrations create indirect paths to data and connected APIs",
+      "question": "Which provider evidence should reviewers examine in checklist item 7 (slide 25)?",
+      "answer": "Independent assurance, vuln management, breach notification",
       "wrong": [
-        { "text": "Unused OAuth grants automatically compress images on user dashboards", "why": "OAuth grants control delegated access, not media compression." },
-        { "text": "Broad OAuth scopes eliminate the need for server-side authorization", "why": "Broad scopes weaken least privilege and expand blast radius." },
-        { "text": "Listing API owners disables HTTPS certificate checks automatically", "why": "Inventorying APIs strengthens governance without weakening TLS." }
+        { "text": "Exact office furniture brand used inside provider buildings", "why": "Office furniture has no relevance to security assurance." },
+        { "text": "The provider's personal social media follower count", "why": "Social media popularity is not security evidence." },
+        { "text": "Public screenshots of raw customer backup files", "why": "Exposing customer backups is a severe breach, not assurance." }
       ],
-      "hints": ["Check bullet 3 under Trend 3 on slide 29."],
-      "explanation": "Inventorying APIs and OAuth grants ensures unused or overly privileged third-party connections cannot silently expose data."
+      "hints": ["Check the final bullet on slide 25."],
+      "explanation": "Reviewers verify independent assurance, vulnerability management processes, and incident-notification commitments."
     },
     {
       "id": "q15",
       "type": "mc",
-      "question": "Which takeaway best captures the synthesis message on slide 33?",
-      "answer": "Security controls trust boundaries—never just filtering suspicious strings",
+      "question": "What is the main security risk of backup archives or logs NOT being tenant-scoped?",
+      "answer": "One tenant could read another tenant's secrets or data",
       "wrong": [
-        { "text": "One global string blocklist replaces context checks, cookies, and isolation", "why": "Input is contextual, browser state interacts, and isolation must be enforced." },
-        { "text": "Shared hosts stay safe whenever tenants pick slightly longer passwords", "why": "Strong passwords alone cannot fix missing process, DB, or network boundaries." },
-        { "text": "WAF signatures remove the need for secure APIs and rapid patching", "why": "Defense requires layered controls across code, browser, platform, and ecosystem." }
+        { "text": "Browsers automatically disable HTTPS on static images", "why": "Server log scoping does not alter browser TLS behavior." },
+        { "text": "CSS layouts lose their dark-mode background variables", "why": "Log scoping is unrelated to front-end CSS." },
+        { "text": "The app automatically upgrades to hardware MFA keys", "why": "Unscoped logs create exposure rather than stronger auth." }
       ],
-      "hints": ["Check the dark subtitle at the top of slide 33."],
-      "explanation": "Input is contextual, browser state is sensitive, and tenant isolation must be enforced across identities, runtimes, and monitoring."
+      "hints": ["Check item 3 on slide 25 and Config & secrets on slide 22."],
+      "explanation": "Unscoped backups, logs, secrets, and temp files undermine isolation even when live databases are carefully separated."
     }
   ],
   "glossary": {
     "sharedhosting": { "name": "Shared hosting", "full": "Multi-tenant platform", "what": "One host and control plane running applications for multiple independent customers (tenants).", "plain": "Apartments sharing one building, plumbing, and front lobby.", "background": "Efficient, yet turns every shared layer into a high-value boundary.", "related": ["isolation", "controlplane", "noisyneighbor"] },
-    "isolation": { "name": "Tenant isolation", "full": "Multi-tenant boundary enforcement", "what": "Keeping each customer's files, processes, memory, creds, DBs, network, and admin access strictly separated.", "plain": "Solid walls and separate keys for every apartment.", "background": "A platform property enforced by provider controls—not just app code.", "related": ["sharedhosting", "crosstenant", "leastpriv"] },
-    "controlplane": { "name": "Control plane", "full": "Platform management layer", "what": "Hosting dashboards, deployment tools, and management APIs that govern tenant resources.", "plain": "The building manager's master key office.", "background": "Weak account separation here exposes multiple tenants at once.", "related": ["isolation", "sharedhosting"] },
-    "crosstenant": { "name": "Cross-tenant impact", "full": "Tenant boundary breach", "what": "A compromise starting in one tenant reaching another tenant's data, services, or resources.", "plain": "A break-in in Apt 2 reaching into Apt 3.", "background": "The core scenario shared-infrastructure threat modeling tests against.", "related": ["isolation", "sharedhosting"] },
-    "noisyneighbor": { "name": "Noisy neighbor", "full": "Shared resource exhaustion", "what": "One tenant consuming excessive CPU, memory, disk, or bandwidth and starving others.", "plain": "One tenant draining all the building's hot water.", "background": "Mitigated with resource quotas and availability controls.", "related": ["sharedhosting", "isolation"] },
-    "leastpriv": { "name": "Least privilege", "full": "Minimal required permissions", "what": "Granting each identity, service, or pipeline only the exact access needed to do its job.", "plain": "Giving a guest a room key, not the master key.", "background": "Limits blast radius across both tenant boundaries and CI/CD pipelines.", "related": ["isolation", "federation"] },
-    "tokentheft": { "name": "Token & session theft", "full": "Valid-access abuse (Trend 2)", "what": "Stealing cookies, OAuth grants, API keys, service accounts, or CI/CD secrets to act as a valid user.", "plain": "Taking someone's unlocked badge instead of picking the lock.", "background": "Identity issues appeared in 83% of cloud/SaaS incidents in Google Cloud's H2 2025 IR analysis.", "related": ["phishmfa", "supplychain"] },
-    "phishmfa": { "name": "Phishing-resistant MFA", "full": "Strong multi-factor authentication", "what": "Hardware-backed or cryptographic MFA (like passkeys/FIDO2) resistant to fake login prompts.", "plain": "A lock that only opens for the real door, never a decoy.", "background": "Recommended especially for privileged users alongside conditional access.", "related": ["tokentheft"] },
-    "supplychain": { "name": "Supply-chain abuse", "full": "Dependency & integration risk (Trend 3)", "what": "Compromising a package, vendor, CI/CD workflow, or OAuth integration to reach downstream data.", "plain": "Slipping a bad part into the factory before shipping.", "background": "Requires pinned dependencies, protected builds, and API/OAuth inventory.", "related": ["federation", "tokentheft"] },
-    "federation": { "name": "Workload identity federation", "full": "Short-lived pipeline trust", "what": "Granting CI/CD and cloud workloads temporary scoped tokens instead of storing long-lived secrets.", "plain": "Issuing a one-hour visitor badge instead of a permanent key.", "background": "Must be configured carefully with narrow scopes and trusted issuers.", "related": ["supplychain", "leastpriv"] },
-    "layereddefense": { "name": "Four-layer defense model", "full": "Synthesis framework", "what": "Combining Input & interpreter safety, Browser & session safety, Tenant & workload isolation, and Ecosystem & operations.", "plain": "Four separate security rings guarding the same building.", "background": "No single layer covers every trust boundary on its own.", "related": ["isolation", "supplychain"] }
+    "isolation": { "name": "Tenant isolation", "full": "Multi-tenant boundary enforcement", "what": "Keeping each tenant's files, processes, memory, creds, DBs, network, and admin access separated.", "plain": "Solid walls and separate keys for every apartment.", "background": "A platform property enforced by provider controls—not just app code.", "related": ["sharedhosting", "crosstenant", "leastpriv"] },
+    "controlplane": { "name": "Control plane", "full": "Platform management layer", "what": "Hosting dashboards, deployment tools, and management APIs governing tenant resources.", "plain": "The building manager's master key office.", "background": "Weak account separation here exposes multiple tenants at once.", "related": ["isolation", "sharedhosting"] },
+    "crosstenant": { "name": "Cross-tenant impact", "full": "Tenant boundary breach", "what": "A compromise starting in one tenant reaching another tenant's data or service.", "plain": "A break-in in Apt 2 reaching into Apt 3.", "background": "The core scenario shared-infrastructure threat modeling tests against.", "related": ["isolation", "sharedhosting"] },
+    "noisyneighbor": { "name": "Noisy neighbor", "full": "Shared resource exhaustion", "what": "One tenant draining excessive CPU, memory, disk, or bandwidth and degrading others.", "plain": "One tenant draining all the building's hot water.", "background": "Mitigated with resource quotas and availability controls.", "related": ["sharedhosting", "isolation"] },
+    "leastpriv": { "name": "Least privilege", "full": "Minimal required permissions", "what": "Granting each identity or service only the exact access needed to operate.", "plain": "Giving a guest a room key, not the master key.", "background": "Core to the Identity Isolation pillar.", "related": ["isolation"] },
+    "eastwest": { "name": "East-west traffic", "full": "Internal lateral network traffic", "what": "Traffic flowing between workloads, tenants, or internal management services inside a platform.", "plain": "Hallway traffic between apartments rather than through the front gate.", "background": "Unrestricted east-west traffic enables lateral movement.", "related": ["isolation", "crosstenant"] }
   }
 }

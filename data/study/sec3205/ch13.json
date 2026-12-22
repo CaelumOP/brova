@@ -1,0 +1,381 @@
+{
+  "course": "SEC3205",
+  "chapter": 13,
+  "title": "Emerging Attack Trends (2025–2026) & Layered Defense",
+  "short": "Attack trends",
+  "minutes": 25,
+  "source": "Lecture 13 (Lect11_Lect13 Part 3 & Synthesis, Dr. Ahmed Bukhari, Slides 26–35) · 2026 Threat Reports",
+  "big": "Recent threat reporting shows familiar weaknesses exploited faster than ever: attackers pair rapid third-party software exploitation with {tokentheft|<b>identity &amp; token theft</b>}, {supplychain|<b>supply-chain &amp; API trust abuse</b>}, and AI-accelerated targeting. Defending modern apps requires a {layereddefense|<b>four-layer defense model</b>}: input &amp; interpreter safety, browser &amp; session safety, tenant &amp; workload isolation, and ecosystem &amp; operations.",
+  "map": [
+    ["tokentheft", "is reduced by", "phishmfa"],
+    ["supplychain", "requires narrow scoped", "federation"],
+    ["aimultiplier", "accelerates phishing and discovery alongside", "tokentheft"],
+    ["exploitwindow", "demands rapid risk-based", "layereddefense"],
+    ["layereddefense", "protects trust boundaries instead of filtering strings via", "federation"]
+  ],
+  "sections": [
+    {
+      "id": "s1",
+      "part": {
+        "label": "Part 1",
+        "title": "The 2025–2026 Attack Trends",
+        "intro": "How familiar software, identity, and trusted-service weaknesses are abused at higher speed."
+      },
+      "title": "The 2025–2026 Shift & Trend 1 — Faster Exploitation",
+      "html": "<p>Recent reporting—<b>Google Cloud Threat Horizons H1 2026</b>, <b>Unit 42 Global Incident Response Report 2026</b>, and <b>CrowdStrike 2026 Threat Hunting Report</b>—highlights one theme: <b>familiar weaknesses, faster exploitation</b>. Attackers combine three paths:</p><ul><li><b>Software exploitation:</b> third-party software exploitation overtook weak credentials as the leading initial-access vector in Google Cloud's observed H2 2025 subset.</li><li><b>Identity compromise:</b> identity issues appeared in <b>83%</b> of cloud/SaaS incidents in Google Cloud's H2 2025 incident-response analysis.</li><li><b>Trusted integrations:</b> OAuth tokens, SaaS connections, developer workflows, and third-party dependencies act as paths into downstream environments.</li></ul><p><b>Trend 1 — Faster exploitation of known vulnerabilities:</b> The {exploitwindow|<b>disclosure-to-exploitation window</b>} is shrinking. Google Cloud's observed subset showed a sharp H1→H2 2025 jump <i>(caveat: not a universal industry-wide rate)</i>. Defenders respond with:</p><ul><li>Asset and dependency inventory</li><li>Exposure-based prioritization</li><li>Emergency patch pathways</li><li>Temporary mitigations and WAF rules</li><li>Continuous verification</li></ul>",
+      "cue": {
+        "q": "Name the three combined attacker paths from 2025–2026 reporting and the caveat on Trend 1's chart.",
+        "a": "Software exploitation, identity compromise (83% of cloud/SaaS IR incidents in Google Cloud's H2 2025 analysis), and trusted integrations. Caveat: Trend 1's jump reflects an observed subset, not a universal industry-wide rate."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which caveat applies to the sharp H1→H2 2025 jump in known-vulnerability exploitation?",
+        "answer": "It reflects an observed subset in Google Cloud data, not a universal rate",
+        "wrong": [
+          { "text": "It proves patching is no longer helpful against public software flaws", "why": "Shrinking windows make rapid, risk-based patching more critical, not less." },
+          { "text": "It means weak credentials vanished completely from cloud environments", "why": "Identity issues still appeared in 83% of analyzed cloud/SaaS IR incidents." },
+          { "text": "It applies solely to offline spreadsheets stored on personal laptops", "why": "The report covers cloud, SaaS, and internet-facing software." }
+        ],
+        "hints": ["Check the note under Google Cloud's observed pattern on slide 27."],
+        "explanation": "The lecture warns not to over-generalize: Trend 1's sharp jump is an observed subset in Google Cloud reporting, not a universal industry-wide rate."
+      }
+    },
+    {
+      "id": "s2",
+      "title": "Trend 2 — Identity, Tokens & Session Theft",
+      "html": "<p>Attackers increasingly rely on <b>valid access</b> rather than noisy exploitation. {tokentheft|<b>Identity, tokens, and session theft</b>} target the keys already trusted by cloud and SaaS apps:</p><table><thead><tr><th>What attackers target</th><th>What defenders should enforce</th></tr></thead><tbody><tr><td>Passwords and MFA recovery processes</td><td>{phishmfa|<b>Phishing-resistant MFA</b>} for privileged users</td></tr><tr><td>Browser session cookies and auth tokens</td><td><b>Short-lived, scoped tokens</b> with rotation</td></tr><tr><td>OAuth grants and SaaS integration tokens</td><td><b>Conditional access</b> and device posture checks</td></tr><tr><td>Service accounts, API keys, CI/CD secrets</td><td><b>Revoke sessions</b> promptly after compromise signals</td></tr><tr><td>Help-desk workflows and identity federation</td><td><b>Monitor</b> unusual token use and data export</td></tr></tbody></table><div class=\"note\"><b>Key idea:</b> Stealing a valid cookie, OAuth grant, or CI/CD secret lets an attacker walk straight through the front door quietly without triggering exploit alerts.</div>",
+      "cue": {
+        "q": "List four targets in Trend 2 beyond ordinary passwords, and four matching defensive controls.",
+        "a": "Targets: MFA recovery, session cookies/tokens, OAuth/SaaS grants, service accounts/API keys/CI-CD secrets, help-desk/federation. Defenses: phishing-resistant MFA, short-lived scoped rotating tokens, conditional access/device posture, prompt session revocation, token/data-export monitoring."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why are stolen cookies, OAuth grants, and CI/CD secrets so attractive to attackers?",
+        "answer": "Valid tokens grant quiet access without noisy exploitation attempts",
+        "wrong": [
+          { "text": "Stolen tokens automatically force hardware-key MFA verification", "why": "Valid session tokens often bypass interactive login and MFA prompts." },
+          { "text": "OAuth grants automatically expire three seconds after creation", "why": "Long-lived grants stay risky unless scoped, short-lived, and rotated." },
+          { "text": "Browser cookies cannot be replayed from another device or tool", "why": "Bearer cookies and tokens can often be replayed until revoked or expired." }
+        ],
+        "hints": ["Read the subtitle of Trend 2 on slide 28."],
+        "explanation": "Using valid stolen access lets attackers operate quietly as trusted identities instead of running noisy exploits."
+      }
+    },
+    {
+      "id": "s3",
+      "title": "Trend 3 — Supply-Chain & API Trust Abuse",
+      "html": "<p>The attack surface extends far beyond your own app code to its dependencies and connected services. {supplychain|<b>Supply-chain &amp; API trust abuse</b>} follows a predictable chain:</p><div class=\"flow\"><b>Compromised package / vendor</b> → <b>Developer or CI/CD workflow</b> → <b>Cloud / SaaS identity token</b> → <b>Data, APIs &amp; downstream tenants</b></div><ul><li><b>Protect dependencies &amp; builds:</b> pin and verify dependencies; protect package publishing and build pipelines.</li><li><b>Harden pipeline identities:</b> use {federation|<b>workload identity federation</b>} carefully; scope CI/CD permissions and avoid long-lived secrets.</li><li><b>Govern integrations:</b> inventory APIs and OAuth integrations; review grants, scopes, owners, and data access.</li></ul>",
+      "cue": {
+        "q": "Trace the 4-stage supply-chain chain and name three defenses that break it.",
+        "a": "Compromised package/vendor → Dev or CI/CD workflow → Cloud/SaaS identity token → Data/APIs/downstream tenants. Defenses: pin/verify dependencies and protect builds; carefully scoped workload identity federation (no long-lived secrets); inventory APIs/OAuth grants, scopes, owners, and data access."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which defensive control specifically removes long-lived credential secrets from CI/CD build pipelines?",
+        "answer": "Scoped CI/CD rights and workload identity federation",
+        "wrong": [
+          { "text": "Sharing one permanent admin API key across every developer repo", "why": "Shared permanent keys turn any single leak into full pipeline compromise." },
+          { "text": "Granting every third-party OAuth app full tenant owner access", "why": "Broad OAuth scopes amplify API trust abuse." },
+          { "text": "Disabling dependency pinning so builds pull unverified releases", "why": "Unpinned builds accept tampered packages automatically." }
+        ],
+        "hints": ["Check bullet 2 on slide 29."],
+        "explanation": "Use workload identity federation carefully, keep CI/CD permissions narrowly scoped, and avoid storing long-lived secrets."
+      }
+    },
+    {
+      "id": "s4",
+      "title": "Trend 4 — AI as an Attacker Force Multiplier",
+      "html": "<p>AI acts as an {aimultiplier|<b>attacker force multiplier</b>}: it accelerates reconnaissance, social engineering, scripting, and adaptation—<b>but does not replace basic security failures</b>.</p><table><thead><tr><th>Speed &amp; scale</th><th>Human targeting</th><th>Defensive response</th></tr></thead><tbody><tr><td>Automation shortens discovery-to-exploit time and boosts the volume of tailored attempts</td><td>Voice impersonation, convincing lures, and identity-recovery manipulation bypass technical-only defenses</td><td>Automate asset discovery, patch prioritization, identity anomaly detection, and incident containment</td></tr></tbody></table>",
+      "cue": {
+        "q": "What two areas does AI amplify for attackers—and what should defenders automate in response?",
+        "a": "Speed & scale (shorter discovery-to-exploit, tailored volume) and human targeting (voice impersonation, convincing lures, identity-recovery manipulation). Defenders automate asset discovery, patch prioritization, identity anomaly detection, and incident containment."
+      },
+      "extras": [
+        {
+          "kind": "sort",
+          "title": "Match each defense to its 2025–2026 trend",
+          "intro": "Place each defensive control under the attack trend it primarily addresses.",
+          "bins": ["Fast Vuln Exploit", "Identity & Tokens", "Supply Chain & API", "AI Multiplier"],
+          "items": [
+            { "t": "Emergency patch pathways and temporary WAF rules", "bin": 0, "why": "Shrinking exploit windows require rapid patching and interim mitigations." },
+            { "t": "Exposure-based prioritization with asset inventory", "bin": 0, "why": "Knowing what is exposed tells teams what to patch first." },
+            { "t": "Phishing-resistant MFA and conditional access", "bin": 1, "why": "Strong MFA and device posture resist stolen passwords and recovery abuse." },
+            { "t": "Short-lived rotating tokens and session revocation", "bin": 1, "why": "Limiting lifetime caps damage when a cookie or token leaks." },
+            { "t": "Pinning dependencies and protecting build pipelines", "bin": 2, "why": "Build integrity stops compromised packages from reaching production." },
+            { "t": "Inventorying OAuth grants, scopes, and API owners", "bin": 2, "why": "Integration hygiene catches risky or unused connected apps." },
+            { "t": "Automated asset discovery and anomaly containment", "bin": 3, "why": "Defenders match AI-driven speed with automated discovery and containment." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which statement accurately captures Trend 4 (AI as an attacker force multiplier)?",
+        "answer": "It speeds lures and discovery, yet basic hygiene still matters",
+        "wrong": [
+          { "text": "AI makes basic patching, MFA, and least privilege completely useless", "why": "AI accelerates existing failures; basic hygiene remains essential." },
+          { "text": "AI only affects physical cables and never targets human help desks", "why": "Voice impersonation, lures, and recovery manipulation target people directly." },
+          { "text": "Defenders should stop automating and review every log manually", "why": "Defenders respond by automating discovery, prioritization, detection, and containment." }
+        ],
+        "hints": ["Check the subtitle and right card on slide 30."],
+        "explanation": "AI accelerates reconnaissance, lures, and adaptation, so defenders counter with automated asset discovery, patch prioritization, anomaly detection, and containment."
+      }
+    },
+    {
+      "id": "s5",
+      "part": {
+        "label": "Part 2",
+        "title": "Synthesis & Key Takeaways",
+        "intro": "Tying input safety, browser state, tenant isolation, and operations into one practical model."
+      },
+      "title": "Four-Layer Defense Model, Design Scenario & Takeaways",
+      "html": "<p>Combining Lectures 11–13 yields a {layereddefense|<b>four-layer defense model</b>}:</p><table><thead><tr><th>Layer</th><th>What you enforce</th></tr></thead><tbody><tr><td><b>1. Input &amp; interpreter safety</b></td><td>Context-aware validation · safe APIs · parameterization · hardened parsers</td></tr><tr><td><b>2. Browser &amp; session safety</b></td><td>XSS prevention · secure cookie attributes · CSRF defenses · token lifecycle controls</td></tr><tr><td><b>3. Tenant &amp; workload isolation</b></td><td>Least privilege · per-tenant identities · runtime isolation · network segmentation</td></tr><tr><td><b>4. Ecosystem &amp; operations</b></td><td>Dependency governance · API inventory · rapid patching · monitoring · response readiness</td></tr></tbody></table><p><b>Three key takeaways (Slide 33):</b></p><ul><li><b>Input is contextual:</b> understand the destination (shell, file system, parser, HTTP client, or mail service).</li><li><b>Browser state is sensitive:</b> JavaScript, XSS, cookies, and CSRF interact—one control cannot replace the others.</li><li><b>Isolation must be enforced:</b> shared infrastructure needs tenant-aware identities, permissions, runtime boundaries, and monitoring.</li></ul>",
+      "cue": {
+        "q": "Name the four layers of the synthesis defense model and the three key takeaways.",
+        "a": "Layers: (1) Input & interpreter safety, (2) Browser & session safety, (3) Tenant & workload isolation, (4) Ecosystem & operations. Takeaways: Input is contextual; Browser state is sensitive; Isolation must be enforced."
+      },
+      "extras": [
+        {
+          "kind": "example",
+          "label": "Design Discussion",
+          "title": "Multi-tenant hosted app: image previews, support emails & dashboards",
+          "problem": "A multi-tenant platform offers image previews, support emails, and user dashboards. How do you review its key trust boundaries?",
+          "answer": "Map inputs to destinations, restrict outbound image fetches, pair cookie/CSRF/XSS controls, enforce tenant isolation at every layer, and alert on token or cross-tenant anomalies.",
+          "steps": [
+            { "ask": "Which inputs cross into interpreters or back-end services?", "do": "Image URLs/files (HTTP client &amp; image parser), support email fields (mail service), and dashboard filters (DB/templates)", "why": "Input is contextual—each destination brings its own injection risk." },
+            { "ask": "How will image preview prevent arbitrary server-side requests?", "do": "Allowlist approved domains/schemes, block internal networks/metadata IPs, and validate after resolution", "why": "Stops the preview fetcher from reaching internal-only services." },
+            { "ask": "Which cookie and anti-CSRF protections should apply?", "do": "HttpOnly, Secure, SameSite attributes plus server-verified CSRF tokens and XSS output encoding", "why": "Browser state controls interact; one cannot replace the others." },
+            { "ask": "What keeps a compromised tenant away from another?", "do": "Per-tenant identities, scoped DB/storage/backups, isolated runtimes, segmented network, and control-plane authz", "why": "Enforces defense at every shared-platform boundary." },
+            { "ask": "Which logs and alerts reveal active abuse early?", "do": "Unusual token use, large data exports, cross-tenant authorization denials, and unexpected outbound calls", "why": "Early detection and containment limit blast radius." }
+          ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "Which layer of the four-layer defense model covers dependency governance, API inventory, and rapid patching?",
+        "answer": "Ecosystem & operations",
+        "wrong": [
+          { "text": "Input & interpreter safety", "why": "That layer covers validation, safe APIs, parameterization, and hardened parsers." },
+          { "text": "Browser & session safety", "why": "That layer covers XSS prevention, cookies, CSRF defenses, and token lifecycle." },
+          { "text": "Tenant & workload isolation", "why": "That layer covers least privilege, per-tenant IDs, runtime isolation, and segmentation." }
+        ],
+        "hints": ["Check the fourth card on slide 31."],
+        "explanation": "Ecosystem & operations handles dependencies, connected APIs, rapid patching, monitoring, and incident-response readiness."
+      }
+    }
+  ],
+  "sheet": "Lecture 13 on one page: 2025–2026 shift, 4 attack trends, 4-layer defense model, discussion scenario, and takeaways.",
+  "rules": [
+    { "t": "2025–2026 Shift", "h": "<div class=\"note\">Third-party software exploitation (observed H2 2025 subset) · Identity issues (83% cloud/SaaS IR subset) · Trusted integrations.</div>" },
+    { "t": "Trend 1 (Speed)", "h": "<div class=\"note\">Shrinking exploit window (<i>observed subset, not universal rate!</i>): inventory, exposure priority, emergency patching, WAF, verification.</div>" },
+    { "t": "Trend 2 (Identity)", "h": "<div class=\"note\">Valid access abused quietly: phishing-resistant MFA, short-lived scoped rotating tokens, conditional access, revocation, export alerts.</div>" },
+    { "t": "Trend 3 (Supply Chain)", "h": "<div class=\"flow\">Compromised package/vendor → Dev/CI-CD → Cloud/SaaS token → Data, APIs &amp; tenants</div>" },
+    { "t": "Trend 4 (AI)", "h": "<div class=\"note\">Amplifies speed, scale &amp; human lures—yet doesn't replace basic failures. Counter with automated discovery, patching &amp; containment.</div>" },
+    { "t": "4 Defense Layers", "h": "<div class=\"note\">1. Input &amp; interpreter · 2. Browser &amp; session · 3. Tenant &amp; workload · 4. Ecosystem &amp; operations.</div>" }
+  ],
+  "quiz": [
+    {
+      "id": "q1",
+      "type": "mc",
+      "question": "Which reporting phrase summarizes the overall 2025–2026 threat shift on slide 26?",
+      "answer": "Familiar weaknesses combined with faster exploitation",
+      "wrong": [
+        { "text": "Only custom quantum-computer attacks against offline hosts", "why": "Reports focus on software exploitation, identity, and trusted integrations." },
+        { "text": "Complete disappearance of third-party software vulnerabilities", "why": "Third-party software exploitation actually overtook weak credentials in an observed subset." },
+        { "text": "End of all OAuth integrations across modern cloud platforms", "why": "OAuth and SaaS connections remain widespread and heavily targeted." }
+      ],
+      "hints": ["Read the title of slide 26."],
+      "explanation": "Current threat reports highlight familiar weaknesses—software flaws, identity abuse, and trusted integrations—being exploited faster."
+    },
+    {
+      "id": "q2",
+      "type": "mc",
+      "question": "Which metric did Google Cloud report in its H2 2025 cloud/SaaS incident-response analysis?",
+      "answer": "Identity issues appeared in 83% of analyzed incidents",
+      "wrong": [
+        { "text": "Zero cloud incidents involved stolen tokens or cookies", "why": "Identity and token issues dominated the analyzed cloud/SaaS incidents." },
+        { "text": "Every incident came from physical server room break-ins", "why": "Most incidents involved software, identity, and trusted-service abuse." },
+        { "text": "MFA recovery flows were never targeted by attackers", "why": "Trend 2 explicitly lists MFA recovery as an active target." }
+      ],
+      "hints": ["Check the middle card on slide 26."],
+      "explanation": "Identity issues appeared in 83% of cloud/SaaS incidents covered by Google Cloud's H2 2025 IR analysis."
+    },
+    {
+      "id": "q3",
+      "type": "mc",
+      "question": "Which initial-access vector overtook weak credentials in Google Cloud's observed H2 2025 subset?",
+      "answer": "Third-party software exploitation of known flaws",
+      "wrong": [
+        { "text": "Physical theft of desktop monitors from office desks", "why": "The report tracks digital initial-access vectors in cloud environments." },
+        { "text": "Unminified CSS stylesheets served over HTTPS", "why": "CSS minification is unrelated to initial access." },
+        { "text": "Manual backups written onto encrypted offline drives", "why": "Offline backups are a recovery control, not an initial-access vector." }
+      ],
+      "hints": ["Check the left card on slide 26."],
+      "explanation": "Google Cloud reported third-party software exploitation overtaking weak credentials in its observed H2 2025 subset."
+    },
+    {
+      "id": "q4",
+      "type": "mc",
+      "question": "Which operational practice helps defenders cope with shrinking disclosure-to-exploitation windows?",
+      "answer": "Asset inventory, exposure priority, and rapid patching",
+      "wrong": [
+        { "text": "Waiting for an annual audit before checking public versions", "why": "Annual cycles are far too slow against fast vulnerability exploitation." },
+        { "text": "Turning off WAF rules while waiting months for vendor patches", "why": "Temporary mitigations and WAF rules bridge the gap until patched." },
+        { "text": "Skipping verification checks after applying urgent updates", "why": "Continuous verification confirms patches truly closed the exposure." }
+      ],
+      "hints": ["Check the five bullet points on slide 27."],
+      "explanation": "Teams need asset/dependency inventory, exposure-based prioritization, emergency patching, temporary mitigations/WAF rules, and continuous verification."
+    },
+    {
+      "id": "q5",
+      "type": "mc",
+      "question": "Which human-facing workflow is explicitly listed among Trend 2 identity targets?",
+      "answer": "Help-desk workflows and identity-federation paths",
+      "wrong": [
+        { "text": "Static SVG icons stored inside a local CDN cache", "why": "Icons do not grant login or account recovery authority." },
+        { "text": "Automated browser font fallback rules in CSS", "why": "Font styling is unrelated to identity workflows." },
+        { "text": "Database table normalization diagrams in textbooks", "why": "ER diagrams are documentation, not live auth paths." }
+      ],
+      "hints": ["Check bullet 5 under 'What is being targeted?' on slide 28."],
+      "explanation": "Trend 2 lists passwords/MFA recovery, cookies/tokens, OAuth/SaaS grants, service accounts/API keys/CI-CD secrets, and help-desk/federation workflows."
+    },
+    {
+      "id": "q6",
+      "type": "mc",
+      "question": "Which authentication upgrade does Trend 2 recommend specifically for privileged users?",
+      "answer": "Phishing-resistant MFA with device posture checks",
+      "wrong": [
+        { "text": "Shared team passwords pasted inside a group chat", "why": "Shared plain passwords defeat accountability and invite compromise." },
+        { "text": "Security questions answerable from public profiles", "why": "Weak recovery processes are directly targeted in identity attacks." },
+        { "text": "Long-lived static bearer tokens with no rotation", "why": "Tokens should be short-lived, scoped, rotated, and revocable." }
+      ],
+      "hints": ["Check bullet 1 under 'What defenders should do' on slide 28."],
+      "explanation": "Privileged users need phishing-resistant MFA, conditional access, device posture, short-lived rotating tokens, and prompt revocation."
+    },
+    {
+      "id": "q7",
+      "type": "mc",
+      "question": "What should teams do right after detecting signs that a user's session or token may be compromised?",
+      "answer": "Revoke active sessions and monitor unusual token use",
+      "wrong": [
+        { "text": "Extend token expiration so the user never logs in again", "why": "Extending lifetime keeps stolen tokens working longer." },
+        { "text": "Silence data-export alerts to keep dashboards quieter", "why": "Data-export monitoring catches active abuse and exfiltration." },
+        { "text": "Leave all OAuth grants untouched until next semester", "why": "Active compromised grants must be revoked immediately." }
+      ],
+      "hints": ["Check the last two bullets on slide 28."],
+      "explanation": "Promptly revoke sessions after compromise signals and monitor for unusual token usage and data export."
+    },
+    {
+      "id": "q8",
+      "type": "mc",
+      "question": "In the Trend 3 supply-chain chain, what sits directly between 'Compromised package / vendor' and 'Cloud / SaaS identity token'?",
+      "answer": "Developer environment or CI/CD build workflow",
+      "wrong": [
+        { "text": "Printed user manuals stored in a locked cabinet", "why": "Supply-chain compromise moves through software build pipelines." },
+        { "text": "Client-side CSS dark-mode preference cookies", "why": "UI theme cookies have no package-build or cloud-token role." },
+        { "text": "Offline database backup verification reports", "why": "Audit reports do not execute third-party dependencies." }
+      ],
+      "hints": ["Trace the 4 arrows at the top of slide 29."],
+      "explanation": "Chain: Compromised package/vendor → Developer or CI/CD workflow → Cloud/SaaS identity token → Data, APIs, downstream tenants."
+    },
+    {
+      "id": "q9",
+      "type": "mc",
+      "question": "Why should organizations inventory APIs and OAuth integrations regularly?",
+      "answer": "To review grants, scopes, owners, and actual data access",
+      "wrong": [
+        { "text": "To let unused third-party apps keep full admin rights", "why": "Unused or over-scoped apps expand the supply-chain attack surface." },
+        { "text": "To replace HTTPS encryption with plaintext HTTP calls", "why": "Integration inventories never replace transport encryption." },
+        { "text": "To skip pinning third-party software dependencies", "why": "Dependency pinning and API inventories are separate complementary defenses." }
+      ],
+      "hints": ["Check bullet 3 on slide 29."],
+      "explanation": "Regular inventories reveal stale, ownerless, or over-privileged API and OAuth connections before attackers abuse them."
+    },
+    {
+      "id": "q10",
+      "type": "mc",
+      "question": "Which human-targeting tactic is specifically enabled by AI on slide 30?",
+      "answer": "Voice impersonation, lures, and recovery manipulation",
+      "wrong": [
+        { "text": "Automatically fixing every missing SQL parameter", "why": "Trend 4 describes AI accelerating attacker social engineering and lures." },
+        { "text": "Turning plain HTTP cookies into HttpOnly automatically", "why": "Cookie attributes must be configured intentionally by developers." },
+        { "text": "Replacing server-side authorization with CSS styling", "why": "Authorization must be enforced server-side." }
+      ],
+      "hints": ["Check the middle card ('Human targeting') on slide 30."],
+      "explanation": "AI strengthens voice impersonation, convincing phishing lures, and identity-recovery manipulation—bypassing technical-only defenses."
+    },
+    {
+      "id": "q11",
+      "type": "mc",
+      "question": "How should defenders apply automation in response to AI-accelerated attacks?",
+      "answer": "Automate asset discovery, prioritization, containment",
+      "wrong": [
+        { "text": "Rely exclusively on manual spreadsheet checks every quarter", "why": "Manual quarterly checks cannot keep pace with automated attacks." },
+        { "text": "Disable identity anomaly detection to save disk space", "why": "Anomaly detection is a core defensive pillar against Trend 4." },
+        { "text": "Wait until customer reports arrive before triaging bugs", "why": "Proactive discovery and exposure-based prioritization come first." }
+      ],
+      "hints": ["Check the right card ('Defensive response') on slide 30."],
+      "explanation": "Defenders respond to attacker speed by automating asset discovery, patch prioritization, identity anomaly detection, and incident containment."
+    },
+    {
+      "id": "q12",
+      "type": "mc",
+      "question": "Which four defense layers make up the synthesis model on slide 31?",
+      "answer": "Input, browser/session, tenant isolation, and ecosystem/ops",
+      "wrong": [
+        { "text": "HTML, CSS, dark-mode fonts, and desktop wallpaper themes", "why": "Visual styling layers do not represent security boundaries." },
+        { "text": "Single global regex filter applied to every HTTP request", "why": "Input is contextual and requires layered controls beyond string filtering." },
+        { "text": "Passwords only, with no runtime, cookie, or patch controls", "why": "Passwords alone cannot guard interpreters, browsers, tenants, or dependencies." }
+      ],
+      "hints": ["Count the 4 cards across slide 31."],
+      "explanation": "The four layers are Input & interpreter safety, Browser & session safety, Tenant & workload isolation, and Ecosystem & operations."
+    },
+    {
+      "id": "q13",
+      "type": "mc",
+      "question": "In the multi-tenant hosted app discussion (slide 32), which feature specifically creates SSRF risk if left unrestricted?",
+      "answer": "Image preview feature fetching arbitrary supplied URLs",
+      "wrong": [
+        { "text": "Static help documentation rendered from local markdown", "why": "Local static docs do not perform server-side outbound URL fetches." },
+        { "text": "A dark-mode CSS toggle saved inside browser preferences", "why": "CSS theme toggles make no outbound server requests." },
+        { "text": "Showing the current copyright year in the page footer", "why": "Footer text carries zero SSRF risk." }
+      ],
+      "hints": ["Check bullet 2 on slide 32."],
+      "explanation": "An image previewer that fetches arbitrary URLs turns the server into an outbound HTTP client—requiring allowlists and post-resolution IP validation."
+    },
+    {
+      "id": "q14",
+      "type": "mc",
+      "question": "Which key takeaway summarizes why JavaScript, XSS, cookies, and CSRF cannot be treated independently?",
+      "answer": "Browser state is sensitive, so no single control suffices",
+      "wrong": [
+        { "text": "HttpOnly permanently stops XSS from sending requests", "why": "XSS inside the origin can still send authenticated requests even with HttpOnly." },
+        { "text": "SameSite=Strict eliminates every need for output encoding", "why": "Output encoding prevents XSS; SameSite only reduces CSRF." },
+        { "text": "Adding Secure alone stops cross-tenant database leaks", "why": "Secure protects cookies in transit; DB leaks require tenant isolation." }
+      ],
+      "hints": ["Check the middle takeaway card on slide 33."],
+      "explanation": "JavaScript, XSS, cookies, and CSRF interact directly inside the browser—no single control replaces the others."
+    },
+    {
+      "id": "q15",
+      "type": "mc",
+      "question": "Which statement best captures the overall subtitle of the Key Takeaways slide (slide 33)?",
+      "answer": "Security controls trust boundaries, not suspicious strings",
+      "wrong": [
+        { "text": "One global blocklist replaces isolation, cookies, and auth", "why": "Simple string blocklists fail across contextual sinks and shared infrastructure." },
+        { "text": "Stronger user passwords remove the need for API inventory", "why": "Supply-chain and OAuth risks persist even with strong user passwords." },
+        { "text": "WAF signatures eliminate every runtime and logic weakness", "why": "WAFs add depth but never replace boundary controls or patching." }
+      ],
+      "hints": ["Read the subtitle right under 'Key takeaways' on slide 33."],
+      "explanation": "Security depends on controlling trust boundaries—understanding context, protecting browser state, and enforcing tenant isolation."
+    }
+  ],
+  "glossary": {
+    "exploitwindow": { "name": "Exploitation window", "full": "Disclosure-to-exploitation gap (Trend 1)", "what": "The shrinking time between a vulnerability being disclosed and attackers actively exploiting it.", "plain": "The gap between announcing a broken lock and burglars trying it.", "background": "Trend 1's sharp H1→H2 2025 jump reflects an observed subset, not a universal industry-wide rate.", "related": ["layereddefense"] },
+    "tokentheft": { "name": "Token & session theft", "full": "Valid-access abuse (Trend 2)", "what": "Stealing cookies, OAuth grants, API keys, service accounts, or CI/CD secrets to act as a valid user.", "plain": "Using someone's unlocked badge instead of picking the lock.", "background": "Identity issues appeared in 83% of cloud/SaaS incidents in Google Cloud's H2 2025 IR analysis.", "related": ["phishmfa", "supplychain"] },
+    "phishmfa": { "name": "Phishing-resistant MFA", "full": "Strong multi-factor authentication", "what": "Hardware-backed or cryptographic MFA (like passkeys/FIDO2) resistant to fake login prompts.", "plain": "A key that only opens the real door, never a decoy.", "background": "Recommended especially for privileged users alongside conditional access.", "related": ["tokentheft"] },
+    "supplychain": { "name": "Supply-chain abuse", "full": "Dependency & integration risk (Trend 3)", "what": "Compromising a package, vendor, CI/CD workflow, or OAuth integration to reach downstream data.", "plain": "Slipping a bad part into the factory before shipping.", "background": "Defend with pinned dependencies, protected builds, and API/OAuth inventory.", "related": ["federation", "tokentheft"] },
+    "federation": { "name": "Workload identity federation", "full": "Short-lived pipeline trust", "what": "Issuing temporary scoped tokens to CI/CD and cloud workloads instead of storing long-lived secrets.", "plain": "A one-hour visitor badge instead of a permanent master key.", "background": "Must be narrowly scoped with trusted issuers.", "related": ["supplychain"] },
+    "aimultiplier": { "name": "AI force multiplier", "full": "AI-accelerated threats (Trend 4)", "what": "Using AI to speed up discovery, scripting, voice impersonation, and convincing lures.", "plain": "A power tool that speeds up the same old mistakes—not magic.", "background": "Counter with automated asset discovery, patch prioritization, anomaly detection, and containment.", "related": ["tokentheft", "exploitwindow"] },
+    "layereddefense": { "name": "Four-layer defense model", "full": "Synthesis framework", "what": "Input & interpreter safety, Browser & session safety, Tenant & workload isolation, and Ecosystem & operations.", "plain": "Four separate security rings guarding the same building.", "background": "No single layer covers every trust boundary alone.", "related": ["exploitwindow", "supplychain", "tokentheft"] }
+  }
+}
