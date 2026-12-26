@@ -46,7 +46,8 @@ limited to the `study/` folder:
     fetch path.
   * Chapter files are written by the site author, never by visitors.
 * **Saved progress.** Each chapter saves answers in `localStorage` under
-  `brova-study:<course>:chNN`, and the theme under `brova-study-mode`. Nothing leaves the
+  `brova-study:<course>:chNN`, the theme under `brova-study-mode`, and whether slides added
+  from another section are hidden under `brova-added:<course>`. Nothing leaves the
   browser.
 
 ## Chapter file format
@@ -87,6 +88,38 @@ page shuffles their positions and balances where the right answer lands. Typed a
 accept small typos in words of five letters or more.
 
 **Never rename a section or question `id` once published.** Saved answers use them.
+
+## Slides added from another section
+
+Two sections of the same course can have different slides and one shared exam. Material from the
+other section's slides goes **inside the chapter on the same topic**, next to what it adds to, not
+in chapters of its own. The reader can hide all of it with one button and is then back to their own
+slides. SEC3204 has the girls' section slides L6 to L9 this way, in chapters 2, 3, 4, 5, 8 and 9.
+
+```json
+"added": { "name": "girls' slides", "minutes": 30, "source": "the girls' section slides L6 (...)" },
+"sections": [{ "id": "s10", "from": "L6, slides 3–8", "title": "...", "...": "..." }]
+```
+
+`added` names the other set of slides, says how many minutes it adds to `minutes`, and gives its
+source. `from` marks each section, quiz question, rule or glossary entry taken from it and says which
+slides. Add ids after the existing ones (`s10`, `q21`), wherever the section stands in the chapter.
+
+- **Shown by default.** A bar at the top of the chapter, of its Summary and of its Glossary says how
+  much is added and has the button. On wide screens the button is also above the section list. Every
+  added part has a small tag with its slides.
+- **The choice is per course** (`brova-added:<course>` is `hidden`, or absent). The course page's
+  counts and progress, search, the Review tab and the practice builder all follow it.
+- **Hiding loses nothing.** Saved answers stay, and count again when the slides are shown. "Clear my
+  answers" and the review queue leave hidden questions alone. A link to a hidden section shows the
+  added slides for that visit without changing the saved choice.
+- **The practice builder has three choices:** mixed in, only these, or left out. "Left out" is the
+  same choice as the hide button.
+- **What is left must stand on its own.** The build checks (rule `study-added`) that at least one
+  section and five quiz questions remain, and that no remaining text links to a card with `from`.
+- **Say it where the two sets of slides disagree.** If they use one word for two things, put a
+  `note` in the added section with both meanings. The added section is the one that can be hidden, so
+  the chapter's own text never mentions the other slides.
 
 ## Text on small screens
 
@@ -194,13 +227,25 @@ sort, order and case study pieces and add one more:
 | --- | --- | --- |
 | **Find the bug** (`extras`, `kind: "bug"`) | Sees a 2 to 30 line snippet and taps the line they think is unsafe. A wrong tap greys the line and shows a hint; the right one shows why it is unsafe, the safer version and why that works. “Show me” reveals it, and the drill can be reset | Find it, then fix it, as in the OWASP Juice Shop coding challenges ([Juice Shop, coding challenges](https://help.owasp-juice.shop/appendix/code-snippets.html)). Code review and analysis of vulnerable code is one of the most common ways security is taught inside programming courses ([systematic mapping study, 2024](https://arxiv.org/html/2407.07511v1)) |
 | **Trace with predictions** (`kind: "trace"` with `ask`) | Predicts a value (a pointer, a date overlap) before the row is shown | Reading and tracing code before writing it builds the mental model ([Raspberry Pi Foundation, code tracing pedagogy summary](https://static.raspberrypi.org/files/curriculum/quickreads/14-Pedagogy_Summary_Code_Tracing_V4_2023.pdf)) |
+| **Diagram** (`kind: "figure"`) | Reads a slide diagram (sequence, state or architecture) next to the text that explains it. It is drawn from a short list of shapes, so it follows the theme, stays sharp and has real text; on a phone it scrolls sideways in its own box | The slides teach these topics with diagrams, and words alone would leave out how the parts connect |
 | **Sort it, put it in order, case study, summary sheet** | As for SEC3104 | As for SEC3104 |
 
 ```json
 { "kind": "bug", "title": "...", "intro": "<p>optional</p>", "lang": "Java",
   "lines": ["plain code, one string per line"], "bug": 1, "hint": "optional plain text",
   "why": "<p>HTML</p>", "fix": ["the safer version, one string per line"], "fixWhy": "<p>HTML</p>" }
+{ "kind": "figure", "title": "...", "alt": "what the diagram shows, in one or two sentences",
+  "w": 640, "h": 300, "caption": "<p>optional</p>",
+  "items": [{ "s": "box", "x": 20, "y": 20, "w": 120, "h": 32, "t": "Controller", "look": "soft" },
+            { "s": "line", "p": [[140, 36], [260, 36]], "arrow": "end", "dash": true },
+            { "s": "text", "x": 200, "y": 26, "t": "view (PID)", "a": "middle" }] }
 ```
+
+A figure's shapes are `box`, `round`, `oval` and `diamond` (with optional text `t` and `look`
+`plain`, `soft` or `frame`), `line` (2 to 8 points, `arrow` `end` or `both`, `dash`), `text` (`a` is
+`start`, `middle` or `end`; `\n` starts a new line), and the UML signs `actor`, `start` and `end`.
+Units are pixels at full size. The build checks that no shape leaves the drawing (rule
+`study-figure`).
 
 Code lines are plain text (the page escapes them), so braces and angle brackets need no escaping
 there. The build checks that `bug` points at a line that exists and is not blank, and the HTML of
@@ -208,7 +253,7 @@ there. The build checks that `bug` points at a line that exists and is not blank
 literal brace is written `&#123;` or `&#125;`, because `&#123;key&#125;` would otherwise be read as a
 glossary term. Every field that is not HTML (questions, answers, cues, titles, hints, group names,
 glossary text) is shown exactly as written, so type `"`, `&` and `<` themselves: the build rejects
-`&quot;` and the like there (rule `study-entity`), unless the text is about encoding. Content rule as for SEC3104: only the course material, every quiz question multiple
+`&quot;`, `<sup>` and the like there (rule `study-entity`), unless the text is about encoding or tags. Content rule as for SEC3104: only the course material, every quiz question multiple
 choice, and every wrong option says why it is wrong.
 
 ## Addresses and links

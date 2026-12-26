@@ -5,6 +5,11 @@
  "short": "Secure life cycle",
  "minutes": 30,
  "source": "SEC3204 Software Security, Lecture 2: Software Engineering Overview I, Secure Software Life Cycle (slides and interactive lecture)",
+ "added": {
+  "name": "girls' slides",
+  "minutes": 30,
+  "source": "the girls' section slides L7 (Architectural Design, Implementation) and L8 (Designing and Building Secure Software)"
+ },
  "big": "Security is not a step at the end: it runs through the whole {ssdlc|secure life cycle}. In design, write {secreq|security requirements} next to {funcreq|functional} ones and separate {policy|policy} (what) from {mechanism|mechanism} (how). In code, treat input as {untrusted|untrusted} because a {bug2|bug} can become a {vuln2|vulnerability}. In testing, leave the {happypath|happy path}. After release, ship safe {patch|patches} through a {secupdate|secure update mechanism}.",
  "map": [
   [
@@ -64,6 +69,99 @@
      {
       "text": "Once all the code has been written",
       "why": "Design, testing, deployment and updates also matter."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s13",
+   "from": "L8, slides 2–4",
+   "title": "Build security in from the start",
+   "html": "<table><thead><tr><th>Flawed approach</th><th>Correct approach</th></tr></thead><tbody><tr><td>Design and build the software, and ignore security at first. <b>Add security once the functional requirements are satisfied</b></td><td><b>Build security in from the start.</b> Use security-minded thinking in all phases of development</td></tr></tbody></table><p>There are many development processes, but they share <b>four common phases</b>. Security work fits in every one:</p><table><thead><tr><th>Phase</th><th>Security work</th></tr></thead><tbody><tr><td>Requirements analysis</td><td>{secreq|Security requirements}, {abusecase|abuse cases}, {ara|architectural risk analysis}</td></tr><tr><td>Design</td><td>Architectural risk analysis, {secdesign|security-oriented design}</td></tr><tr><td>Implementation</td><td>Security-oriented design, {codereview|code review} (with tools)</td></tr><tr><td>Testing, or assurance</td><td>{risktest|Risk-based security tests}, {pentest|penetration testing}</td></tr></tbody></table><p><b>Two activities appear twice.</b> Architectural risk analysis is done in requirements analysis and in design. Security-oriented design is done in design and in implementation.</p><div class=\"note\">Our slides list more phases: this chapter goes on to release and updates, and Chapter 5 to release and maintenance. If a question says “the four common phases”, it means the four in this table. Penetration testing is in the <b>testing</b> phase here, but Chapter 8 lists it under <b>deployment</b>.</div>",
+   "cue": {
+    "q": "What are the four common phases of development?",
+    "a": "Requirements analysis, design, implementation, and testing (or assurance)."
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "The four common phases",
+     "steps": [
+      "Requirements analysis",
+      "Design",
+      "Implementation",
+      "Testing, or assurance"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "In which phase or phases?",
+     "bins": [
+      "Requirements only",
+      "Requirements and design",
+      "Design and implementation",
+      "Implementation only",
+      "Testing"
+     ],
+     "items": [
+      {
+       "t": "Abuse cases",
+       "bin": 0,
+       "why": "They illustrate the security requirements."
+      },
+      {
+       "t": "Architectural risk analysis",
+       "bin": 1,
+       "why": "It is one of the two activities that appear twice."
+      },
+      {
+       "t": "Security-oriented design",
+       "bin": 2,
+       "why": "It is one of the two activities that appear twice."
+      },
+      {
+       "t": "Code review with tools",
+       "bin": 3,
+       "why": "There is code to review now."
+      },
+      {
+       "t": "Penetration testing",
+       "bin": 4,
+       "why": "It tests the system the way an attacker would."
+      },
+      {
+       "t": "Risk-based security tests",
+       "bin": 4,
+       "why": "The risks decide what to test."
+      },
+      {
+       "t": "Security requirements",
+       "bin": 0,
+       "why": "They say what must be protected."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What is wrong with the flawed approach to secure software?",
+    "explanation": "The correct approach builds security in from the start.",
+    "hints": [
+     "When does the flawed approach start to think about security?"
+    ],
+    "answer": "Security is added after the functions work",
+    "wrong": [
+     {
+      "text": "Security is planned with the requirements",
+      "why": "That is part of the correct approach."
+     },
+     {
+      "text": "Security is reviewed during the coding phase",
+      "why": "Code review is one of the right activities."
+     },
+     {
+      "text": "Security is thought about in every phase",
+      "why": "That is the correct approach."
      }
     ]
    }
@@ -318,6 +416,1424 @@
    ]
   },
   {
+   "id": "s14",
+   "from": "L7, slides 2–4",
+   "title": "What architectural design is",
+   "html": "<p>{archdesign|Architectural design} is the design process that identifies the {subsystem|sub-systems} making up a system, and the framework for controlling them and for their communication. Its output is a description of the {architecture|software architecture}.</p><p>The architect has to answer questions like these:</p><ul><li>Is there a {generic|generic application architecture} that can be used?</li><li>How will the system be {distributed|distributed}?</li><li>Which architectural patterns or styles are appropriate?</li><li>What approach will be used to structure the system?</li><li>How will the system be decomposed into {module|modules}?</li><li>What {control|control strategy} should be used?</li><li>How will the design be evaluated, and how should it be documented?</li></ul><p><b>Architectures are reused.</b> Systems in the same {domain|domain} often have similar architectures, because they reflect the same domain concepts. An application is built around a <b>core architecture</b>, with <b>variants</b> for what particular customers require. The architecture may be designed around one or more patterns.</p>",
+   "cue": {
+    "q": "What does architectural design identify, and what is its output?",
+    "a": "It identifies the sub-systems and the framework for their control and communication. The output is a description of the software architecture."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which question belongs to architectural design?",
+    "explanation": "Decomposing the system into modules is one of the architect's decisions.",
+    "hints": [
+     "It is about the big structure, not about testing."
+    ],
+    "answer": "How will the system be split into modules?",
+    "wrong": [
+     {
+      "text": "How much load makes the system too slow?",
+      "why": "That is answered by performance testing."
+     },
+     {
+      "text": "How does each method work on its own?",
+      "why": "That is answered by unit testing."
+     },
+     {
+      "text": "How do customers judge the final system?",
+      "why": "That is acceptance testing."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s15",
+   "from": "L7, slide 5",
+   "title": "Architecture decides the system's qualities",
+   "html": "<p>What you want from the system tells you how to structure it:</p><table><thead><tr><th>You want</th><th>So the architecture should</th><th>Example</th></tr></thead><tbody><tr><td>{performance|Performance}</td><td>Use large rather than {finegrain|fine-grain} components, and minimize communication</td><td>One call <code>GetCustomerProfile</code> instead of three calls: <code>GetCustomerFirstName</code>, <code>GetCustomerLastName</code> and <code>GetCustomerAddress</code></td></tr><tr><td><b>Security</b></td><td>Use a {layered|layered architecture} with critical assets in the inner layers</td><td>The patient database sits in the lowest layer of the MHC-PMS</td></tr><tr><td>{availability|Availability}</td><td>Include {redundant|redundant} components and mechanisms for {faulttol|fault tolerance}</td><td>Backup hardware, servers, databases or code modules. If the primary component fails, a backup takes over immediately</td></tr><tr><td>{maintain|Maintainability}</td><td>Use replaceable components</td><td>One part is swapped out, repaired or upgraded without replacing the whole system</td></tr></tbody></table><p><b>Don't mix them up:</b> redundant means you have <b>two of the same part</b>, so the system keeps running. Replaceable means you can <b>change one part</b> easily.</p>",
+   "cue": {
+    "q": "Which quality needs redundant components, and what happens when the primary one fails?",
+    "a": "Availability. A backup takes over immediately, so the whole system doesn't crash."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which quality does it help?",
+     "bins": [
+      "Performance",
+      "Security",
+      "Availability",
+      "Maintainability"
+     ],
+     "items": [
+      {
+       "t": "One call returns the whole customer profile",
+       "bin": 0,
+       "why": "Fewer calls mean less communication."
+      },
+      {
+       "t": "A second database takes over when the first fails",
+       "bin": 2,
+       "why": "A backup keeps the system running."
+      },
+      {
+       "t": "Critical assets are placed in the inner layers",
+       "bin": 1,
+       "why": "They are protected by the layers around them."
+      },
+      {
+       "t": "One outdated part is upgraded without touching the rest",
+       "bin": 3,
+       "why": "The part is replaceable."
+      },
+      {
+       "t": "Large components are used instead of many tiny ones",
+       "bin": 0,
+       "why": "Tiny components have to talk to each other more."
+      },
+      {
+       "t": "Backup servers are included in the design",
+       "bin": 2,
+       "why": "Redundant components give fault tolerance."
+      },
+      {
+       "t": "A broken part is swapped out on its own",
+       "bin": 3,
+       "why": "You don't replace the entire unit."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Why is one GetCustomerProfile call better for performance than three small calls?",
+    "explanation": "Large components and fewer messages between them make the system faster.",
+    "hints": [
+     "Count how many times the two parts must talk."
+    ],
+    "answer": "It needs less communication",
+    "wrong": [
+     {
+      "text": "It is easier to replace",
+      "why": "Replaceable components help maintainability."
+     },
+     {
+      "text": "It keeps a backup ready",
+      "why": "Backups help availability."
+     },
+     {
+      "text": "It hides data in a layer",
+      "why": "Inner layers help security."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s16",
+   "from": "L7, slides 6–7",
+   "title": "What an architectural pattern is",
+   "html": "<p>An {pattern|architectural pattern} is a stylized description of <b>good design practice</b> that has been <b>tried and tested</b> in different environments. Patterns are a way of representing, sharing and reusing knowledge.</p><p>A pattern should say when it is useful <b>and when it is not</b>. It can be described with a table and with a diagram.</p><p>The slides give five:</p><table><thead><tr><th>Pattern</th><th>The idea in one line</th></tr></thead><tbody><tr><td>{mvc|MVC}</td><td>Keep the data, the display and the user's input apart</td></tr><tr><td>{layered|Layered}</td><td>Stack the system in layers. Each one serves the layer above</td></tr><tr><td>{repository|Repository}</td><td>Keep all data in one central place that every component uses</td></tr><tr><td>{clientserver|Client-server}</td><td>Servers offer services. Clients use them over a network</td></tr><tr><td>{pipefilter|Pipe and filter}</td><td>Data flows through a chain of processing steps</td></tr></tbody></table>",
+   "cue": {
+    "q": "Which five architectural patterns are on the slides?",
+    "a": "MVC, layered, repository, client-server, and pipe and filter."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What should the description of a pattern tell you?",
+    "explanation": "A pattern shares knowledge, so it must also say where it doesn't fit.",
+    "hints": [
+     "Think of the row “When used” in the tables."
+    ],
+    "answer": "When it is useful and when it isn't",
+    "wrong": [
+     {
+      "text": "Which programming language to use",
+      "why": "A pattern describes a design, not a language."
+     },
+     {
+      "text": "Which customer it was first made for",
+      "why": "It was tried in different environments, not made for one customer."
+     },
+     {
+      "text": "Which team should build the system",
+      "why": "Teams are not part of the description."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s17",
+   "from": "L7, slides 8–9",
+   "title": "Pattern 1: Model-View-Controller (MVC)",
+   "html": "<p>{mvc|MVC} separates <b>presentation and interaction</b> from the <b>system data</b>. The system has three logical components that interact with each other:</p><table><thead><tr><th>Component</th><th>What it manages</th></tr></thead><tbody><tr><td><b>Model</b></td><td>The system data and the operations on that data</td></tr><tr><td><b>View</b></td><td>How the data is presented to the user</td></tr><tr><td><b>Controller</b></td><td>User interaction, such as key presses and mouse clicks. It passes these to the View and the Model</td></tr></tbody></table><table><thead><tr><th></th><th>MVC</th></tr></thead><tbody><tr><td>When used</td><td>There are multiple ways to view and interact with data</td></tr><tr><td>Advantages</td><td>The data can change independently of its {representation|representation}, and the other way round. The same data can be presented in different ways</td></tr><tr><td>Disadvantages</td><td>It can need additional code, and the code can be complex, when the data and the interactions are simple</td></tr></tbody></table>",
+   "cue": {
+    "q": "What does each part of MVC manage?",
+    "a": "Model: the data and its operations. View: how the data is presented. Controller: user interaction."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "MVC in a web application (Fig. 6.4)",
+     "alt": "The browser sends to the Controller (HTTP request processing, application-specific logic, data validation). The Controller tells the View which form to display and sends an update request to the Model (business logic, database). The Model sends a change notification to the View, and the View sends a refresh request to the Model. The View (dynamic page generation, forms management) sends user events to the Controller and its pages go to the browser.",
+     "w": 660,
+     "h": 366,
+     "items": [
+      {
+       "s": "oval",
+       "x": 265,
+       "y": 8,
+       "w": 130,
+       "h": 40,
+       "t": "Browser"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         285,
+         43
+        ],
+        [
+         160,
+         84
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         500,
+         84
+        ],
+        [
+         375,
+         43
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "box",
+       "x": 20,
+       "y": 84,
+       "w": 240,
+       "h": 92,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 140,
+       "y": 99,
+       "t": "Controller",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 140,
+       "y": 140,
+       "t": "HTTP request processing\nApplication-specific logic\nData validation"
+      },
+      {
+       "s": "box",
+       "x": 400,
+       "y": 84,
+       "w": 240,
+       "h": 92,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 520,
+       "y": 99,
+       "t": "View",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 520,
+       "y": 140,
+       "t": "Dynamic page generation\nForms management"
+      },
+      {
+       "s": "box",
+       "x": 210,
+       "y": 280,
+       "w": 240,
+       "h": 78,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 330,
+       "y": 295,
+       "t": "Model",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 330,
+       "y": 328,
+       "t": "Business logic\nDatabase"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         260,
+         112
+        ],
+        [
+         400,
+         112
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 330,
+       "y": 102,
+       "t": "Form to display"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         400,
+         154
+        ],
+        [
+         260,
+         154
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 330,
+       "y": 144,
+       "t": "User events"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         100,
+         176
+        ],
+        [
+         100,
+         320
+        ],
+        [
+         210,
+         320
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 108,
+       "y": 240,
+       "t": "Update request",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         420,
+         280
+        ],
+        [
+         420,
+         176
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 413,
+       "y": 228,
+       "t": "Change\nnotification",
+       "a": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         560,
+         176
+        ],
+        [
+         560,
+         320
+        ],
+        [
+         450,
+         320
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 568,
+       "y": 240,
+       "t": "Refresh\nrequest",
+       "a": "start"
+      }
+     ],
+     "caption": "<p>Follow one click: browser, Controller, update the Model, the Model tells the View that something changed, the View asks for the new data, and the browser gets a new page.</p>"
+    },
+    {
+     "kind": "sort",
+     "title": "Model, View or Controller?",
+     "bins": [
+      "Model",
+      "View",
+      "Controller"
+     ],
+     "items": [
+      {
+       "t": "Receives a mouse click from the user",
+       "bin": 2,
+       "why": "It manages user interaction."
+      },
+      {
+       "t": "Holds the system data",
+       "bin": 0,
+       "why": "The Model manages the data."
+      },
+      {
+       "t": "Decides how the data looks on the page",
+       "bin": 1,
+       "why": "The View manages presentation."
+      },
+      {
+       "t": "Business logic and the database",
+       "bin": 0,
+       "why": "This is inside the Model in Fig. 6.4."
+      },
+      {
+       "t": "Dynamic page generation",
+       "bin": 1,
+       "why": "This is inside the View in Fig. 6.4."
+      },
+      {
+       "t": "HTTP request processing",
+       "bin": 2,
+       "why": "This is inside the Controller in Fig. 6.4."
+      },
+      {
+       "t": "Data validation",
+       "bin": 2,
+       "why": "In Fig. 6.4 the Controller checks the data."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A shop shows the same sales data as a table and as a chart. Why does MVC fit?",
+    "explanation": "MVC is used when there are multiple ways to view and interact with data.",
+    "hints": [
+     "Which MVC part would you need twice?"
+    ],
+    "answer": "One set of data has several views",
+    "wrong": [
+     {
+      "text": "Data passes through several stages",
+      "why": "That suggests pipe and filter."
+     },
+     {
+      "text": "Clients are in several locations",
+      "why": "That suggests client-server."
+     },
+     {
+      "text": "Several teams each own one layer",
+      "why": "That suggests a layered architecture."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s18",
+   "from": "L7, slides 10–13",
+   "title": "Pattern 2: layered architecture",
+   "html": "<p>The {layered|layered architecture} organizes the system into layers. Each layer holds related functions and <b>provides services to the layer above it</b>. So the lowest layers hold the core services that are likely to be used throughout the system.</p><ul><li>It supports {incremental|incremental development}: sub-systems in different layers can be developed step by step.</li><li>When the interface of a layer changes, <b>only the adjacent layer</b> (the one next to it) is affected.</li></ul><table><thead><tr><th></th><th>Layered architecture</th></tr></thead><tbody><tr><td>When used</td><td>You build new facilities on top of existing systems. Several teams work on the system, each responsible for one layer. There is a requirement for {multilevel|multi-level security}</td></tr><tr><td>Advantages</td><td>Entire layers can be replaced. Redundant facilities, such as authentication, can be provided in each layer to make the system more {dependable|dependable}</td></tr><tr><td>Disadvantages</td><td>A clean separation between layers is often difficult: a high layer may have to talk directly to lower layers. Performance can be a problem, because the request is processed again at each layer</td></tr></tbody></table>",
+   "cue": {
+    "q": "Why do the lowest layers hold the core services?",
+    "a": "Each layer serves the layer above it, so what is at the bottom is likely to be used throughout the system."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Layered architecture, top to bottom",
+     "alt": "Four layers from top to bottom. Generic: user interface; user interface management with authentication and authorization; core business logic and system utilities; system support such as operating system and database. In the MHC-PMS: web browser; login, role checking, form and menu manager, data validation; security management, patient information manager, data import and export, report generation; transaction management and patient database.",
+     "w": 640,
+     "h": 285,
+     "items": [
+      {
+       "s": "text",
+       "x": 145,
+       "y": 14,
+       "t": "Generic layers",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 465,
+       "y": 14,
+       "t": "Same layers in the MHC-PMS",
+       "bold": true
+      },
+      {
+       "s": "box",
+       "x": 10,
+       "y": 32,
+       "w": 270,
+       "h": 54,
+       "t": "User interface",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 300,
+       "y": 32,
+       "w": 330,
+       "h": 54,
+       "t": "Web browser"
+      },
+      {
+       "s": "box",
+       "x": 10,
+       "y": 94,
+       "w": 270,
+       "h": 54,
+       "t": "User interface management,\nauthentication and authorization",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 300,
+       "y": 94,
+       "w": 330,
+       "h": 54,
+       "t": "Login, role checking,\nform and menu manager, data validation"
+      },
+      {
+       "s": "box",
+       "x": 10,
+       "y": 156,
+       "w": 270,
+       "h": 54,
+       "t": "Core business logic,\nsystem utilities",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 300,
+       "y": 156,
+       "w": 330,
+       "h": 54,
+       "t": "Security management, patient info. manager,\ndata import and export, report generation"
+      },
+      {
+       "s": "box",
+       "x": 10,
+       "y": 218,
+       "w": 270,
+       "h": 54,
+       "t": "System support\n(operating system, database)",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 300,
+       "y": 218,
+       "w": 330,
+       "h": 54,
+       "t": "Transaction management,\npatient database"
+      }
+     ],
+     "caption": "<p>Each layer gives services to the layer above it. The most critical assets sit at the bottom, the inner layers.</p>"
+    },
+    {
+     "kind": "order",
+     "title": "Layers of the MHC-PMS, from top to bottom",
+     "intro": "<p>The MHC-PMS is the patient system that Chapter 3 also uses. Tap the top layer first.</p>",
+     "steps": [
+      "Web browser",
+      "Login, role checking and data validation",
+      "Patient information manager and report generation",
+      "Transaction management and patient database"
+     ],
+     "result": "<p>The user is at the top. The most critical asset, the patient database, is at the bottom.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "The interface of one layer changes. Which other parts are affected?",
+    "explanation": "Other layers don't use that interface directly.",
+    "hints": [
+     "Who uses the interface of a layer?"
+    ],
+    "answer": "Only the adjacent layer",
+    "wrong": [
+     {
+      "text": "Every layer in the system",
+      "why": "This is what the pattern avoids."
+     },
+     {
+      "text": "Only the lowest layer",
+      "why": "It is affected only if it is next to the changed layer."
+     },
+     {
+      "text": "None of the other layers",
+      "why": "The layer next to it uses the interface, so it is affected."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s19",
+   "from": "L7, slides 14–16",
+   "title": "Pattern 3: repository",
+   "html": "<p>Sub-systems must exchange data. There are two ways:</p><ul><li>The shared data is held in <b>one central database</b> (a {repository|repository}) that all sub-systems can access.</li><li>Each sub-system has <b>its own database</b> and passes data explicitly to the others.</li></ul><p>When <b>large amounts</b> of data are shared, the repository model is the most common, because it is an efficient way to share data.</p><p>In this pattern the components <b>do not interact directly, only through the repository</b>. Example: in an {ide|IDE}, each software tool generates information, which is then available to the other tools.</p><table><thead><tr><th></th><th>Repository</th></tr></thead><tbody><tr><td>When used</td><td>Large volumes of information are generated and must be stored for a long time. Also in {datadriven|data-driven systems}, where putting data in the repository triggers an action or a tool</td></tr><tr><td>Advantages</td><td>Components can be independent: they don't need to know about each other. A change made by one component can reach all the others. All data is managed consistently, for example backed up at the same time, because it is in one place</td></tr><tr><td>Disadvantages</td><td>The repository is a {spof|single point of failure}: its problems affect the whole system. Sending all communication through it may be inefficient. Distributing it across several computers may be difficult</td></tr></tbody></table>",
+   "cue": {
+    "q": "What is the biggest risk of the repository pattern?",
+    "a": "It is a single point of failure, so a problem in the repository affects the whole system."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Repository architecture of an IDE (Fig. 6.9)",
+     "alt": "A project repository in the middle. UML editors, code generators, Java editor, Python editor, design translator, design analyzer and report generator all connect to the repository with two-way arrows, and not to each other.",
+     "w": 660,
+     "h": 250,
+     "items": [
+      {
+       "s": "box",
+       "x": 245,
+       "y": 100,
+       "w": 170,
+       "h": 50,
+       "t": "Project repository",
+       "look": "soft"
+      },
+      {
+       "s": "round",
+       "x": 35,
+       "y": 10,
+       "w": 110,
+       "h": 44,
+       "t": "UML\neditors"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         90,
+         54
+        ],
+        [
+         262,
+         100
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "round",
+       "x": 195,
+       "y": 10,
+       "w": 110,
+       "h": 44,
+       "t": "Code\ngenerators"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         54
+        ],
+        [
+         262,
+         100
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "round",
+       "x": 355,
+       "y": 10,
+       "w": 110,
+       "h": 44,
+       "t": "Java\neditor"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         410,
+         54
+        ],
+        [
+         398,
+         100
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "round",
+       "x": 515,
+       "y": 10,
+       "w": 110,
+       "h": 44,
+       "t": "Python\neditor"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         570,
+         54
+        ],
+        [
+         398,
+         100
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "round",
+       "x": 75,
+       "y": 196,
+       "w": 110,
+       "h": 44,
+       "t": "Design\ntranslator"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         130,
+         196
+        ],
+        [
+         272,
+         150
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "round",
+       "x": 275,
+       "y": 196,
+       "w": 110,
+       "h": 44,
+       "t": "Design\nanalyzer"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         330,
+         196
+        ],
+        [
+         330,
+         150
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "round",
+       "x": 475,
+       "y": 196,
+       "w": 110,
+       "h": 44,
+       "t": "Report\ngenerator"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         530,
+         196
+        ],
+        [
+         388,
+         150
+        ]
+       ],
+       "arrow": "both"
+      }
+     ],
+     "caption": "<p>The tools never talk to each other. Each one only reads from and writes to the repository.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "In the repository pattern, how does one component give data to another?",
+    "explanation": "Components don't interact directly.",
+    "hints": [
+     "Look at the IDE figure. Do any two tools share an arrow?"
+    ],
+    "answer": "Through the central repository",
+    "wrong": [
+     {
+      "text": "By calling the other component",
+      "why": "They don't need to know that the other one exists."
+     },
+     {
+      "text": "Through the layer underneath",
+      "why": "That is the layered architecture."
+     },
+     {
+      "text": "By a pipe to the next component",
+      "why": "That is pipe and filter."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s20",
+   "from": "L7, slides 17–19",
+   "title": "Pattern 4: client-server",
+   "html": "<p>The {clientserver|client-server architecture} is a {distributed|distributed system} model: data and processing are distributed across several components. It has three parts:</p><ul><li>A set of stand-alone <b>servers</b>. Each provides a specific service, such as printing or data management.</li><li>A set of <b>clients</b> that call on these services.</li><li>A <b>network</b> that lets the clients access the servers.</li></ul><table><thead><tr><th></th><th>Client-server</th></tr></thead><tbody><tr><td>When used</td><td>Data in a shared database has to be accessed from a range of locations. Also when the load on the system is variable, because servers can be {replicate|replicated}</td></tr><tr><td>Advantages</td><td>Servers can be distributed across a network. A general function, such as a printing service, is available to all clients and doesn't have to be implemented by all services</td></tr><tr><td>Disadvantages</td><td>Each service is a {spof|single point of failure}, so {dos|denial of service attacks} or a server failure can stop it. Performance may be unpredictable, because it depends on the network as well as the system. Management can be a problem if servers are owned by different organizations</td></tr></tbody></table><div class=\"note\"><b>Two patterns, two single points of failure.</b> In a repository, one central store can stop the <b>whole system</b>. In client-server, <b>each service</b> can fail.</div>",
+   "cue": {
+    "q": "Why may the performance of a client-server system be unpredictable?",
+    "a": "It depends on the network as well as on the system."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Client-server film library (Fig. 6.11)",
+     "alt": "Four clients at the top connect through the Internet to four servers: a catalog server with the library catalogue, a video server with the film store, a picture server with the photo store, and a web server with film and photo information.",
+     "w": 660,
+     "h": 214,
+     "items": [
+      {
+       "s": "box",
+       "x": 25,
+       "y": 10,
+       "w": 130,
+       "h": 32,
+       "t": "Client 1"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         90,
+         42
+        ],
+        [
+         90,
+         82
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "box",
+       "x": 185,
+       "y": 10,
+       "w": 130,
+       "h": 32,
+       "t": "Client 2"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         42
+        ],
+        [
+         250,
+         82
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "box",
+       "x": 345,
+       "y": 10,
+       "w": 130,
+       "h": 32,
+       "t": "Client 3"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         410,
+         42
+        ],
+        [
+         410,
+         82
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "box",
+       "x": 505,
+       "y": 10,
+       "w": 130,
+       "h": 32,
+       "t": "Client 4"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         570,
+         42
+        ],
+        [
+         570,
+         82
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "round",
+       "x": 25,
+       "y": 82,
+       "w": 610,
+       "h": 32,
+       "t": "Internet",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         90,
+         114
+        ],
+        [
+         90,
+         150
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "box",
+       "x": 15,
+       "y": 150,
+       "w": 150,
+       "h": 54,
+       "t": "Catalog server\nLibrary catalogue"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         114
+        ],
+        [
+         250,
+         150
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "box",
+       "x": 175,
+       "y": 150,
+       "w": 150,
+       "h": 54,
+       "t": "Video server\nFilm store"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         410,
+         114
+        ],
+        [
+         410,
+         150
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "box",
+       "x": 335,
+       "y": 150,
+       "w": 150,
+       "h": 54,
+       "t": "Picture server\nPhoto store"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         570,
+         114
+        ],
+        [
+         570,
+         150
+        ]
+       ],
+       "arrow": "both"
+      },
+      {
+       "s": "box",
+       "x": 495,
+       "y": 150,
+       "w": 150,
+       "h": 54,
+       "t": "Web server\nFilm and photo info."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Why does client-server suit a system whose load changes?",
+    "explanation": "More copies of a server can share a heavy load.",
+    "hints": [
+     "What can you do with a server when many clients arrive?"
+    ],
+    "answer": "Servers can be replicated",
+    "wrong": [
+     {
+      "text": "Clients can work offline",
+      "why": "The slides don't say this. Clients call on servers over a network."
+     },
+     {
+      "text": "Layers can be replaced",
+      "why": "That is an advantage of the layered architecture."
+     },
+     {
+      "text": "Data is kept in one place",
+      "why": "That is the repository pattern."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s21",
+   "from": "L7, slides 20–22",
+   "title": "Pattern 5: pipe and filter",
+   "html": "<p>In {pipefilter|pipe and filter}, each processing component (a <b>filter</b>) is separate and carries out <b>one type of data {transform|transformation}</b>. The data flows, as in a <b>pipe</b>, from one component to the next.</p><p>Variants of this approach are very common. When the transformations are sequential, it is a {batch|batch sequential} model, which is used a lot in data processing systems. It is <b>not really suitable for interactive systems</b>.</p><table><thead><tr><th></th><th>Pipe and filter</th></tr></thead><tbody><tr><td>When used</td><td>Data processing applications (both batch-based and {transaction|transaction}-based), where inputs are processed in separate stages to generate related outputs</td></tr><tr><td>Advantages</td><td>Easy to understand. Transformations can be reused. The workflow style matches many business processes. Adding a transformation is straightforward. It can be sequential or {concurrent|concurrent}</td></tr><tr><td>Disadvantages</td><td>The data format has to be agreed between the transformations. Each one must {parse|parse} its input and unparse its output, which increases the {overhead|overhead}. Transformations with incompatible data structures may be impossible to reuse</td></tr></tbody></table>",
+   "cue": {
+    "q": "In pipe and filter, what does a filter do and what does a pipe do?",
+    "a": "A filter carries out one type of data transformation. A pipe carries the data from one component to the next."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Pipe and filter: processing invoices (Fig. 6.13)",
+     "alt": "Invoices flow into Read issued invoices, then Identify payments, which also takes Payments as input. The flow splits: Issue receipts produces Receipts, and Find payments due leads to Issue payment reminder, which produces Reminders.",
+     "w": 672,
+     "h": 168,
+     "items": [
+      {
+       "s": "round",
+       "x": 10,
+       "y": 44,
+       "w": 112,
+       "h": 48,
+       "t": "Read issued\ninvoices",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         122,
+         68
+        ],
+        [
+         148,
+         68
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "round",
+       "x": 148,
+       "y": 44,
+       "w": 112,
+       "h": 48,
+       "t": "Identify\npayments",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 20,
+       "y": 126,
+       "w": 92,
+       "h": 32,
+       "t": "Invoices"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         66,
+         126
+        ],
+        [
+         66,
+         92
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "box",
+       "x": 158,
+       "y": 126,
+       "w": 92,
+       "h": 32,
+       "t": "Payments"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         204,
+         126
+        ],
+        [
+         204,
+         92
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         260,
+         56
+        ],
+        [
+         284,
+         56
+        ],
+        [
+         284,
+         32
+        ],
+        [
+         308,
+         32
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "round",
+       "x": 308,
+       "y": 8,
+       "w": 112,
+       "h": 48,
+       "t": "Issue\nreceipts",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         420,
+         32
+        ],
+        [
+         446,
+         32
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "box",
+       "x": 446,
+       "y": 16,
+       "w": 92,
+       "h": 32,
+       "t": "Receipts"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         260,
+         80
+        ],
+        [
+         284,
+         80
+        ],
+        [
+         284,
+         110
+        ],
+        [
+         308,
+         110
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "round",
+       "x": 308,
+       "y": 86,
+       "w": 112,
+       "h": 48,
+       "t": "Find payments\ndue",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         420,
+         110
+        ],
+        [
+         442,
+         110
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "round",
+       "x": 442,
+       "y": 86,
+       "w": 112,
+       "h": 48,
+       "t": "Issue payment\nreminder",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         554,
+         110
+        ],
+        [
+         576,
+         110
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "box",
+       "x": 576,
+       "y": 94,
+       "w": 88,
+       "h": 32,
+       "t": "Reminders"
+      }
+     ],
+     "caption": "<p>Rounded boxes are filters: each does one transformation. The arrows are the pipes that carry the data. Square boxes are the data going in and coming out.</p>"
+    },
+    {
+     "kind": "order",
+     "title": "An invoice that nobody has paid yet",
+     "intro": "<p>Which filters does it go through?</p>",
+     "steps": [
+      "Read issued invoices",
+      "Identify payments",
+      "Find payments due",
+      "Issue payment reminder"
+     ],
+     "result": "<p>An invoice that has been paid goes from Identify payments to Issue receipts instead.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which system is a poor fit for pipe and filter?",
+    "explanation": "Users act at any moment, but here data moves through fixed stages.",
+    "hints": [
+     "Which system has a user who keeps clicking and changing things?"
+    ],
+    "answer": "An interactive system",
+    "wrong": [
+     {
+      "text": "A batch processing system",
+      "why": "Batch sequential processing is a common variant of it."
+     },
+     {
+      "text": "An invoice processing system",
+      "why": "That is the example on the slides."
+     },
+     {
+      "text": "A system for a business process",
+      "why": "The workflow style matches many business processes."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s22",
+   "from": "L7, slides 7–22",
+   "title": "Choosing between the five patterns",
+   "html": "<table><thead><tr><th>Pattern</th><th>Choose it when</th><th>Watch out for</th></tr></thead><tbody><tr><td>MVC</td><td>There are multiple ways to view the data</td><td>Extra code when things are simple</td></tr><tr><td>Layered</td><td>New facilities on old systems, one team per layer, multi-level security</td><td>Layers are hard to separate, slower requests</td></tr><tr><td>Repository</td><td>Large volumes of data, kept for a long time</td><td>One failure affects the whole system</td></tr><tr><td>Client-server</td><td>A shared database is used from many locations, variable load</td><td>Each service can fail, speed depends on the network</td></tr><tr><td>Pipe and filter</td><td>Data is processed in separate stages</td><td>The data format must be agreed, parsing costs time</td></tr></tbody></table><p>Do the two drills below without looking at the table.</p>",
+   "cue": {
+    "q": "Which two patterns have a single point of failure, and what is the difference?",
+    "a": "Repository: one central store can stop the whole system. Client-server: each service is a single point of failure."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which pattern fits the need?",
+     "bins": [
+      "MVC",
+      "Layered",
+      "Repository",
+      "Client-server",
+      "Pipe and filter"
+     ],
+     "items": [
+      {
+       "t": "The same data must be shown in different ways",
+       "bin": 0,
+       "why": "Each display is a View of the same Model."
+      },
+      {
+       "t": "New facilities are built on top of an existing system",
+       "bin": 1,
+       "why": "The new layer uses the services below it."
+      },
+      {
+       "t": "Large volumes of data must be stored for a long time",
+       "bin": 2,
+       "why": "All of it is kept in one central place."
+      },
+      {
+       "t": "Adding data should trigger an action or a tool",
+       "bin": 2,
+       "why": "That is a data-driven system."
+      },
+      {
+       "t": "A shared database is used from a range of locations",
+       "bin": 3,
+       "why": "Clients reach the servers over a network."
+      },
+      {
+       "t": "The load on the system is variable",
+       "bin": 3,
+       "why": "Servers can be replicated."
+      },
+      {
+       "t": "Inputs are processed in separate stages",
+       "bin": 4,
+       "why": "Each stage is a filter."
+      },
+      {
+       "t": "Each team is responsible for one layer",
+       "bin": 1,
+       "why": "Teams can work on different layers."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Whose disadvantage is it?",
+     "bins": [
+      "MVC",
+      "Layered",
+      "Repository",
+      "Client-server",
+      "Pipe and filter"
+     ],
+     "items": [
+      {
+       "t": "Extra code when the data and interactions are simple",
+       "bin": 0,
+       "why": "Three components are too much for a simple program."
+      },
+      {
+       "t": "The request is processed again at each level",
+       "bin": 1,
+       "why": "This can make the system slow."
+      },
+      {
+       "t": "A problem in the central store affects the whole system",
+       "bin": 2,
+       "why": "It is a single point of failure."
+      },
+      {
+       "t": "Servers may be owned by different organizations",
+       "bin": 3,
+       "why": "This can cause management problems."
+      },
+      {
+       "t": "Each step must parse its input and unparse its output",
+       "bin": 4,
+       "why": "This increases the system overhead."
+      },
+      {
+       "t": "Performance depends on the network too",
+       "bin": 3,
+       "why": "So it may be unpredictable."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A project needs multi-level security, and each team will own one level. Which pattern fits?",
+    "explanation": "Both reasons are in its “When used” row.",
+    "hints": [
+     "Look for the word “level” in another form."
+    ],
+    "answer": "Layered architecture",
+    "wrong": [
+     {
+      "text": "Repository pattern",
+      "why": "It is for large volumes of long-lived data."
+     },
+     {
+      "text": "Model-View-Controller",
+      "why": "It is for several ways to view the same data."
+     },
+     {
+      "text": "Client-server pattern",
+      "why": "It is for access from many locations or a variable load."
+     }
+    ]
+   }
+  },
+  {
    "id": "s5",
    "title": "When security requirements are missing",
    "html": "<p>Requirement: “Students can view grades.” Implementation: <code>/grades?student=1001</code>. You are logged in as student 1001 and change it to <code>student=1002</code>: you see another student's grades.</p><ul><li>{authn|Authentication} answered <i>“Who are you?”</i></li><li>{authz|Authorization} was never enforced for <i>“Which record may you access?”</i></li></ul><p><b>Fix:</b> authenticate the user AND authorize access <b>on the server</b> before returning the record. The basic function works, but the policy is not enforced: correct functionality does not automatically mean secure functionality.</p><div class=\"flow\"><em>Normal user: login → view profile → logout</em> <span>Attacker: login → change parameters → try other data</span></div><p>Design question: <b>what can an attacker do that we did not intend?</b></p>",
@@ -569,6 +2085,144 @@
      ]
     }
    ]
+  },
+  {
+   "id": "s23",
+   "from": "L7, slides 24–25",
+   "title": "Design, implementation, and build or buy",
+   "html": "<p>Software design and implementation is the stage at which an {executable|executable} software system is developed.</p><table><thead><tr><th>Activity</th><th>What it is</th></tr></thead><tbody><tr><td><b>Design</b></td><td>A creative activity. You identify software components and their relationships, based on the customer's requirements</td></tr><tr><td><b>Implementation</b></td><td>The process of realizing the design as a program</td></tr></tbody></table><p>The two are {interleaved|inter-leaved}: you don't finish one and then start the other. You move back and forth.</p><p><b>Build or buy?</b> In many domains you can buy an off-the-shelf system ({cots|COTS}) and adapt it to the users' requirements. Example: for a medical records system, you can buy a package that is already used in hospitals. This can be <b>cheaper and faster</b> than developing a system in a conventional programming language.</p><p>If you buy, the design process changes. It is now about how to use the {config|configuration features} of that system to deliver the requirements.</p>",
+   "cue": {
+    "q": "When you buy a COTS system, what does design become concerned with?",
+    "a": "How to use the configuration features of that system to deliver the system requirements."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A hospital buys a records package that other hospitals use. What is the design work now?",
+    "explanation": "The package exists, so design is about adapting it to the requirements.",
+    "hints": [
+     "The code already exists. How is it fitted to the users?"
+    ],
+    "answer": "Using its configuration features",
+    "wrong": [
+     {
+      "text": "Writing all of its components again",
+      "why": "Then the hospital would be building, not buying."
+     },
+     {
+      "text": "Testing each of its methods",
+      "why": "That is unit testing, done by the team that developed it."
+     },
+     {
+      "text": "Publishing its source code",
+      "why": "That is open source development."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s24",
+   "from": "L7, slides 26–27",
+   "title": "Reuse and its four levels",
+   "html": "<p>From the 1960s to the 1990s, most new software was developed <b>from scratch</b>: all the code was written in a high-level programming language. {pressure|Costs and schedule pressure} made this less and less practical, especially for commercial and Internet-based systems.</p><p>So an approach based on the {reuse|reuse} of existing software emerged. It is now generally used for business and scientific software. Reuse happens at four levels:</p><table><thead><tr><th>Level</th><th>What you reuse</th></tr></thead><tbody><tr><td>{abstraction|Abstraction}</td><td><b>Knowledge</b>, not software. You use knowledge of successful abstractions in your design</td></tr><tr><td>Object</td><td><b>Objects from a library</b>, instead of writing the code yourself</td></tr><tr><td>Component</td><td><b>Components</b>: collections of objects and object classes that you reuse in application systems</td></tr><tr><td>System</td><td><b>Entire application systems</b></td></tr></tbody></table><p>The levels grow: first an idea, then an object, then a group of objects, then a whole system.</p>",
+   "cue": {
+    "q": "At which reuse level do you not reuse software directly?",
+    "a": "The abstraction level. There you reuse knowledge of successful abstractions."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which reuse level?",
+     "bins": [
+      "Abstraction",
+      "Object",
+      "Component",
+      "System"
+     ],
+     "items": [
+      {
+       "t": "Use what you know about a successful design, but write your own code",
+       "bin": 0,
+       "why": "Knowledge is reused, not software."
+      },
+      {
+       "t": "Use one object from a library",
+       "bin": 1,
+       "why": "It is reused directly instead of being written."
+      },
+      {
+       "t": "Use a collection of objects and object classes",
+       "bin": 2,
+       "why": "That is what a component is."
+      },
+      {
+       "t": "Use an entire application system",
+       "bin": 3,
+       "why": "The whole application is reused."
+      },
+      {
+       "t": "Apply a successful abstraction in the design of your software",
+       "bin": 0,
+       "why": "No software is reused directly here."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "You take a ready-made object from a library instead of writing it. Which reuse level is this?",
+    "explanation": "Objects from a library are reused directly.",
+    "hints": [
+     "One object, not a collection and not a whole system."
+    ],
+    "answer": "Object level",
+    "wrong": [
+     {
+      "text": "System level",
+      "why": "That means reusing an entire application system."
+     },
+     {
+      "text": "Component level",
+      "why": "A component is a collection of objects and classes."
+     },
+     {
+      "text": "Abstraction level",
+      "why": "There you reuse knowledge, not software."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s25",
+   "from": "L7, slides 28–29",
+   "title": "Open source development",
+   "html": "<p>In {opensource|open source development}, the source code of a system is <b>published</b> and <b>volunteers</b> are invited to take part in the development.</p><ul><li><b>Its roots:</b> the {fsf|Free Software Foundation}. It says source code should not be {proprietary|proprietary}. It should always be available for users to examine and modify as they wish.</li><li><b>What open source added:</b> it uses the Internet to recruit a much larger population of volunteer developers. Many of them are also users of the code.</li></ul><p><b>Products:</b> the best known is <b>Linux</b>, widely used as a server system and, increasingly, as a desktop environment. Others are <b>Java</b>, the <b>Apache</b> web server and the <b>mySQL</b> database management system.</p>",
+   "cue": {
+    "q": "Which open source products are on the slide?",
+    "a": "Linux (the best known), Java, the Apache web server and mySQL."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What did open source add to the idea of the Free Software Foundation?",
+    "explanation": "The Internet made it possible to recruit a much larger group of developers.",
+    "hints": [
+     "Who writes the code, and how are they found?"
+    ],
+    "answer": "Many volunteers, found on the Internet",
+    "wrong": [
+     {
+      "text": "Source code that belongs to one company",
+      "why": "That is proprietary code, which the foundation is against."
+     },
+     {
+      "text": "Ready packages that customers configure",
+      "why": "That describes off-the-shelf systems (COTS)."
+     },
+     {
+      "text": "Testers who work at the developer's site",
+      "why": "That describes alpha testing."
+     }
+    ]
+   }
   },
   {
    "id": "s9",
@@ -1226,6 +2880,556 @@
      "why": "The opposite."
     }
    ]
+  },
+  {
+   "id": "q20",
+   "from": "L7, slides 2–4",
+   "type": "mc",
+   "question": "What does architectural design identify?",
+   "explanation": "It also covers the framework for their control and communication.",
+   "answer": "The sub-systems of a system",
+   "wrong": [
+    {
+     "text": "The test cases for each requirement",
+     "why": "Test cases come from requirements and scenarios."
+    },
+    {
+     "text": "The users of a system",
+     "why": "Users are identified in requirements engineering."
+    },
+    {
+     "text": "The bugs in a system",
+     "why": "Bugs are found by testing."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "from": "L7, slides 2–4",
+   "type": "mc",
+   "question": "What is the output of architectural design?",
+   "explanation": "It describes the sub-systems and how they work together.",
+   "answer": "A description of the architecture",
+   "wrong": [
+    {
+     "text": "A program that can be run by its users",
+     "why": "That comes from implementation."
+    },
+    {
+     "text": "A test for each requirement",
+     "why": "That belongs to release testing."
+    },
+    {
+     "text": "A set of stories for the testers",
+     "why": "Those are scenarios for scenario testing."
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "from": "L7, slides 2–4",
+   "type": "mc",
+   "question": "Why do systems in the same domain often have similar architectures?",
+   "explanation": "That is why a core architecture with variants can be reused.",
+   "answer": "They reflect the same domain concepts",
+   "wrong": [
+    {
+     "text": "They are written in the same language",
+     "why": "The language isn't the reason on the slides."
+    },
+    {
+     "text": "They are tested by the same customers",
+     "why": "Testing doesn't decide the architecture."
+    },
+    {
+     "text": "They are owned by the same company",
+     "why": "Different companies build systems for one domain."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "from": "L7, slide 5",
+   "type": "mc",
+   "question": "A system must keep running even if a server fails. What should the design include?",
+   "explanation": "A backup takes over immediately when the primary component fails.",
+   "answer": "Redundant components",
+   "wrong": [
+    {
+     "text": "Replaceable components",
+     "why": "These help maintainability."
+    },
+    {
+     "text": "Fine-grain components",
+     "why": "Small components need more communication."
+    },
+    {
+     "text": "Larger components",
+     "why": "These help performance."
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "from": "L7, slide 5",
+   "type": "mc",
+   "question": "Where does a secure layered architecture put its critical assets?",
+   "explanation": "An attacker has to get past the other layers first.",
+   "answer": "In the inner layers",
+   "wrong": [
+    {
+     "text": "In the outer layers",
+     "why": "These are the first ones an attacker reaches."
+    },
+    {
+     "text": "In the user interface",
+     "why": "That is the top layer, closest to the user."
+    },
+    {
+     "text": "In every layer at once",
+     "why": "Authentication can be repeated, but critical assets belong inside."
+    }
+   ]
+  },
+  {
+   "id": "q25",
+   "from": "L7, slide 5",
+   "type": "mc",
+   "question": "Which choice makes a system easier to maintain?",
+   "explanation": "Replaceable components can be repaired or upgraded on their own.",
+   "answer": "Parts that can be swapped out",
+   "wrong": [
+    {
+     "text": "Parts that have a backup copy",
+     "why": "Backups help availability."
+    },
+    {
+     "text": "Parts that sit in inner layers",
+     "why": "Inner layers help security."
+    },
+    {
+     "text": "Parts that are as large as possible",
+     "why": "Large components help performance."
+    }
+   ]
+  },
+  {
+   "id": "q26",
+   "from": "L7, slides 6–7",
+   "type": "mc",
+   "question": "What is an architectural pattern?",
+   "explanation": "It shares knowledge that worked in different environments.",
+   "answer": "A tested description of good design",
+   "wrong": [
+    {
+     "text": "A finished system that you configure",
+     "why": "That is an off-the-shelf system (COTS)."
+    },
+    {
+     "text": "A library of objects to reuse in code",
+     "why": "That is reuse at the object level."
+    },
+    {
+     "text": "A list of what a customer requires",
+     "why": "Those are requirements."
+    }
+   ]
+  },
+  {
+   "id": "q27",
+   "from": "L7, slides 8–9",
+   "type": "mc",
+   "question": "In MVC, which component handles key presses and mouse clicks?",
+   "explanation": "It passes them to the View and the Model.",
+   "answer": "The Controller",
+   "wrong": [
+    {
+     "text": "The Model",
+     "why": "It manages the data and its operations."
+    },
+    {
+     "text": "The View",
+     "why": "It manages how the data is presented."
+    },
+    {
+     "text": "The browser",
+     "why": "In Fig. 6.4 the browser is outside the three components."
+    }
+   ]
+  },
+  {
+   "id": "q28",
+   "from": "L7, slides 8–9",
+   "type": "mc",
+   "question": "What is an advantage of MVC?",
+   "explanation": "Data and representation can change independently of each other.",
+   "answer": "Data can change without its display",
+   "wrong": [
+    {
+     "text": "Simple programs need less code",
+     "why": "The opposite: simple programs may need extra code."
+    },
+    {
+     "text": "Entire layers can be replaced at once",
+     "why": "That is an advantage of the layered architecture."
+    },
+    {
+     "text": "Servers can be replicated",
+     "why": "That is an advantage of client-server."
+    }
+   ]
+  },
+  {
+   "id": "q29",
+   "from": "L7, slides 8–9",
+   "type": "mc",
+   "question": "When can MVC be more trouble than it is worth?",
+   "explanation": "It then adds code and complexity.",
+   "answer": "When data and interactions are simple",
+   "wrong": [
+    {
+     "text": "When data is shown in many ways",
+     "why": "This is exactly when MVC is used."
+    },
+    {
+     "text": "When users interact with it in many ways",
+     "why": "This is another reason to use it."
+    },
+    {
+     "text": "When data changes on its own",
+     "why": "MVC supports this: the data is independent of the display."
+    }
+   ]
+  },
+  {
+   "id": "q30",
+   "from": "L7, slides 10–13",
+   "type": "mc",
+   "question": "In a layered architecture, what does a layer do for its neighbour?",
+   "explanation": "The lowest layers hold the core services.",
+   "answer": "It serves the layer above",
+   "wrong": [
+    {
+     "text": "It serves the layer below",
+     "why": "It is the other way round."
+    },
+    {
+     "text": "It stores data for all layers",
+     "why": "A central store is the repository pattern."
+    },
+    {
+     "text": "It sends data to a filter",
+     "why": "Filters belong to pipe and filter."
+    }
+   ]
+  },
+  {
+   "id": "q31",
+   "from": "L7, slides 10–13",
+   "type": "mc",
+   "question": "Why can performance be a problem in a layered architecture?",
+   "explanation": "The request goes through several levels of interpretation.",
+   "answer": "Each layer processes the request",
+   "wrong": [
+    {
+     "text": "Each client waits for the network",
+     "why": "That is a problem of client-server."
+    },
+    {
+     "text": "Each filter must parse its input",
+     "why": "That is a problem of pipe and filter."
+    },
+    {
+     "text": "Each tool waits for the repository",
+     "why": "That is a problem of the repository pattern."
+    }
+   ]
+  },
+  {
+   "id": "q32",
+   "from": "L7, slides 14–16",
+   "type": "mc",
+   "question": "In the IDE example, how does the Java editor share its information with the other tools?",
+   "explanation": "Each tool generates information that the others can then use.",
+   "answer": "Through the project repository",
+   "wrong": [
+    {
+     "text": "Through a direct call to each tool",
+     "why": "Components don't interact directly in this pattern."
+    },
+    {
+     "text": "Through the Internet to a server",
+     "why": "That is the film library example."
+    },
+    {
+     "text": "Through a pipe to the next tool",
+     "why": "That is the invoice example."
+    }
+   ]
+  },
+  {
+   "id": "q33",
+   "from": "L7, slides 14–16",
+   "type": "mc",
+   "question": "Putting data in the system should trigger a tool. Which pattern suits this?",
+   "explanation": "This is a data-driven system.",
+   "answer": "Repository",
+   "wrong": [
+    {
+     "text": "Layered architecture",
+     "why": "It is for multi-level security or one team per layer."
+    },
+    {
+     "text": "Model-View-Controller",
+     "why": "It is for several ways to view data."
+    },
+    {
+     "text": "Client-server",
+     "why": "It is for access from many locations."
+    }
+   ]
+  },
+  {
+   "id": "q34",
+   "from": "L7, slides 14–16",
+   "type": "mc",
+   "question": "Which advantage does keeping all data in one repository give?",
+   "explanation": "All data is managed consistently, because it is in one place.",
+   "answer": "Backups can be done at the same time",
+   "wrong": [
+    {
+     "text": "The system can't fail at a single point",
+     "why": "The repository itself is a single point of failure."
+    },
+    {
+     "text": "It is easy to spread over many computers",
+     "why": "Distributing a repository may be difficult."
+    },
+    {
+     "text": "Components can talk directly to each other",
+     "why": "They interact only through the repository."
+    }
+   ]
+  },
+  {
+   "id": "q35",
+   "from": "L7, slides 17–19",
+   "type": "mc",
+   "question": "What makes a client-server service open to denial of service attacks?",
+   "explanation": "If that server is stopped, the service is gone.",
+   "answer": "Each service is a single point of failure",
+   "wrong": [
+    {
+     "text": "Each client keeps a copy of the database",
+     "why": "Clients call on servers. They don't hold the data."
+    },
+    {
+     "text": "Each request is processed by many layers",
+     "why": "That is about the layered architecture."
+    },
+    {
+     "text": "Each server uses a different data format",
+     "why": "Data formats are an issue for pipe and filter."
+    }
+   ]
+  },
+  {
+   "id": "q36",
+   "from": "L7, slides 20–22",
+   "type": "mc",
+   "question": "In pipe and filter, what does a filter do?",
+   "explanation": "Each filter carries out one type of transformation.",
+   "answer": "It transforms the data in one way",
+   "wrong": [
+    {
+     "text": "It carries data to the next step",
+     "why": "That is the pipe."
+    },
+    {
+     "text": "It blocks harmful user input",
+     "why": "That is input validation, not this pattern."
+    },
+    {
+     "text": "It stores the data for all of the steps",
+     "why": "That is a repository."
+    }
+   ]
+  },
+  {
+   "id": "q37",
+   "from": "L7, slides 20–22",
+   "type": "mc",
+   "question": "What must be agreed before two filters can work together?",
+   "explanation": "Each one parses its input and unparses its output in that format.",
+   "answer": "The format of the data",
+   "wrong": [
+    {
+     "text": "The number of users",
+     "why": "That matters for the load, not for the filters."
+    },
+    {
+     "text": "The order of the layers",
+     "why": "That belongs to the layered architecture."
+    },
+    {
+     "text": "The name of the server",
+     "why": "That belongs to client-server."
+    }
+   ]
+  },
+  {
+   "id": "q38",
+   "from": "L7, slides 24–25",
+   "type": "mc",
+   "question": "Which sentence describes implementation?",
+   "explanation": "Implementation turns the design into a program.",
+   "answer": "The design is realized as a program",
+   "wrong": [
+    {
+     "text": "Components and their links are identified",
+     "why": "That is design."
+    },
+    {
+     "text": "The requirements are tested one by one",
+     "why": "That is requirements-based testing."
+    },
+    {
+     "text": "The system is accepted by the customer",
+     "why": "That is acceptance testing."
+    }
+   ]
+  },
+  {
+   "id": "q39",
+   "from": "L7, slides 24–25",
+   "type": "mc",
+   "question": "Why might you buy a COTS system instead of building one?",
+   "explanation": "It already exists and can be adapted to the requirements.",
+   "answer": "It can be cheaper and faster",
+   "wrong": [
+    {
+     "text": "It needs no configuration",
+     "why": "Using its configuration features is the new design work."
+    },
+    {
+     "text": "It has published source code",
+     "why": "That describes open source."
+    },
+    {
+     "text": "It avoids user testing",
+     "why": "User testing is still essential."
+    }
+   ]
+  },
+  {
+   "id": "q40",
+   "from": "L7, slides 26–27",
+   "type": "mc",
+   "question": "At which level do you reuse knowledge instead of software?",
+   "explanation": "You use knowledge of successful abstractions in your design.",
+   "answer": "The abstraction level",
+   "wrong": [
+    {
+     "text": "The object level",
+     "why": "There you reuse objects from a library."
+    },
+    {
+     "text": "The component level",
+     "why": "There you reuse collections of objects and classes."
+    },
+    {
+     "text": "The system level",
+     "why": "There you reuse entire application systems."
+    }
+   ]
+  },
+  {
+   "id": "q41",
+   "from": "L7, slides 26–27",
+   "type": "mc",
+   "question": "Why did developing everything from scratch become less practical?",
+   "explanation": "This was especially true for commercial and Internet-based systems.",
+   "answer": "Costs and schedule pressure",
+   "wrong": [
+    {
+     "text": "A lack of high-level languages",
+     "why": "High-level languages were used to write all that code."
+    },
+    {
+     "text": "The rules of the open source world",
+     "why": "Open source didn't forbid it."
+    },
+    {
+     "text": "The need for a separate test team",
+     "why": "Release testing isn't the reason."
+    }
+   ]
+  },
+  {
+   "id": "q42",
+   "from": "L7, slides 28–29",
+   "type": "mc",
+   "question": "What does the Free Software Foundation say about source code?",
+   "explanation": "It should always be available to examine and modify.",
+   "answer": "Users should be able to modify it",
+   "wrong": [
+    {
+     "text": "Its owner should keep it private",
+     "why": "That is proprietary code, which it is against."
+    },
+    {
+     "text": "Customers should pay before they see it",
+     "why": "It should always be available to users."
+    },
+    {
+     "text": "Only its developers should change it",
+     "why": "Users may modify it as they wish."
+    }
+   ]
+  },
+  {
+   "id": "q43",
+   "from": "L8, slides 2–4",
+   "type": "mc",
+   "question": "Which security activity belongs to the implementation phase?",
+   "explanation": "There is code to review in this phase.",
+   "answer": "Code review with tools",
+   "wrong": [
+    {
+     "text": "Penetration testing",
+     "why": "It belongs to the testing phase."
+    },
+    {
+     "text": "Writing abuse cases",
+     "why": "This belongs to requirements analysis."
+    },
+    {
+     "text": "Risk-based security tests",
+     "why": "They belong to the testing phase."
+    }
+   ]
+  },
+  {
+   "id": "q44",
+   "from": "L8, slides 2–4",
+   "type": "mc",
+   "question": "Which two phases include architectural risk analysis?",
+   "explanation": "It starts with the requirements and continues in the design.",
+   "answer": "Requirements analysis and design",
+   "wrong": [
+    {
+     "text": "Design and implementation",
+     "why": "These two share security-oriented design."
+    },
+    {
+     "text": "Implementation and testing",
+     "why": "Their work includes code review and security tests."
+    },
+    {
+     "text": "Testing and requirements analysis",
+     "why": "Testing has risk-based tests and penetration testing."
+    }
+   ]
   }
  ],
  "glossary": {
@@ -1588,6 +3792,587 @@
    "plain": "Stay inside your own memory.",
    "background": "Lecture 2. The safer direction for memory safety: bounds checks and memory-safe languages.",
    "related": []
+  },
+  "abusecase": {
+   "name": "Abuse case",
+   "full": "Abuse case",
+   "what": "A description of what a system should not do.",
+   "plain": "How someone could misuse it.",
+   "background": "Girls' L8, slides 21 and 22. It illustrates a security requirement.",
+   "related": [
+    "secreq"
+   ],
+   "from": "L8"
+  },
+  "ara": {
+   "name": "Architectural risk analysis",
+   "full": "Architectural risk analysis",
+   "what": "Finding the risks in the design of a system.",
+   "plain": "Look for danger in the plan.",
+   "background": "Girls' L8, slides 4 and 5. The threat model is part of it.",
+   "related": [],
+   "from": "L8"
+  },
+  "secdesign": {
+   "name": "Security-oriented design",
+   "full": "Security-oriented design",
+   "what": "Designing with security in mind.",
+   "plain": "Plan it to be safe.",
+   "background": "Girls' L8, slide 4. It belongs to design and implementation.",
+   "related": [
+    "ara"
+   ],
+   "from": "L8"
+  },
+  "codereview": {
+   "name": "Code review",
+   "full": "Code review",
+   "what": "Reading the code to find problems, here with the help of tools.",
+   "plain": "A second look at the code.",
+   "background": "Girls' L8, slide 4. It belongs to implementation.",
+   "related": [],
+   "from": "L8"
+  },
+  "risktest": {
+   "name": "Risk-based security tests",
+   "full": "Risk-based security tests",
+   "what": "Tests chosen by looking at the risks.",
+   "plain": "Test the dangerous parts first.",
+   "background": "Girls' L8, slide 4. They belong to the testing phase.",
+   "related": [
+    "pentest"
+   ],
+   "from": "L8"
+  },
+  "pentest": {
+   "name": "Penetration testing",
+   "full": "Penetration testing",
+   "what": "An authorized attack on a system to find its weaknesses.",
+   "plain": "Hire a friendly attacker.",
+   "background": "Girls' L8, slide 4. Chapter 8 explains it.",
+   "related": [
+    "risktest"
+   ],
+   "from": "L8"
+  },
+  "archdesign": {
+   "name": "Architectural design",
+   "full": "Architectural design",
+   "what": "The process of identifying the sub-systems of a system and how they are controlled and communicate.",
+   "plain": "Deciding the big structure first.",
+   "background": "Girls' L7, slide 2.",
+   "related": [
+    "architecture",
+    "subsystem",
+    "pattern"
+   ],
+   "from": "L7"
+  },
+  "subsystem": {
+   "name": "Sub-system",
+   "full": "Sub-system",
+   "what": "A smaller system inside a larger one.",
+   "plain": "One big part of the whole.",
+   "background": "Example: patient information management inside a hospital system.",
+   "related": [
+    "architecture",
+    "module"
+   ],
+   "from": "L7"
+  },
+  "architecture": {
+   "name": "Software architecture",
+   "full": "Software architecture",
+   "what": "The big structure of a system: its sub-systems and how they work together.",
+   "plain": "The plan of the building.",
+   "background": "It is the output of architectural design.",
+   "related": [
+    "archdesign",
+    "pattern"
+   ],
+   "from": "L7"
+  },
+  "generic": {
+   "name": "Generic application architecture",
+   "full": "Generic application architecture",
+   "what": "A general structure that fits many applications of the same kind.",
+   "plain": "A ready plan that you adapt.",
+   "background": "Girls' L7, slides 3 and 4.",
+   "related": [
+    "domain",
+    "pattern"
+   ],
+   "from": "L7"
+  },
+  "distributed": {
+   "name": "Distributed system",
+   "full": "Distributed system",
+   "what": "A system whose data and processing are spread over several computers.",
+   "plain": "Not all in one place.",
+   "background": "Client-server is a distributed system model.",
+   "related": [
+    "clientserver",
+    "replicate"
+   ],
+   "from": "L7"
+  },
+  "module": {
+   "name": "Module",
+   "full": "Module",
+   "what": "A smaller part that a system is divided into.",
+   "plain": "One piece of the program.",
+   "background": "Girls' L7, slide 3: how will the system be decomposed into modules?",
+   "related": [
+    "subsystem"
+   ],
+   "from": "L7"
+  },
+  "control": {
+   "name": "Control strategy",
+   "full": "Control strategy",
+   "what": "How the sub-systems are controlled, so that they work at the right time.",
+   "plain": "Who tells which part to act.",
+   "background": "Girls' L7, slide 3. It is one of the design decisions.",
+   "related": [
+    "archdesign"
+   ],
+   "from": "L7"
+  },
+  "domain": {
+   "name": "Domain",
+   "full": "Domain",
+   "what": "The field a system is made for, such as hospitals or banking.",
+   "plain": "The area of work.",
+   "background": "Systems in one domain often have similar architectures.",
+   "related": [
+    "generic"
+   ],
+   "from": "L7"
+  },
+  "performance": {
+   "name": "Performance",
+   "full": "Performance",
+   "what": "How fast the system responds and how much it can process.",
+   "plain": "Is it quick enough?",
+   "background": "Large components and less communication help.",
+   "related": [
+    "finegrain"
+   ],
+   "from": "L7"
+  },
+  "finegrain": {
+   "name": "Fine-grain component",
+   "full": "Fine-grain component",
+   "what": "A very small component that does very little on its own.",
+   "plain": "Tiny pieces that must talk a lot.",
+   "background": "Example: a component that returns only the customer's first name.",
+   "related": [
+    "performance"
+   ],
+   "from": "L7"
+  },
+  "layered": {
+   "name": "Layered architecture",
+   "full": "Layered architecture",
+   "what": "A pattern that organizes the system into layers. Each layer provides services to the layer above it.",
+   "plain": "A stack where each level helps the one above.",
+   "background": "Girls' L7, slides 10 to 13. It suits multi-level security.",
+   "related": [
+    "pattern",
+    "multilevel",
+    "dependable"
+   ],
+   "from": "L7"
+  },
+  "availability": {
+   "name": "Availability",
+   "full": "Availability",
+   "what": "The system works when users need it.",
+   "plain": "It is there when you need it.",
+   "background": "Redundant components help.",
+   "related": [
+    "redundant",
+    "faulttol"
+   ],
+   "from": "L7"
+  },
+  "redundant": {
+   "name": "Redundant component",
+   "full": "Redundant component",
+   "what": "An extra copy of a component, ready to take over.",
+   "plain": "A spare that is already in place.",
+   "background": "Girls' L7, slide 5: duplicate hardware, servers, databases or code modules.",
+   "related": [
+    "availability",
+    "faulttol",
+    "spof"
+   ],
+   "from": "L7"
+  },
+  "faulttol": {
+   "name": "Fault tolerance",
+   "full": "Fault tolerance",
+   "what": "The system keeps working when one part fails.",
+   "plain": "One failure doesn't stop it.",
+   "background": "If the primary component fails, a backup takes over immediately.",
+   "related": [
+    "redundant"
+   ],
+   "from": "L7"
+  },
+  "maintain": {
+   "name": "Maintainability",
+   "full": "Maintainability",
+   "what": "How easy it is to repair, change or upgrade the system.",
+   "plain": "Easy to look after.",
+   "background": "Replaceable components help.",
+   "related": [
+    "availability"
+   ],
+   "from": "L7"
+  },
+  "pattern": {
+   "name": "Architectural pattern",
+   "full": "Architectural pattern",
+   "what": "A stylized description of good design practice that has been tried and tested.",
+   "plain": "A proven way to structure a system.",
+   "background": "Girls' L7, slides 6 and 7. The five patterns are MVC, layered, repository, client-server, and pipe and filter.",
+   "related": [
+    "mvc",
+    "layered",
+    "repository",
+    "clientserver",
+    "pipefilter"
+   ],
+   "from": "L7"
+  },
+  "mvc": {
+   "name": "MVC",
+   "full": "Model-View-Controller",
+   "what": "A pattern that separates presentation and interaction from the system data.",
+   "plain": "Data, display and input are kept apart.",
+   "background": "Girls' L7, slides 8 and 9.",
+   "related": [
+    "pattern",
+    "representation"
+   ],
+   "from": "L7"
+  },
+  "repository": {
+   "name": "Repository",
+   "full": "Repository",
+   "what": "A pattern in which all data is kept in one central place that every component can access.",
+   "plain": "One shared store in the middle.",
+   "background": "Girls' L7, slides 14 to 16. Components interact only through it.",
+   "related": [
+    "pattern",
+    "ide",
+    "datadriven",
+    "spof"
+   ],
+   "from": "L7"
+  },
+  "clientserver": {
+   "name": "Client-server",
+   "full": "Client-server",
+   "what": "A pattern in which servers offer services and clients use them over a network.",
+   "plain": "You ask, a server answers.",
+   "background": "Girls' L7, slides 17 to 19. Example: the film library.",
+   "related": [
+    "pattern",
+    "distributed",
+    "replicate",
+    "dos"
+   ],
+   "from": "L7"
+  },
+  "pipefilter": {
+   "name": "Pipe and filter",
+   "full": "Pipe and filter",
+   "what": "A pattern in which data flows through a chain of separate processing components.",
+   "plain": "Like a production line for data.",
+   "background": "Girls' L7, slides 20 to 22. Example: processing invoices.",
+   "related": [
+    "pattern",
+    "transform",
+    "batch"
+   ],
+   "from": "L7"
+  },
+  "representation": {
+   "name": "Representation",
+   "full": "Representation",
+   "what": "The way data is shown to the user.",
+   "plain": "How it looks.",
+   "background": "The same data can be a table in one View and a chart in another.",
+   "related": [
+    "mvc"
+   ],
+   "from": "L7"
+  },
+  "multilevel": {
+   "name": "Multi-level security",
+   "full": "Multi-level security",
+   "what": "A requirement to protect data at different levels, not in one place only.",
+   "plain": "Several levels of protection.",
+   "background": "Girls' L7, slide 11. It is one reason to use layers.",
+   "related": [
+    "layered"
+   ],
+   "from": "L7"
+  },
+  "dependable": {
+   "name": "Dependable",
+   "full": "Dependable",
+   "what": "A system you can trust to work correctly.",
+   "plain": "You can count on it.",
+   "background": "Repeating authentication in each layer makes a system more dependable.",
+   "related": [
+    "layered",
+    "redundant"
+   ],
+   "from": "L7"
+  },
+  "ide": {
+   "name": "IDE",
+   "full": "Integrated development environment",
+   "what": "A program with the tools a developer needs, such as editors and code generators.",
+   "plain": "A toolbox for programmers.",
+   "background": "Girls' L7, slide 16. Its tools share a project repository.",
+   "related": [
+    "repository"
+   ],
+   "from": "L7"
+  },
+  "datadriven": {
+   "name": "Data-driven system",
+   "full": "Data-driven system",
+   "what": "A system in which adding data triggers an action or a tool.",
+   "plain": "New data starts the work.",
+   "background": "Girls' L7, slide 15.",
+   "related": [
+    "repository"
+   ],
+   "from": "L7"
+  },
+  "spof": {
+   "name": "Single point of failure",
+   "full": "Single point of failure",
+   "what": "One part whose failure stops everything that depends on it.",
+   "plain": "If this breaks, it all stops.",
+   "background": "The repository is one for the whole system. In client-server, each service is one.",
+   "related": [
+    "redundant",
+    "repository",
+    "clientserver"
+   ],
+   "from": "L7"
+  },
+  "replicate": {
+   "name": "Replicate",
+   "full": "Replicate",
+   "what": "To make extra copies of a server.",
+   "plain": "More copies share the work.",
+   "background": "It helps when the load on the system is variable.",
+   "related": [
+    "clientserver"
+   ],
+   "from": "L7"
+  },
+  "dos": {
+   "name": "Denial of service attack",
+   "full": "Denial of service attack",
+   "what": "An attack that makes a service unavailable to its users.",
+   "plain": "Keeping the server too busy to answer.",
+   "background": "Each client-server service is open to it, because each one is a single point of failure.",
+   "related": [
+    "spof",
+    "availability"
+   ],
+   "from": "L7"
+  },
+  "transform": {
+   "name": "Transformation",
+   "full": "Transformation",
+   "what": "A change made to data: input goes in, output comes out.",
+   "plain": "One processing step.",
+   "background": "Each filter does one type of transformation.",
+   "related": [
+    "pipefilter"
+   ],
+   "from": "L7"
+  },
+  "batch": {
+   "name": "Batch sequential",
+   "full": "Batch sequential",
+   "what": "Data is processed in groups, one step after another.",
+   "plain": "Do the whole pile, then the next step.",
+   "background": "It is the form pipe and filter takes when the transformations are sequential.",
+   "related": [
+    "pipefilter",
+    "transaction"
+   ],
+   "from": "L7"
+  },
+  "transaction": {
+   "name": "Transaction",
+   "full": "Transaction",
+   "what": "One piece of business handled by the system, such as a single payment.",
+   "plain": "One deal at a time.",
+   "background": "Pipe and filter is used for both batch-based and transaction-based processing.",
+   "related": [
+    "batch"
+   ],
+   "from": "L7"
+  },
+  "concurrent": {
+   "name": "Concurrent",
+   "full": "Concurrent",
+   "what": "Happening at the same time.",
+   "plain": "Side by side, not one after another.",
+   "background": "Pipe and filter can be sequential or concurrent.",
+   "related": [
+    "pipefilter"
+   ],
+   "from": "L7"
+  },
+  "parse": {
+   "name": "Parse and unparse",
+   "full": "Parse and unparse",
+   "what": "Parse: read data in the agreed format. Unparse: write it back in that format.",
+   "plain": "Unpack the data, then pack it again.",
+   "background": "Every filter has to do both, which costs time.",
+   "related": [
+    "pipefilter",
+    "overhead"
+   ],
+   "from": "L7"
+  },
+  "overhead": {
+   "name": "Overhead",
+   "full": "Overhead",
+   "what": "Extra work that is not the real task itself.",
+   "plain": "The cost of doing it this way.",
+   "background": "In pipe and filter, parsing and unparsing add overhead.",
+   "related": [
+    "parse"
+   ],
+   "from": "L7"
+  },
+  "executable": {
+   "name": "Executable system",
+   "full": "Executable system",
+   "what": "A program that can be run.",
+   "plain": "It runs.",
+   "background": "Girls' L7, slide 24. It is the result of design and implementation.",
+   "related": [
+    "interleaved"
+   ],
+   "from": "L7"
+  },
+  "interleaved": {
+   "name": "Inter-leaved",
+   "full": "Inter-leaved",
+   "what": "Mixed together. You move back and forth between two activities.",
+   "plain": "A bit of one, a bit of the other.",
+   "background": "Girls' L7, slide 24. Design and implementation are invariably inter-leaved.",
+   "related": [
+    "executable"
+   ],
+   "from": "L7"
+  },
+  "cots": {
+   "name": "COTS",
+   "full": "Commercial off-the-shelf",
+   "what": "A ready system you can buy and adapt to the users' requirements.",
+   "plain": "Buy it instead of building it.",
+   "background": "Girls' L7, slide 25. Example: a medical records package that hospitals already use.",
+   "related": [
+    "config",
+    "reuse"
+   ],
+   "from": "L7"
+  },
+  "config": {
+   "name": "Configuration features",
+   "full": "Configuration features",
+   "what": "Settings that adapt a ready system without writing it again.",
+   "plain": "The options you can set.",
+   "background": "When you buy a COTS system, design is about using these features.",
+   "related": [
+    "cots"
+   ],
+   "from": "L7"
+  },
+  "pressure": {
+   "name": "Schedule pressure",
+   "full": "Schedule pressure",
+   "what": "The need to finish software quickly.",
+   "plain": "Not enough time.",
+   "background": "Together with costs, it is why reuse became common.",
+   "related": [
+    "reuse"
+   ],
+   "from": "L7"
+  },
+  "reuse": {
+   "name": "Software reuse",
+   "full": "Software reuse",
+   "what": "Building new software from existing software.",
+   "plain": "Don't write what already exists.",
+   "background": "Girls' L7, slides 26 and 27. It has four levels: abstraction, object, component and system.",
+   "related": [
+    "abstraction",
+    "cots"
+   ],
+   "from": "L7"
+  },
+  "abstraction": {
+   "name": "Abstraction",
+   "full": "Abstraction",
+   "what": "A general idea without the details.",
+   "plain": "The idea, not the code.",
+   "background": "At the abstraction level you reuse knowledge of successful abstractions.",
+   "related": [
+    "reuse"
+   ],
+   "from": "L7"
+  },
+  "opensource": {
+   "name": "Open source",
+   "full": "Open source",
+   "what": "Development in which the source code is published and volunteers can take part.",
+   "plain": "Anyone can read it and help.",
+   "background": "Girls' L7, slides 28 and 29. Examples: Linux, Java, Apache and mySQL.",
+   "related": [
+    "fsf",
+    "proprietary"
+   ],
+   "from": "L7"
+  },
+  "fsf": {
+   "name": "Free Software Foundation",
+   "full": "Free Software Foundation",
+   "what": "The organization where the roots of open source are.",
+   "plain": "It says users should be free to see and change the code.",
+   "background": "Girls' L7, slide 28.",
+   "related": [
+    "opensource",
+    "proprietary"
+   ],
+   "from": "L7"
+  },
+  "proprietary": {
+   "name": "Proprietary",
+   "full": "Proprietary",
+   "what": "Owned by someone who controls who may see or change it.",
+   "plain": "Private property.",
+   "background": "The Free Software Foundation says source code should not be proprietary.",
+   "related": [
+    "fsf",
+    "opensource"
+   ],
+   "from": "L7"
   }
  },
  "sheet": "Chapter 2 summary sheet",
@@ -1623,6 +4408,51 @@
   {
    "t": "Before you leave",
    "h": "<ul><li><b>Why should security start during design?</b> Because design decisions determine what security properties can be enforced.</li><li><b>Functional vs security requirement?</b> Functional requirements describe what the system does; security requirements define protection rules and restrictions.</li><li><b>How can a bug become a vulnerability?</b> If the bug can be exploited to violate a security property.</li><li><b>Why can't testing guarantee perfect security?</b> Because testing cannot cover every possible input and state.</li><li><b>Why are updates and patches part of security?</b> Because vulnerabilities may be discovered after release.</li></ul>"
+  },
+  {
+   "t": "Architectural design",
+   "h": "<p>Identifies the sub-systems and the framework for their control and communication. Output: a description of the software architecture. Systems in the same domain have similar architectures: a core with variants.</p>",
+   "from": "L7"
+  },
+  {
+   "t": "Qualities",
+   "h": "<table><tbody><tr><td>Performance</td><td>Large components, less communication</td></tr><tr><td>Security</td><td>Layers, critical assets in the inner layers</td></tr><tr><td>Availability</td><td>Redundant components, a backup takes over</td></tr><tr><td>Maintainability</td><td>Replaceable components</td></tr></tbody></table>",
+   "from": "L7"
+  },
+  {
+   "t": "Five patterns: when",
+   "h": "<table><tbody><tr><td>MVC</td><td>Multiple ways to view and interact with data</td></tr><tr><td>Layered</td><td>On top of existing systems, one team per layer, multi-level security</td></tr><tr><td>Repository</td><td>Large volumes of data for a long time, data-driven systems</td></tr><tr><td>Client-server</td><td>Shared database from many locations, variable load</td></tr><tr><td>Pipe and filter</td><td>Data processed in separate stages. Not for interactive systems</td></tr></tbody></table>",
+   "from": "L7"
+  },
+  {
+   "t": "Five patterns: good and bad",
+   "h": "<table><thead><tr><th>Pattern</th><th>Good</th><th>Bad</th></tr></thead><tbody><tr><td>MVC</td><td>Data and display change independently</td><td>Extra code when simple</td></tr><tr><td>Layered</td><td>Replace whole layers, repeat authentication in each layer</td><td>Hard to separate, slower</td></tr><tr><td>Repository</td><td>Independent components, consistent data</td><td>Single point of failure for the whole system</td></tr><tr><td>Client-server</td><td>Servers across a network, shared services</td><td>Each service can fail, unpredictable speed</td></tr><tr><td>Pipe and filter</td><td>Easy to understand, reuse and extend</td><td>Agreed format, parse and unparse</td></tr></tbody></table>",
+   "from": "L7"
+  },
+  {
+   "t": "MVC parts",
+   "h": "<table><tbody><tr><td>Model</td><td>Data and its operations</td></tr><tr><td>View</td><td>Presentation</td></tr><tr><td>Controller</td><td>User interaction</td></tr></tbody></table>",
+   "from": "L7"
+  },
+  {
+   "t": "Design, implementation, build or buy",
+   "h": "<p>Design (creative, components and relationships) and implementation (design realized as a program) are inter-leaved. COTS: buy and configure, can be cheaper and faster.</p>",
+   "from": "L7"
+  },
+  {
+   "t": "Reuse levels",
+   "h": "<table><tbody><tr><td>Abstraction</td><td>Knowledge, not software</td></tr><tr><td>Object</td><td>Objects from a library</td></tr><tr><td>Component</td><td>Collections of objects and classes</td></tr><tr><td>System</td><td>Entire application systems</td></tr></tbody></table>",
+   "from": "L7"
+  },
+  {
+   "t": "Open source",
+   "h": "<p>Published source code and volunteers. Roots: Free Software Foundation. Products: Linux, Java, Apache, mySQL.</p>",
+   "from": "L7"
+  },
+  {
+   "t": "Four common phases and their security work",
+   "h": "<table><tbody><tr><td>Requirements analysis</td><td>Security requirements, abuse cases, architectural risk analysis</td></tr><tr><td>Design</td><td>Architectural risk analysis, security-oriented design</td></tr><tr><td>Implementation</td><td>Security-oriented design, code review with tools</td></tr><tr><td>Testing, assurance</td><td>Risk-based security tests, penetration testing</td></tr></tbody></table>",
+   "from": "L8"
   }
  ]
 }

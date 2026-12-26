@@ -6,7 +6,7 @@
 (() => {
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/, CH_RE = /^[0-9]{1,2}$/;
 const root = document.documentElement, main = document.getElementById("main");
-const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter } = window.BrovaStudy;
+const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, addedHidden, setAddedHidden, makeQuiz, crumbHTML, srsRecord, srsForgetChapter } = window.BrovaStudy;
 const chapterLink = (course, n) => `chapter?${new URLSearchParams({ course, ch: String(n) })}`;
 
 function fail(title, detail) {
@@ -29,7 +29,7 @@ async function start() {
 function run(D, INDEX, course) {
 const G = {};
 for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, g.what, g.plain, g.background, (g.related || []).join(" ")];
-const c = { id: "ch" + D.chapter, n: D.chapter, name: D.title, short: D.short, min: D.minutes, big: D.big, map: D.map, sec: {}, parts: {}, quiz: {} };
+const c = { id: "ch" + D.chapter, n: D.chapter, name: D.title, short: D.short, big: D.big, map: D.map, sec: {}, parts: {}, quiz: {} };
 for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, x: s.extras || [], cue: [s.cue.q, s.cue.a], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
 const RULES = D.rules || [];
 for (const q of D.quiz) c.quiz[q.id] = toQ(q);
@@ -45,11 +45,43 @@ document.querySelector(".top .home").href = courseLink;
 document.title = `${D.label ? c.name : `Ch ${c.n}: ${c.name}`} · ${D.course} · Brova`;
 root.style.setProperty("--c", `var(--k${c.n % 4})`);
 
+/* ---------- slides added from another section (D.added) ----------
+   FROM says which ones each added section and question came from. A button hides everything
+   added; Q and the saved answers keep all of it, so nothing is lost while it is hidden. */
+const FROM = {};
+for (const x of [...D.sections, ...D.quiz]) if (x.from) FROM[c.id + "-" + x.id] = x.from;
+let hideAdded = Boolean(D.added) && addedHidden(course);
+const shown = id => !hideAdded || !FROM[id];
+const shownItem = x => !hideAdded || !x.from;
+const shownRules = () => RULES.filter(shownItem);
+const minutes = () => D.minutes + (D.added && !hideAdded ? D.added.minutes : 0);
+const shownKeys = () => Object.keys(G).filter(k => shownItem(D.glossary[k]));
+const addedName = D.added ? D.added.name : "", addedTitle = addedName.charAt(0).toUpperCase() + addedName.slice(1);
+function fromTag(from) { return from ? `<p class="from-tag"><b>${esc(addedTitle)}</b>${esc(from)}</p>` : ""; }
+/* the hide or show button, with what it covers on this page: n of `one` (a section, a card…) */
+function addedBarHTML(n, one, many = one + "s") {
+  if (!n) return "";
+  const what = `${n} ${n === 1 ? one : many} from the ${esc(addedName)}`;
+  return `<div class="added-bar"><p>${hideAdded ? `${what} ${n === 1 ? "is" : "are"} hidden.` : `Includes ${what}, marked where they appear.`}</p><button class="btn sm" type="button" data-added>${hideAdded ? "Show" : "Hide"} the ${esc(addedName)}</button></div>`;
+}
+/* Hides or shows the added parts without moving what the reader is looking at: the section on
+   screen stays put, or, when it is one of those that go, the one after it comes to the top. */
+function toggleAdded(btn) {
+  const kept = [...main.querySelectorAll(".added-bar,.sec,.quiz")].filter(el => !FROM[el.id]);
+  const at = kept.filter(el => el.getBoundingClientRect().top < 120).pop() || kept[0], id = at && at.id, was = at && at.getBoundingClientRect(), rail = Boolean(btn.closest(".toc-rail"));
+  hideAdded = !hideAdded; setAddedHidden(course, hideAdded);
+  if (activeTerm && !shownKeys().includes(activeTerm)) activeTerm = null;
+  render(true);
+  const now = id ? document.getElementById(id) : main.querySelector(".added-bar");
+  if (now && was) { const r = now.getBoundingClientRect(); scrollBy({ top: was.bottom < 72 ? r.bottom - 72 : r.top - was.top, behavior: "instant" }); }
+  main.querySelector(`${rail ? ".toc-rail" : ".added-bar"} [data-added]`)?.focus({ preventScroll: true });
+}
+
 recordVisit({
   url: `study/chapter?course=${encodeURIComponent(course)}&ch=${encodeURIComponent(String(c.n))}`,
   title: `${tag}: ${c.name}`,
   course: D.course,
-  meta: `${c.min} min`,
+  meta: `${minutes()} min`,
 });
 
 const KEY = `brova-study:${course}:ch${pad(c.n)}`;
@@ -73,17 +105,23 @@ const { ensureOrders, qHTML, revealOpts } = makeQuiz({
   isRecall: () => Boolean(st.recall),
 });
 
-function quizOrder(c) { let o = st.qo[c.id]; if (!Array.isArray(o) || o.length !== c.quizIds.length || !c.quizIds.every(id => o.includes(id))) { o = mix(c.quizIds); st.qo[c.id] = o; save(); } return o; }
+/* the saved order holds every question; questions new to a quiz already under way go after the old ones */
+function quizOrder(c) { let o = st.qo[c.id];
+  if (!Array.isArray(o) || o.length !== c.quizIds.length || !c.quizIds.every(id => o.includes(id))) {
+    const begun = Array.isArray(o) && c.quizIds.some(id => st.a[id]) ? [...new Set(o)].filter(id => c.quizIds.includes(id)) : [];
+    o = [...begun, ...mix(c.quizIds.filter(id => !begun.includes(id)))]; st.qo[c.id] = o; save(); }
+  return o.filter(shown); }
 
-const views = [{ id: c.id, l: tag, ln: tag, s: c.short }, ...(RULES.length ? [{ id: "rules", l: D.sheet ? "Summary" : "Rules", s: D.sheet ? "one-page sheet" : "formula sheet" }] : []), { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: Object.keys(G).length + " terms" }];
+const views = [{ id: c.id, l: tag, ln: tag, s: c.short }, ...(RULES.length ? [{ id: "rules", l: D.sheet ? "Summary" : "Rules", s: D.sheet ? "one-page sheet" : "formula sheet" }] : []), { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: "" }];
 const tabs = document.getElementById("tabs");
 tabs.innerHTML = views.map(v => `<button class="tab" type="button" data-go="${v.id}"${v.id === c.id ? ` style="--tc:var(--c)"` : ""}>${v.ln ? `<span class="w">${esc(v.l)}</span><span class="n">${esc(v.ln)}</span>` : `<span>${esc(v.l)}</span>`}<small class="w"></small><small class="n"></small></button>`).join("");
 const pos = {}; let curView = null, gq = "", activeTerm = null, tocObserver = null;
 
 function stats(ids) { const d = ids.filter(i => st.a[i]); return { ids, n: ids.length, done: d.length, ok: d.filter(i => st.a[i].ok).length }; }
 const quizStats = c => stats(quizOrder(c));
-const chStats = c => stats([...c.secIds, ...c.quizIds]);
-function missed() { return Object.keys(st.a).filter(id => !id.startsWith("r-") && Q[id] && !st.a[id].ok && !st.fx[id]); }
+const chStats = c => stats([...c.secIds, ...c.quizIds].filter(shown));
+function missed() { return Object.keys(st.a).filter(id => !id.startsWith("r-") && Q[id] && shown(id) && !st.a[id].ok && !st.fx[id]); }
+const reviewItems = () => (st.rv || []).filter(id => Q[id] && shown(id));
 function updateTabFade() {
   const more = tabs.scrollWidth - tabs.scrollLeft - tabs.clientWidth > 4;
   tabs.classList.toggle("fade-right", more);
@@ -93,6 +131,7 @@ function drawTabs(cur) {
     b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     if (cc) { const k = chStats(cc); if (k.done) { w = `${k.ok}/${k.n}`; n = w; } }
     if (v.id === "review") { const m = missed().length; w = m ? m + " to redo" : "misses"; n = m ? String(m) : ""; }
+    if (v.id === "glossary") w = shownKeys().length + " terms";
     b.querySelector("small.w").textContent = w; b.querySelector("small.n").textContent = n; });
   const a = tabs.querySelector(".tab.on"); if (a) { const l = a.offsetLeft - tabs.offsetLeft, r = l + a.offsetWidth; if (l < tabs.scrollLeft) tabs.scrollLeft = l - 8; else if (r > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = r - tabs.clientWidth + 8; }
   updateTabFade();
@@ -115,7 +154,7 @@ function partHTML(p) { return `<div class="part"><div class="label">${esc(p.labe
 function tocLinksHTML(secs) {
   return [
     `<a class="toc-link" href="#${c.id}-big">Big picture</a>`,
-    ...secs.map(([k, s], i) => `<a class="toc-link" data-toc="${c.id}-${k}" href="#${c.id}-${k}"><span class="toc-n">${i + 1}</span><span>${esc(s.t)}</span></a>`),
+    ...secs.map(([k, s], i) => { const id = c.id + "-" + k; return `<a class="toc-link" data-toc="${id}" href="#${id}"><span class="toc-n">${i + 1}</span><span>${esc(s.t)}</span>${FROM[id] ? `<span class="toc-from">${esc(FROM[id].split(",")[0])}</span>` : ""}</a>`; }),
     `<a class="toc-link" data-toc="${c.id}-quiz" href="#${c.id}-quiz">End-of-chapter quiz</a>`,
   ].join("");
 }
@@ -130,7 +169,7 @@ function checkBlockHTML(id) {
 }
 
 function marginIndexHTML() {
-  const keys = Object.keys(G);
+  const keys = shownKeys();
   if (!keys.length) return "";
   const shown = keys.slice(0, 16);
   const rest = keys.length - shown.length;
@@ -150,24 +189,26 @@ function termCardInner(k, showPin) {
 
 function chapterView(c) {
   ensureOrders(c.secIds); const qids = quizOrder(c); ensureOrders(qids);
-  const open = st.quiz[c.id], secs = Object.entries(c.sec), nx = nextOf(c.id);
+  const open = st.quiz[c.id], secs = Object.entries(c.sec).filter(([k]) => shown(c.id + "-" + k)), nx = nextOf(c.id);
+  const nAdded = c.secIds.filter(id => FROM[id]).length;
   const links = tocLinksHTML(secs);
   const body = `${crumb()}<h1>${D.label ? esc(c.name) : `Chapter ${c.n}: ${esc(c.name)}`}</h1>
-  <p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for its note</p>
+  <p class="meta">About ${minutes()} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for its note</p>
+  ${addedBarHTML(nAdded, "section")}
   <details class="toc-mobile"><summary>Jump to section (${secs.length})</summary><nav class="toc-list" aria-label="Chapter sections">${links}</nav></details>
   <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${T(c.big)}</div>
   <div class="cmap"><h2>How the key ideas connect</h2>${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
   <div class="study-opts"><label class="tog-sm"><input type="checkbox" id="show-all-checks"${st.showAllChecks ? " checked" : ""}> Always expand quick checks</label></div>
-  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
+  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${fromTag(FROM[c.id + "-" + k])}${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
     ${checkBlockHTML(c.id + "-" + k)}
     <div class="cue"><button type="button" data-cue aria-expanded="false"><b>Recall:</b> ${esc(s.cue[0])}</button><div class="ans">${esc(s.cue[1])}</div></div></section>`).join("")}
   <section class="quiz" id="${c.id}-quiz">
     <div class="quiz-head"><h2>End-of-chapter quiz</h2><label class="tog-sm"><input type="checkbox" id="recall-toggle"${st.recall ? " checked" : ""}> Hide choices first (active recall)</label></div>
-    ${open ? `${progHTML(c)}${qids.map(id => qHTML(id)).join("")}<div class="result" data-res="${c.id}">${resultHTML(c)}</div>`
+    ${open ? `${progHTML(c)}${qids.map(id => fromTag(FROM[id]) + qHTML(id)).join("")}<div class="result" data-res="${c.id}">${resultHTML(c)}</div>`
     : `<p>${qids.length} multiple-choice questions, shuffled on restart. Every wrong answer explains why it is wrong.</p><button class="btn fill" type="button" data-start="${c.id}">Start the quiz</button>`}
   </section>
   <div class="foot row"><button class="btn ghost" type="button" data-clear="${c.id}">Clear my answers for this chapter</button>${nx ? `<button class="btn" type="button" data-go="${nx.id}">Next: ${nx.l} →</button>` : ""}</div>
-  ${D.source ? `<p class="src">Based on: ${esc(D.source)}</p>` : ""}${pagerHTML()}`;
+  ${D.source ? `<p class="src">Based on: ${esc(D.source)}${D.added && !hideAdded ? `. Added: ${esc(D.added.source)}` : ""}</p>` : ""}${pagerHTML()}`;
 
   const railNote = activeTerm && G[activeTerm]
     ? `<div class="margin-card">${termCardInner(activeTerm, false)}</div>`
@@ -178,6 +219,7 @@ function chapterView(c) {
       <div class="toc-sticky">
         <div class="toc-head"><span>On this page</span><span class="toc-pct" id="toc-pct">0%</span></div>
         <div class="toc-prog"><i id="toc-prog-bar"></i></div>
+        ${nAdded ? `<button class="toc-added" type="button" data-added>${hideAdded ? "Show" : "Hide"} the ${esc(addedName)}</button>` : ""}
         <nav class="toc-list">${links}</nav>
       </div>
     </aside>
@@ -315,7 +357,30 @@ function bugHTML(id) {
   <div class="row"><button class="btn ghost sm" type="button" data-breset="${id}">Hide the answer and try again</button></div>`
   : `${w.length ? `<p class="ofb"><span class="k">Not line ${w[w.length - 1] + 1}.</span> ${esc(x.hint || "That line does not let untrusted data or an unchecked value cause harm. Look again.")}</p>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-bshow="${id}">Show me</button></div>`}</div>`;
 }
-const XRENDER = { bug: bugHTML, example: exampleHTML, trace: traceHTML, tool: id => EXTRA[id].tool === "matrix" ? matrixHTML(id) : toolHTML(id), sort: sortHTML, order: orderHTML };
+/* ---------- Figure: a slide diagram redrawn from a list of shapes, so it follows the theme ---------- */
+const FLINE = 17;
+function figText(t, x, y, anchor, cls) { const ls = String(t).split("\n");
+  return `<text class="fgt${cls}" x="${x}" y="${y - (ls.length - 1) * FLINE / 2}" text-anchor="${anchor}">${ls.map((l, i) => `<tspan x="${x}" dy="${i ? FLINE : 0}">${esc(l)}</tspan>`).join("")}</text>`; }
+function figHead([x1, y1], [x2, y2]) { const a = Math.atan2(y2 - y1, x2 - x1), at = d => `${(x2 - 9 * Math.cos(a + d)).toFixed(1)},${(y2 - 9 * Math.sin(a + d)).toFixed(1)}`;
+  return `<polygon class="fgh" points="${x2},${y2} ${at(0.42)} ${at(-0.42)}"/>`; }
+function figShape(o) {
+  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, cls = `fgb ${o.look || "plain"}`, label = o.t ? figText(o.t, cx, cy, "middle", "") : "";
+  switch (o.s) {
+    case "box": return `<rect class="${cls}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="2"/>${label}`;
+    case "round": return `<rect class="${cls}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="12"/>${label}`;
+    case "oval": return `<ellipse class="${cls}" cx="${cx}" cy="${cy}" rx="${o.w / 2}" ry="${o.h / 2}"/>${label}`;
+    case "diamond": return `<polygon class="${cls}" points="${cx},${o.y} ${o.x + o.w},${cy} ${cx},${o.y + o.h} ${o.x},${cy}"/>${label}`;
+    case "line": return `<polyline class="fgl${o.dash ? " dash" : ""}" points="${o.p.map(q => q.join(",")).join(" ")}"/>${o.arrow ? figHead(o.p.at(-2), o.p.at(-1)) : ""}${o.arrow === "both" ? figHead(o.p[1], o.p[0]) : ""}`;
+    case "text": return figText(o.t, o.x, o.y, o.a || "middle", o.bold ? " bold" : "");
+    case "start": return `<circle class="fgd" cx="${o.x}" cy="${o.y}" r="7"/>`;
+    case "end": return `<circle class="fgb plain" cx="${o.x}" cy="${o.y}" r="9"/><circle class="fgd" cx="${o.x}" cy="${o.y}" r="5"/>`;
+    case "actor": return `<path class="fgl" d="M${o.x} ${o.y + 10}v14m-10 -9h20m-10 9l-8 12m8 -12l8 12"/><circle class="fgb plain" cx="${o.x}" cy="${o.y + 5}" r="5"/>`;
+    default: return "";
+  }
+}
+function figureHTML(id) { const x = EXTRA[id];
+  return `<div class="fig" id="${id}">${head("Diagram", x.title)}<div class="tscroll" tabindex="0" role="group" aria-label="${esc(x.title)}"><svg role="img" aria-label="${esc(x.alt)}" width="${x.w}" height="${x.h}" viewBox="0 0 ${x.w} ${x.h}">${x.items.map(figShape).join("")}</svg></div>${x.caption ? T(x.caption) : ""}</div>`; }
+const XRENDER = { bug: bugHTML, figure: figureHTML, example: exampleHTML, trace: traceHTML, tool: id => EXTRA[id].tool === "matrix" ? matrixHTML(id) : toolHTML(id), sort: sortHTML, order: orderHTML };
 const MASTER_PRESETS = [[2, 2, 1], [5, 2, 2], [2, 2, 2], [8, 2, 2], [7, 2, 2], [1, 2, 0]];
 function toolHTML(id) {
   const x = EXTRA[id];
@@ -327,7 +392,8 @@ function toolHTML(id) {
     <div class="sizes" role="group" aria-label="Input size n">${[10, 20, 100, 1000].map(v => `<button type="button" data-gn="${id}" data-v="${v}" aria-pressed="${v === 10}">n = ${v}</button>`).join("")}</div><div class="gout">${growthOut(10)}</div></div>`;
 }
 function rulesView() { return `${crumb()}<h1>${D.sheet ? esc(D.sheet) : "Rules and formulas"}</h1><p class="meta">${D.sheet ? `${D.label ? "This page" : `Chapter ${c.n}`} on one page: the lists, comparisons and steps worth memorising. Keep it open while you practise, or print it.` : `Everything from ${lower} worth memorising, on one page. Keep it open while you practise, or print it.`}</p>
-  ${RULES.map(r => `<div class="rule"><h3>${esc(r.t)}</h3>${T(r.h)}</div>`).join("")}`; }
+  ${addedBarHTML(RULES.filter(r => r.from).length, "box", "boxes")}
+  ${shownRules().map(r => `<div class="rule"><h3>${esc(r.t)}</h3>${fromTag(r.from)}${T(r.h)}</div>`).join("")}`; }
 
 function missSummary() { const m = missed(), q = m.filter(id => QKIND[id] === "quiz").length;
   return m.length ? `You have <b>${m.length}</b> missed question${m.length === 1 ? "" : "s"} to redo (${m.length - q} quick check${m.length - q === 1 ? "" : "s"}, ${q} from the quiz). Get one right here and it leaves the list.` : `No missed questions right now. A round still mixes in random questions from the whole chapter.`; }
@@ -335,27 +401,27 @@ function reviewTail(items) { const done = items.filter(id => st.a["r-" + id]), o
   return `${done.length === items.length ? `<h2>${ok} / ${items.length}</h2><p>${missSummary()}</p>` : ""}<div class="row"><button class="btn fill" type="button" data-mix>New round</button></div>`; }
 function reviewProg(items) { const done = items.filter(id => st.a["r-" + id]), ok = done.filter(id => st.a["r-" + id].ok).length; return [done.length / items.length * 100, `${ok} of ${done.length} correct · ${items.length - done.length} left`]; }
 function reviewView() {
-  const items = (st.rv || []).filter(id => Q[id]);
+  const items = reviewItems();
   let html = `${crumb()}<h1>Review round</h1><p class="meta">Mixes questions from every section of ${lower}. Best revisited 1 to 3 days later.</p>`;
   if (!items.length) return html + `<div class="result"><p>${missSummary()}</p><button class="btn fill" type="button" data-mix>Start a review round</button><p class="score" style="margin-top:10px">A round = every miss + random questions from this chapter, shuffled. Saved in this browser.</p></div>`;
   ensureOrders(items.map(id => "r-" + id)); const [w, t] = reviewProg(items);
   html += `<div class="prog"><i id="rprog" style="width:${w}%"></i></div><p class="score" id="rscore">${t}</p>`;
-  html += items.map(id => `<div class="label rlab">${esc(full)} · ${QKIND[id]}</div>${qHTML("r-" + id, id)}`).join("");
+  html += items.map(id => `<div class="label rlab">${esc(full)} · ${QKIND[id]}${FROM[id] ? ` · ${esc(`${addedTitle}, ${FROM[id]}`)}` : ""}</div>${qHTML("r-" + id, id)}`).join("");
   return html + `<div class="result" id="rres">${reviewTail(items)}</div>`;
 }
-function gfind(f) { const keys = Object.keys(G), qc = canon(f), qw = words(f).trim();
+function gfind(f) { const keys = shownKeys(), qc = canon(f), qw = words(f).trim();
   const alpha = (a, b) => G[a][0].localeCompare(G[b][0], undefined, { sensitivity: "base" });
   if (!qc) return keys.sort(alpha);
   const score = k => { const g = G[k], n = canon(g[0]), fu = canon(g[1]);
     if (n === qc || fu === qc) return 0; if (n.startsWith(qc)) return 1; if (n.includes(qc) || words(g[1]).includes(" " + qw)) return 2; if (fu.includes(qc)) return 3;
     if (words(g[2] + " " + g[3] + " " + g[4]).includes(" " + qw)) return 4; return 9; };
   return keys.map(k => [k, score(k)]).filter(x => x[1] < 9).sort((a, b) => a[1] - b[1] || alpha(a[0], b[0])).map(x => x[0]); }
-function relHTML(k) { return G[k][5].split(" ").filter(r => G[r]).map(r => `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-t="${r}">${esc(G[r][0])}</span>`); }
-const sample = Object.values(G).map(g => g[0]).filter(n => n.length <= 12).slice(0, 2);
+function relHTML(k) { return G[k][5].split(" ").filter(r => G[r] && shownItem(D.glossary[r])).map(r => `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-t="${r}">${esc(G[r][0])}</span>`); }
+const sample = shownKeys().map(k => G[k][0]).filter(n => n.length <= 12).slice(0, 2);
 function drawGloss() { const ks = gfind(gq), l = document.getElementById("glist"), cn = document.getElementById("gcount"); if (!l) return;
   cn.textContent = gq.trim() ? `${ks.length} match${ks.length === 1 ? "" : "es"}` : "";
-  l.innerHTML = ks.length ? ks.map(k => { const g = G[k]; return `<div class="gitem"><h3>${esc(g[0])}${g[1] !== g[0] ? `<small>${esc(g[1])}</small>` : ""}</h3><p>${fmtGlossMath(g[2])}</p><div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(g[4])}</p></div>${relHTML(k).length ? `<div class="tfield"><span class="k2">Related</span><div class="rel">${relHTML(k).join("")}</div></div>` : ""}</div>`; }).join("") : `<p class="meta">No term matches that. Try an abbreviation or a single word.</p>`; }
-function glossView() { return `${crumb()}<h1>Glossary</h1><p class="meta">${Object.keys(G).length} terms from ${lower}. Search by name, abbreviation or meaning; related terms open their own card.</p><input class="gsearch" id="gs" type="search" placeholder="Search a term${sample.length ? `, e.g. ${esc(sample.join(" or "))}` : ""}" value="${esc(gq)}" aria-label="Search glossary" autocomplete="off" spellcheck="false"><p class="score" id="gcount" aria-live="polite"></p><div id="glist"></div>`; }
+  l.innerHTML = ks.length ? ks.map(k => { const g = G[k]; return `<div class="gitem"><h3>${esc(g[0])}${g[1] !== g[0] ? `<small>${esc(g[1])}</small>` : ""}</h3>${fromTag(D.glossary[k].from)}<p>${fmtGlossMath(g[2])}</p><div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(g[4])}</p></div>${relHTML(k).length ? `<div class="tfield"><span class="k2">Related</span><div class="rel">${relHTML(k).join("")}</div></div>` : ""}</div>`; }).join("") : `<p class="meta">No term matches that. Try an abbreviation or a single word.</p>`; }
+function glossView() { return `${crumb()}<h1>Glossary</h1><p class="meta">${shownKeys().length} terms from ${lower}. Search by name, abbreviation or meaning; related terms open their own card.</p>${addedBarHTML(Object.values(D.glossary).filter(g => g.from).length, "card")}<input class="gsearch" id="gs" type="search" placeholder="Search a term${sample.length ? `, e.g. ${esc(sample.join(" or "))}` : ""}" value="${esc(gq)}" aria-label="Search glossary" autocomplete="off" spellcheck="false"><p class="score" id="gcount" aria-live="polite"></p><div id="glist"></div>`; }
 
 function setupTocObserver() {
   if (tocObserver) { tocObserver.disconnect(); tocObserver = null; }
@@ -391,7 +457,7 @@ function refreshQ(id) { const el = document.getElementById("q-" + id); if (el) e
   const cc = CH.find(x => x.quizIds.includes(id));
   if (cc) { const s = quizStats(cc), p = main.querySelector(`[data-prog="${cc.id}"]`), sc = main.querySelector(`[data-score="${cc.id}"]`), r = main.querySelector(`[data-res="${cc.id}"]`);
     if (p) p.style.width = s.done / s.n * 100 + "%"; if (sc) sc.textContent = `${s.ok} of ${s.done} correct · ${s.n - s.done} left`; if (r) r.innerHTML = resultHTML(cc); }
-  if (id.startsWith("r-")) { const items = (st.rv || []).filter(i => Q[i]), [w, t] = reviewProg(items), p = document.getElementById("rprog");
+  if (id.startsWith("r-")) { const items = reviewItems(), [w, t] = reviewProg(items), p = document.getElementById("rprog");
     if (p) { p.style.width = w + "%"; document.getElementById("rscore").textContent = t; document.getElementById("rres").innerHTML = reviewTail(items); } }
   drawTabs(curView);
   const f = document.querySelector(`#q-${id} .fb`); if (f) f.focus({ preventScroll: true }); }
@@ -456,6 +522,7 @@ document.addEventListener("change", e => {
   if (e.target.id === "recall-toggle") { st.recall = e.target.checked ? 1 : 0; save(); render(true); return; }
 });
 document.addEventListener("click", e => {
+  const ad = e.target.closest("[data-added]"); if (ad) { toggleAdded(ad); return; }
   const oc = e.target.closest("[data-open-check]"); if (oc) { const id = oc.dataset.openCheck; openChecks.add(id); const box = document.getElementById("chk-" + id); if (box) box.outerHTML = checkBlockHTML(id); return; }
   const cc = e.target.closest("[data-close-check]"); if (cc) { const id = cc.dataset.closeCheck; openChecks.delete(id); const box = document.getElementById("chk-" + id); if (box) box.outerHTML = checkBlockHTML(id); return; }
   const ro = e.target.closest("[data-reveal-opts]"); if (ro) { const id = ro.dataset.revealOpts; revealOpts(id); const q = document.getElementById("q-" + id); if (q) q.outerHTML = qHTML(id, q.dataset.base); return; }
@@ -509,14 +576,14 @@ document.addEventListener("click", e => {
   const sh = e.target.closest("[data-show]"); if (sh) { answer(sh.dataset.show, { v: "", ok: false }); return; }
   const cu = e.target.closest("[data-cue]"); if (cu) { const w = cu.parentElement; w.classList.toggle("open"); cu.setAttribute("aria-expanded", String(w.classList.contains("open"))); return; }
   const s = e.target.closest("[data-start]"); if (s) { st.quiz[s.dataset.start] = 1; save(); render(true); return; }
-  const rt = e.target.closest("[data-retry]"); if (rt) { const chObj = CH.find(x => x.id === rt.dataset.retry); forget(chObj.quizIds.filter(i => st.a[i] && !st.a[i].ok)); save(); render(true); document.getElementById(chObj.id + "-quiz").scrollIntoView(); return; }
-  const rs = e.target.closest("[data-reset]"); if (rs) { const chObj = CH.find(x => x.id === rs.dataset.reset); forget(chObj.quizIds); delete st.qo[chObj.id]; save(); render(true); document.getElementById(chObj.id + "-quiz").scrollIntoView(); return; }
+  const rt = e.target.closest("[data-retry]"); if (rt) { const chObj = CH.find(x => x.id === rt.dataset.retry); forget(chObj.quizIds.filter(i => shown(i) && st.a[i] && !st.a[i].ok)); save(); render(true); document.getElementById(chObj.id + "-quiz").scrollIntoView(); return; }
+  const rs = e.target.closest("[data-reset]"); if (rs) { const chObj = CH.find(x => x.id === rs.dataset.reset); forget(chObj.quizIds.filter(shown)); delete st.qo[chObj.id]; save(); render(true); document.getElementById(chObj.id + "-quiz").scrollIntoView(); return; }
   const cl = e.target.closest("[data-clear]"); if (cl) { const chObj = CH.find(x => x.id === cl.dataset.clear), n = chStats(chObj).done;
     if (!n) { cl.textContent = "Nothing to clear yet"; return; }
     if (!cl.dataset.armed) { cl.dataset.armed = 1; cl.classList.add("warn"); cl.textContent = `Tap again to clear ${n} answer${n === 1 ? "" : "s"}`; setTimeout(() => { if (cl.isConnected && cl.dataset.armed) { delete cl.dataset.armed; cl.classList.remove("warn"); cl.textContent = "Clear my answers for this chapter"; } }, 5000); return; }
-    forget([...chObj.secIds, ...chObj.quizIds]); srsForgetChapter(course, D.chapter); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); save(); render(); scrollTo(0, 0); return; }
+    forget([...chObj.secIds, ...chObj.quizIds].filter(shown)); srsForgetChapter(course, D.chapter, id => !shown(id)); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); save(); render(); scrollTo(0, 0); return; }
   if (e.target.closest("[data-mix]")) { Object.keys(st.a).filter(k => k.startsWith("r-")).forEach(k => delete st.a[k]); Object.keys(st.ord).filter(k => k.startsWith("r-")).forEach(k => delete st.ord[k]);
-    const m = missed(), rest = mix(Object.keys(Q).filter(i => !m.includes(i))); st.rv = mix([...m, ...rest.slice(0, Math.max(4, 10 - m.length))]); save(); render(); scrollTo(0, 0); }
+    const m = missed(), rest = mix(Object.keys(Q).filter(i => shown(i) && !m.includes(i))); st.rv = mix([...m, ...rest.slice(0, Math.max(4, 10 - m.length))]); save(); render(); scrollTo(0, 0); }
 });
 document.addEventListener("submit", e => { if (e.target.closest("[data-mt]")) { e.preventDefault(); return; } const f = e.target.closest("[data-ty]"); if (!f) return; e.preventDefault(); const id = f.dataset.ty, v = f.v.value.trim(); if (!v) { f.v.focus(); return; }
   const gr = grade(Q[f.closest(".q").dataset.base], v); answer(id, gr.near ? { v, ok: true, near: gr.near } : { v, ok: gr.ok }); });
@@ -532,7 +599,10 @@ function drawMaster(f) {
 document.addEventListener("input", e => { if (e.target.id === "gs") { gq = e.target.value; drawGloss(); return; } const f = e.target.closest("[data-mt]"); if (f) drawMaster(f); });
 /* the section or quiz the address points at, or null when it names a whole view */
 function hashTarget() { const id = location.hash.slice(1); return id && !views.some(v => v.id === id) ? document.getElementById(id) : null; }
-addEventListener("hashchange", () => { if (curView) pos[curView] = scrollY; render(); const el = hashTarget(); if (el) el.scrollIntoView(); else scrollTo(0, pos[curView] || 0); });
+/* a link to an added section shows the added ones for this visit, even when the reader hides them */
+function revealAdded() { if (!shown(location.hash.slice(1))) hideAdded = false; }
+addEventListener("hashchange", () => { if (curView) pos[curView] = scrollY; revealAdded(); render(); const el = hashTarget(); if (el) el.scrollIntoView(); else scrollTo(0, pos[curView] || 0); });
+revealAdded();
 render();
 hashTarget()?.scrollIntoView();
 }

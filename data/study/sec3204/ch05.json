@@ -5,6 +5,11 @@
  "short": "Secure design & code",
  "minutes": 45,
  "source": "SEC3204 Software Security, Lecture 5: Secure Software Design and Implementation (interactive lecture)",
+ "added": {
+  "name": "girls' slides",
+  "minutes": 35,
+  "source": "the girls' section slides L8 (Designing and Building Secure Software)"
+ },
  "big": "Security is a design property built into every phase of a {ssdlc5|secure SDLC}, moved {shiftleft|left} where fixes are cheap. Design with principles like {leastpriv|least privilege}, {failsecure|fail securely} and {mediation|complete mediation}, then {threatmodel|threat model} with {stride|STRIDE}. In code, stop data becoming code ({sqli|SQL injection}, {xss|XSS}), store passwords with a {slowhash|slow salted hash}, check every object ({idor|IDOR}), use {gcm|AES-GCM} and keep {secrets|secrets} out of code. Verify with {sast|SAST}, {dast|DAST} and {sca|SCA}, and map findings to the {owasp|OWASP Top 10}.",
  "map": [
   [
@@ -307,6 +312,584 @@
    ]
   },
   {
+   "id": "s11",
+   "from": "L8, slides 23–25",
+   "title": "Flaws, bugs and levels of design",
+   "html": "<p>Software {defect|defects} consist of both flaws and bugs:</p><table><thead><tr><th>Defect</th><th>Where the problem is</th></tr></thead><tbody><tr><td>{flaw|Flaw}</td><td>In the <b>design</b></td></tr><tr><td>{bug|Bug}</td><td>In the <b>implementation</b></td></tr></tbody></table><p>Flaws are avoided during the design phase. According to Gary McGraw, <b>50% of security problems are flaws</b>, so this phase is very important.</p><p>There are many levels of design decisions:</p><table><thead><tr><th>Level</th><th>Decisions</th></tr></thead><tbody><tr><td>Highest</td><td>Main processes, their interactions, and the programming languages to use</td></tr><tr><td>Next</td><td>Decomposing processes into modules or components, identifying the core functionalities and how they work together</td></tr><tr><td>Lowest</td><td>How to implement data types and functions</td></tr></tbody></table><p>The last two levels could be design, or implementation, or both.</p><p><b>Secure design is a cycle.</b> Design the architecture according to good principles and rules. Then do a {riskanalysis|risk-based analysis} of that design. Use the result to improve the design, and repeat.</p>",
+   "cue": {
+    "q": "What is the difference between a flaw and a bug?",
+    "a": "A flaw is a problem in the design. A bug is a problem in the implementation."
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Levels of design decisions, from highest to lowest",
+     "steps": [
+      "Choose the main processes and the programming language",
+      "Decompose the processes into modules",
+      "Decide how to implement data types and functions"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Flaw or bug?",
+     "bins": [
+      "Flaw",
+      "Bug"
+     ],
+     "items": [
+      {
+       "t": "The design never mentions who may see the records",
+       "bin": 0,
+       "why": "The mistake is in the design."
+      },
+      {
+       "t": "A programmer writes a wrong loop limit",
+       "bin": 1,
+       "why": "The mistake is in the code."
+      },
+      {
+       "t": "The architecture stores all secrets without encryption",
+       "bin": 0,
+       "why": "The plan itself is unsafe."
+      },
+      {
+       "t": "One function forgets to check the buffer length",
+       "bin": 1,
+       "why": "The mistake is in one piece of code."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A system was planned without any access control, and the code follows the plan exactly. What kind of defect is this?",
+    "explanation": "The problem is in the design, not in the code.",
+    "hints": [
+     "Where was the mistake made: in the plan or in the code?"
+    ],
+    "answer": "A flaw",
+    "wrong": [
+     {
+      "text": "A bug",
+      "why": "The code does what the design says, so the implementation isn't wrong."
+     },
+     {
+      "text": "A breach",
+      "why": "A breach is a successful attack, not a defect."
+     },
+     {
+      "text": "A replay",
+      "why": "That is an attack that sends a captured message again."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s12",
+   "from": "L8, slides 26–27",
+   "title": "The goals and the list of principles",
+   "html": "<p>Principles of secure design have one of three goals:</p><table><thead><tr><th>Category</th><th>Goal</th></tr></thead><tbody><tr><td>{prevention|Prevention}</td><td>Eliminate software defects entirely</td></tr><tr><td>{mitigation|Mitigation}</td><td>Reduce the harm when unknown defects are exploited</td></tr><tr><td>{detection|Detection (and recovery)}</td><td>Identify and understand an attack, and undo the damage</td></tr></tbody></table><p>The core principles, in four groups:</p><table><thead><tr><th>Principle</th><th>What it includes</th><th>Category</th></tr></thead><tbody><tr><td>{simplicity|Favor simplicity}</td><td>Use {failsafe|fail-safe defaults}. Don't expect expert users</td><td>Prevention</td></tr><tr><td>{twr|Trust with reluctance}</td><td>Grant the {leastpriv|least privilege} possible. Promote privacy. {compart|Compartmentalize}</td><td>Prevention and mitigation</td></tr><tr><td>{did|Defend in depth}</td><td>Several different layers. Security depends on strong algorithms, proper implementation and secret keys, <b>not on a secret design</b></td><td>Prevention and mitigation</td></tr><tr><td>{monitor|Monitor and trace}</td><td>Log what happens</td><td>Detection and recovery</td></tr></tbody></table>",
+   "cue": {
+    "q": "What is the goal of prevention, of mitigation, and of detection?",
+    "a": "Prevention: eliminate defects. Mitigation: reduce the harm from unknown defects. Detection: identify and understand an attack, and undo the damage."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which category do the slides give?",
+     "bins": [
+      "Prevention",
+      "Prevention and mitigation",
+      "Mitigation",
+      "Detection and recovery"
+     ],
+     "items": [
+      {
+       "t": "Favor simplicity",
+       "bin": 0,
+       "why": "Simple systems have fewer defects."
+      },
+      {
+       "t": "Trust with reluctance",
+       "bin": 1,
+       "why": "Less trust means fewer problems and less harm."
+      },
+      {
+       "t": "Defense in depth",
+       "bin": 1,
+       "why": "Another layer stands behind the broken one."
+      },
+      {
+       "t": "Promote privacy",
+       "bin": 2,
+       "why": "Less data can leak if a machine is compromised."
+      },
+      {
+       "t": "Compartmentalization",
+       "bin": 1,
+       "why": "Some interactions become impossible."
+      },
+      {
+       "t": "Monitoring and traceability",
+       "bin": 3,
+       "why": "Logs show the attack and its cause."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "An unknown defect is exploited, but the damage stays small because the component is isolated. Which goal is this?",
+    "explanation": "Mitigation reduces the harm from defects that are exploited.",
+    "hints": [
+     "The defect was still there. What became smaller?"
+    ],
+    "answer": "Mitigation",
+    "wrong": [
+     {
+      "text": "Prevention",
+      "why": "Prevention removes the defect, so there is nothing to exploit."
+     },
+     {
+      "text": "Detection",
+      "why": "Detection is about noticing and understanding the attack."
+     },
+     {
+      "text": "Recovery",
+      "why": "Recovery undoes the damage afterwards."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s13",
+   "from": "L8, slide 28",
+   "title": "The classic list: Saltzer and Schroeder, 1975",
+   "html": "<p>The classic reference on secure design is <i>The Protection of Information in Computer Systems</i>, by Saltzer and Schroeder (<b>1975</b>). It has <b>eight principles</b>:</p><table><thead><tr><th>Principle</th><th>In plain words</th></tr></thead><tbody><tr><td>{econmech|Economy of mechanism}</td><td>Keep it simple</td></tr><tr><td>{failsafe|Fail-safe defaults}</td><td>The default choice is the secure one</td></tr><tr><td>{mediation|Complete mediation}</td><td>Every access to every resource must be checked for authorization, <b>every time</b></td></tr><tr><td>{opendesign|Open design}</td><td>Security must not depend on a secret design</td></tr><tr><td>{seppriv|Separation of privilege}</td><td>A critical action needs more than one condition or person</td></tr><tr><td>{leastpriv|Least privilege}</td><td>Give only the access that is needed</td></tr><tr><td>{leastcommon|Least common mechanism}</td><td>Minimize the resources that users or components share</td></tr><tr><td>{psych|Psychological acceptability}</td><td>Security must be easy enough that people accept it</td></tr></tbody></table><p>The girls' slides explain three of them (economy of mechanism, complete mediation and least common mechanism) and just name the rest. Our twelve principles (the section above) include all eight.</p>",
+   "cue": {
+    "q": "Who wrote the classic list of secure design principles, when, and how many are there?",
+    "a": "Saltzer and Schroeder, in 1975. There are eight principles."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which principle is it?",
+     "bins": [
+      "Economy of mechanism",
+      "Complete mediation",
+      "Least common mechanism",
+      "Open design",
+      "Least privilege"
+     ],
+     "items": [
+      {
+       "t": "Keep the design and the code simple",
+       "bin": 0,
+       "why": "Simple systems are easier to get right."
+      },
+      {
+       "t": "Check authorization at each access, every time",
+       "bin": 1,
+       "why": "No access is skipped."
+      },
+      {
+       "t": "Let users share as few resources as possible",
+       "bin": 2,
+       "why": "Shared resources connect users to each other."
+      },
+      {
+       "t": "Rely on a secret key, not on a secret design",
+       "bin": 3,
+       "why": "The design may be known to everyone."
+      },
+      {
+       "t": "Give a program only the access it needs",
+       "bin": 4,
+       "why": "It can do less harm if it is attacked."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A system checks your permission when you open a file the first time and never again. Which principle does it break?",
+    "explanation": "Every access must be checked, every time.",
+    "hints": [
+     "The slide stresses two words: every time."
+    ],
+    "answer": "Complete mediation",
+    "wrong": [
+     {
+      "text": "Open design",
+      "why": "That is about not relying on a secret design."
+     },
+     {
+      "text": "Economy of mechanism",
+      "why": "That is about keeping the system simple."
+     },
+     {
+      "text": "Least common mechanism",
+      "why": "That is about sharing few resources between users."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s14",
+   "from": "L8, slides 29–33",
+   "title": "Favor simplicity: fail-safe defaults",
+   "html": "<p><b>Keep it so simple.</b> {simplicity|Favor simplicity} applies to the external interface, the internal design <b>and</b> the implementation. The classic name is {econmech|economy of mechanism}. Its category is prevention.</p><p>Some configuration or usage choices affect security: the length of {cryptokey|cryptographic keys}, the choice of a password, and which inputs are deemed valid. <b>The default choice should be a secure one</b> ({failsafe|fail-safe defaults}):</p><ul><li>The default key length is secure, for example 2048-bit {rsa|RSA} keys.</li><li>There is <b>no default password</b>: the system can't run until you set one.</li><li>{whitelist|Whitelist} valid objects, rather than {blacklist|blacklist} invalid ones. For example, don't render images from unknown sources.</li></ul><div class=\"note\"><b>One name, two meanings.</b> On the girls' slides, “fail-safe defaults” means that the default choice is a secure one. Our slides call that <b>secure by default</b>. For us, “fail-safe defaults” is another name for <b>fail securely</b>: on error, deny. Check which one the question describes.</div><p><b>Two real cases on the slides (2014):</b></p><ul><li><b>HealthCare.gov</b> was breached through a test server. It came from the manufacturer with a default password that had not been changed.</li><li><b>Home Depot</b> did not use application whitelisting, which lets a system run only the software on a list. It relied mainly on anti-virus software, and 56 million card numbers were exposed. The slide adds that whitelisting on servers causes almost no disruption to the business.</li></ul>",
+   "cue": {
+    "q": "Why is a whitelist safer than a blacklist?",
+    "a": "A whitelist allows only what is known to be valid. A blacklist lets through anything invalid that nobody has listed yet."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Secure default or not?",
+     "bins": [
+      "Secure default",
+      "Not a secure default"
+     ],
+     "items": [
+      {
+       "t": "2048-bit RSA keys unless you change it",
+       "bin": 0,
+       "why": "The key length is secure from the start."
+      },
+      {
+       "t": "A default password that everybody knows",
+       "bin": 1,
+       "why": "This was the HealthCare.gov problem."
+      },
+      {
+       "t": "Only listed programs may run on the server",
+       "bin": 0,
+       "why": "This is application whitelisting."
+      },
+      {
+       "t": "All images are shown except those on a list of bad ones",
+       "bin": 1,
+       "why": "This is a blacklist, so new bad images get through."
+      },
+      {
+       "t": "The system won't run until a password is set",
+       "bin": 0,
+       "why": "There is no default password to guess."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which setting is a fail-safe default?",
+    "explanation": "The user has to set one before the system can run.",
+    "hints": [
+     "What happens if the user does nothing at all?"
+    ],
+    "answer": "No password is set, so the system won't start",
+    "wrong": [
+     {
+      "text": "The password is “admin”, and the user may change it",
+      "why": "Many users never change it, as in the HealthCare.gov case."
+     },
+     {
+      "text": "The shortest key is chosen, because it is faster",
+      "why": "The default key length should be the secure one."
+     },
+     {
+      "text": "Known bad images are blocked, all others are shown",
+      "why": "That is a blacklist. Unknown sources would get through."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s15",
+   "from": "L8, slides 34–35",
+   "title": "Favor simplicity: do not expect expert users",
+   "html": "<p>Designers should think about the mindset and abilities of the <b>least sophisticated</b> (least experienced) users, because these affect security.</p><ul><li><b>Favor simple user interfaces.</b> The natural or obvious choice is the secure choice. Or avoid choices about security, if possible.</li><li><b>Don't make users decide often.</b> Too many security decisions cause {fatigue|user fatigue}.</li><li><b>Help users explore</b> the {ramification|ramifications} (results) of their choices.</li></ul><p><b>Example: the {meter|password strength meter}.</b> It gives the user feedback on the strength of a password. It is intended to measure {guess|guessability}. Research shows that meters <b>can work, but the design must be {stringent|stringent}</b>, for example by forcing unusual characters. In the slide's picture, <code>123456789</code> is weak and <code>98765432A</code> is strong.</p>",
+   "cue": {
+    "q": "Which users should a designer think about?",
+    "a": "The least sophisticated users, because their mindset and abilities affect security."
+   },
+   "check": {
+    "type": "mc",
+    "question": "An app shows a security question every few minutes. Users now click “Yes” without reading. What went wrong?",
+    "explanation": "Frequent security decisions cause user fatigue.",
+    "hints": [
+     "Why do people stop reading messages?"
+    ],
+    "answer": "Users have to decide too often",
+    "wrong": [
+     {
+      "text": "The whitelist is too short",
+      "why": "A whitelist would decide without asking the user."
+     },
+     {
+      "text": "The password meter is too strict",
+      "why": "Meters are about choosing passwords."
+     },
+     {
+      "text": "The keys are not long enough",
+      "why": "Key length has nothing to do with clicking."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s16",
+   "from": "L8, slides 36–37",
+   "title": "Trust with reluctance",
+   "html": "<p>The security of the whole system depends on the secure operation of its <b>parts</b>. So you improve security by <b>reducing trust</b> ({twr|trust with reluctance}). Categories: prevention and mitigation. Ask yourself:</p><ul><li>If you use {thirdparty|third-party code}, how do you know what it does?</li><li>If you are not a {crypto|crypto} expert, why do you think you can design or implement your own crypto algorithm?</li></ul><p><b>{inputval|Input validation}</b> is one way to do it: you trust a subsystem <b>only under certain circumstances</b>.</p><ul><li>Trust a function only if the range of its {param|parameters} is limited, for example within the length of a {buffer|buffer}.</li><li>Trust a client's form field only if it contains no <code>&lt;script&gt;</code> tags.</li></ul>",
+   "cue": {
+    "q": "How does input validation show trust with reluctance?",
+    "a": "You trust a subsystem only under certain circumstances, for example a form field only if it contains no <script> tags."
+   },
+   "check": {
+    "type": "mc",
+    "question": "A team without a crypto expert writes its own encryption algorithm. Which principle does it ignore?",
+    "explanation": "They trust their own work in a field they don't know well.",
+    "hints": [
+     "Whom are they trusting too much?"
+    ],
+    "answer": "Trust with reluctance",
+    "wrong": [
+     {
+      "text": "Defense in depth",
+      "why": "That is about several different layers."
+     },
+     {
+      "text": "Promote privacy",
+      "why": "That is about restricting the flow of sensitive data."
+     },
+     {
+      "text": "Monitoring",
+      "why": "That is about logging what happens."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s17",
+   "from": "L8, slides 38–39",
+   "title": "Trust with reluctance: privacy and compartments",
+   "html": "<p><b>{privacyp|Promote privacy}:</b> restrict the flow of sensitive data as much as possible. This reduces trust and privilege. Category: mitigation.</p><table><thead><tr><th>Student admission system</th><th></th></tr></thead><tbody><tr><td>What it receives</td><td>Sensitive letters of recommendation, as PDF files</td></tr><tr><td>Typical design</td><td>Reviewers <b>download</b> the files to their own computers</td></tr><tr><td>Problem</td><td>If such a computer is {compromise|compromised}, private information leaks</td></tr><tr><td>Better design</td><td>The PDFs can be viewed <b>only in the browser</b>. No data is downloaded to the client machine</td></tr></tbody></table><p><b>{compart|Compartmentalization}:</b> isolate a component in a compartment, or {sandbox|sandbox}. This reduces its privilege, because certain interactions become <b>impossible</b>. Categories: prevention and mitigation.</p><p>Example: disconnect the student records database from the Internet, and grant access only by direct terminals.</p><p><b>Don't mix them up:</b> promoting privacy limits where the <b>data</b> goes. Compartmentalization limits what a <b>component</b> can do.</p>",
+   "cue": {
+    "q": "In the admission system, what is the better design, and why?",
+    "a": "PDFs can be viewed only in the browser. Nothing is downloaded, so a compromised reviewer's computer doesn't leak the letters."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which part of trusting with reluctance?",
+     "bins": [
+      "Input validation",
+      "Promote privacy",
+      "Compartmentalization",
+      "Least privilege"
+     ],
+     "items": [
+      {
+       "t": "Letters can be viewed in the browser but not downloaded",
+       "bin": 1,
+       "why": "The flow of sensitive data is restricted."
+      },
+      {
+       "t": "A form field with <code>&lt;script&gt;</code> tags is refused",
+       "bin": 0,
+       "why": "The input is trusted only if it is clean."
+      },
+      {
+       "t": "The records database has no Internet connection",
+       "bin": 2,
+       "why": "Some interactions are now impossible."
+      },
+      {
+       "t": "A component runs in a sandbox",
+       "bin": 2,
+       "why": "It is isolated from the rest."
+      },
+      {
+       "t": "A function accepts only sizes within the buffer",
+       "bin": 0,
+       "why": "The range of its parameters is limited."
+      },
+      {
+       "t": "A helper program may read one folder and nothing else",
+       "bin": 3,
+       "why": "It gets only the access it needs."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "The student records database is disconnected from the Internet. Which principle is this?",
+    "explanation": "The component is isolated, so attacks over the Internet become impossible.",
+    "hints": [
+     "The database is put in its own closed room."
+    ],
+    "answer": "Compartmentalization",
+    "wrong": [
+     {
+      "text": "Fail-safe defaults",
+      "why": "That is about the default choice being secure."
+     },
+     {
+      "text": "Economy of mechanism",
+      "why": "That is about keeping things simple."
+     },
+     {
+      "text": "Log aggregation",
+      "why": "That is about combining logs when you study a breach."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s18",
+   "from": "L8, slides 40–43",
+   "title": "Defense in depth",
+   "html": "<p>{did|Defense in depth} is <b>security by diversity</b>. If one layer is broken, there is another layer of a <b>materially different character</b> that the attacker must also get past. Categories: prevention and mitigation. Do <b>all</b> of these, not just one:</p><ul><li>Use a {firewall|firewall} to prevent access.</li><li>Encrypt account data {atrest|at rest}.</li><li>Use a {safelang|safe language}, to avoid low-level vulnerabilities such as the buffer overflows that are common in C.</li></ul><p><b>Failure: {authbypass|authentication bypass}.</b> Poor passwords can be <b>guessed</b>, and passwords can be <b>stolen</b>. So the password database should be {hash|hashed}. This assumes that compromise is possible, and adds one more defense. The slide's example is <b>RockYou</b> (2009): over 32 million accounts were exposed, and all user account data was stored in {plaintext|plain text}.</p><p><b>Use community resources:</b></p><table><thead><tr><th>Resource</th><th>Use it for</th></tr></thead><tbody><tr><td>{hardened|Hardened code} from other projects, such as crypto libraries</td><td>Code that is already well tested. Make sure it meets your needs</td></tr><tr><td>{nist|NIST}</td><td>Standards</td></tr><tr><td>{owasporg|OWASP}, {cert|CERT}, {bugtraq|Bugtraq}</td><td>Vulnerability reports</td></tr><tr><td>{sans|SANS} NewsBites</td><td>The latest top threats</td></tr><tr><td>Academic and industry conferences and journals</td><td>Longer-term trends, technology and risks</td></tr></tbody></table>",
+   "cue": {
+    "q": "Why should the password database be hashed even if there is a firewall?",
+    "a": "Defense in depth assumes that compromise is possible. If the database is stolen, hashing is one more defense."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which community resource?",
+     "bins": [
+      "NIST",
+      "OWASP, CERT, Bugtraq",
+      "SANS NewsBites",
+      "Conferences and journals"
+     ],
+     "items": [
+      {
+       "t": "You need a standard to follow",
+       "bin": 0,
+       "why": "NIST is for standards."
+      },
+      {
+       "t": "You want reports about vulnerabilities",
+       "bin": 1,
+       "why": "These three are for vulnerability reports."
+      },
+      {
+       "t": "You want to know this week's top threats",
+       "bin": 2,
+       "why": "It covers the latest top threats."
+      },
+      {
+       "t": "You study trends over many years",
+       "bin": 3,
+       "why": "They cover longer-term trends, technology and risks."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which principle is it?",
+     "bins": [
+      "Favor simplicity",
+      "Trust with reluctance",
+      "Defense in depth"
+     ],
+     "items": [
+      {
+       "t": "A firewall, encrypted data and a safe language together",
+       "bin": 2,
+       "why": "Three layers of different character."
+      },
+      {
+       "t": "The default setting is the secure one",
+       "bin": 0,
+       "why": "Fail-safe defaults belong here."
+      },
+      {
+       "t": "Third-party code is checked before you rely on it",
+       "bin": 1,
+       "why": "You reduce trust in the parts."
+      },
+      {
+       "t": "Passwords are hashed in case the database is stolen",
+       "bin": 2,
+       "why": "One more defense if compromise happens."
+      },
+      {
+       "t": "Security choices are obvious for all users",
+       "bin": 0,
+       "why": "You don't expect expert users."
+      },
+      {
+       "t": "A component is isolated in a sandbox",
+       "bin": 1,
+       "why": "Compartmentalization belongs here."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What makes the second layer useful in defense in depth?",
+    "explanation": "An attack that breaks one layer doesn't automatically break the other.",
+    "hints": [
+     "Security by diversity."
+    ],
+    "answer": "It is different in character from the first",
+    "wrong": [
+     {
+      "text": "It is an exact copy of the first layer",
+      "why": "The attack that broke the first would break its copy too."
+     },
+     {
+      "text": "It is kept secret from the attacker",
+      "why": "Security should not depend on a secret design."
+     },
+     {
+      "text": "It is used only after the first one fails",
+      "why": "The layers are all in place at the same time."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s19",
+   "from": "L8, slide 44",
+   "title": "Monitoring and traceability",
+   "html": "<p>Two questions: if you are attacked, <b>how will you know it?</b> And once you know, <b>how will you know the cause?</b></p><p>Software must be designed to {log|log} relevant operational information. Category: detection and recovery.</p><ul><li><b>What to log?</b> For example events handled, packets processed and requests satisfied.</li><li>{logagg|Log aggregation}: bring logs together and {correlate|correlate} activities when diagnosing a breach. Example of a tool: {splunk|Splunk}.</li></ul>",
+   "cue": {
+    "q": "Why do you need logs after an attack?",
+    "a": "They show that an attack happened and help you find its cause."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What is log aggregation used for?",
+    "explanation": "Combined logs help to diagnose what happened.",
+    "hints": [
+     "Aggregate means to bring together."
+    ],
+    "answer": "Correlating activities after a breach",
+    "wrong": [
+     {
+      "text": "Blocking requests before a breach",
+      "why": "Logs record what happens. They don't block it."
+     },
+     {
+      "text": "Hiding the true traffic of a system",
+      "why": "That is traffic masking."
+     },
+     {
+      "text": "Deleting log files that are too old",
+      "why": "Audit information should be kept and protected."
+     }
+    ]
+   }
+  },
+  {
    "id": "s3",
    "title": "Threat modeling with STRIDE",
    "html": "<p>{threatmodel|Threat modeling} finds problems on paper before they exist in code. Four questions:</p><ol><li><b>What are we building?</b> List parts and data flows; mark {trustboundary|trust boundaries}.</li><li><b>What can go wrong?</b> Walk each arrow and part with {stride|STRIDE}.</li><li><b>What will we do about it?</b> A mitigation and an owner for every threat.</li><li><b>Did we do a good job?</b> Review with the team, write a test per mitigation, update the model when the design changes.</li></ol><table><thead><tr><th>Threat</th><th>Property violated</th><th>Hotel booking app example</th></tr></thead><tbody><tr><td>Spoofing</td><td>Authentication</td><td>Someone uses another customer's account</td></tr><tr><td>Tampering</td><td>Integrity</td><td>Changing the room price or booking number</td></tr><tr><td>{repudiation|Repudiation}</td><td>Non-repudiation</td><td>A user denies cancelling a booking</td></tr><tr><td>Information disclosure</td><td>Confidentiality</td><td>Booking or card details shown to another customer</td></tr><tr><td>Denial of service</td><td>Availability</td><td>So many requests the site stops working</td></tr><tr><td>Elevation of privilege</td><td>Authorization</td><td>A customer opens the admin page and changes prices</td></tr></tbody></table><p><b>Mitigations (hotel):</b> slow salted hashes + second factor + lockout (S); server looks up the price itself and checks booking ownership (T); audit log + email confirmation (R); ownership check, hosted payment form, TLS (I); rate limits, a content delivery network (CDN) or web application firewall (WAF) (D); server-side role checks, least-privilege DB account (E). Other approaches: DREAD (risk scoring), PASTA (risk-centric), attack trees.</p>",
@@ -394,6 +977,325 @@
      ]
     }
    ]
+  },
+  {
+   "id": "s20",
+   "from": "L8, slide 5",
+   "title": "The threat model: what can the attacker do?",
+   "html": "<p>A {advmodel|threat model} makes explicit the {adversary|adversary's} <b>assumed powers</b>. The adversary is the attacker.</p><ul><li><b>It must match reality.</b> Otherwise the risk analysis of the system will be wrong.</li><li><b>It is critically important.</b> If you don't say what the attacker can do, how can you judge whether your design will stop that attacker?</li><li>It is part of {ara|architectural risk analysis}.</li></ul><div class=\"note\"><b>The two sections use this term differently.</b> In our slides (the STRIDE section above, and Chapter 8), threat modeling is a <b>process</b>: ask what could go wrong, with STRIDE. In the girls' slides, the threat model is a <b>statement of what the attacker can do</b>. Check which one the question describes.</div>",
+   "cue": {
+    "q": "What happens if the threat model doesn't match reality?",
+    "a": "The risk analysis of the system will be wrong."
+   },
+   "check": {
+    "type": "mc",
+    "question": "On the girls' slides, what does a threat model make explicit?",
+    "explanation": "Then you can judge whether the design stops that attacker.",
+    "hints": [
+     "Model of the threat. Who is the threat?"
+    ],
+    "answer": "The powers the attacker is assumed to have",
+    "wrong": [
+     {
+      "text": "The tests that the system has already passed",
+      "why": "Tests come later, and they don't describe the attacker."
+     },
+     {
+      "text": "The actions that each user is allowed to do",
+      "why": "That is authorization."
+     },
+     {
+      "text": "The bugs that remain in the finished code",
+      "why": "A threat model is about the attacker, not the code."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s21",
+   "from": "L8, slides 6–8",
+   "title": "Three attackers: network, snooping, co-located",
+   "html": "<p>The slides describe three attackers. Each one is <b>closer to the user</b> than the one before, and can do <b>more</b>.</p><table><thead><tr><th></th><th>{netatt|Network}</th><th>{snoop|Snooping}</th><th>{coloc|Co-located}</th></tr></thead><tbody><tr><td><b>Where</b></td><td>Anywhere. An (anonymous) user who can connect to the service via the network</td><td>On the <b>same network</b> as other users. Example: unencrypted Wi-Fi at a coffee shop</td><td>On the <b>same machine</b> as other users. Example: {malware|malware} on a user's laptop</td></tr><tr><td><b>Can</b></td><td>Measure the size and timing of requests and responses. Run parallel {session|sessions}. Send {malformed|malformed} inputs and messages</td><td>Also: read or measure others' messages. Intercept, duplicate and modify messages</td><td>Also: read and write the user's files (such as cookies) and memory. Snoop key presses. Read and write the display, for example to {spoof|spoof}</td></tr><tr><td><b>Example attacks</b></td><td>{sqli|SQL injection}, {xss|XSS}, {csrf|CSRF}, {overrun|buffer overrun}, {payload|payloads}</td><td>{hijack|Session hijacking} (and other data theft), {dos|denial of service}</td><td>Password theft (and theft of other {credentials|credentials} and secrets)</td></tr></tbody></table><p><b>Remember the place:</b> network = over the Internet, snooping = same network, co-located = same machine.</p>",
+   "cue": {
+    "q": "Where is each of the three attackers?",
+    "a": "Network: connects through the network. Snooping: on the same network as the user. Co-located: on the same machine as the user."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which attacker?",
+     "bins": [
+      "Network",
+      "Snooping",
+      "Co-located"
+     ],
+     "items": [
+      {
+       "t": "Sends SQL injection to a login form from another country",
+       "bin": 0,
+       "why": "Only a connection to the service is needed."
+      },
+      {
+       "t": "Reads messages on the open Wi-Fi of a coffee shop",
+       "bin": 1,
+       "why": "The attacker is on the same network as the user."
+      },
+      {
+       "t": "Is malware that records the keys the user presses",
+       "bin": 2,
+       "why": "It runs on the user's own machine."
+      },
+      {
+       "t": "Takes over a user's session after intercepting messages",
+       "bin": 1,
+       "why": "Session hijacking needs the user's messages."
+      },
+      {
+       "t": "Steals the password file from the laptop",
+       "bin": 2,
+       "why": "Files can be read only from the same machine."
+      },
+      {
+       "t": "Sends a malformed message to cause a buffer overrun",
+       "bin": 0,
+       "why": "Malformed input can be sent from anywhere."
+      },
+      {
+       "t": "Changes what the user sees on the display",
+       "bin": 2,
+       "why": "It can write to the display, for example to spoof."
+      },
+      {
+       "t": "Duplicates and modifies messages on their way",
+       "bin": 1,
+       "why": "The messages pass through the shared network."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which power does a co-located attacker have that the other two don't?",
+    "explanation": "The co-located attacker is on the same machine.",
+    "hints": [
+     "Co-located means on the same machine.",
+     "What can you reach only from inside the laptop?"
+    ],
+    "answer": "Reading the user's files and memory",
+    "wrong": [
+     {
+      "text": "Sending malformed messages to a service",
+      "why": "A network attacker can already do this."
+     },
+     {
+      "text": "Reading messages from other people",
+      "why": "A snooping attacker can already do this."
+     },
+     {
+      "text": "Running several sessions in parallel",
+      "why": "A network attacker can already do this."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s22",
+   "from": "L8, slide 9",
+   "title": "Threat-driven design",
+   "html": "<p>Different threat models lead to different responses. This is {threatdriven|threat-driven design}:</p><table><thead><tr><th>The attacker is</th><th>This means</th><th>So the design should</th></tr></thead><tbody><tr><td>Network-only</td><td>Message traffic is <b>not safe</b></td><td>Encrypt communications</td></tr><tr><td>Snooping</td><td>Message traffic is <b>visible</b></td><td>Use encryption at one of the layers: encrypted Wi-Fi (link layer), {ipsec|IPsec} (network layer) or {ssl|SSL} (application layer)</td></tr><tr><td>Co-located</td><td>The attacker can access <b>local files and memory</b></td><td>Never store unencrypted secrets</td></tr></tbody></table><p>For the snooping attacker, ask which layer is the most appropriate for your system.</p>",
+   "cue": {
+    "q": "What should you never do if a co-located attacker is possible?",
+    "a": "Store unencrypted secrets, because the attacker can access local files and memory."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "At which layer is the encryption?",
+     "bins": [
+      "Link layer",
+      "Network layer",
+      "Application layer"
+     ],
+     "items": [
+      {
+       "t": "Encrypted Wi-Fi",
+       "bin": 0,
+       "why": "It protects the wireless link."
+      },
+      {
+       "t": "IPsec",
+       "bin": 1,
+       "why": "It encrypts at the network layer."
+      },
+      {
+       "t": "SSL",
+       "bin": 2,
+       "why": "It encrypts at the application layer on the slides."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Malware may be running on your users' laptops. What does this mean for the design?",
+    "explanation": "A co-located attacker can read local files and memory.",
+    "hints": [
+     "Which attacker is on the same machine?",
+     "What can that attacker read?"
+    ],
+    "answer": "Secrets can't be stored unencrypted",
+    "wrong": [
+     {
+      "text": "Users need encrypted Wi-Fi at home",
+      "why": "That helps against a snooping attacker, not on the machine itself."
+     },
+     {
+      "text": "Messages need the same packet size",
+      "why": "Padding hides traffic from an observer. Malware reads files."
+     },
+     {
+      "text": "Sessions can't run in parallel",
+      "why": "Parallel sessions are a power of the network attacker."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s23",
+   "from": "L8, slide 10",
+   "title": "Bad model = bad security",
+   "html": "<p>Any assumption you make in your model is a <b>potential hole</b> that the adversary can exploit. Example: assuming that nobody is snooping. The slides give two more mistaken assumptions:</p><table><thead><tr><th>Mistaken assumption</th><th>Why it is wrong</th></tr></thead><tbody><tr><td>Encrypted traffic carries no information</td><td>By analyzing the <b>size and distribution</b> of messages, an attacker can infer the state of the application</td></tr><tr><td>{timing|Timing channels} carry little information</td><td><b>Timing measurements</b> of previous {rsa|RSA} implementations could eventually reveal a remote SSL secret key</td></tr></tbody></table><p>Secure protocols prevent this by making everything look the same to an observer:</p><ul><li>{padding|Padding}: add fake data, so that all packets have the <b>same size</b>.</li><li>{masking|Traffic masking}: send dummy packets at <b>regular intervals</b>, to hide the true distribution.</li></ul>",
+   "cue": {
+    "q": "What is the difference between padding and traffic masking?",
+    "a": "Padding adds fake data so that all packets have the same size. Traffic masking sends dummy packets at regular intervals to hide the true distribution."
+   },
+   "extras": [
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Protect the traffic of a bank app",
+     "problem": "<p>A bank app is used on open Wi-Fi in a coffee shop. Go through the threats one at a time.</p>",
+     "steps": [
+      {
+       "ask": "Which attacker is this, and what can they see?",
+       "do": "<p>A <b>snooping attacker</b>. Message traffic is visible.</p>",
+       "why": "The attacker is on the same network as the user."
+      },
+      {
+       "ask": "What is the first response?",
+       "do": "<p><b>Encrypt</b> the communication, for example with SSL at the application layer.</p>"
+      },
+      {
+       "ask": "The team says: now nobody can learn anything. Is that right?",
+       "do": "<p><b>No.</b> The size and distribution of encrypted messages can still show what the user is doing.</p>",
+       "why": "“Encrypted traffic carries no information” is a mistaken assumption."
+      },
+      {
+       "ask": "How can the app hide the size of its messages?",
+       "do": "<p>With <b>padding</b>: fake data makes all packets the same size.</p>"
+      },
+      {
+       "ask": "How can the app hide when real messages are sent?",
+       "do": "<p>With <b>traffic masking</b>: dummy packets are sent at regular intervals.</p>"
+      }
+     ],
+     "answer": "<p>Encrypt first. Then remember what an observer can still measure.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "An observer can't read your encrypted packets but learns something from their sizes. What stops this?",
+    "explanation": "Fake data is added so that all packets have the same size.",
+    "hints": [
+     "Make every packet the same size."
+    ],
+    "answer": "Padding",
+    "wrong": [
+     {
+      "text": "Traffic masking",
+      "why": "It hides when packets are really sent, not how large they are."
+     },
+     {
+      "text": "A longer key",
+      "why": "The observer isn't breaking the encryption."
+     },
+     {
+      "text": "Hashing",
+      "why": "It protects stored passwords, not the size of packets."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s24",
+   "from": "L8, slide 11",
+   "title": "Finding a good threat model",
+   "html": "<p>Three ways to find one, with the question to ask:</p><table><thead><tr><th>Do this</th><th>Ask</th></tr></thead><tbody><tr><td><b>Compare</b> against similar systems</td><td>What attacks does their design contend with (have to face)?</td></tr><tr><td><b>Understand past attacks</b> and {attackpattern|attack patterns}</td><td>How do they apply to your system?</td></tr><tr><td><b>Challenge the assumptions</b> in your design</td><td>What happens if an assumption is untrue? What would a {breach|breach} cost you?</td></tr></tbody></table>",
+   "cue": {
+    "q": "What are the three ways to find a good threat model?",
+    "a": "Compare against similar systems, understand past attacks and attack patterns, and challenge the assumptions in your design."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which way is it?",
+     "bins": [
+      "Compare",
+      "Past attacks",
+      "Challenge"
+     ],
+     "items": [
+      {
+       "t": "See which attacks another bank's design has to face",
+       "bin": 0,
+       "why": "It looks at a similar system."
+      },
+      {
+       "t": "Read how a known attack worked, and ask if it applies here",
+       "bin": 1,
+       "why": "It uses attack patterns."
+      },
+      {
+       "t": "Ask what a breach would cost you",
+       "bin": 2,
+       "why": "It questions how safe you really are."
+      },
+      {
+       "t": "Ask what happens if an assumption is untrue",
+       "bin": 2,
+       "why": "Every assumption is a potential hole."
+      },
+      {
+       "t": "Look at the threats that a similar shop designed for",
+       "bin": 0,
+       "why": "Similar systems face similar attacks."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A team asks, “What if our office network isn't safe after all?” Which way of finding a good model is this?",
+    "explanation": "They ask what happens if an assumption is untrue.",
+    "hints": [
+     "“What if” questions something you took for granted."
+    ],
+    "answer": "Challenging an assumption",
+    "wrong": [
+     {
+      "text": "Comparing similar systems",
+      "why": "No other system is mentioned."
+     },
+     {
+      "text": "Understanding a past attack",
+      "why": "No earlier attack is mentioned."
+     },
+     {
+      "text": "Choosing a mechanism",
+      "why": "A mechanism comes later, to enforce a policy."
+     }
+    ]
+   }
   },
   {
    "id": "s4",
@@ -1496,6 +2398,490 @@
      "why": "Patch quickly."
     }
    ]
+  },
+  {
+   "id": "q22",
+   "from": "L8, slide 5",
+   "type": "mc",
+   "question": "Why must the threat model match reality?",
+   "explanation": "The analysis is based on what the attacker is assumed to do.",
+   "answer": "Or the risk analysis will be wrong",
+   "wrong": [
+    {
+     "text": "Or the code will not compile",
+     "why": "A threat model doesn't affect the compiler."
+    },
+    {
+     "text": "Or the users will be fatigued",
+     "why": "User fatigue comes from too many decisions."
+    },
+    {
+     "text": "Or the logs will be too long",
+     "why": "Logs belong to monitoring."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "from": "L8, slides 6–8",
+   "type": "mc",
+   "question": "Someone on the same open Wi-Fi reads other users' messages. Which attacker is this?",
+   "explanation": "Same network as the users.",
+   "answer": "A snooping attacker",
+   "wrong": [
+    {
+     "text": "A network attacker",
+     "why": "This attacker only connects to the service."
+    },
+    {
+     "text": "A co-located attacker",
+     "why": "That needs access to the same machine."
+    },
+    {
+     "text": "An expert user",
+     "why": "An expert user isn't one of the attackers."
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "from": "L8, slides 6–8",
+   "type": "mc",
+   "question": "Which attack is an example for the co-located attacker?",
+   "explanation": "Files, memory and key presses can be read on the same machine.",
+   "answer": "Password theft",
+   "wrong": [
+    {
+     "text": "SQL injection",
+     "why": "It is an example for the network attacker."
+    },
+    {
+     "text": "Session hijacking",
+     "why": "It is an example for the snooping attacker."
+    },
+    {
+     "text": "Buffer overrun",
+     "why": "It is an example for the network attacker."
+    }
+   ]
+  },
+  {
+   "id": "q25",
+   "from": "L8, slides 6–8",
+   "type": "mc",
+   "question": "What can a network attacker do without being near the user?",
+   "explanation": "A connection to the service is enough.",
+   "answer": "Send malformed messages",
+   "wrong": [
+    {
+     "text": "Read the user's cookies",
+     "why": "That needs the same machine."
+    },
+    {
+     "text": "Intercept the user's messages",
+     "why": "That needs the same network."
+    },
+    {
+     "text": "Record the user's key presses",
+     "why": "That needs the same machine."
+    }
+   ]
+  },
+  {
+   "id": "q26",
+   "from": "L8, slide 9",
+   "type": "mc",
+   "question": "Which encryption works at the network layer?",
+   "explanation": "It encrypts at the network layer.",
+   "answer": "IPsec",
+   "wrong": [
+    {
+     "text": "SSL",
+     "why": "The slides place it at the application layer."
+    },
+    {
+     "text": "RSA keys",
+     "why": "RSA is a crypto algorithm, not a layer."
+    },
+    {
+     "text": "Encrypted Wi-Fi",
+     "why": "It works at the link layer."
+    }
+   ]
+  },
+  {
+   "id": "q27",
+   "from": "L8, slide 10",
+   "type": "mc",
+   "question": "“Encrypted traffic carries no information.” Why is this wrong?",
+   "explanation": "An attacker can infer the state of the application from size and distribution.",
+   "answer": "Message sizes still reveal something",
+   "wrong": [
+    {
+     "text": "Encryption can always be broken fast",
+     "why": "The problem isn't broken encryption."
+    },
+    {
+     "text": "Encrypted messages can't be sent",
+     "why": "They can be sent, and observed."
+    },
+    {
+     "text": "Encryption makes messages public",
+     "why": "The content stays hidden."
+    }
+   ]
+  },
+  {
+   "id": "q28",
+   "from": "L8, slide 10",
+   "type": "mc",
+   "question": "What does traffic masking do?",
+   "explanation": "This hides the true distribution of the traffic.",
+   "answer": "It sends dummy packets regularly",
+   "wrong": [
+    {
+     "text": "It gives all packets one size",
+     "why": "That is padding."
+    },
+    {
+     "text": "It encrypts the network layer",
+     "why": "That is IPsec."
+    },
+    {
+     "text": "It blocks packets from strangers",
+     "why": "That is closer to a firewall."
+    }
+   ]
+  },
+  {
+   "id": "q29",
+   "from": "L8, slide 10",
+   "type": "mc",
+   "question": "What did timing measurements of older RSA implementations make possible?",
+   "explanation": "The measurements could eventually reveal a remote SSL secret key.",
+   "answer": "Finding a secret key from far away",
+   "wrong": [
+    {
+     "text": "Reading files on the user's laptop",
+     "why": "That needs a co-located attacker."
+    },
+    {
+     "text": "Changing the default password",
+     "why": "That has nothing to do with timing."
+    },
+    {
+     "text": "Sending two messages with one nonce",
+     "why": "A nonce is used against replay."
+    }
+   ]
+  },
+  {
+   "id": "q30",
+   "from": "L8, slides 23–25",
+   "type": "mc",
+   "question": "According to Gary McGraw, how many security problems are flaws?",
+   "explanation": "That is why the design phase is so important.",
+   "answer": "50%",
+   "wrong": [
+    {
+     "text": "10%",
+     "why": "The share on the slide is much larger."
+    },
+    {
+     "text": "25%",
+     "why": "The share on the slide is larger."
+    },
+    {
+     "text": "90%",
+     "why": "The rest are bugs, and they are half of the problems."
+    }
+   ]
+  },
+  {
+   "id": "q31",
+   "from": "L8, slides 23–25",
+   "type": "mc",
+   "question": "Which decision is at the highest level of design?",
+   "explanation": "Main processes, interactions and languages are decided first.",
+   "answer": "Which programming language to use",
+   "wrong": [
+    {
+     "text": "How to implement a data type",
+     "why": "That is the lowest level."
+    },
+    {
+     "text": "How to split a process into modules",
+     "why": "That is the next level down."
+    },
+    {
+     "text": "How to write one function",
+     "why": "That is the lowest level."
+    }
+   ]
+  },
+  {
+   "id": "q32",
+   "from": "L8, slides 26–27",
+   "type": "mc",
+   "question": "What is the goal of prevention?",
+   "explanation": "If there is no defect, there is nothing to exploit.",
+   "answer": "To eliminate software defects",
+   "wrong": [
+    {
+     "text": "To reduce the harm of an attack",
+     "why": "That is mitigation."
+    },
+    {
+     "text": "To understand how an attack worked",
+     "why": "That is detection."
+    },
+    {
+     "text": "To undo the damage of an attack",
+     "why": "That is recovery."
+    }
+   ]
+  },
+  {
+   "id": "q33",
+   "from": "L8, slides 26–27",
+   "type": "mc",
+   "question": "What should security depend on, according to the slides?",
+   "explanation": "Together with strong algorithms and proper implementation.",
+   "answer": "Secret keys",
+   "wrong": [
+    {
+     "text": "A secret design",
+     "why": "The slide says: secret keys, not secret design."
+    },
+    {
+     "text": "Expert users",
+     "why": "Designers should not expect expert users."
+    },
+    {
+     "text": "A default password",
+     "why": "There should be no default password."
+    }
+   ]
+  },
+  {
+   "id": "q34",
+   "from": "L8, slide 28",
+   "type": "mc",
+   "question": "“Users and components should share as few resources as possible.” Which principle is this?",
+   "explanation": "It minimizes the amount of shared resources.",
+   "answer": "Least common mechanism",
+   "wrong": [
+    {
+     "text": "Least privilege",
+     "why": "It is about how much access one user or program gets."
+    },
+    {
+     "text": "Economy of mechanism",
+     "why": "It is about simplicity."
+    },
+    {
+     "text": "Complete mediation",
+     "why": "It is about checking every access."
+    }
+   ]
+  },
+  {
+   "id": "q35",
+   "from": "L8, slides 29–33",
+   "type": "mc",
+   "question": "What went wrong in the HealthCare.gov case?",
+   "explanation": "The test server came with it from the manufacturer.",
+   "answer": "A default password wasn't changed",
+   "wrong": [
+    {
+     "text": "A whitelist blocked the users",
+     "why": "Missing whitelisting is the Home Depot case."
+    },
+    {
+     "text": "Passwords were kept in plain text",
+     "why": "That is the RockYou case."
+    },
+    {
+     "text": "Reviewers downloaded letters",
+     "why": "That is the admission system example."
+    }
+   ]
+  },
+  {
+   "id": "q36",
+   "from": "L8, slides 29–33",
+   "type": "mc",
+   "question": "Why is “block the inputs we know are bad” a weak rule?",
+   "explanation": "This is a blacklist. Whitelisting valid objects is safer.",
+   "answer": "New bad inputs are not on the list",
+   "wrong": [
+    {
+     "text": "Good inputs are blocked by the list",
+     "why": "That could happen with a short whitelist."
+    },
+    {
+     "text": "The list must be kept secret",
+     "why": "Security shouldn't depend on a secret design."
+    },
+    {
+     "text": "Users have to choose the inputs",
+     "why": "The rule isn't about user choices."
+    }
+   ]
+  },
+  {
+   "id": "q37",
+   "from": "L8, slides 34–35",
+   "type": "mc",
+   "question": "What should be true of the natural or obvious choice in an interface?",
+   "explanation": "Then users who aren't experts are safe too.",
+   "answer": "It is the secure choice",
+   "wrong": [
+    {
+     "text": "It is the fastest choice",
+     "why": "The slide is about security, not speed."
+    },
+    {
+     "text": "It is hidden from the user",
+     "why": "An obvious choice is easy to see."
+    },
+    {
+     "text": "It is offered every time",
+     "why": "Frequent decisions cause user fatigue."
+    }
+   ]
+  },
+  {
+   "id": "q38",
+   "from": "L8, slides 34–35",
+   "type": "mc",
+   "question": "What does research say about password strength meters?",
+   "explanation": "For example by forcing unusual characters.",
+   "answer": "They work if the design is stringent",
+   "wrong": [
+    {
+     "text": "They work whatever the design is",
+     "why": "The slide adds a condition."
+    },
+    {
+     "text": "They fail because users ignore them",
+     "why": "The slide says that they can work."
+    },
+    {
+     "text": "They fail unless passwords are hashed",
+     "why": "Hashing protects stored passwords. It isn't about meters."
+    }
+   ]
+  },
+  {
+   "id": "q39",
+   "from": "L8, slides 36–37",
+   "type": "mc",
+   "question": "A form field is accepted only if it has no <script> tags. What is this an example of?",
+   "explanation": "The input is trusted only under certain circumstances.",
+   "answer": "Input validation",
+   "wrong": [
+    {
+     "text": "Log aggregation",
+     "why": "That combines logs."
+    },
+    {
+     "text": "Traffic masking",
+     "why": "That hides the traffic."
+    },
+    {
+     "text": "Economy of mechanism",
+     "why": "That is about simplicity."
+    }
+   ]
+  },
+  {
+   "id": "q40",
+   "from": "L8, slides 38–39",
+   "type": "mc",
+   "question": "Why should reviewers view the letters only in the browser?",
+   "explanation": "Then nothing sensitive is stored there to leak.",
+   "answer": "Their computers may be compromised",
+   "wrong": [
+    {
+     "text": "Their computers may be too slow",
+     "why": "The reason is privacy, not speed."
+    },
+    {
+     "text": "Their browsers hash the letters",
+     "why": "Hashing isn't part of this example."
+    },
+    {
+     "text": "Their passwords may be too weak",
+     "why": "Passwords aren't part of this example."
+    }
+   ]
+  },
+  {
+   "id": "q41",
+   "from": "L8, slides 40–43",
+   "type": "mc",
+   "question": "Which set is the slide's example of defense in depth?",
+   "explanation": "Three layers of materially different character.",
+   "answer": "Firewall, encrypted data, safe language",
+   "wrong": [
+    {
+     "text": "Three firewalls from one manufacturer",
+     "why": "They are the same kind of layer."
+    },
+    {
+     "text": "Password, longer password, secret question",
+     "why": "They are the same kind of factor."
+    },
+    {
+     "text": "NIST, OWASP and SANS",
+     "why": "They are community resources."
+    }
+   ]
+  },
+  {
+   "id": "q42",
+   "from": "L8, slides 40–43",
+   "type": "mc",
+   "question": "Where do the slides send you for vulnerability reports?",
+   "explanation": "NIST is for standards and SANS for the latest top threats.",
+   "answer": "OWASP, CERT and Bugtraq",
+   "wrong": [
+    {
+     "text": "NIST and its standards",
+     "why": "NIST is on the slide for standards."
+    },
+    {
+     "text": "SANS NewsBites",
+     "why": "It is on the slide for the latest top threats."
+    },
+    {
+     "text": "HIPAA and SOX",
+     "why": "They are regulations."
+    }
+   ]
+  },
+  {
+   "id": "q43",
+   "from": "L8, slide 44",
+   "type": "mc",
+   "question": "Which category do monitoring and traceability belong to?",
+   "explanation": "They help you notice an attack and find its cause.",
+   "answer": "Detection and recovery",
+   "wrong": [
+    {
+     "text": "Prevention",
+     "why": "That removes defects before an attack."
+    },
+    {
+     "text": "Mitigation",
+     "why": "That reduces the harm of an attack."
+    },
+    {
+     "text": "Prevention and mitigation",
+     "why": "That is for trust with reluctance and defense in depth."
+    }
+   ]
   }
  ],
  "glossary": {
@@ -1833,6 +3219,843 @@
    "related": [
     "sca"
    ]
+  },
+  "defect": {
+   "name": "Defect",
+   "full": "Defect",
+   "what": "A problem in the software. It is a flaw or a bug.",
+   "plain": "Something is wrong.",
+   "background": "Girls' L8, slide 23.",
+   "related": [
+    "flaw",
+    "bug"
+   ],
+   "from": "L8"
+  },
+  "flaw": {
+   "name": "Flaw",
+   "full": "Flaw",
+   "what": "A problem in the design.",
+   "plain": "The plan is wrong.",
+   "background": "Girls' L8, slide 23. 50% of security problems, according to Gary McGraw.",
+   "related": [
+    "bug",
+    "defect"
+   ],
+   "from": "L8"
+  },
+  "bug": {
+   "name": "Bug",
+   "full": "Bug",
+   "what": "A problem in the implementation.",
+   "plain": "The code is wrong.",
+   "background": "Girls' L8, slide 23.",
+   "related": [
+    "flaw",
+    "defect"
+   ],
+   "from": "L8"
+  },
+  "riskanalysis": {
+   "name": "Risk-based analysis",
+   "full": "Risk-based analysis",
+   "what": "Checking a design by looking at its risks.",
+   "plain": "What could go wrong with this plan?",
+   "background": "Girls' L8, slide 25. It follows the design, and its result improves the design.",
+   "related": [
+    "ara"
+   ],
+   "from": "L8"
+  },
+  "prevention": {
+   "name": "Prevention",
+   "full": "Prevention",
+   "what": "Eliminating software defects entirely.",
+   "plain": "Nothing to exploit.",
+   "background": "Girls' L8, slide 26.",
+   "related": [
+    "mitigation",
+    "detection"
+   ],
+   "from": "L8"
+  },
+  "mitigation": {
+   "name": "Mitigation",
+   "full": "Mitigation",
+   "what": "Reducing the harm from the exploitation of unknown defects.",
+   "plain": "Keep the damage small.",
+   "background": "Girls' L8, slide 26.",
+   "related": [
+    "prevention",
+    "detection"
+   ],
+   "from": "L8"
+  },
+  "detection": {
+   "name": "Detection and recovery",
+   "full": "Detection and recovery",
+   "what": "Identifying and understanding an attack, and undoing the damage.",
+   "plain": "Notice it, understand it, repair it.",
+   "background": "Girls' L8, slide 26.",
+   "related": [
+    "prevention",
+    "mitigation",
+    "monitor"
+   ],
+   "from": "L8"
+  },
+  "simplicity": {
+   "name": "Favor simplicity",
+   "full": "Favor simplicity",
+   "what": "Keep the interface, the design and the implementation simple.",
+   "plain": "Simple is safer.",
+   "background": "Girls' L8, slides 30 to 35.",
+   "related": [
+    "econmech",
+    "failsafe"
+   ],
+   "from": "L8"
+  },
+  "failsafe": {
+   "name": "Fail-safe defaults",
+   "full": "Fail-safe defaults",
+   "what": "The default choice is a secure one.",
+   "plain": "Safe if you do nothing.",
+   "background": "Girls' L8, slides 28 and 31.",
+   "related": [
+    "whitelist",
+    "simplicity"
+   ],
+   "from": "L8"
+  },
+  "twr": {
+   "name": "Trust with reluctance",
+   "full": "Trust with reluctance",
+   "what": "Improving security by reducing trust in the parts of the system.",
+   "plain": "Trust as little as you can.",
+   "background": "Girls' L8, slides 36 to 39.",
+   "related": [
+    "inputval",
+    "leastpriv",
+    "compart",
+    "privacyp"
+   ],
+   "from": "L8"
+  },
+  "compart": {
+   "name": "Compartmentalization",
+   "full": "Compartmentalization",
+   "what": "Isolating a component to reduce its privilege.",
+   "plain": "Its own closed room.",
+   "background": "Girls' L8, slide 39. Categories: prevention and mitigation.",
+   "related": [
+    "sandbox",
+    "twr"
+   ],
+   "from": "L8"
+  },
+  "monitor": {
+   "name": "Monitoring and traceability",
+   "full": "Monitoring and traceability",
+   "what": "Recording what a system does, so that an attack can be noticed and its cause found.",
+   "plain": "Watch, and keep a trail.",
+   "background": "Girls' L8, slide 44. Category: detection and recovery.",
+   "related": [
+    "log",
+    "logagg"
+   ],
+   "from": "L8"
+  },
+  "econmech": {
+   "name": "Economy of mechanism",
+   "full": "Economy of mechanism",
+   "what": "The classic name for keeping it simple.",
+   "plain": "Keep it simple.",
+   "background": "Girls' L8, slides 28 and 30.",
+   "related": [
+    "simplicity"
+   ],
+   "from": "L8"
+  },
+  "opendesign": {
+   "name": "Open design",
+   "full": "Open design",
+   "what": "Security must not depend on keeping the design secret.",
+   "plain": "The key is secret, the lock is not.",
+   "background": "Named on the girls' L8, slide 28. Slide 27 says: secret keys, not secret design.",
+   "related": [
+    "cryptokey"
+   ],
+   "from": "L8"
+  },
+  "seppriv": {
+   "name": "Separation of privilege",
+   "full": "Separation of privilege",
+   "what": "A critical action needs more than one condition or person.",
+   "plain": "Two keys for one door.",
+   "background": "Named on the girls' L8, slide 28.",
+   "related": [
+    "leastpriv"
+   ],
+   "from": "L8"
+  },
+  "leastcommon": {
+   "name": "Least common mechanism",
+   "full": "Least common mechanism",
+   "what": "Minimizing the resources that users or components share.",
+   "plain": "Share as little as possible.",
+   "background": "Girls' L8, slide 28.",
+   "related": [
+    "compart"
+   ],
+   "from": "L8"
+  },
+  "psych": {
+   "name": "Psychological acceptability",
+   "full": "Psychological acceptability",
+   "what": "Security must be easy enough for people to accept it.",
+   "plain": "If it is a burden, people avoid it.",
+   "background": "Named on the girls' L8, slide 28.",
+   "related": [
+    "fatigue"
+   ],
+   "from": "L8"
+  },
+  "cryptokey": {
+   "name": "Cryptographic key",
+   "full": "Cryptographic key",
+   "what": "The secret value that encryption uses.",
+   "plain": "The key to the lock.",
+   "background": "Longer keys are harder to break. The default length should be a secure one.",
+   "related": [
+    "rsa"
+   ],
+   "from": "L8"
+  },
+  "rsa": {
+   "name": "RSA",
+   "full": "RSA",
+   "what": "A crypto algorithm that uses keys, for example with a length of 2048 bits.",
+   "plain": "A well-known way to encrypt.",
+   "background": "Girls' L8, slides 10 and 31.",
+   "related": [
+    "cryptokey",
+    "timing"
+   ],
+   "from": "L8"
+  },
+  "whitelist": {
+   "name": "Whitelist",
+   "full": "Whitelist",
+   "what": "A list of what is allowed. Everything else is refused.",
+   "plain": "Only the guests on the list.",
+   "background": "Girls' L8, slides 31 and 33. Our slides call it an allow-list.",
+   "related": [
+    "blacklist",
+    "failsafe"
+   ],
+   "from": "L8"
+  },
+  "blacklist": {
+   "name": "Blacklist",
+   "full": "Blacklist",
+   "what": "A list of what is refused. Everything else is allowed.",
+   "plain": "Only the names on the list stay out.",
+   "background": "Girls' L8, slide 31. It misses whatever nobody has listed yet.",
+   "related": [
+    "whitelist"
+   ],
+   "from": "L8"
+  },
+  "fatigue": {
+   "name": "User fatigue",
+   "full": "User fatigue",
+   "what": "Users get tired of security decisions and stop thinking about them.",
+   "plain": "Click yes, whatever it says.",
+   "background": "Girls' L8, slide 34.",
+   "related": [
+    "psych"
+   ],
+   "from": "L8"
+  },
+  "ramification": {
+   "name": "Ramification",
+   "full": "Ramification",
+   "what": "A result of a choice.",
+   "plain": "What happens next because of it.",
+   "background": "Girls' L8, slide 34.",
+   "related": [
+    "fatigue"
+   ],
+   "from": "L8"
+  },
+  "meter": {
+   "name": "Password strength meter",
+   "full": "Password strength meter",
+   "what": "A display that tells the user how strong a password is.",
+   "plain": "Weak, fair or strong.",
+   "background": "Girls' L8, slide 35.",
+   "related": [
+    "guess",
+    "stringent"
+   ],
+   "from": "L8"
+  },
+  "guess": {
+   "name": "Guessability",
+   "full": "Guessability",
+   "what": "How easy it is to guess a password.",
+   "plain": "Would somebody try this one?",
+   "background": "Girls' L8, slide 35.",
+   "related": [
+    "meter"
+   ],
+   "from": "L8"
+  },
+  "stringent": {
+   "name": "Stringent",
+   "full": "Stringent",
+   "what": "Strict.",
+   "plain": "No easy way around it.",
+   "background": "Girls' L8, slide 35. Example: forcing unusual characters.",
+   "related": [
+    "meter"
+   ],
+   "from": "L8"
+  },
+  "thirdparty": {
+   "name": "Third-party code",
+   "full": "Third-party code",
+   "what": "Code written by someone outside your project.",
+   "plain": "Somebody else's code.",
+   "background": "Girls' L8, slide 36.",
+   "related": [
+    "twr",
+    "hardened"
+   ],
+   "from": "L8"
+  },
+  "crypto": {
+   "name": "Crypto",
+   "full": "Crypto",
+   "what": "Short for cryptography: protecting information with algorithms and keys.",
+   "plain": "Secret writing.",
+   "background": "Girls' L8, slide 36.",
+   "related": [
+    "cryptokey",
+    "rsa"
+   ],
+   "from": "L8"
+  },
+  "inputval": {
+   "name": "Input validation",
+   "full": "Input validation",
+   "what": "Accepting an input only if it meets certain conditions.",
+   "plain": "Check it before you trust it.",
+   "background": "Girls' L8, slide 37.",
+   "related": [
+    "twr",
+    "xss",
+    "overrun"
+   ],
+   "from": "L8"
+  },
+  "param": {
+   "name": "Parameter",
+   "full": "Parameter",
+   "what": "A value given to a function.",
+   "plain": "What you hand to the function.",
+   "background": "Girls' L8, slide 37.",
+   "related": [
+    "buffer"
+   ],
+   "from": "L8"
+  },
+  "buffer": {
+   "name": "Buffer",
+   "full": "Buffer",
+   "what": "A piece of memory with a fixed size that holds data.",
+   "plain": "A box of a certain size.",
+   "background": "Girls' L8, slide 37.",
+   "related": [
+    "overrun"
+   ],
+   "from": "L8"
+  },
+  "privacyp": {
+   "name": "Promote privacy",
+   "full": "Promote privacy",
+   "what": "Restricting the flow of sensitive data as much as possible.",
+   "plain": "Don't send it where it isn't needed.",
+   "background": "Girls' L8, slide 38. Category: mitigation.",
+   "related": [
+    "twr"
+   ],
+   "from": "L8"
+  },
+  "compromise": {
+   "name": "Compromised",
+   "full": "Compromised",
+   "what": "Taken over by an attacker.",
+   "plain": "It is no longer yours alone.",
+   "background": "Girls' L8, slide 38.",
+   "related": [
+    "breach"
+   ],
+   "from": "L8"
+  },
+  "sandbox": {
+   "name": "Sandbox",
+   "full": "Sandbox",
+   "what": "A closed environment in which a component runs apart from the rest.",
+   "plain": "It can play, but it can't get out.",
+   "background": "Girls' L8, slide 39. Chapter 9 has more.",
+   "related": [
+    "compart"
+   ],
+   "from": "L8"
+  },
+  "firewall": {
+   "name": "Firewall",
+   "full": "Firewall",
+   "what": "A barrier that controls which network traffic gets in.",
+   "plain": "The guard at the gate.",
+   "background": "Girls' L8, slide 41.",
+   "related": [
+    "did"
+   ],
+   "from": "L8"
+  },
+  "atrest": {
+   "name": "Data at rest",
+   "full": "Data at rest",
+   "what": "Data that is stored, not being sent.",
+   "plain": "Data sitting on a disk.",
+   "background": "Girls' L8, slide 41.",
+   "related": [
+    "did"
+   ],
+   "from": "L8"
+  },
+  "safelang": {
+   "name": "Safe language",
+   "full": "Safe language",
+   "what": "A programming language that prevents low-level vulnerabilities.",
+   "plain": "It doesn't let you overflow a buffer.",
+   "background": "Girls' L8, slide 41. Chapter 6 has more.",
+   "related": [
+    "overrun",
+    "did"
+   ],
+   "from": "L8"
+  },
+  "authbypass": {
+   "name": "Authentication bypass",
+   "full": "Authentication bypass",
+   "what": "Getting in without the real user's login, for example with a guessed or stolen password.",
+   "plain": "Past the login, but not the right person.",
+   "background": "Girls' L8, slide 42.",
+   "related": [
+    "hash"
+   ],
+   "from": "L8"
+  },
+  "hash": {
+   "name": "Hash",
+   "full": "Hash",
+   "what": "To store a value in a scrambled form that can't be turned back into the original.",
+   "plain": "A one-way scramble.",
+   "background": "Girls' L8, slides 22 and 42. If the password file is stolen, the passwords aren't in it.",
+   "related": [
+    "plaintext",
+    "authbypass"
+   ],
+   "from": "L8"
+  },
+  "plaintext": {
+   "name": "Plain text",
+   "full": "Plain text",
+   "what": "Data stored without any protection, so anyone can read it.",
+   "plain": "Not scrambled at all.",
+   "background": "Girls' L8, slide 42. RockYou stored its user account data this way.",
+   "related": [
+    "hash"
+   ],
+   "from": "L8"
+  },
+  "hardened": {
+   "name": "Hardened code",
+   "full": "Hardened code",
+   "what": "Code that has been made strong against attacks.",
+   "plain": "Already tested in battle.",
+   "background": "Girls' L8, slide 43. Example: crypto libraries.",
+   "related": [
+    "thirdparty"
+   ],
+   "from": "L8"
+  },
+  "nist": {
+   "name": "NIST",
+   "full": "National Institute of Standards and Technology",
+   "what": "An organization that publishes standards.",
+   "plain": "Go there for standards.",
+   "background": "Girls' L8, slide 43.",
+   "related": [
+    "owasporg"
+   ],
+   "from": "L8"
+  },
+  "owasporg": {
+   "name": "OWASP",
+   "full": "Open Worldwide Application Security Project",
+   "what": "A community for web application security.",
+   "plain": "Go there for vulnerability reports.",
+   "background": "Girls' L8, slide 43.",
+   "related": [
+    "cert",
+    "bugtraq"
+   ],
+   "from": "L8"
+  },
+  "cert": {
+   "name": "CERT",
+   "full": "Computer emergency response team",
+   "what": "A team that handles and reports security problems.",
+   "plain": "Go there for vulnerability reports.",
+   "background": "Girls' L8, slide 43.",
+   "related": [
+    "owasporg",
+    "bugtraq"
+   ],
+   "from": "L8"
+  },
+  "bugtraq": {
+   "name": "Bugtraq",
+   "full": "Bugtraq",
+   "what": "A mailing list about vulnerabilities.",
+   "plain": "Go there for vulnerability reports.",
+   "background": "Girls' L8, slide 43.",
+   "related": [
+    "owasporg",
+    "cert"
+   ],
+   "from": "L8"
+  },
+  "sans": {
+   "name": "SANS",
+   "full": "SANS",
+   "what": "A security training organization. Its newsletter is called NewsBites.",
+   "plain": "Go there for the latest top threats.",
+   "background": "Girls' L8, slides 33 and 43.",
+   "related": [
+    "nist"
+   ],
+   "from": "L8"
+  },
+  "log": {
+   "name": "Log",
+   "full": "Log",
+   "what": "To record what happens, such as events handled, packets processed and requests satisfied.",
+   "plain": "Write it down.",
+   "background": "Girls' L8, slide 44.",
+   "related": [
+    "logagg"
+   ],
+   "from": "L8"
+  },
+  "logagg": {
+   "name": "Log aggregation",
+   "full": "Log aggregation",
+   "what": "Bringing logs together in one place.",
+   "plain": "All the diaries on one desk.",
+   "background": "Girls' L8, slide 44. It helps to correlate activities.",
+   "related": [
+    "log",
+    "correlate",
+    "splunk"
+   ],
+   "from": "L8"
+  },
+  "correlate": {
+   "name": "Correlate",
+   "full": "Correlate",
+   "what": "To connect activities that belong together.",
+   "plain": "This happened, and then that.",
+   "background": "Girls' L8, slide 44.",
+   "related": [
+    "logagg"
+   ],
+   "from": "L8"
+  },
+  "splunk": {
+   "name": "Splunk",
+   "full": "Splunk",
+   "what": "A tool for log aggregation.",
+   "plain": "One place to search all logs.",
+   "background": "Girls' L8, slide 44.",
+   "related": [
+    "logagg"
+   ],
+   "from": "L8"
+  },
+  "advmodel": {
+   "name": "Threat model",
+   "full": "Threat model",
+   "what": "A statement of the powers the attacker is assumed to have.",
+   "plain": "What can the attacker do?",
+   "background": "Girls' L8, slides 5 to 11. In our slides, threat modeling is a process with STRIDE.",
+   "related": [
+    "adversary",
+    "ara",
+    "threatdriven"
+   ],
+   "from": "L8"
+  },
+  "adversary": {
+   "name": "Adversary",
+   "full": "Adversary",
+   "what": "The attacker.",
+   "plain": "The person you defend against.",
+   "background": "Girls' L8, slide 5.",
+   "related": [
+    "advmodel"
+   ],
+   "from": "L8"
+  },
+  "ara": {
+   "name": "Architectural risk analysis",
+   "full": "Architectural risk analysis",
+   "what": "Finding the risks in the design of a system.",
+   "plain": "Look for danger in the plan.",
+   "background": "Girls' L8, slides 4 and 5. The threat model is part of it.",
+   "related": [
+    "advmodel",
+    "riskanalysis"
+   ],
+   "from": "L8"
+  },
+  "netatt": {
+   "name": "Network attacker",
+   "full": "Network attacker",
+   "what": "An (anonymous) user who can connect to a service via the network.",
+   "plain": "Anyone on the Internet.",
+   "background": "Girls' L8, slide 6.",
+   "related": [
+    "snoop",
+    "coloc"
+   ],
+   "from": "L8"
+  },
+  "snoop": {
+   "name": "Snooping attacker",
+   "full": "Snooping attacker",
+   "what": "An attacker on the same network as other users of a service.",
+   "plain": "Listening in the same coffee shop.",
+   "background": "Girls' L8, slide 7. This attacker has the powers of a network attacker and more.",
+   "related": [
+    "netatt",
+    "coloc"
+   ],
+   "from": "L8"
+  },
+  "coloc": {
+   "name": "Co-located attacker",
+   "full": "Co-located attacker",
+   "what": "An attacker on the same machine as other users of a service.",
+   "plain": "Already inside your laptop.",
+   "background": "Girls' L8, slide 8. Example: malware on a user's laptop.",
+   "related": [
+    "netatt",
+    "snoop",
+    "malware"
+   ],
+   "from": "L8"
+  },
+  "malware": {
+   "name": "Malware",
+   "full": "Malware",
+   "what": "Harmful software.",
+   "plain": "A bad program on your machine.",
+   "background": "Girls' L8, slide 8.",
+   "related": [
+    "coloc"
+   ],
+   "from": "L8"
+  },
+  "malformed": {
+   "name": "Malformed input",
+   "full": "Malformed input",
+   "what": "Input that doesn't have the form the program expects.",
+   "plain": "Broken on purpose.",
+   "background": "Girls' L8, slide 6.",
+   "related": [
+    "overrun",
+    "inputval"
+   ],
+   "from": "L8"
+  },
+  "spoof": {
+   "name": "Spoof",
+   "full": "Spoof",
+   "what": "To pretend to be someone or something else.",
+   "plain": "A fake identity or a fake screen.",
+   "background": "Girls' L8, slides 8 and 21.",
+   "related": [
+    "coloc"
+   ],
+   "from": "L8"
+  },
+  "csrf": {
+   "name": "CSRF",
+   "full": "Cross-site request forgery",
+   "what": "An attack that makes a signed-in user's browser send a request the user didn't want.",
+   "plain": "Your browser is tricked into acting for you.",
+   "background": "Girls' L8, slide 6. An example for the network attacker.",
+   "related": [
+    "session"
+   ],
+   "from": "L8"
+  },
+  "overrun": {
+   "name": "Buffer overrun",
+   "full": "Buffer overrun",
+   "what": "Writing more data into a buffer than it can hold. Also called a buffer overflow.",
+   "plain": "Too much data for the space.",
+   "background": "Girls' L8, slides 6 and 41. It is common in C.",
+   "related": [
+    "buffer",
+    "safelang"
+   ],
+   "from": "L8"
+  },
+  "payload": {
+   "name": "Payload",
+   "full": "Payload",
+   "what": "The part of an attack that does the harm.",
+   "plain": "What the attack carries.",
+   "background": "Girls' L8, slide 6.",
+   "related": [
+    "malware"
+   ],
+   "from": "L8"
+  },
+  "hijack": {
+   "name": "Session hijacking",
+   "full": "Session hijacking",
+   "what": "Taking over the session of another user.",
+   "plain": "Using your login while you are still in.",
+   "background": "Girls' L8, slide 7. It is an example for the snooping attacker.",
+   "related": [
+    "session",
+    "snoop"
+   ],
+   "from": "L8"
+  },
+  "dos": {
+   "name": "Denial of service",
+   "full": "Denial of service (DoS)",
+   "what": "An attack on availability. The system is kept busy with useless work, or its network access is cut off.",
+   "plain": "Nobody else can get in.",
+   "background": "Girls' L8, slides 7 and 16.",
+   "related": [],
+   "from": "L8"
+  },
+  "credentials": {
+   "name": "Credentials",
+   "full": "Credentials",
+   "what": "What a user logs in with, such as a password.",
+   "plain": "Your login details.",
+   "background": "Girls' L8, slide 8. The co-located attacker can steal them.",
+   "related": [
+    "coloc"
+   ],
+   "from": "L8"
+  },
+  "threatdriven": {
+   "name": "Threat-driven design",
+   "full": "Threat-driven design",
+   "what": "Choosing the design according to the threat model.",
+   "plain": "The attacker decides which defense you need.",
+   "background": "Girls' L8, slide 9.",
+   "related": [
+    "advmodel"
+   ],
+   "from": "L8"
+  },
+  "ipsec": {
+   "name": "IPsec",
+   "full": "Internet Protocol Security",
+   "what": "Encryption at the network layer.",
+   "plain": "It protects network packets.",
+   "background": "Girls' L8, slide 9.",
+   "related": [
+    "ssl"
+   ],
+   "from": "L8"
+  },
+  "ssl": {
+   "name": "SSL",
+   "full": "Secure Sockets Layer",
+   "what": "Encryption at the application layer, as the slides place it.",
+   "plain": "The protection behind https.",
+   "background": "Girls' L8, slide 9.",
+   "related": [
+    "ipsec",
+    "rsa"
+   ],
+   "from": "L8"
+  },
+  "timing": {
+   "name": "Timing channel",
+   "full": "Timing channel",
+   "what": "Information that leaks through the time an operation takes.",
+   "plain": "How long it takes tells a secret.",
+   "background": "Girls' L8, slide 10.",
+   "related": [
+    "rsa",
+    "masking"
+   ],
+   "from": "L8"
+  },
+  "padding": {
+   "name": "Padding",
+   "full": "Padding",
+   "what": "Adding fake data so that all packets have the same size.",
+   "plain": "Every box looks the same.",
+   "background": "Girls' L8, slide 10.",
+   "related": [
+    "masking"
+   ],
+   "from": "L8"
+  },
+  "masking": {
+   "name": "Traffic masking",
+   "full": "Traffic masking",
+   "what": "Sending dummy packets at regular intervals to hide the true traffic.",
+   "plain": "Always busy, so nobody knows when it matters.",
+   "background": "Girls' L8, slide 10.",
+   "related": [
+    "padding"
+   ],
+   "from": "L8"
+  },
+  "attackpattern": {
+   "name": "Attack pattern",
+   "full": "Attack pattern",
+   "what": "A known way in which attacks are carried out.",
+   "plain": "How attackers usually do it.",
+   "background": "Girls' L8, slides 11 and 22.",
+   "related": [],
+   "from": "L8"
+  },
+  "breach": {
+   "name": "Breach",
+   "full": "Breach",
+   "what": "A successful attack on the security of a system.",
+   "plain": "They got in.",
+   "background": "Girls' L8, slides 11, 19 and 44.",
+   "related": [],
+   "from": "L8"
   }
  },
  "sheet": "Chapter 5 summary sheet",
@@ -1860,6 +4083,41 @@
   {
    "t": "OWASP Top 10 (2021)",
    "h": "<p>A01 Broken Access Control · A02 Cryptographic Failures · A03 Injection · A04 Insecure Design · A05 Security Misconfiguration · A06 Vulnerable Components · A07 Auth Failures · A08 Integrity Failures · A09 Logging Failures · A10 SSRF.</p>"
+  },
+  {
+   "t": "Three attackers",
+   "h": "<table><thead><tr><th>Attacker</th><th>Where</th><th>New powers</th><th>Response</th></tr></thead><tbody><tr><td>Network</td><td>Connects via the network</td><td>Measure size and timing, parallel sessions, malformed input</td><td>Encrypt communications</td></tr><tr><td>Snooping</td><td>Same network</td><td>Read, intercept, duplicate, modify messages</td><td>Encrypt: Wi-Fi, IPsec or SSL</td></tr><tr><td>Co-located</td><td>Same machine</td><td>Files, memory, key presses, display</td><td>No unencrypted secrets</td></tr></tbody></table>",
+   "from": "L8"
+  },
+  {
+   "t": "Bad assumptions",
+   "h": "<p>Encrypted traffic still shows size and distribution. Timing can reveal a key. Padding = same size. Traffic masking = dummy packets at regular intervals.</p>",
+   "from": "L8"
+  },
+  {
+   "t": "Good model",
+   "h": "<p>Compare similar systems · understand past attacks · challenge assumptions.</p>",
+   "from": "L8"
+  },
+  {
+   "t": "Flaw or bug",
+   "h": "<p>Flaw = design. Bug = implementation. McGraw: 50% of security problems are flaws.</p>",
+   "from": "L8"
+  },
+  {
+   "t": "Goals",
+   "h": "<table><tbody><tr><td>Prevention</td><td>Eliminate defects</td></tr><tr><td>Mitigation</td><td>Reduce harm from unknown defects</td></tr><tr><td>Detection and recovery</td><td>Identify, understand, undo</td></tr></tbody></table>",
+   "from": "L8"
+  },
+  {
+   "t": "The principles in four groups",
+   "h": "<table><tbody><tr><td>Favor simplicity (prevention)</td><td>Fail-safe defaults, no expert users</td></tr><tr><td>Trust with reluctance (prevention, mitigation)</td><td>Least privilege, input validation, privacy, compartments</td></tr><tr><td>Defend in depth (prevention, mitigation)</td><td>Different layers, hashing, community resources</td></tr><tr><td>Monitor and trace (detection, recovery)</td><td>Logs, log aggregation</td></tr></tbody></table>",
+   "from": "L8"
+  },
+  {
+   "t": "Saltzer and Schroeder, 1975",
+   "h": "<p>Economy of mechanism · fail-safe defaults · complete mediation · open design · separation of privilege · least privilege · least common mechanism · psychological acceptability.</p>",
+   "from": "L8"
   }
  ]
 }
