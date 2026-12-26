@@ -71,14 +71,18 @@
   {
    "id": "s1",
    "title": "Memory safety: spatial and temporal",
-   "html": "<p>{memsafe|Memory safety} asks: does the program access only valid memory, in the permitted range and at the right time?</p><ul><li>{spatial|Spatial safety}: stay within the object's boundaries.</li><li>{temporal|Temporal safety}: use memory only while it is valid.</li><li>Avoid invalid or {dangling|dangling pointers}.</li><li>Keep each component's memory isolated where possible.</li></ul><pre>if (index &gt;= 0 &amp;&amp; index &lt; buffer.length) &#123;\n  buffer[index] = value;\n&#125; else &#123;\n  reject the access;\n&#125;</pre><p>That code is a {boundscheck|bounds check}. Memory safety is protected by bounds checking, safe memory management and memory isolation.</p>",
+   "html": "<p>{memsafe|Memory safety} asks: does the program access only valid memory, in the permitted range and at the right time?</p><ul><li>{spatial|Spatial safety}: stay within the object's boundaries.</li><li>{temporal|Temporal safety}: use memory only while it is valid.</li><li>Avoid invalid or {dangling|dangling pointers}.</li><li>Keep each component's memory isolated where possible.</li></ul><pre>if (index &gt;= 0 &amp;&amp; index &lt; buffer.length) &#123;\n  buffer[index] = value;\n&#125; else &#123;\n  reject the access;\n&#125;</pre><p>That code is a {boundscheck|bounds check}. Memory safety is protected by bounds checking, safe memory management and memory isolation.</p><p><b>Spatial safety broken:</b> the parking area has spaces 0, 1 and 2, and a fourth car parks in space 3.</p><pre>int spaces[3] = &#123;0, 0, 0&#125;;\nspaces[3] = 1;  // outside the 3 spaces</pre><p>This is an out-of-bounds access. Check the index before using it.</p>",
    "cue": {
     "q": "What are the two kinds of memory safety?",
     "a": "Spatial (stay within bounds) and temporal (use memory only while valid)."
    },
    "check": {
     "type": "mc",
-    "question": "Which condition correctly protects a four-element array before accessing ids[i]?",
+    "question": "Which condition correctly protects this four-element array before accessing it?",
+    "code": [
+     "int ids[4];",
+     "// check i before using ids[i]"
+    ],
     "explanation": "Valid indexes are 0 to 3.",
     "hints": [
      "A 4-element C array starts at index 0 — check both the lower bound and the upper bound.",
@@ -111,7 +115,17 @@
    },
    "check": {
     "type": "mc",
-    "question": "int points = 4; void revise(int n) { n = 7; } void adjust(int *n) { *n = 7; } The program runs revise(points), prints points, then runs adjust(&points) and prints points again. What are the two printed values?",
+    "question": "What are the two values printed, in order?",
+    "code": [
+     "void revise(int n) { n = 7; }",
+     "void adjust(int *n) { *n = 7; }",
+     "",
+     "int points = 4;",
+     "revise(points);",
+     "printf(\"%d \", points);",
+     "adjust(&points);",
+     "printf(\"%d\", points);"
+    ],
     "explanation": "revise gets a copy; adjust changes the original through its address.",
     "hints": [
      "Ask whether revise(points) received a copy of the number or its memory address.",
@@ -278,14 +292,18 @@
   {
    "id": "s3",
    "title": "Use after free and dangling pointers",
-   "html": "<p>{uaf|Use after free}: a program releases memory but keeps a pointer and uses it later. That is a {temporal|temporal} safety violation.</p><p>A {dangling|dangling pointer} still holds an address after the memory is no longer valid, like keeping the address of a demolished building.</p><div class=\"note\"><b>Key point:</b> setting <code>p = NULL</code> helps prevent reuse through <code>p</code>, but other {alias|aliases} (other pointers to the same memory) may still dangle. Ownership and lifetime rules are stronger safeguards: release only after the last use, invalidate references when released.</div>",
+   "html": "<p>{uaf|Use after free}: a program releases memory but keeps a pointer and uses it later. That is a {temporal|temporal} safety violation.</p><p>A {dangling|dangling pointer} still holds an address after the memory is no longer valid, like keeping the address of a demolished building.</p><pre>int *p = malloc(sizeof *p);\nfree(p);\np = NULL;  // do not use the old address</pre><div class=\"note\"><b>Key point:</b> setting <code>p = NULL</code> helps prevent reuse through <code>p</code>, but other {alias|aliases} (other pointers to the same memory) may still dangle. Ownership and lifetime rules are stronger safeguards: release only after the last use, invalidate references when released.</div>",
    "cue": {
     "q": "Why isn't setting p = NULL enough?",
     "a": "Other aliases (other pointers to the same memory) may still dangle."
    },
    "check": {
     "type": "mc",
-    "question": "free(item); printf(\"%d\", *item); violates which property?",
+    "question": "Which property does this code violate?",
+    "code": [
+     "free(item);",
+     "printf(\"%d\", *item);"
+    ],
     "explanation": "It uses memory after it was freed.",
     "hints": [
      "No array boundary is crossed and no value is cast to the wrong type.",
@@ -321,7 +339,8 @@
      "why": "<p>The memory was released on line 3, so reading <code>*p</code> on line 4 uses memory that is no longer valid: a temporal safety violation.</p>",
      "fix": [
       "int *p = malloc(sizeof *p);",
-      "if (p == NULL) return;",
+      "if (p == NULL) return;  // allocation failed",
+      "",
       "*p = 8;",
       "printf(\"%d\", *p);",
       "free(p);",
@@ -330,6 +349,25 @@
      "fixWhy": "<p>Check the allocation, use the value before releasing it, then free and set <code>p</code> to NULL so it can't be reused through <code>p</code>.</p>",
      "lang": "C",
      "hint": "Freeing is fine. Which line uses the memory after it was handed back?"
+    },
+    {
+     "kind": "bug",
+     "title": "Use after free: the object example",
+     "lang": "C-like pseudocode",
+     "lines": [
+      "item = allocate();",
+      "release(item);",
+      "print(item.value);"
+     ],
+     "bug": 2,
+     "hint": "Releasing the item is fine. Which line still uses it afterwards?",
+     "why": "<p>The item was released on line 2, so on line 3 <b>item is no longer valid</b>. Reading through an old pointer is a {temporal|temporal} safety violation.</p>",
+     "fix": [
+      "use an ownership/lifetime rule;",
+      "release item only after its last use;",
+      "invalidate references when released."
+     ],
+     "fixWhy": "<p>The lecture gives the safer version as three rules. Together they make sure that nobody uses the item after it is released.</p>"
     }
    ]
   },
@@ -369,14 +407,21 @@
   {
    "id": "s5",
    "title": "Type safety and type confusion",
-   "html": "<p>{typesafe|Type safety} asks: is each value used as the right kind of value? Keep text, numbers and file handles distinct; validate and convert input explicitly; avoid unsafe casts.</p><p>A {cast|cast} tells the program to treat a value as a more specific type, for example <code>(Student) account</code>. Student and Guest are both kinds of Account, so an Account may really be a Guest. A direct cast assumes the real type without checking it.</p><p>{typeconf|Type confusion}: a function expects a <code>Student</code>, but the program assumes a <code>Guest</code> is a <code>Student</code> without checking.</p><ul><li>In Java, the cast throws <code>ClassCastException</code> at runtime (a controlled exception).</li><li>In an unsafe language, an unchecked cast can cause {undef|undefined behavior} or memory corruption.</li></ul><p><b>Rule:</b> check the actual type before casting ({instanceof|instanceof}).</p>",
+   "html": "<p>{typesafe|Type safety} asks: is each value used as the right kind of value? Keep text, numbers and file handles distinct; validate and convert input explicitly; avoid unsafe casts.</p><pre>// Validate before using external input\nif input is a valid integer &#123;\n  process the integer;\n&#125; else &#123;\n  reject the input;\n&#125;</pre><p>A {cast|cast} tells the program to treat a value as a more specific type, for example <code>(Student) account</code>. Student and Guest are both kinds of Account, so an Account may really be a Guest. A direct cast assumes the real type without checking it.</p><p>{typeconf|Type confusion}: a function expects a <code>Student</code>, but the program assumes a <code>Guest</code> is a <code>Student</code> without checking.</p><ul><li>In Java, the cast throws <code>ClassCastException</code> at runtime (a controlled exception).</li><li>In an unsafe language, an unchecked cast can cause {undef|undefined behavior} or memory corruption.</li></ul><p><b>Rule:</b> check the actual type before casting ({instanceof|instanceof}).</p><pre>if (account instanceof Student) &#123;\n    Student student = (Student) account;\n    showStudentDetails(student);\n&#125; else &#123;\n    reject the operation;\n&#125;</pre>",
    "cue": {
     "q": "What happens in Java if account is really a Guest and you cast it to Student?",
     "a": "Java throws ClassCastException at runtime."
    },
    "check": {
     "type": "mc",
-    "question": "Object vehicle = new Truck(); SmallCar car = (SmallCar) vehicle; What is the main risk?",
+    "question": "What is the main risk in this code?",
+    "code": [
+     "class SmallCar { }",
+     "class Truck { }",
+     "",
+     "Object vehicle = new Truck();",
+     "SmallCar car = (SmallCar) vehicle;"
+    ],
     "explanation": "The cast assumes the wrong type.",
     "hints": [
      "No array index or freed memory is involved here.",
@@ -433,7 +478,11 @@
    },
    "check": {
     "type": "mc",
-    "question": "int seats[3] = {0,0,0}; seats[3] = 1; What is the main issue?",
+    "question": "What is the main safety issue in this code?",
+    "code": [
+     "int seats[3] = {0, 0, 0};",
+     "seats[3] = 1;"
+    ],
     "explanation": "Valid indexes are 0, 1 and 2, so index 3 is out of bounds.",
     "hints": [
      "Count the valid slots of a 3-element array starting from 0.",
@@ -461,14 +510,12 @@
      "title": "Buffer overflow",
      "lines": [
       "char buffer[8];",
-      "int userIndex = readIndex();",
       "buffer[userIndex] = value;"
      ],
-     "bug": 2,
-     "why": "<p>The index comes from the user and is never checked. Anything outside 0 to 7 writes past the buffer and may overwrite neighboring data.</p>",
+     "bug": 1,
+     "why": "<p>There is <b>no range check</b>. The index comes from the user, and anything outside 0 to 7 writes past the buffer and may overwrite neighboring data.</p>",
      "fix": [
-      "char buffer[8];",
-      "int userIndex = readIndex();",
+      "// Safer: reject invalid indexes",
       "if (userIndex >= 0 && userIndex < 8) {",
       "  buffer[userIndex] = value;",
       "} else {",
@@ -488,22 +535,22 @@
      ],
      "items": [
       {
-       "t": "<code>int ids[4]; ids[4] = 100;</code>",
+       "t": "<code>int ids[4];<br>ids[4] = 100;</code>",
        "bin": 0,
        "why": "Index 4 is outside 0 to 3."
       },
       {
-       "t": "<code>free(item); printf(\"%d\", *item);</code>",
+       "t": "<code>free(item);<br>printf(\"%d\", *item);</code>",
        "bin": 1,
        "why": "Uses memory after it was freed."
       },
       {
-       "t": "<code>SmallCar y = (SmallCar) new Truck();</code>",
+       "t": "<code>Object x = new Truck();<br>SmallCar y = (SmallCar) x;</code>",
        "bin": 2,
        "why": "Treats a Truck as a SmallCar."
       },
       {
-       "t": "<code>int numbers[3]; numbers[3] = 40;</code>",
+       "t": "<code>int numbers[3] = &#123;10, 20, 30&#125;;<br>numbers[3] = 40;</code>",
        "bin": 0,
        "why": "Out of bounds."
       },
@@ -665,7 +712,11 @@
   {
    "id": "q3",
    "type": "mc",
-   "question": "In C, what happens with numbers[3] = 40 on a 3-element array?",
+   "question": "In C, what happens on the last line?",
+   "code": [
+    "int numbers[3] = {10, 20, 30};",
+    "numbers[3] = 40;"
+   ],
    "explanation": "This is an out-of-bounds write. Do not assume it will always crash.",
    "hints": [
     "C does not resize arrays automatically or throw Java's ClassCastException.",
@@ -753,7 +804,11 @@
   {
    "id": "q7",
    "type": "mc",
-   "question": "int age = 20; age = 21; Is a pointer needed here?",
+   "question": "Is a pointer needed here?",
+   "code": [
+    "int age = 20;",
+    "age = 21;"
+   ],
    "explanation": "Change the variable directly when you work with it in the same scope (the same block of code). Pointers help when you pass an address to a function or use dynamic data.",
    "answer": "No, change the variable directly here",
    "wrong": [
@@ -868,19 +923,19 @@
     "Checking for null does not tell you whether the object is a Student or a Guest.",
     "Look for the option that verifies the runtime type BEFORE casting."
    ],
-   "answer": "if (account instanceof Student) { showGrade((Student) account); }",
+   "answer": "if (account instanceof Student) { showGrade((Student) account); } else { reject(); }",
    "wrong": [
     {
-     "text": "Student s = (Student) account; if (s != null) { showGrade(s); }",
-     "why": "The cast comes first and fails for a Guest; a null check is not a type check."
+     "text": "Student s = (Student) account; showGrade(s);",
+     "why": "It casts without checking the type first."
     },
     {
-     "text": "if (account != null) { showGrade((Student) account); }",
-     "why": "A null check does not check the type."
+     "text": "showGrade((Student) getGuestAccount());",
+     "why": "It casts a Guest account to Student, which is the mistake itself."
     },
     {
      "text": "Object value = account; showGrade((Student) value);",
-     "why": "Still no check."
+     "why": "Putting it in an Object first does not check its real type."
     }
    ]
   },
@@ -1028,6 +1083,34 @@
     {
      "text": "Memory isolation between two processes",
      "why": "Isolation is not the issue here."
+    }
+   ]
+  },
+  {
+   "id": "q47",
+   "type": "mc",
+   "question": "A program gets a value from a user. What does this check protect?",
+   "code": [
+    "if input is a valid integer {",
+    "  process the integer;",
+    "} else {",
+    "  reject the input;",
+    "}"
+   ],
+   "explanation": "External input is validated before it is used as a number, so text is never treated as an integer.",
+   "answer": "Type safety: only a real integer is used",
+   "wrong": [
+    {
+     "text": "Spatial memory safety: the index stays in range",
+     "why": "No array or index is used here."
+    },
+    {
+     "text": "Temporal memory safety: the memory is still valid",
+     "why": "Nothing is allocated or released here."
+    },
+    {
+     "text": "Memory isolation: other processes are kept out",
+     "why": "Only one program is involved here."
     }
    ]
   }

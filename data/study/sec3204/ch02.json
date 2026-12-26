@@ -502,7 +502,7 @@
   {
    "id": "s7",
    "title": "Implementation: bugs vs vulnerabilities",
-   "html": "<p>Implementation turns design into code. Humans make mistakes; security asks <b>which mistakes can be exploited</b>.</p><table><thead><tr><th>{bug2|Bug} without a vulnerability</th><th>Bug that becomes a {vuln2|vulnerability}</th></tr></thead><tbody><tr><td><code>sum(numbers) / len(numbers)</code> crashes on an empty list, but gives no unauthorized access</td><td><code>\"SELECT * FROM users WHERE name='\" + username + \"'\"</code> with input <code>admin' OR '1'='1</code> changes the query's meaning. Resulting query: <code>SELECT * FROM users WHERE name='admin' OR '1'='1'</code>. The quote mark ends the name early, so the rest of the input becomes part of the SQL command.</td></tr></tbody></table><p><b>Small code, big problem:</b> <code>char name[8]; scanf(\"%s\", name);</code> with input <code>AZIZALSHEHRI</code> exceeds the buffer: memory corruption, a crash or, when exploitable, a vulnerability. Should we trust the user to type only 7 characters? <b>No.</b></p><p>{untrusted|External input} (keyboard, web forms, network packets, files, databases, APIs) is untrusted until validated.</p>",
+   "html": "<p>Implementation turns design into code. Humans make mistakes; security asks <b>which mistakes can be exploited</b>.</p><p><b>1. {bug2|Bug} without a vulnerability</b></p><pre># Function to calculate an average\ndef average(numbers):\n    return sum(numbers) / len(numbers)\n\n# Bug: crashes when numbers = []</pre><p>An empty list crashes it. The crash gives no unauthorized access.</p><p><b>2. Bug that can become a {vuln2|vulnerability}</b></p><pre># Insecure login example\ndef login(username, password):\n    query = \"SELECT * FROM users WHERE name='\" + username + \"'\"\n\n# Bug: untrusted input is concatenated into SQL</pre><p>With the input <code>admin' OR '1'='1</code> the query becomes:</p><pre>SELECT * FROM users\nWHERE name='admin' OR '1'='1'</pre><p>The quote mark ends the name early, so the rest of the input becomes part of the SQL command and changes its meaning.</p><p><b>Small code, big problem:</b> the input <code>AZIZALSHEHRI</code> is too long for this buffer:</p><pre>char name[8];\nscanf(\"%s\", name);</pre><p>The result can be memory corruption, a crash or, when exploitable, a vulnerability. Should we trust the user to type only 7 characters? <b>No.</b></p><p>{untrusted|External input} (keyboard, web forms, network packets, files, databases, APIs) is untrusted until validated.</p>",
    "cue": {
     "q": "Is every bug a vulnerability?",
     "a": "No. A vulnerability is a weakness that can violate a security property; a crash on an empty list may not."
@@ -679,7 +679,7 @@
   {
    "id": "s10",
    "title": "Security testing techniques (preview)",
-   "html": "<table><thead><tr><th>Technique</th><th>Core idea</th><th>Example</th><th>Good at</th></tr></thead><tbody><tr><td>Manual testing</td><td>A human deliberately tries abusive behavior</td><td>Change ?student=1001 to 1002</td><td>{bizlogic|Business logic}, attacker reasoning</td></tr><tr><td>{sanitizer|Sanitizers}</td><td>{instrument|Instrument} the runtime to detect unsafe operations</td><td>AddressSanitizer reports out-of-bounds access</td><td>Memory errors on executed paths</td></tr><tr><td>{fuzzing2|Fuzzing}</td><td>Generate many unusual or malformed inputs</td><td>Huge strings, empty values, unusual bytes</td><td>Unexpected input at scale</td></tr><tr><td>{symexec|Symbolic execution}</td><td>Reason about paths with symbolic inputs</td><td>Find x with x &gt; 10 and x &lt; 20</td><td>Systematic path constraints. Limit: {pathexp|path explosion} in large programs</td></tr></tbody></table><div class=\"note\">These techniques <b>complement each other</b>. No single technique finds everything.</div><p>Think like an attacker: for “Enter your name:”, try very long input, empty input, unexpected characters and malformed input. Can you violate an assumption?</p>",
+   "html": "<table><thead><tr><th>Technique</th><th>Core idea</th><th>Example</th><th>Good at</th></tr></thead><tbody><tr><td>Manual testing</td><td>A human deliberately tries abusive behavior</td><td>Change ?student=1001 to 1002</td><td>{bizlogic|Business logic}, attacker reasoning</td></tr><tr><td>{sanitizer|Sanitizers}</td><td>{instrument|Instrument} the runtime to detect unsafe operations</td><td>AddressSanitizer reports out-of-bounds access</td><td>Memory errors on executed paths</td></tr><tr><td>{fuzzing2|Fuzzing}</td><td>Generate many unusual or malformed inputs</td><td>Huge strings, empty values, unusual bytes</td><td>Unexpected input at scale</td></tr><tr><td>{symexec|Symbolic execution}</td><td>Reason about paths with symbolic inputs</td><td>Find the x values that reach the branch in <code>if (x &gt; 10 &amp;&amp; x &lt; 20)</code></td><td>Systematic path constraints. Limit: {pathexp|path explosion} in large programs</td></tr></tbody></table><div class=\"note\">These techniques <b>complement each other</b>. No single technique finds everything.</div><p>Think like an attacker: for “Enter your name:”, try very long input, empty input, unexpected characters and malformed input. Can you violate an assumption?</p>",
    "cue": {
     "q": "Which technique would find the student=1002 problem best, and which finds memory errors at runtime?",
     "a": "Manual testing for the business-logic ID change; sanitizers for memory errors on executed paths."
@@ -1048,6 +1048,11 @@
    "id": "q10",
    "type": "mc",
    "question": "Input admin' OR '1'='1 is typed into a login that builds SQL by joining strings. What happens?",
+   "code": [
+    "# Insecure login example",
+    "def login(username, password):",
+    "    query = \"SELECT * FROM users WHERE name='\" + username + \"'\""
+   ],
    "explanation": "Attacker-controlled input becomes part of the command. The query becomes SELECT * FROM users WHERE name='admin' OR '1'='1'.",
    "answer": "The input can change the meaning of the query",
    "wrong": [
@@ -1339,6 +1344,56 @@
     {
      "text": "A missing patch",
      "why": "Patches fix released software."
+    }
+   ]
+  },
+  {
+   "id": "q45",
+   "type": "mc",
+   "question": "This code crashes when numbers = []. Why is it a bug, but not a vulnerability by itself?",
+   "code": [
+    "# Function to calculate an average",
+    "def average(numbers):",
+    "    return sum(numbers) / len(numbers)"
+   ],
+   "explanation": "A vulnerability is a weakness that can violate a security property. This simple crash does not let an attacker in.",
+   "answer": "The crash gives no unauthorized access",
+   "wrong": [
+    {
+     "text": "Python fixes the empty list before it runs",
+     "why": "It does not. The program crashes."
+    },
+    {
+     "text": "A crash can never matter to security",
+     "why": "It can: a crash can affect availability. The point here is that this one gives an attacker no access."
+    },
+    {
+     "text": "The function has no input that a user controls",
+     "why": "The lecture’s reason is about access: the crash does not let anyone in."
+    }
+   ]
+  },
+  {
+   "id": "q46",
+   "type": "mc",
+   "question": "How does symbolic execution study this line?",
+   "code": [
+    "if (x > 10 && x < 20)"
+   ],
+   "explanation": "It reasons about the values of x that reach the branch, instead of trying random values only.",
+   "answer": "It works out which x values reach the branch",
+   "wrong": [
+    {
+     "text": "It tries thousands of random values of x",
+     "why": "That is fuzzing."
+    },
+    {
+     "text": "It watches the memory while x is used",
+     "why": "That is what sanitizers do."
+    },
+    {
+     "text": "A person types unusual values of x by hand",
+     "why": "That is manual testing."
     }
    ]
   }

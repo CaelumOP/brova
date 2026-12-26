@@ -72,8 +72,8 @@ function grade(q, v) { const n = mnorm(v), nw = canon(v); if (q.a.some(x => mnor
     if (/[a-z]/.test(cc) && cc.length >= 5 && nw[0] === cc[0] && dist(nw, cc) <= (cc.length >= 10 ? 2 : 1)) return { ok: true, near: x }; } return { ok: false }; }
 /* chapter-file question -> the engine's compact form */
 const toQ = j => j.type === "typed"
-  ? { q: j.question, x: j.explanation, t: 1, s: j.answer, a: [j.answer, ...(j.accept || [])], h: j.hints || [] }
-  : { q: j.question, x: j.explanation, o: [[j.answer, ""], ...j.wrong.map(w => [w.text, w.why])], h: j.hints || [] };
+  ? { q: j.question, c: j.code, x: j.explanation, t: 1, s: j.answer, a: [j.answer, ...(j.accept || [])], h: j.hints || [] }
+  : { q: j.question, c: j.code, x: j.explanation, o: [[j.answer, ""], ...j.wrong.map(w => [w.text, w.why])], h: j.hints || [] };
 
 async function getJson(url, { cache = "no-cache" } = {}) {
   let r;
@@ -97,10 +97,6 @@ function recordVisit(info) {
   } catch (e) {}
 }
 
-/* A chapter's number as readers see it. A chapter from another section's slides sits after the
-   others but keeps its lecture number: group { number: 6, name: "Girls" } reads "6 (Girls)". */
-const chapterNumber = ({ chapter, group }) => group ? `${group.number} (${group.name})` : String(chapter);
-
 /* ---------- theme: dark by default, Paper on request ---------- */
 const MODEKEY = "brova-study-mode";
 const SUN = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`;
@@ -115,6 +111,8 @@ function setMode(m) { root.dataset.mode = m; try { localStorage.setItem(MODEKEY,
 
 /* ---------- questions: balanced answer positions, active-recall gate, and rendering ----------
    st.a: answers by id, st.ord: option order by id. Q(id) returns the question for a base id. */
+/* the code a question asks about: plain lines, escaped, one block */
+const codeHTML = lines => `<div class="code qcode">${lines.map(l => `<div class="cl"><span class="cx">${esc(l) || " "}</span></div>`).join("")}</div>`;
 function makeQuiz({ st, Q, save, isRecall = () => false }) {
   const revealedOpts = new Set();
   function ensureOrders(ids) { const cnt = [0, 0, 0, 0], seq = []; let changed = false;
@@ -140,7 +138,7 @@ function makeQuiz({ st, Q, save, isRecall = () => false }) {
       if (a) fb = a.ok ? `<div><span class="k">Correct.</span> ${fmtMath(q.x)}</div>` : `<div><span class="k">Not quite.</span> Why "${fmtMath(q.o[a.p][0])}" is wrong: ${fmtMath(q.o[a.p][1])}</div><div><span class="k ok">Right answer:</span> ${fmtMath(q.o[0][0])}. ${fmtMath(q.x)}</div>`;
     }
     const hs = q.h && q.h.length && !a ? `<div class="hints">${q.h.map((h, i) => `<p class="hint" hidden><b>Hint ${i + 1}:</b> ${fmtMath(h)}</p>`).join("")}<button type="button" class="btn ghost sm" data-hint>Show a hint</button></div>` : "";
-    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${fmtMath(q.q)}</p>${body}${hs}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
+    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${fmtMath(q.q)}</p>${q.c ? codeHTML(q.c) : ""}${body}${hs}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
   }
   return { ensureOrders, qHTML, revealOpts: id => revealedOpts.add(id), clearRevealed: () => revealedOpts.clear() };
 }
@@ -392,5 +390,5 @@ function fitWide(box) {
 const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
 initStudySearch();
 
-return { esc, fmtMath, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, recordVisit, chapterNumber, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
+return { esc, fmtMath, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
 })();

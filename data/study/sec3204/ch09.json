@@ -176,7 +176,7 @@
   {
    "id": "s1",
    "title": "From source to bytecode",
-   "html": "<div class=\"flow\"><em>.java source →</em> <em>javac compiles →</em> <em>.class {bytecode|bytecode} →</em> <em>.jar package →</em> <span>{jvm|JVM} runs it</span></div><p>Java bytecode is <b>not</b> native machine code like a compiled C program. It keeps class and method names, so it's much easier to inspect.</p><ul><li><code>jar tf target/hotel-booking-lab-1.0.0.jar</code> lists what's inside the JAR.</li><li><code>javap -classpath target/classes -c -p edu.uqu.hotel.BookingController</code> prints each method's instructions without running anything.</li><li>The SQL strings are still readable in the bytecode.</li><li>Spring Boot keeps your classes under <code>BOOT-INF/classes</code> inside the JAR, so javap cannot find them with the JAR as classpath. That is why the command reads Maven's copy in <code>target/classes</code>.</li></ul><div class=\"note\">Bytecode shows what the code <b>contains</b>. It can't prove what happens at runtime.</div>",
+   "html": "<div class=\"flow\"><em>.java source →</em> <em>javac compiles →</em> <em>.class {bytecode|bytecode} →</em> <em>.jar package →</em> <span>{jvm|JVM} runs it</span></div><p>Java bytecode is <b>not</b> native machine code like a compiled C program. It keeps class and method names, so it's much easier to inspect.</p><p><b>Build, then inspect without running:</b></p><pre>mvn package\n\n# 1. What is inside the JAR?\njar tf target/hotel-booking-lab-1.0.0.jar | grep BOOT-INF/classes\n\n# 2. Print the bytecode of the controller\njavap -classpath target/classes -c -p edu.uqu.hotel.BookingController</pre><ul><li><code>mvn package</code> builds the JAR. <code>jar tf</code> lists what's inside it.</li><li><code>javap -c</code> prints each method's instructions without running anything. Look for method calls such as <code>String.isBlank</code> and <code>LocalDate.isAfter</code>.</li><li>The SQL strings are still readable in the bytecode.</li><li>Spring Boot keeps your classes under <code>BOOT-INF/classes</code> inside the JAR, so javap cannot find them with the JAR as classpath. That is why the command reads Maven's copy in <code>target/classes</code>.</li></ul><div class=\"note\">Bytecode shows what the code <b>contains</b>. It can't prove what happens at runtime.</div>",
    "cue": {
     "q": "Why is Java bytecode easier to inspect than a compiled C program?",
     "a": "It keeps class and method names, and strings like SQL stay readable."
@@ -222,7 +222,7 @@
   {
    "id": "s2",
    "title": "Meet Green Stay",
-   "html": "<p>Green Stay is a small Spring Boot app with three rooms (Palm Suite, Garden Room, Family Room) and one booking form. Every booking follows the same path:</p><div class=\"flow\"><em>Browser form (index.html) →</em> <em>POST /api/bookings (JSON) →</em> <em>book(): validation →</em> <em>SQL via JdbcTemplate →</em> <em>H2 bookings table →</em> <span>JSON response + {statuscode|status code}</span></div><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td>BookingController.java</td><td>Rooms and bookings: validation, the overlap check, database writes. The main file.</td></tr><tr><td>HotelBookingApplication.java</td><td>Starts Spring Boot</td></tr><tr><td>static/index.html</td><td>The page and its JavaScript</td></tr><tr><td>schema.sql, data.sql</td><td>Create the tables and insert the three rooms</td></tr><tr><td>application.properties</td><td>DB location, port 8080, H2 console at /db-console</td></tr></tbody></table><p><b>The five checks in book():</b></p><table><thead><tr><th>Check</th><th>If it fails</th></tr></thead><tbody><tr><td>Guest name present, not blank, at most 80 characters</td><td>400</td></tr><tr><td>Check-out is after check-in</td><td>400</td></tr><tr><td>Check-in is not in the past</td><td>400</td></tr><tr><td>The room exists</td><td>404</td></tr><tr><td>No overlapping booking for that room</td><td>409</td></tr></tbody></table><div class=\"note\">The name check limits <b>length</b> only. It doesn't restrict which characters are allowed.</div>",
+   "html": "<p>Green Stay is a small Spring Boot app with three rooms (Palm Suite, Garden Room, Family Room) and one booking form. Every booking follows the same path:</p><div class=\"flow\"><em>Browser form (index.html) →</em> <em>POST /api/bookings (JSON) →</em> <em>book(): validation →</em> <em>SQL via JdbcTemplate →</em> <em>H2 bookings table →</em> <span>JSON response + {statuscode|status code}</span></div><table><thead><tr><th>File</th><th>Role</th></tr></thead><tbody><tr><td>BookingController.java</td><td>Rooms and bookings: validation, the overlap check, database writes. The main file.</td></tr><tr><td>HotelBookingApplication.java</td><td>Starts Spring Boot</td></tr><tr><td>static/index.html</td><td>The page and its JavaScript</td></tr><tr><td>schema.sql, data.sql</td><td>Create the tables and insert the three rooms</td></tr><tr><td>application.properties</td><td>DB location, port 8080, H2 console at /db-console</td></tr></tbody></table><p><b>The five checks in book():</b></p><table><thead><tr><th>Check</th><th>If it fails</th></tr></thead><tbody><tr><td>Guest name present, not blank, at most 80 characters</td><td>400</td></tr><tr><td>Check-out is after check-in</td><td>400</td></tr><tr><td>Check-in is not in the past</td><td>400</td></tr><tr><td>The room exists</td><td>404</td></tr><tr><td>No overlapping booking for that room</td><td>409</td></tr></tbody></table><p><b>The first three checks in the code</b> (<code>BAD_REQUEST</code> is status 400):</p><pre>if (request.guestName() == null || request.guestName().isBlank()\n        || request.guestName().length() &gt; 80)\n    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Enter a guest name (up to 80 characters).\");\n\nif (request.checkIn() == null || request.checkOut() == null\n        || !request.checkOut().isAfter(request.checkIn()))\n    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Check-out must be after check-in.\");\n\nif (request.checkIn().isBefore(LocalDate.now()))\n    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Check-in cannot be in the past.\");</pre><div class=\"note\">The name check limits <b>length</b> only. It doesn't restrict which characters are allowed.</div><p><b>Before you start the lab:</b> check the tools, then unzip the project.</p><table><thead><tr><th>You need</th><th>Check it with</th></tr></thead><tbody><tr><td>Java 17 or later</td><td><code>java -version</code></td></tr><tr><td>Maven 3.8 or later</td><td><code>mvn -version</code></td></tr><tr><td>{semgrep|Semgrep}</td><td><code>semgrep --version</code></td></tr><tr><td>Chrome</td><td>Open {devtools|DevTools} with F12</td></tr></tbody></table><pre># Unzip the project, then work from its folder\nunzip hotel-booking.zip\ncd hotel-booking</pre>",
    "cue": {
     "q": "Which status code means “that room is already booked for those dates”?",
     "a": "409."
@@ -299,7 +299,7 @@
   {
    "id": "s3",
    "title": "Static + source: read the overlap check",
-   "html": "<p>Find each SQL string and see how values reach JdbcTemplate:</p><pre>Integer conflicts = db.queryForObject(\n  \"SELECT COUNT(*) FROM bookings\n   WHERE room_id = ? AND check_in &lt; ? AND check_out &gt; ?\",\n  Integer.class,\n  request.roomId(), request.checkOut(), request.checkIn());</pre><p>Each <code>?</code> is a placeholder: values travel separately from the SQL text, so this is a {paramq9|parameterized query}.</p><p><b>The overlap rule:</b> an existing stay overlaps if it <b>starts before the new check-out</b> and <b>ends after the new check-in</b>.</p><div class=\"note\">{semgrep|Semgrep} reporting “0 findings” means no rule matched. It does not prove the app is secure.</div>",
+   "html": "<p>Find each SQL string and see how values reach JdbcTemplate:</p><pre>Integer conflicts = db.queryForObject(\n    \"SELECT COUNT(*) FROM bookings WHERE room_id = ? AND check_in &lt; ? AND check_out &gt; ?\",\n    Integer.class,\n    request.roomId(), request.checkOut(), request.checkIn());</pre><p>Each <code>?</code> is a placeholder: values travel separately from the SQL text, so this is a {paramq9|parameterized query}.</p><p><b>The overlap rule:</b> an existing stay overlaps if it <b>starts before the new check-out</b> and <b>ends after the new check-in</b>.</p><p><b>Compare your review with a scanner.</b> {semgrep|Semgrep} searches source code for known patterns:</p><pre># From the hotel-booking folder\nsemgrep scan --config auto src/main/java/edu/uqu/hotel</pre><div class=\"note\">{semgrep|Semgrep} reporting “0 findings” means no rule matched. It does not prove the app is secure.</div>",
    "cue": {
     "q": "State the overlap rule in words.",
     "a": "An existing stay overlaps if it starts before the new check-out and ends after the new check-in."
@@ -379,7 +379,7 @@
   {
    "id": "s4",
    "title": "Dynamic + binary: run it and watch",
-   "html": "<p>Start the app from source with <code>mvn spring-boot:run</code> (for debugging) or as a JAR with <code>java -jar target/hotel-booking-lab-1.0.0.jar</code> and test from outside.</p><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>Valid booking 10 to 12 Jan 2027</td><td>200, 2 nights, 840 SAR</td></tr><tr><td>Check-out before check-in</td><td>400</td></tr><tr><td>Past check-in</td><td>400</td></tr><tr><td>Overlap 11 to 13 Jan</td><td>409</td></tr><tr><td>Blank name via {curl|curl}</td><td>400</td></tr><tr><td>Room 99</td><td>404</td></tr></tbody></table><p><b>Why curl?</b> The page may block a blank name in the browser, but an attacker doesn't have to use the page. curl tests the <b>server's</b> check.</p><div class=\"note\">Browser checks help the user. Server checks protect the system.</div><p>In {devtools|DevTools} → Network (turn on <b>Preserve log</b>) you see <code>GET /api/rooms</code>, <code>POST /api/bookings</code> with its JSON payload, and <code>GET /api/bookings</code>. Trust the status code as your evidence. The error text in the Response may be shorter than the message written in the Java source. The database persists in <code>./data/hotel-db</code> (JDBC URL <code>jdbc:h2:file:./data/hotel-db</code>).</p>",
+   "html": "<p><b>Run it from source</b> (for debugging, with a breakpoint in <code>book()</code>):</p><pre>mvn spring-boot:run\n# Wait for: Started HotelBookingApplication, then open http://localhost:8080</pre><p><b>Or run the JAR</b> and test from outside:</p><pre>java -jar target/hotel-booking-lab-1.0.0.jar\n# Wait for: Started HotelBookingApplication, then open http://localhost:8080</pre><table><thead><tr><th>Test</th><th>Result</th></tr></thead><tbody><tr><td>Valid booking 10 to 12 Jan 2027</td><td>200, 2 nights, 840 SAR</td></tr><tr><td>Check-out before check-in</td><td>400</td></tr><tr><td>Past check-in</td><td>400</td></tr><tr><td>Overlap 11 to 13 Jan</td><td>409</td></tr><tr><td>Blank name via {curl|curl}</td><td>400</td></tr><tr><td>Room 99</td><td>404</td></tr></tbody></table><p><b>Why curl?</b> The page may block a blank name in the browser, but an attacker doesn't have to use the page. curl tests the <b>server's</b> check:</p><pre>curl -i -X POST http://localhost:8080/api/bookings \\\n  -H \"Content-Type: application/json\" \\\n  -d '&#123;\"roomId\":1,\"guestName\":\" \",\"checkIn\":\"2027-02-01\",\"checkOut\":\"2027-02-03\"&#125;'</pre><div class=\"note\">Browser checks help the user. Server checks protect the system.</div><p>In {devtools|DevTools} → Network (turn on <b>Preserve log</b>) you see <code>GET /api/rooms</code>, <code>POST /api/bookings</code> with its JSON payload, and <code>GET /api/bookings</code>. Trust the status code as your evidence. The error text in the Response may be shorter than the message written in the Java source. The database persists in <code>./data/hotel-db</code> (JDBC URL <code>jdbc:h2:file:./data/hotel-db</code>). To see the saved rows, open <code>/db-console</code> and run:</p><pre>SELECT * FROM bookings;</pre>",
    "cue": {
     "q": "Why test a blank name with curl rather than the form?",
     "a": "curl skips the browser's checks, so it proves the server rejects it too."
@@ -911,6 +911,106 @@
     {
      "text": "It needs the source code open",
      "why": "That is dynamic + source."
+    }
+   ]
+  },
+  {
+   "id": "q47",
+   "type": "mc",
+   "question": "A guest name with 81 characters is sent. What does this check in book() do?",
+   "code": [
+    "if (request.guestName() == null || request.guestName().isBlank()",
+    "        || request.guestName().length() > 80)",
+    "    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Enter a guest name (up to 80 characters).\");"
+   ],
+   "explanation": "length() > 80 is true, so the code throws BAD_REQUEST, which is status 400.",
+   "answer": "It stops the booking with status 400",
+   "wrong": [
+    {
+     "text": "It cuts the name to 80 characters",
+     "why": "The code throws an error. It does not change the name."
+    },
+    {
+     "text": "It stops the booking with status 404",
+     "why": "404 is for a room that does not exist."
+    },
+    {
+     "text": "It accepts the name, since it is not blank",
+     "why": "The name must also be at most 80 characters."
+    }
+   ]
+  },
+  {
+   "id": "q48",
+   "type": "mc",
+   "question": "What does this command test?",
+   "code": [
+    "curl -i -X POST http://localhost:8080/api/bookings \\",
+    "  -H \"Content-Type: application/json\" \\",
+    "  -d '{\"roomId\":1,\"guestName\":\" \",\"checkIn\":\"2027-02-01\",\"checkOut\":\"2027-02-03\"}'"
+   ],
+   "explanation": "The guestName is one space. curl sends it straight to the server, which should answer 400.",
+   "answer": "The server's own check for a blank name",
+   "wrong": [
+    {
+     "text": "The form's check inside the browser",
+     "why": "curl does not use the page, so the form’s check never runs."
+    },
+    {
+     "text": "The check that room 1 exists",
+     "why": "Room 1 exists. The name is the part that is wrong here."
+    },
+    {
+     "text": "The check for overlapping dates",
+     "why": "The blank name is rejected first, with status 400."
+    }
+   ]
+  },
+  {
+   "id": "q49",
+   "type": "mc",
+   "question": "What does this command do?",
+   "code": [
+    "semgrep scan --config auto src/main/java/edu/uqu/hotel"
+   ],
+   "explanation": "Semgrep is static analysis of source. It knows nothing about hotel rules or your data.",
+   "answer": "Searches the source code for known patterns",
+   "wrong": [
+    {
+     "text": "Starts the app and sends it test requests",
+     "why": "Semgrep is static: it does not run the app."
+    },
+    {
+     "text": "Prints the bytecode of every Java class",
+     "why": "That is javap -c."
+    },
+    {
+     "text": "Lists the files that are inside the JAR",
+     "why": "That is jar tf."
+    }
+   ]
+  },
+  {
+   "id": "q50",
+   "type": "mc",
+   "question": "You run this in /db-console. What evidence does it give?",
+   "code": [
+    "SELECT * FROM bookings;"
+   ],
+   "explanation": "A database query shows the saved rows.",
+   "answer": "Which bookings were really saved",
+   "wrong": [
+    {
+     "text": "What the browser sent to the server",
+     "why": "The Payload in DevTools shows that."
+    },
+    {
+     "text": "Which instructions were compiled",
+     "why": "The bytecode shows that, with javap -c."
+    },
+    {
+     "text": "Which SQL values use placeholders",
+     "why": "You read that in the source code."
     }
    ]
   }

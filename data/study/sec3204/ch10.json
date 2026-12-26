@@ -3,7 +3,7 @@
  "chapter": 10,
  "title": "Vulnerability review",
  "short": "Vulnerability review",
- "minutes": 40,
+ "minutes": 50,
  "source": "SEC3204 Software Security, Chapter 10: Vulnerability Review Lab (25 topics)",
  "big": "Review each weakness with three moves: the problem, the unsafe pattern, and why the fix works. Authentication: {pwhash|slow salted hashes}, no {enum|enumeration}, throttle {bruteforce|guessing}, random {sessid|session IDs}, no {sessfix|fixation}. Input: parameterized SQL against {sqli10|SQL injection}, textContent against {xss10|XSS}, {pathtrav10|path} and {ssrf10|SSRF} allow-lists, no {deser10|arbitrary deserialization}. Access: {idor10|ownership} and server-side roles against {privesc|escalation}. Data: {secretmgr|secret stores}, {gcm10|AES-GCM}. Operations: no {misconfig|misconfiguration}, {errmsg|generic errors}, safe {logfail|logging}, {sca10|SCA}. Runtime: bounds checks, lifetimes, type checks, atomic writes against {race10|races}.",
  "map": [
@@ -131,7 +131,7 @@
   {
    "id": "s1",
    "title": "Authentication and sessions (items 1–7)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td><b>Insecure password storage</b></td><td><code>sha256(password)</code>: fast, no salt<br><i>Fast hashes without a salt are guessed quickly if the database is stolen</i></td><td>{pwhash|Argon2id, scrypt, bcrypt or PBKDF2} with a unique {salt10|salt}</td></tr><tr><td>2</td><td><b>{enum|Account enumeration}</b></td><td>“No account found” vs “Wrong password”<br><i>Different messages show whether a username has an account</i></td><td>“Invalid username or password”, same flow and timing</td></tr><tr><td>3</td><td><b>{bruteforce|Brute force}</b></td><td>Unlimited login attempts<br><i>Guesses can go on until a password is found</i></td><td>Throttle per account and source, progressive delays, {mfa10|MFA}, alerts</td></tr><tr><td>4</td><td><b>Predictable {sessid|session IDs}</b></td><td><code>username + currentTimeMillis()</code><br><i>Someone who guesses the ID can act as the user</i></td><td>Framework sessions with secure random tokens</td></tr><tr><td>5</td><td><b>{sessfix|Session fixation}</b></td><td>Pre-login session ID kept after login<br><i>The attacker may already know the session ID</i></td><td><code>request.changeSessionId()</code></td></tr><tr><td>6</td><td><b>Insecure cookie settings</b></td><td><code>Set-Cookie: SESSION=abc123</code><br><i>Scripts may read the cookie, or it may travel over an unsafe connection</i></td><td><code>Secure; HttpOnly; SameSite=Lax</code></td></tr><tr><td>7</td><td><b>Missing session timeout</b></td><td>Session valid forever<br><i>The session still works after the user leaves a shared or unattended device</i></td><td>Idle timeout, e.g. <code>setMaxInactiveInterval(15 * 60)</code> (seconds; <code>0</code> or <code>-1</code> disables it); invalidate on logout; re-authenticate before high-risk actions</td></tr></tbody></table><p><b>The three cookie settings:</b> <code>Secure</code> sends the cookie only over HTTPS. <code>HttpOnly</code> blocks JavaScript from reading the cookie. <code>SameSite=Lax</code> reduces sending the cookie with requests started by other sites, which helps against CSRF (cross-site request forgery).</p><div class=\"note\">Avoid <b>permanent</b> lockouts: an attacker could lock every real user out. Combine rate limits with safe recovery and monitoring.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>1</td><td><b>Insecure password storage</b></td><td><code>sha256(password)</code>: fast, no salt<br><i>Fast hashes without a salt are guessed quickly if the database is stolen</i></td><td>A password-hashing library: {pwhash|Argon2id, scrypt, bcrypt or PBKDF2} with a unique {salt10|salt}. Verify with the library’s verify function</td></tr><tr><td>2</td><td><b>{enum|Account enumeration}</b></td><td>“No account found” vs “Wrong password”<br><i>Different messages show whether a username has an account</i></td><td>“Invalid username or password”, same flow and timing</td></tr><tr><td>3</td><td><b>{bruteforce|Brute force}</b></td><td>Unlimited login attempts<br><i>Guesses can go on until a password is found</i></td><td>Per-account and per-source throttling, progressive delays, {mfa10|MFA}, and alerts for suspicious attempts</td></tr><tr><td>4</td><td><b>Predictable {sessid|session IDs}</b></td><td><code>username + currentTimeMillis()</code><br><i>Someone who guesses the ID can act as the user</i></td><td>Framework sessions with secure random tokens</td></tr><tr><td>5</td><td><b>{sessfix|Session fixation}</b></td><td>Pre-login session ID kept after login<br><i>The attacker may already know the session ID</i></td><td><code>request.changeSessionId()</code></td></tr><tr><td>6</td><td><b>Insecure cookie settings</b></td><td><code>Set-Cookie: SESSION=abc123</code><br><i>Scripts may read the cookie, or it may travel over an unsafe connection</i></td><td><code>Secure; HttpOnly; SameSite=Lax</code></td></tr><tr><td>7</td><td><b>Missing session timeout</b></td><td>Session valid forever<br><i>The session still works after the user leaves a shared or unattended device</i></td><td>Idle timeout, e.g. <code>setMaxInactiveInterval(15 * 60)</code> (seconds; <code>0</code> or <code>-1</code> disables it); invalidate the session on logout and after sensitive account changes; re-authenticate before high-risk actions</td></tr></tbody></table><p><b>The lecture’s code</b></p><p><b>1. Password storage.</b> Unsafe:</p><pre>// Unsafe: fast hash, no salt\nString stored = sha256(password);</pre><p>Safer:</p><pre>// Use a password-hashing library\nString stored = argon2id.hash(password);\n// Verify with the library's verify function</pre><p><b>3. Brute force.</b> Unsafe:</p><pre>POST /login\n// Unlimited attempts; no delay or alert</pre><p><b>4. Session IDs.</b> Unsafe:</p><pre>String sessionId = username + currentTimeMillis();</pre><p>Safer:</p><pre>String sessionId = secureSessionLibrary.createRandomSessionId();</pre><p><b>5. Session fixation.</b> Unsafe:</p><pre>// Login succeeds, but the pre-login session ID remains active</pre><p>Safer:</p><pre>// After successful authentication\nrequest.changeSessionId();</pre><p><b>6. Cookie settings.</b> Unsafe:</p><pre>Set-Cookie: SESSION=abc123</pre><p>Safer:</p><pre>Set-Cookie: SESSION=…; Secure; HttpOnly; SameSite=Lax</pre><p><b>7. Session timeout.</b> Unsafe:</p><pre>// Session remains valid indefinitely</pre><p>Safer: <code>session.setMaxInactiveInterval(15 * 60);</code></p><p><b>The three cookie settings:</b> <code>Secure</code> sends the cookie only over HTTPS. <code>HttpOnly</code> blocks JavaScript from reading the cookie. <code>SameSite=Lax</code> reduces sending the cookie with requests started by other sites, which helps against CSRF (cross-site request forgery).</p><div class=\"note\">Avoid <b>permanent</b> lockouts: an attacker could lock every real user out. Combine rate limits with safe recovery and monitoring.</div>",
    "cue": {
     "q": "Why are “No account found” and “Wrong password” a problem?",
     "a": "They tell an attacker which usernames exist."
@@ -190,12 +190,12 @@
        "why": "A random ID can’t be guessed."
       },
       {
-       "t": "Login succeeds, but the session ID from before login stays active",
+       "t": "<code>// Login succeeds, but the pre-login session ID remains active</code>",
        "bin": 0,
        "why": "This is session fixation."
       },
       {
-       "t": "After successful login: <code>request.changeSessionId();</code>",
+       "t": "<code>// After successful authentication<br>request.changeSessionId();</code>",
        "bin": 1,
        "why": "The old session ID becomes useless."
       },
@@ -208,6 +208,11 @@
        "t": "<code>Set-Cookie: SESSION=…; Secure; HttpOnly; SameSite=Lax</code>",
        "bin": 1,
        "why": "All three attributes are set."
+      },
+      {
+       "t": "<code>POST /login<br>// Unlimited attempts; no delay or alert</code>",
+       "bin": 0,
+       "why": "Guesses can go on until a password is found."
       }
      ]
     },
@@ -233,7 +238,7 @@
   {
    "id": "s2",
    "title": "Input and output (items 8, 9, 12–14)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>8</td><td><b>{sqli10|SQL injection}</b></td><td>Input concatenated into SQL<br><i>The input can change the meaning of the SQL command</i></td><td><code>PreparedStatement</code> with <code>?</code>; least-privilege DB account</td></tr><tr><td>9</td><td><b>{xss10|XSS}</b></td><td><code>output.innerHTML = userProvidedName</code><br><i>The browser may run untrusted text as a script</i></td><td><code>textContent</code> and context-aware encoding</td></tr><tr><td>12</td><td><b>{pathtrav10|Path traversal}</b></td><td><code>baseDir.resolve(userFileName)</code> then read<br><i>The path may leave the allowed folder</i></td><td>Normalize, check <code>startsWith(base)</code>, then check the real path too</td></tr><tr><td>13</td><td><b>{ssrf10|SSRF}</b></td><td><code>fetch(new URL(param))</code> (reaches localhost or cloud metadata)<br><i>The server may contact internal services</i></td><td>Allow-list scheme and host, require a public resolved address, limit egress</td></tr><tr><td>14</td><td><b>{deser10|Insecure deserialization}</b></td><td><code>ObjectInputStream.readObject()</code> on the request<br><i>Objects from an attacker can trigger unsafe behavior</i></td><td>JSON into a fixed type, then validate</td></tr></tbody></table><div class=\"note\">Input validation alone does not prevent XSS. Encode output for the context where it lands.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>8</td><td><b>{sqli10|SQL injection}</b></td><td>Input concatenated into SQL<br><i>The input can change the meaning of the SQL command</i></td><td><code>PreparedStatement</code> with <code>?</code>; least-privilege DB account</td></tr><tr><td>9</td><td><b>{xss10|XSS}</b></td><td><code>output.innerHTML = userProvidedName</code><br><i>The browser may run untrusted text as a script</i></td><td><code>textContent</code> and context-aware encoding</td></tr><tr><td>12</td><td><b>{pathtrav10|Path traversal}</b></td><td><code>baseDir.resolve(userFileName)</code> then read<br><i>The path may leave the allowed folder</i></td><td>Normalize, check <code>startsWith(base)</code>, then check the real path too</td></tr><tr><td>13</td><td><b>{ssrf10|SSRF}</b></td><td><code>fetch(url)</code> with the user’s own URL (reaches localhost or cloud metadata)<br><i>The server may contact internal services</i></td><td>Allow-list scheme and host, require a public resolved address, limit egress</td></tr><tr><td>14</td><td><b>{deser10|Insecure deserialization}</b></td><td><code>ObjectInputStream.readObject()</code> on the request<br><i>Objects from an attacker can trigger unsafe behavior</i></td><td>JSON into a fixed type, then validate</td></tr></tbody></table><p><b>The lecture’s code</b></p><p><b>9. XSS.</b> Unsafe:</p><pre>output.innerHTML = userProvidedName;</pre><p>Safer:</p><pre>output.textContent = userProvidedName;</pre><div class=\"note\">Input validation alone does not prevent XSS. Encode output for the context where it lands.</div>",
    "cue": {
     "q": "Why check the real (canonical) path as well as the normalized one?",
     "a": "A symbolic link inside the folder could still point outside it."
@@ -316,6 +321,25 @@
      "fixWhy": "Only allow-listed hosts, a public resolved address, and limited outbound access.",
      "lang": "Java",
      "hint": "Line 1 only reads the address. Where does the server contact it?"
+    },
+    {
+     "kind": "bug",
+     "title": "SQL injection",
+     "lang": "Java",
+     "lines": [
+      "String sql = \"SELECT * FROM users WHERE name='\" + name + \"'\";",
+      "statement.executeQuery(sql);"
+     ],
+     "bug": 0,
+     "hint": "Line 2 only runs the query. Where is the name joined into the SQL text?",
+     "why": "<p>The name is joined into the SQL text, so the input can change the meaning of the command.</p>",
+     "fix": [
+      "PreparedStatement p = connection.prepareStatement(",
+      "  \"SELECT * FROM users WHERE name = ?\");",
+      "p.setString(1, name);",
+      "p.executeQuery();"
+     ],
+     "fixWhy": "<p>The SQL text is fixed. The name travels as a parameter and stays data. Give the database account the least privilege too.</p>"
     }
    ]
   },
@@ -384,13 +408,30 @@
      "fixWhy": "Require login, return only the caller's records, and only the fields they need.",
      "lang": "Pseudocode",
      "intro": "<p>Green Stay from Chapter 9 had exactly this endpoint.</p>"
+    },
+    {
+     "kind": "bug",
+     "title": "IDOR",
+     "lang": "Java",
+     "lines": [
+      "Invoice invoice = invoiceDao.findById(requestedId);",
+      "return invoice;"
+     ],
+     "bug": 1,
+     "hint": "Finding the invoice is fine. Which line hands it over with no question asked?",
+     "why": "<p>The invoice is returned without asking who owns it. Changing the ID shows another user’s invoice.</p>",
+     "fix": [
+      "Invoice invoice = invoiceDao.findById(requestedId);",
+      "if (!invoice.ownerId().equals(currentUser.id())) deny();"
+     ],
+     "fixWhy": "<p>The server compares the owner with the signed-in user, for every object and every request. An ID is a reference, not proof of permission.</p>"
     }
    ]
   },
   {
    "id": "s4",
    "title": "Data and cryptography (items 15–16)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>15</td><td><b>Hard-coded or exposed secrets</b></td><td><code>const API_SECRET = \"live-secret-value\"</code> in bundled JavaScript<br><i>Anyone who can read the code can copy the secret</i></td><td>Read from a {secretmgr|secret manager}; keep privileged calls on the server; rotate exposed keys</td></tr><tr><td>16</td><td><b>Weak cryptography</b></td><td><code>AES/ECB/PKCS5Padding</code><br><i>Sensitive data can be exposed or changed</i></td><td>{gcm10|AES/GCM/NoPadding} with a unique {nonce10|nonce}; modern TLS</td></tr></tbody></table><div class=\"note\">Anything shipped in browser JavaScript is readable by every visitor.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>15</td><td><b>Hard-coded or exposed secrets</b></td><td><code>const API_SECRET = \"live-secret-value\"</code> in bundled JavaScript<br><i>Anyone who can read the code can copy the secret</i></td><td>Read from a {secretmgr|secret manager}; keep privileged calls on the server; rotate exposed keys</td></tr><tr><td>16</td><td><b>Weak cryptography</b></td><td><code>AES/ECB/PKCS5Padding</code><br><i>Sensitive data can be exposed or changed</i></td><td>{gcm10|AES/GCM/NoPadding} with a unique {nonce10|nonce}; authenticate the ciphertext; modern TLS</td></tr></tbody></table><p><b>The lecture’s code</b></p><p><b>16. Weak cryptography.</b> Unsafe:</p><pre>Cipher cipher = Cipher.getInstance(\"AES/ECB/PKCS5Padding\");</pre><p>Safer:</p><pre>Cipher cipher = Cipher.getInstance(\"AES/GCM/NoPadding\");\n// Use a unique nonce and authenticate the ciphertext</pre><div class=\"note\">Anything shipped in browser JavaScript is readable by every visitor.</div>",
    "cue": {
     "q": "A secret was committed to the repository. Is deleting it enough?",
     "a": "No: rotate it, because anyone who read it still has it."
@@ -429,14 +470,14 @@
      ],
      "items": [
       {
-       "t": "<code>Cipher.getInstance(\"AES/ECB/PKCS5Padding\");</code>",
+       "t": "<code>Cipher cipher = Cipher.getInstance(\"AES/ECB/PKCS5Padding\");</code>",
        "bin": 0,
        "why": "ECB is an unsafe mode."
       },
       {
-       "t": "<code>Cipher.getInstance(\"AES/GCM/NoPadding\");</code>",
+       "t": "<code>Cipher cipher = Cipher.getInstance(\"AES/GCM/NoPadding\");<br>// Use a unique nonce and authenticate the ciphertext</code>",
        "bin": 1,
-       "why": "Use it with a unique nonce."
+       "why": "GCM also detects changes to the data."
       },
       {
        "t": "<code>const API_SECRET = \"live-secret-value\";</code> in bundled JavaScript",
@@ -471,24 +512,24 @@
   {
    "id": "s5",
    "title": "Operations (items 17, 18, 20, 21)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>17</td><td><b>{misconfig|Security misconfiguration}</b></td><td>Public /db-console, user sa, empty password<br><i>Default logins and open consoles are easy ways in</i></td><td>Disable consoles in production, remove defaults, strong auth, secure headers, HTTPS</td></tr><tr><td>18</td><td><b>{errmsg|Sensitive error messages}</b></td><td><code>println(exception.getMessage())</code><br><i>Internal details help an attacker plan the next step</i></td><td>Log details with a reference ID; show a generic error</td></tr><tr><td>20</td><td><b>{logfail|Logging failures}</b></td><td>Logging the password and token<br><i>Suspicious activity may go unnoticed, and logged passwords are a new leak</i></td><td>Log userId and source; alert on repeated failures; redact secrets</td></tr><tr><td>21</td><td><b>Outdated components</b></td><td>Old library with a known advisory<br><i>The app gets publicly known weaknesses from old libraries</i></td><td>{sca10|SCA}, review advisories, upgrade, rebuild, retest; keep an {sbom10|SBOM}</td></tr></tbody></table>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>17</td><td><b>{misconfig|Security misconfiguration}</b></td><td>Public /db-console, user sa, empty password<br><i>Default logins and open consoles are easy ways in</i></td><td>Disable debug consoles in production; remove defaults; require strong authentication; set secure headers and HTTPS</td></tr><tr><td>18</td><td><b>{errmsg|Sensitive error messages}</b></td><td><code>println(exception.getMessage())</code><br><i>Internal details help an attacker plan the next step</i></td><td>Log details with a reference ID; show a generic error</td></tr><tr><td>20</td><td><b>{logfail|Logging failures}</b></td><td>Logging the password and token<br><i>Suspicious activity may go unnoticed, and logged passwords are a new leak</i></td><td>Log userId and source; alert on repeated failures; redact secrets</td></tr><tr><td>21</td><td><b>Outdated components</b></td><td>Old library with a known advisory<br><i>The app gets publicly known weaknesses from old libraries</i></td><td>Run software-composition analysis ({sca10|SCA}); review advisories; upgrade to a supported fixed version; rebuild and retest; keep an {sbom10|SBOM}</td></tr></tbody></table><p><b>The lecture’s code</b></p><p><b>17. Misconfiguration.</b> Unsafe:</p><pre>// Production: public /db-console\n// Database user: sa, password: empty</pre><p><b>18. Error messages.</b> Unsafe:</p><pre>response.getWriter().println(exception.getMessage());</pre><p>Safer:</p><pre>log.error(\"Request failed; ref=&#123;&#125;\", referenceId, exception);\nshowGenericError(referenceId);</pre><p><b>20. Logging.</b> Unsafe:</p><pre>logger.info(\"Login password=&#123;&#125; token=&#123;&#125;\", password, token);</pre><p>Safer:</p><pre>logger.info(\"Login failed userId=&#123;&#125; source=&#123;&#125;\", userId, source);\nalertOnRepeatedFailures();</pre><p><b>21. Outdated components.</b> Unsafe:</p><pre>// Dependency is old and has a known security advisory\nimplementation(\"example:library:1.0\")</pre>",
    "cue": {
     "q": "What should a user see when a request fails?",
     "a": "A generic message with a reference ID; the details go to protected logs."
    },
    "check": {
     "type": "mc",
-    "question": "Which log line is safe?",
+    "question": "Which line safely records a failed login?",
     "explanation": "Useful security data, no secrets.",
     "hints": [
-     "Check what each line puts into the output: secrets (password/token), internal exception text, or metadata?",
+     "Check what each line does: does it write to the log, and does the text hold a secret?",
      "Safe security logs record who and from where, never credentials."
     ],
     "answer": "logger.info(\"Login failed userId={} source={}\", userId, source);",
     "wrong": [
      {
-      "text": "logger.error(\"Login failed for {} with password {}\", userId, password);",
-      "why": "Logs the password, creating a new exposure."
+      "text": "showGenericError(referenceId);",
+      "why": "That shows the user a message. It records nothing in the log."
      },
      {
       "text": "response.getWriter().println(exception.getMessage());",
@@ -530,12 +571,12 @@
        "why": "It records who and where, never the secret."
       },
       {
-       "t": "In production: a public /db-console, database user sa, empty password",
+       "t": "<code>// Production: public /db-console<br>// Database user: sa, password: empty</code>",
        "bin": 0,
        "why": "An open console with a default login."
       },
       {
-       "t": "A dependency that is old and has a known security advisory",
+       "t": "<code>// Dependency is old and has a known security advisory<br>implementation(\"example:library:1.0\")</code>",
        "bin": 0,
        "why": "The app gets a publicly known weakness."
       }
@@ -546,7 +587,7 @@
   {
    "id": "s6",
    "title": "Memory and runtime (items 22–25)",
-   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>22</td><td><b>{oob10|Buffer overflow}</b></td><td><code>buffer[userIndex] = value</code> with no check<br><i>It can corrupt data, crash the program or expose memory</i></td><td>Check <code>0 ≤ index &lt; size</code>; safe APIs; memory-safe languages</td></tr><tr><td>23</td><td><b>Use after free</b></td><td><code>free(item); print(item-&gt;name);</code><br><i>The pointer may refer to reused memory or invalid data</i></td><td>Use before freeing, then <code>item = NULL</code>; clear ownership rules</td></tr><tr><td>24</td><td><b>Type confusion</b></td><td><code>(Student) account</code> unchecked<br><i>A value is treated as a type it is not. This can cause invalid behavior or unsafe access</i></td><td><code>instanceof</code> check first, else reject</td></tr><tr><td>25</td><td><b>{race10|Race condition}</b></td><td>Check free dates, then insert; <code>selectMaxId()</code><br><i>Two requests can both pass the check, and MAX(id) can return another request’s record</i></td><td>Transaction plus constraint or lock; use the generated key</td></tr></tbody></table><div class=\"note\">Setting one pointer to NULL isn't enough if other aliases still point to freed memory.</div>",
+   "html": "<table><thead><tr><th>#</th><th>Weakness</th><th>Unsafe, and what can go wrong</th><th>Fix</th></tr></thead><tbody><tr><td>22</td><td><b>{oob10|Buffer overflow}</b></td><td><code>buffer[userIndex] = value</code> with no check<br><i>It can corrupt data, crash the program or expose memory</i></td><td>Check both limits of the index: not negative, and less than the size; safe APIs; memory-safe languages</td></tr><tr><td>23</td><td><b>Use after free</b></td><td><code>free(item); print(item-&gt;name);</code><br><i>The pointer may refer to reused memory or invalid data</i></td><td>Use before freeing, then <code>item = NULL</code>; clear ownership rules</td></tr><tr><td>24</td><td><b>Type confusion</b></td><td><code>(Student) account</code> unchecked<br><i>A value is treated as a type it is not. This can cause invalid behavior or unsafe access</i></td><td><code>instanceof</code> check first, else reject</td></tr><tr><td>25</td><td><b>{race10|Race condition}</b></td><td>Check free dates, then insert; <code>selectMaxId()</code><br><i>Two requests can both pass the check, and MAX(id) can return another request’s record</i></td><td>Transaction plus constraint or lock; use the generated key</td></tr></tbody></table><div class=\"note\">Setting one pointer to NULL isn't enough if other aliases still point to freed memory.</div>",
    "cue": {
     "q": "Why is SELECT MAX(id) unsafe after an insert?",
     "a": "Under concurrent use it can return another request's row; use the generated key."
@@ -586,7 +627,7 @@
       "return findById(selectMaxId());"
      ],
      "bug": 0,
-     "why": "Check then insert are separate, so two requests can both see the dates as free. Line 3's MAX(id) can also return someone else's row.",
+     "why": "Check then insert are separate, so two requests can both see the dates as free. Line 4's MAX(id) can also return someone else's row.",
      "fix": [
       "begin transaction;",
       "lock or enforce a database constraint for the date range;",
@@ -630,6 +671,26 @@
      ],
      "fixWhy": "Check the real type before using type-specific behavior.",
      "lang": "Java"
+    },
+    {
+     "kind": "bug",
+     "title": "Use after free",
+     "lang": "C",
+     "lines": [
+      "Item *item = allocateItem();",
+      "free(item);",
+      "print(item->name);"
+     ],
+     "bug": 2,
+     "hint": "Freeing the item is fine. Which line still uses it afterwards?",
+     "why": "<p>This is an <b>invalid use</b>: the item was freed on line 2, so the pointer may refer to reused memory or invalid data.</p>",
+     "fix": [
+      "Item *item = allocateItem();",
+      "print(item->name);",
+      "free(item);",
+      "item = NULL;"
+     ],
+     "fixWhy": "<p>Use the item first, then free it, then set the pointer to NULL so it can’t be used again. Other pointers to the same memory still need clear ownership rules.</p>"
     }
    ]
   }
@@ -659,8 +720,12 @@
   {
    "id": "q1",
    "type": "mc",
-   "question": "The messages “Account not found” and “Wrong password” reveal…",
-   "explanation": "That's account enumeration.",
+   "question": "What can these two different messages reveal?",
+   "code": [
+    "if (!userExists) return \"Account not found\";",
+    "if (!passwordMatches) return \"Wrong password\";"
+   ],
+   "explanation": "The first message says that the account does not exist. The second suggests that it does. This is account enumeration.",
    "answer": "Whether a username has an account",
    "wrong": [
     {
@@ -689,11 +754,11 @@
      "why": "Still unlimited."
     },
     {
-     "text": "logger.warn(\"Failed login for {} from {}\", userId, sourceIp);",
-     "why": "Logging alone doesn't stop guesses."
+     "text": "logger.info(\"Login attempt\");",
+     "why": "Logging alone doesn’t stop guesses."
     },
     {
-     "text": "Thread.sleep(100); // wait, then check the password",
+     "text": "Thread.sleep(100);",
      "why": "A tiny fixed delay barely slows a guesser."
     }
    ]
@@ -701,17 +766,17 @@
   {
    "id": "q3",
    "type": "mc",
-   "question": "Which line generates an unpredictable session ID?",
+   "question": "secureRandom is a java.security.SecureRandom object and sessionIdBytes is a byte array. Which line makes unpredictable session ID bytes?",
    "explanation": "SecureRandom is cryptographically strong.",
    "answer": "secureRandom.nextBytes(sessionIdBytes);",
    "wrong": [
     {
-     "text": "String id = username + System.currentTimeMillis();",
-     "why": "Guessable."
+     "text": "sessionId = userId + System.currentTimeMillis();",
+     "why": "A user ID and the time can both be guessed."
     },
     {
-     "text": "String id = \"session-\" + counter++;",
-     "why": "Sequential: trivially guessable."
+     "text": "sessionId = \"session-\" + counter++;",
+     "why": "A counter gives the next ID away."
     },
     {
      "text": "new Random().nextBytes(sessionIdBytes);",
@@ -768,21 +833,21 @@
   {
    "id": "q6",
    "type": "mc",
-   "question": "Which line sets a 15-minute idle timeout?",
-   "explanation": "The value is in seconds.",
+   "question": "In a Java Servlet app, which line ends the session after 15 minutes of inactivity?",
+   "explanation": "The value is in seconds, so 15 × 60 is 15 minutes.",
    "answer": "session.setMaxInactiveInterval(15 * 60);",
    "wrong": [
     {
-     "text": "session.setMaxInactiveInterval(15);",
-     "why": "That's 15 seconds."
+     "text": "session.setMaxInactiveInterval(-1);",
+     "why": "A value that is not positive commonly means no timeout."
     },
     {
-     "text": "session.invalidate();",
-     "why": "That ends the session now."
+     "text": "session.setMaxInactiveInterval(0);",
+     "why": "A value that is not positive commonly means no timeout."
     },
     {
-     "text": "session.setMaxInactiveInterval(15 * 60 * 60);",
-     "why": "That's 15 hours."
+     "text": "session.setMaxInactiveInterval(15 * 60 * 60 * 24 * 365);",
+     "why": "The value is in seconds, so this is about 15 years."
     }
    ]
   },
@@ -810,21 +875,21 @@
   {
    "id": "q8",
    "type": "mc",
-   "question": "output.innerHTML = userProvidedName; should become…",
-   "explanation": "Shown as text, never run.",
-   "answer": "output.textContent = userProvidedName;",
+   "question": "Which statement displays user input as plain text?",
+   "explanation": "textContent treats the value as text. The other three read it as HTML.",
+   "answer": "element.textContent = userInput;",
    "wrong": [
     {
-     "text": "output.outerHTML = userProvidedName;",
-     "why": "Still parses HTML."
+     "text": "element.innerHTML = userInput;",
+     "why": "It reads the input as HTML, so a script in it may run."
     },
     {
-     "text": "eval(userProvidedName);",
-     "why": "Runs it as code."
+     "text": "document.write(userInput);",
+     "why": "It writes the input into the page as HTML."
     },
     {
-     "text": "document.write(userProvidedName);",
-     "why": "Writes markup."
+     "text": "element.insertAdjacentHTML(\"beforeend\", userInput);",
+     "why": "It adds the input to the element as HTML."
     }
    ]
   },
@@ -1190,6 +1255,310 @@
     {
      "text": "Make the server fetch a URL",
      "why": "That is SSRF."
+    }
+   ]
+  },
+  {
+   "id": "q26",
+   "type": "mc",
+   "question": "A password database was exposed. Which group holds only safe choices for passwordHasher?",
+   "code": [
+    "String stored = passwordHasher.hash(password);"
+   ],
+   "explanation": "Use a slow password-hashing algorithm. Avoid fast hashes, and do not encrypt passwords.",
+   "answer": "Argon2id, bcrypt, scrypt, PBKDF2",
+   "wrong": [
+    {
+     "text": "Argon2id, bcrypt, MD5, SHA-1",
+     "why": "MD5 and SHA-1 are fast hashes. They are guessed quickly."
+    },
+    {
+     "text": "scrypt, PBKDF2, AES-GCM encryption",
+     "why": "Encryption can be reversed. Passwords should be hashed."
+    },
+    {
+     "text": "MD5, SHA-1, AES-GCM encryption",
+     "why": "None of these three is suitable for passwords."
+    }
+   ]
+  },
+  {
+   "id": "q27",
+   "type": "mc",
+   "question": "Which cookie setting has all three protective attributes?",
+   "explanation": "Secure limits sending to HTTPS, HttpOnly blocks JavaScript from reading the cookie, and SameSite=Lax reduces cross-site sending.",
+   "answer": "Set-Cookie: SESSION=…; Secure; HttpOnly; SameSite=Lax",
+   "wrong": [
+    {
+     "text": "Set-Cookie: SESSION=…",
+     "why": "It has none of the three."
+    },
+    {
+     "text": "Set-Cookie: SESSION=…; SameSite=None",
+     "why": "SameSite=None does not limit cross-site sending, and Secure and HttpOnly are missing."
+    },
+    {
+     "text": "Set-Cookie: SESSION=…; HttpOnly",
+     "why": "Secure and SameSite=Lax are missing."
+    }
+   ]
+  },
+  {
+   "id": "q28",
+   "type": "mc",
+   "question": "Which line begins a parameterized query?",
+   "explanation": "The question mark is a placeholder. Bind the email with setString before running the query.",
+   "answer": "PreparedStatement p = c.prepareStatement(\"SELECT * FROM users WHERE email = ?\");",
+   "wrong": [
+    {
+     "text": "String sql = \"SELECT * FROM users WHERE email='\" + email + \"'\";",
+     "why": "It joins the input into the SQL text."
+    },
+    {
+     "text": "String sql = \"... WHERE email='\" + escape(email) + \"'\";",
+     "why": "It still joins the input into the SQL text, even after escaping."
+    },
+    {
+     "text": "Statement s = c.createStatement();",
+     "why": "A plain Statement has no placeholder for the input."
+    }
+   ]
+  },
+  {
+   "id": "q29",
+   "type": "mc",
+   "question": "What is wrong with this code?",
+   "code": [
+    "Booking b = bookingRepository.findById(id);",
+    "return b;"
+   ],
+   "explanation": "This is an IDOR risk: a user may change the ID and get another user’s booking.",
+   "answer": "It never checks who owns the booking",
+   "wrong": [
+    {
+     "text": "It never checks that the ID is a number",
+     "why": "The format of the ID does not show who owns the booking."
+    },
+    {
+     "text": "It lets the ID change the SQL command",
+     "why": "The risk here is the missing owner check, not SQL text."
+    },
+    {
+     "text": "It lets a script run in the browser",
+     "why": "That is XSS. This code only returns a record."
+    }
+   ]
+  },
+  {
+   "id": "q30",
+   "type": "mc",
+   "question": "currentUser is signed in and trusted. Can they still get another user’s booking?",
+   "code": [
+    "Booking b = bookingRepository.findById(id);",
+    "if (!b.ownerId().equals(currentUser.id())) deny();",
+    "return b;"
+   ],
+   "explanation": "The code checks that the booking belongs to this user before it returns it.",
+   "answer": "No, the owner is checked before the return",
+   "wrong": [
+    {
+     "text": "Yes, by changing the ID in the request",
+     "why": "A booking with another owner reaches deny()."
+    },
+    {
+     "text": "Yes, because findById runs before the check",
+     "why": "The booking is read first, but it is not returned until the check passes."
+    },
+    {
+     "text": "No, because an ID can’t be guessed",
+     "why": "IDs can be guessed. The owner check is what protects the booking."
+    }
+   ]
+  },
+  {
+   "id": "q31",
+   "type": "mc",
+   "question": "What is the main risk in this code?",
+   "code": [
+    "Path file = baseDir.resolve(userFileName);",
+    "return Files.readAllBytes(file);"
+   ],
+   "explanation": "The server uses a path from the user without checking that the file stays inside the allowed folder. This is path traversal.",
+   "answer": "A user may read files outside the folder",
+   "wrong": [
+    {
+     "text": "It may cause a memory leak with large files",
+     "why": "The risk is which file is read, not its size."
+    },
+    {
+     "text": "It may cause SQL injection",
+     "why": "No SQL is used here."
+    },
+    {
+     "text": "It may stop users from downloading files",
+     "why": "Users can download. The problem is that they can reach too much."
+    }
+   ]
+  },
+  {
+   "id": "q32",
+   "type": "mc",
+   "question": "What is the main risk in this code?",
+   "code": [
+    "URL url = new URL(request.getParameter(\"url\"));",
+    "return fetch(url);"
+   ],
+   "explanation": "An attacker may send the server to localhost or a cloud metadata service. This is SSRF.",
+   "answer": "The server may contact internal services",
+   "wrong": [
+    {
+     "text": "The server may crash if the URL is too long",
+     "why": "The length is not the main risk. The destination is."
+    },
+    {
+     "text": "It may allow SQL injection through the URL",
+     "why": "No SQL is used here."
+    },
+    {
+     "text": "It may slow down pages for other users",
+     "why": "The risk is where the server connects, not speed."
+    }
+   ]
+  },
+  {
+   "id": "q33",
+   "type": "mc",
+   "question": "What is the main risk in this code?",
+   "code": [
+    "ObjectInputStream in = new ObjectInputStream(request.getInputStream());",
+    "Object value = in.readObject();"
+   ],
+   "explanation": "Building Java objects from untrusted data can use vulnerable classes or create an unexpected object state.",
+   "answer": "Crafted data may trigger unsafe behavior",
+   "wrong": [
+    {
+     "text": "The body may be too large for the memory",
+     "why": "The main risk is what the data creates, not its size."
+    },
+    {
+     "text": "It always causes XSS in the response",
+     "why": "Nothing is shown in a page here."
+    },
+    {
+     "text": "The server can no longer read JSON",
+     "why": "Reading an object does not stop the server from reading JSON."
+    }
+   ]
+  },
+  {
+   "id": "q34",
+   "type": "mc",
+   "question": "Which code pattern is the unsafe deserialization example?",
+   "explanation": "readObject rebuilds Java objects from the request. Prefer a fixed data format and a known type.",
+   "answer": "new ObjectInputStream(request.getInputStream()).readObject();",
+   "wrong": [
+    {
+     "text": "json.readValue(body, BookingRequest.class);",
+     "why": "This reads data into one known type. It is the safer way."
+    },
+    {
+     "text": "validate(bookingRequest);",
+     "why": "This checks the fields of a known type."
+    },
+    {
+     "text": "request.getParameter(\"guestName\");",
+     "why": "This reads plain text. It builds no object from the data."
+    }
+   ]
+  },
+  {
+   "id": "q35",
+   "type": "mc",
+   "question": "Why is this unsafe in browser JavaScript?",
+   "code": [
+    "const API_SECRET = \"live-secret-value\";"
+   ],
+   "explanation": "Code sent to the browser can be read. Keep secrets on the server, in a managed secret store.",
+   "answer": "Visitors can inspect the code and copy it",
+   "wrong": [
+    {
+     "text": "JavaScript encrypts the secret by itself",
+     "why": "It does not. The value is readable text."
+    },
+    {
+     "text": "The browser hides the value from its user",
+     "why": "It does not. Anyone can open the code."
+    },
+    {
+     "text": "The secret becomes a password hash",
+     "why": "The value stays as it is written."
+    }
+   ]
+  },
+  {
+   "id": "q36",
+   "type": "mc",
+   "question": "What is the main risk in this endpoint?",
+   "code": [
+    "GET /api/bookings",
+    "return bookingRepository.findAll();"
+   ],
+   "explanation": "Login and access checks are missing. Return only the records and fields that the user may see.",
+   "answer": "Any visitor may get private bookings",
+   "wrong": [
+    {
+     "text": "The endpoint hashes all booking data",
+     "why": "Nothing is hashed here."
+    },
+    {
+     "text": "It only changes the layout of the page",
+     "why": "It returns data. It does not change the layout."
+    },
+    {
+     "text": "The database can’t accept new bookings",
+     "why": "Reading the list does not block new bookings."
+    }
+   ]
+  },
+  {
+   "id": "q37",
+   "type": "mc",
+   "question": "buffer has 8 elements, indexed 0 to 7. Which line checks the index before writing?",
+   "explanation": "The condition must check both limits: not negative, and less than 8.",
+   "answer": "if (index >= 0 && index < 8) buffer[index] = value;",
+   "wrong": [
+    {
+     "text": "buffer[index] = value;",
+     "why": "There is no check at all."
+    },
+    {
+     "text": "if (index < 8) buffer[index] = value;",
+     "why": "A negative index still passes."
+    },
+    {
+     "text": "if (index >= 0) buffer[index] = value;",
+     "why": "An index of 8 or more still passes."
+    }
+   ]
+  },
+  {
+   "id": "q38",
+   "type": "mc",
+   "question": "Which code checks that account is a Student before using it as one?",
+   "explanation": "instanceof checks the real type before the cast. A wrong type is rejected safely.",
+   "answer": "if (account instanceof Student) { showGrade((Student) account); } else { reject(); }",
+   "wrong": [
+    {
+     "text": "Student s = (Student) account; showGrade(s);",
+     "why": "It casts without checking the type first."
+    },
+    {
+     "text": "showGrade((Student) getGuestAccount());",
+     "why": "It casts a Guest account to Student, which is the mistake itself."
+    },
+    {
+     "text": "Object value = account; showGrade((Student) value);",
+     "why": "Putting it in an Object first does not check its real type."
     }
    ]
   }

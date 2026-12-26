@@ -2,7 +2,7 @@
 // ?course=CODE&mode=missed for a unified course-wide review of every missed question.
 "use strict";
 (() => {
-const { esc, pad, mix, grade, toQ, getJson, loadState, saveState, recordVisit, chapterNumber, makeQuiz, crumbHTML, srsRecord, srsDueForCourse } = window.BrovaStudy;
+const { esc, pad, mix, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsDueForCourse } = window.BrovaStudy;
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/;
 const root = document.documentElement, main = document.getElementById("main");
 const SIZES = [10, 20, 30, 0];
@@ -40,7 +40,6 @@ const CHS = info.chapters.map(ch => ch.chapter);
 const FINAL_CHS = !isArchived && Array.isArray(info.finalChapters) ? info.finalChapters.filter(n => CHS.includes(n)) : [];
 const FINAL_SET = FINAL_CHS.length ? new Set(FINAL_CHS) : null;
 const chInfo = n => info.chapters.find(c => c.chapter === n);
-const chNum = n => chapterNumber(chInfo(n));
 
 recordVisit({
   url: `study/practice?course=${encodeURIComponent(course)}${mode === "due" ? "&mode=due" : mode === "missed" ? "&mode=missed" : ""}`,
@@ -121,7 +120,7 @@ function sizeLabel(s) { return s ? String(s) : "All"; }
 function summaryText() {
   if (!st.sel.length) return "Pick at least one chapter";
   const avail = poolSize(st.sel, st.checks), n = st.size ? Math.min(st.size, avail) : avail;
-  return `${n} question${n === 1 ? "" : "s"} from ${st.sel.length === 1 ? "chapter " + chNum(st.sel[0]) : st.sel.length + " chapters"} (${avail} available).`;
+  return `${n} question${n === 1 ? "" : "s"} from ${st.sel.length === 1 ? "chapter " + st.sel[0] : st.sel.length + " chapters"} (${avail} available).`;
 }
 function builderView() {
   const dueList = srsDueForCourse(course, CHS);
@@ -137,7 +136,7 @@ function builderView() {
   ${dueCard}${missedCard}
   <fieldset class="picks"><legend class="label">Chapters</legend>
   <div class="row pickall">${FINAL_SET ? `<button class="btn ghost sm" type="button" data-final>Select final (${FINAL_CHS.length})</button>` : ""}<button class="btn ghost sm" type="button" data-all>Select all</button><button class="btn ghost sm" type="button" data-none>Clear</button></div>
-  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.group ? ch.group.number : ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}${ch.group ? ` <span class="group-pill">${esc(ch.group.name)}</span>` : ""}${FINAL_SET && FINAL_SET.has(ch.chapter) ? ` <span class="final-pill">Final</span>` : ""}</span><span class="m">${ch.questions - ch.sections} quiz questions · ${ch.sections} quick checks</span></span></label>`).join("")}
+  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}${FINAL_SET && FINAL_SET.has(ch.chapter) ? ` <span class="final-pill">Final</span>` : ""}</span><span class="m">${ch.questions - ch.sections} quiz questions · ${ch.sections} quick checks</span></span></label>`).join("")}
   </fieldset>
   <div class="opts2"><div><div class="label" id="szl">How many questions</div><div class="sizes" role="group" aria-labelledby="szl">${SIZES.map(s => `<button type="button" data-size="${s}" aria-pressed="${st.size === s}">${sizeLabel(s)}</button>`).join("")}</div></div>
   <label class="tog"><input type="checkbox" id="checks"${st.checks ? " checked" : ""}> Include quick checks</label>
@@ -156,9 +155,9 @@ function roundView() {
   const isDue = st.roundMode === "due";
   const title = isDue ? "Due for review" : st.isMissed ? "Review missed questions" : "Practice round";
   return `${crumb(isDue ? "Due for review" : st.isMissed ? "Review missed" : "Practice")}<h1>${title}</h1>
-  <div class="quiz-head"><p class="meta" style="margin:0">${chs.length === 1 ? "Chapter" : "Chapters"} ${esc(chs.map(chNum).join(", "))} · ${s.n} questions, shuffled</p><label class="tog-sm"><input type="checkbox" id="recall-round"${st.recall ? " checked" : ""}> Hide choices first</label></div>
+  <div class="quiz-head"><p class="meta" style="margin:0">${chs.length === 1 ? "Chapter" : "Chapters"} ${chs.join(", ")} · ${s.n} questions, shuffled</p><label class="tog-sm"><input type="checkbox" id="recall-round"${st.recall ? " checked" : ""}> Hide choices first</label></div>
   <div class="prog"><i id="rprog" style="width:${s.done / s.n * 100}%"></i></div><p class="score" id="rscore">${progText(s)}</p>
-  ${st.round.map((id, i) => `<div class="pq" style="--c:var(--k${QCH[id] % 4})"><div class="label rlab"><span class="qn">${i + 1}</span> Chapter ${esc(chNum(QCH[id]))} · ${QKIND[id]}</div>${qHTML(id)}</div>`).join("")}
+  ${st.round.map((id, i) => `<div class="pq" style="--c:var(--k${QCH[id] % 4})"><div class="label rlab"><span class="qn">${i + 1}</span> Chapter ${QCH[id]} · ${QKIND[id]}</div>${qHTML(id)}</div>`).join("")}
   <div class="result" id="rres">${resultHTML()}</div>`;
 }
 function resultHTML() {
@@ -166,7 +165,7 @@ function resultHTML() {
   if (s.done < s.n) return `<p class="score">Answer all ${s.n} to see your result</p><div class="row">${again}</div>`;
   const miss = st.round.filter(i => !st.a[i].ok).length;
   const per = roundChapters().map(n => { const ids = st.round.filter(i => QCH[i] === n), ok = ids.filter(i => st.a[i].ok).length;
-    return `<li style="--c:var(--k${n % 4})"><span class="t">Ch ${esc(chNum(n))} · ${esc(chInfo(n).short || chInfo(n).title)}</span><span class="bar"><i style="width:${ok / ids.length * 100}%"></i></span><span class="v">${ok}/${ids.length}</span></li>`; }).join("");
+    return `<li style="--c:var(--k${n % 4})"><span class="t">Ch ${n} · ${esc(chInfo(n).short || chInfo(n).title)}</span><span class="bar"><i style="width:${ok / ids.length * 100}%"></i></span><span class="v">${ok}/${ids.length}</span></li>`; }).join("");
   const note = st.roundMode === "due" ? " Cards answered right step up to their next interval (1d → 3d → 7d → 14d)." : "";
   return `<h2>${s.ok} / ${s.n}</h2><p>${miss ? `You missed ${miss}. Retry just those, or start a fresh round.` : `All ${s.n} correct.`}${note}</p>
   ${roundChapters().length > 1 ? `<ul class="per">${per}</ul>` : ""}

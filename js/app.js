@@ -599,12 +599,11 @@ function prepCard(code, ch) {
 
 function chapterRow(code, ch, isFinal = false) {
   const p = studyProgress(code, ch.chapter, ch.questions);
-  // A chapter from another section's slides (`group`) keeps its lecture number and has a name tag.
-  const num = String(ch.group?.number ?? ch.chapter).padStart(2, "0");
+  const num = String(ch.chapter).padStart(2, "0");
   return el("a", { class: "ledger-row chapter-row", href: chapterLink(code, ch.chapter) },
     el("span", { class: "chapter-idx" }, ch.label ? "Prep" : num),
     el("span", { class: "chapter-info" },
-      el("span", { class: "chapter-title" }, ch.title, ch.group ? el("span", { class: "group-pill" }, ch.group.name) : null, isFinal ? el("span", { class: "final-pill" }, "Final") : null),
+      el("span", { class: "chapter-title" }, ch.title, isFinal ? el("span", { class: "final-pill" }, "Final") : null),
       el("span", { class: "row-meta" }, `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`)),
     el("span", { class: "chapter-side" },
       p
