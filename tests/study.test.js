@@ -79,18 +79,18 @@ test("checks figures", async (t) => {
   t.after(() => rm(root, { recursive: true, force: true }));
   const dir = path.join(root, "data", "study", "sec3204");
   await mkdir(dir, { recursive: true });
-  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch06.json"), "utf8"));
   const [a, b] = bad.sections.flatMap((s) => s.extras ?? []).filter((x) => x.kind === "figure");
   a.items.find((it) => it.s === "box").w = a.w + 1;
   a.items.find((it) => it.s === "line").p[0] = [-1, 0];
   b.caption = "<p>{nosuchterm}</p>";
-  await writeFile(path.join(dir, "ch04.json"), JSON.stringify(bad));
+  await writeFile(path.join(dir, "ch06.json"), JSON.stringify(bad));
   const { problems } = await validateStudy({ root, config });
   assert.deepEqual(problems.map((p) => p.rule).sort(), ["study-figure", "study-figure", "unknown-term"]);
 });
 
 test("a chapter still makes sense once its added slides are hidden", async () => {
-  const good = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
+  const good = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch06.json"), "utf8"));
   const problemsAfter = (change) => { const data = structuredClone(good); change(data); return addedProblems(data); };
   const isAdded = (item) => item.from !== undefined;
   assert.deepEqual(problemsAfter(() => {}), []);
@@ -162,15 +162,15 @@ test("builds the study pages and their index", async (t) => {
   assert.deepEqual(index.courses[3].chapters.map((c) => c.chapter), [5, 6, 7, 8, 10, 11, 12, 13]);
 
   // Slides added from another section: the index has what to take off, and search marks them.
-  const ch4 = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
-  const entry = index.courses[2].chapters.find((c) => c.chapter === 4);
-  assert.equal(entry.minutes, ch4.minutes + ch4.added.minutes);
-  assert.equal(entry.questions, ch4.sections.length + ch4.quiz.length);
-  assert.deepEqual(entry.added.ids, [...ch4.sections, ...ch4.quiz].filter((x) => x.from).map((x) => `ch4-${x.id}`));
+  const ch6 = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch06.json"), "utf8"));
+  const entry = index.courses[2].chapters.find((c) => c.chapter === 6);
+  assert.equal(entry.minutes, ch6.minutes + ch6.added.minutes);
+  assert.equal(entry.questions, ch6.sections.length + ch6.quiz.length);
+  assert.deepEqual(entry.added.ids, [...ch6.sections, ...ch6.quiz].filter((x) => x.from).map((x) => `ch6-${x.id}`));
   assert.equal(index.courses[2].chapters.find((c) => c.chapter === 1).added, undefined);
   const search = JSON.parse(await readFile(path.join(outDir, "data", "search-index.json"), "utf8"));
   const hit = (s) => search.find((x) => x.c === "SEC3204" && x.t === "section" && x.title === s.title);
-  for (const s of ch4.sections) assert.equal(hit(s).added, s.from ? 1 : undefined, s.title);
+  for (const s of ch6.sections) assert.equal(hit(s).added, s.from ? 1 : undefined, s.title);
 
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
