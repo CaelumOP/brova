@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { htmlProblems, validateStudy } from "../scripts/lib/validate-study.js";
+import { htmlProblems, plainTextEntities, validateStudy } from "../scripts/lib/validate-study.js";
 import { buildSite } from "../scripts/lib/build-site.js";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
@@ -82,6 +82,16 @@ test("htmlProblems rejects tags, attributes, stray brackets and bare ampersands"
   assert.match(htmlProblems("<p><b>a</p>")[0], /does not match/);
 });
 
+test("plain-text fields may not hold HTML entities, unless the text is about encoding", async () => {
+  const good = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3205", "ch05.json"), "utf8"));
+  assert.deepEqual(plainTextEntities(good), []);
+  const bad = structuredClone(good);
+  bad.quiz[0].wrong[1].text = "a &quot;quoted&quot; option";
+  bad.rules[0].t = "Client &amp; server";
+  bad.sections[0].cue.q = "Why is &lt; written that way when a page escapes output?";
+  assert.deepEqual(plainTextEntities(bad), [["quiz 1 (q1)", "&quot;"], ["rule 1 title", "&amp;"]]);
+});
+
 test("every committed study chapter is valid", async () => {
   const { problems, chapters, index } = await validateStudy({ root: repo, config });
   assert.deepEqual(problems, []);
@@ -124,11 +134,42 @@ test("builds the study pages and their index", async (t) => {
   assert.ok(existsSync(path.join(outDir, "fonts", "inter", "inter-latin-var.woff2")));
 });
 
-test("typed answers with maths are graded exactly, words forgive small typos", async () => {
+// Runs study/core.js without a browser and returns its helpers.
+async function loadCore(extra = {}) {
   const { runInNewContext } = await import("node:vm");
-  const ctx = { window: {}, document: { documentElement: { dataset: {} }, addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } } };
+  const ctx = { window: {}, document: { documentElement: { dataset: {} }, addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; } }, ...extra };
   runInNewContext(await readFile(path.join(repo, "study", "core.js"), "utf8"), ctx);
-  const { grade, toQ } = ctx.window.BrovaStudy;
+  return ctx.window.BrovaStudy;
+}
+
+test("spaced repetition steps a question up only once it is due", async () => {
+  const store = new Map();
+  let now = 1_000_000_000_000;
+  const DAY = 86_400_000;
+  const { srsRecord } = await loadCore({
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+    Date: { now: () => now },
+  });
+  const answer = (ok) => { const { box, due } = srsRecord("sec3204", 1, "ch1-q1", ok); return [box, (due - now) / DAY]; };
+  assert.deepEqual(answer(true), [2, 1]);
+  assert.deepEqual(answer(true), [2, 1]); // again the same day: nothing moves
+  now += DAY / 2;
+  assert.deepEqual(answer(true), [2, 0.5]);
+  now += DAY / 2;
+  assert.deepEqual(answer(true), [3, 3]); // due now: one step up
+  assert.deepEqual(answer(false), [1, 0]); // a miss always starts over
+  assert.deepEqual(answer(true), [2, 1]);
+});
+
+test("the offline shell holds every script and style the pages load", async () => {
+  const sw = await readFile(path.join(repo, "sw.js"), "utf8");
+  for (const dir of ["js", "css", "study"]) {
+    for (const name of await readdir(path.join(repo, dir))) assert.ok(sw.includes(`"${dir}/${name}`), `${dir}/${name} is not in SHELL in sw.js`);
+  }
+});
+
+test("typed answers with maths are graded exactly, words forgive small typos", async () => {
+  const { grade, toQ } = await loadCore();
   const q = (answer, accept) => toQ({ type: "typed", question: "q", explanation: "x", answer, accept });
   assert.equal(grade(q("n^2"), "n²").ok, true);
   assert.equal(grade(q("n log n"), "Θ(n log n)").ok, true);

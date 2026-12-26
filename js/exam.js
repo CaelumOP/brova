@@ -40,10 +40,14 @@ const state = {
   activePos: 0,             // position in qOrder
   result: null,
   isRetrySubset: false,
+  submitArmedAt: 0,         // when Submit was pressed with blanks left; 0 = not pressed
 };
 
 let arrowKeyMove = false;
 let timerHandle = null;
+let disarmHandle = null;
+const ARM_MS = 6000;        // how long "press again to submit" stays up
+const DOUBLE_TAP_MS = 500;  // a second press this soon is a double tap, not a confirmation
 let restoredNotice = false;
 const ui = {
   title: null, summary: null, mainButton: null, legend: null, countLabel: null,
@@ -104,8 +108,16 @@ function loadProgress() {
 }
 
 function initOrderAndOptions(subset = null) {
-  const base = subset ? [...subset] : state.exam.questions.map((_, i) => i);
+  initQuestionOrder(subset);
+  initOptionOrders();
+}
+
+function initQuestionOrder(subset) {
+  const base = subset ? [...subset].sort((a, b) => a - b) : state.exam.questions.map((_, i) => i);
   state.qOrder = state.shuffleQ ? shuffleArr(base) : base;
+}
+
+function initOptionOrders() {
   state.optOrders = {};
   for (const idx of state.qOrder) {
     const q = state.exam.questions[idx];
@@ -331,11 +343,11 @@ function renderControls() {
 
   const shuffleQToggle = mkToggle(state.shuffleQ, "Shuffle questions", (val) => {
     state.shuffleQ = val;
-    restartWithOrder(state.isRetrySubset ? state.qOrder : null);
+    reorder(() => initQuestionOrder(state.isRetrySubset ? state.qOrder : null));
   });
   const shuffleOptToggle = mkToggle(state.shuffleOpts, "Shuffle options", (val) => {
     state.shuffleOpts = val;
-    restartWithOrder(state.isRetrySubset ? state.qOrder : null);
+    reorder(initOptionOrders);
   });
 
   const restoredBar = restoredNotice
@@ -371,7 +383,19 @@ function switchMode(nextMode) {
   announce(nextMode === "rehearsal" ? "Switched to Rehearsal mode." : "Switched to Instant check mode.");
 }
 
+// Applies a changed shuffle setting to the questions on the page. Answers, flags and checked
+// questions are stored by original question and option, so they all stay as they are.
+function reorder(applyOrder) {
+  const current = state.qOrder[state.activePos];
+  applyOrder();
+  state.activePos = Math.max(0, state.qOrder.indexOf(current));
+  if (state.result) state.result = computeResult();
+  saveProgress();
+  render();
+}
+
 function render() {
+  disarmSubmit();
   const { exam, course, semester, manifest } = state;
   document.title = `${exam.title} — Brova · بروفة`;
 
@@ -419,8 +443,6 @@ function render() {
       el("span", {}, `Incorrect ${state.result.incorrect}`),
       el("span", {}, `Unanswered ${state.result.unanswered}`),
     );
-    ui.mainButton.replaceChildren("Retake full exam");
-    if (ui.mobileMainButton) ui.mobileMainButton.replaceChildren("Retake");
   } else {
     for (const idx of state.qOrder) {
       if (state.revealed[idx]) reveal(idx, { silent: true });
@@ -523,12 +545,11 @@ function renderMap() {
   ui.progressFill = el("span", { class: "bar-fill" });
   ui.timerEl = el("span", { class: "map-timer", hidden: true });
   ui.legend = el("p", { class: "map-legend", hidden: true });
-  const btnLabel = state.result ? "Retake full exam" : state.mode === "rehearsal" ? "Submit and grade" : "Finish and see score";
   ui.mainButton = el("button", {
     type: "button",
     class: "button-primary",
-    onclick: () => (state.result ? retake(false) : finish()),
-  }, btnLabel);
+    onclick: pressMain,
+  }, mainLabels()[0]);
 
   const mkFilter = (key, label) => {
     const b = el("button", {
@@ -574,20 +595,19 @@ function renderMap() {
 function renderMobileBar() {
   ui.mobileCount = el("span", { class: "mobile-bar-count" }, `0 / ${state.qOrder.length}`);
   ui.mobileTimer = el("span", { class: "map-timer mobile-bar-timer", hidden: true });
-  const mapBtn = el("button", {
+  ui.mobileMapButton = el("button", {
     type: "button",
     class: "button-secondary mobile-bar-map",
     onclick: () => document.getElementById("exam-map")?.scrollIntoView({ behavior: "smooth", block: "start" }),
   }, "Questions");
-  const mobileLabel = state.result ? "Retake" : state.mode === "rehearsal" ? "Submit" : "Finish";
   ui.mobileMainButton = el("button", {
     type: "button",
     class: "button-primary mobile-bar-submit",
-    onclick: () => (state.result ? retake(false) : finish()),
-  }, mobileLabel);
+    onclick: pressMain,
+  }, mainLabels()[1]);
   return el("div", { class: "exam-mobile-bar", role: "region", "aria-label": "Exam status and actions" },
     el("div", { class: "mobile-bar-info" }, ui.mobileCount, ui.mobileTimer),
-    el("div", { class: "mobile-bar-actions" }, mapBtn, ui.mobileMainButton));
+    el("div", { class: "mobile-bar-actions" }, ui.mobileMapButton, ui.mobileMainButton));
 }
 
 function renderNextCard(manifest) {
@@ -602,8 +622,50 @@ function renderNextCard(manifest) {
 
 // ---- Interaction ----
 
+function blankCount() {
+  return state.qOrder.filter((i) => state.answers[i] === null || state.answers[i] === undefined).length;
+}
+
+// [question map button, phone bar button]
+function mainLabels() {
+  if (state.result) return ["Retake full exam", "Retake"];
+  if (state.submitArmedAt) return [`${blankCount()} blank · press again to submit`, `${blankCount()} blank, submit?`];
+  return state.mode === "rehearsal" ? ["Submit and grade", "Submit"] : ["Finish and see score", "Finish"];
+}
+
+function updateMainButtons() {
+  const [main, mobile] = mainLabels();
+  ui.mainButton?.replaceChildren(main);
+  ui.mobileMainButton?.replaceChildren(mobile);
+  // The longer "submit?" label needs the room on a narrow phone.
+  if (ui.mobileMapButton) ui.mobileMapButton.hidden = Boolean(state.submitArmedAt);
+}
+
+function disarmSubmit() {
+  clearTimeout(disarmHandle);
+  if (!state.submitArmedAt) return;
+  state.submitArmedAt = 0;
+  updateMainButtons();
+}
+
+// Submitting grades the exam for good, so with blank questions it takes a second press.
+function pressMain() {
+  if (state.result) { retake(false); return; }
+  const blank = blankCount();
+  if (blank && !state.submitArmedAt) {
+    state.submitArmedAt = Date.now();
+    updateMainButtons();
+    announce(`${blank} ${blank === 1 ? "question is" : "questions are"} blank. Press again to submit.`);
+    disarmHandle = setTimeout(disarmSubmit, ARM_MS);
+    return;
+  }
+  if (blank && Date.now() - state.submitArmedAt < DOUBLE_TAP_MS) return;
+  finish();
+}
+
 function choose(origIdx, value) {
   if (state.revealed[origIdx] || state.result) return;
+  disarmSubmit();
   state.answers[origIdx] = value;
   const link = ui.mapLinks[origIdx];
   if (link) link.classList.add("answered");
@@ -677,7 +739,8 @@ function installShortcuts() {
     }
     const curOrigIdx = state.qOrder[state.activePos];
     if (curOrigIdx === undefined) return;
-    if (key === "f") {
+    // On a true/false question F picks False, as its label shows; flag it with the button.
+    if (key === "f" && state.exam.questions[curOrigIdx].type !== "tf") {
       event.preventDefault();
       toggleFlag(curOrigIdx);
       return;
@@ -763,6 +826,7 @@ function reveal(origIdx, { silent = false } = {}) {
 
 function finish() {
   stopTimer();
+  disarmSubmit();
   state.qOrder.forEach((origIdx) => {
     if (!state.revealed[origIdx]) reveal(origIdx, { silent: true });
   });
@@ -774,8 +838,7 @@ function finish() {
     el("span", {}, `Incorrect ${state.result.incorrect}`),
     el("span", {}, `Unanswered ${state.result.unanswered}`),
   );
-  ui.mainButton.replaceChildren("Retake full exam");
-  if (ui.mobileMainButton) ui.mobileMainButton.replaceChildren("Retake");
+  updateMainButtons();
   updateTimerUI();
   saveProgress();
   announce(`Exam graded. Score ${state.result.correct} out of ${state.result.total}, ${state.result.percent} percent.`);

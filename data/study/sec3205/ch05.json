@@ -45,7 +45,7 @@
       ],
       "check": {
         "type": "mc",
-        "question": "Why are modern back ends often described as getting &quot;thinner&quot;?",
+        "question": "Why are modern back ends often described as getting \"thinner\"?",
         "answer": "JS builds most of the UI while back ends handle APIs, data, and app security",
         "wrong": [
           { "text": "Modern browsers can safely connect straight to production databases without any server", "why": "Browsers are untrusted clients and must never talk directly to production databases." },
@@ -71,7 +71,7 @@
         "wrong": [
           { "text": "PHP variable names ignore capitalization, and constants must always begin with a $ prefix", "why": "PHP variable names are case-sensitive, and constants never take a $ prefix." },
           { "text": "Every PHP variable must declare a fixed type like int or string before it can store a value", "why": "PHP is dynamically and loosely typed; types are inferred from the assigned value." },
-          { "text": "The browser downloads and executes the &lt;?php ?&gt; block directly alongside client-side JavaScript", "why": "PHP runs strictly on the server; the browser receives only the generated output." }
+          { "text": "The browser downloads and executes the <?php ?> block directly alongside client-side JavaScript", "why": "PHP runs strictly on the server; the browser receives only the generated output." }
         ],
         "hints": ["Remember the two rules for $: variables always need it, constants never do."],
         "explanation": "In PHP, variables always start with $ and are case-sensitive ($count ≠ $Count). Constants are created with define(\"NAME\", value) and referenced without $."
@@ -102,12 +102,12 @@
       ],
       "check": {
         "type": "mc",
-        "question": "Which PHP snippet outputs &quot;The box is 1.57 pounds.&quot; given $product = &quot;box&quot; and $weight = 1.56789?",
-        "answer": "printf(&quot;The %s is %.2f pounds.&quot;, $product, $weight);",
+        "question": "Which PHP snippet outputs \"The box is 1.57 pounds.\" given $product = \"box\" and $weight = 1.56789?",
+        "answer": "printf(\"The %s is %.2f pounds.\", $product, $weight);",
         "wrong": [
           { "text": "printf('The %d is %.2s pounds.', $product, $weight);", "why": "%d expects an integer, not a string, and %.2s truncates a string rather than rounding a float." },
           { "text": "echo 'The $product is ' + $weight + ' pounds.';", "why": "Single quotes will not expand $product, and PHP uses dot (.) not plus (+) for string concatenation." },
-          { "text": "printf(&quot;The %x is %b pounds.&quot;, $product, $weight);", "why": "%x prints hexadecimal and %b prints binary rather than a string and decimal float." }
+          { "text": "printf(\"The %x is %b pounds.\", $product, $weight);", "why": "%x prints hexadecimal and %b prints binary rather than a string and decimal float." }
         ],
         "hints": ["Pick the specifier for string and the specifier for float rounded to two decimal places."],
         "explanation": "Use %s for the string $product and %.2f for the float $weight formatted to two decimal places (1.57)."
@@ -182,7 +182,7 @@
             "class Artist {",
             "  public $firstName;",
             "  function __construct($firstName) {",
-            "    $this-&gt;firstName = $firstName;",
+            "    $this->firstName = $firstName;",
             "  }",
             "}"
           ],
@@ -194,9 +194,9 @@
         "question": "Inside class Artist, how do you increment a public static property named $artistCount?",
         "answer": "self::$artistCount++;",
         "wrong": [
-          { "text": "$this-&gt;artistCount++;", "why": "$this-> refers to one object instance, not a static member shared by the whole class." },
+          { "text": "$this->artistCount++;", "why": "$this-> refers to one object instance, not a static member shared by the whole class." },
           { "text": "artistCount++;", "why": "Static properties still require the $ prefix and class/self scope operator (::)." },
-          { "text": "$this::$artistCount++;", "why": "Inside the class, PHP uses self:: (not $this::) to reference static class properties." }
+          { "text": "Artist->artistCount++;", "why": "The -> arrow works on an object, not on a class name. A class name needs :: and the $ prefix, as in Artist::$artistCount." }
         ],
         "hints": ["Think of the shared attendance counter on the classroom wall."],
         "explanation": "Use self::$property inside the class (and ClassName::$property outside it) to reach static members."
@@ -217,11 +217,11 @@
       },
       "check": {
         "type": "mc",
-        "question": "A user checks both Monday and Tuesday in a form using &lt;input type=&quot;checkbox&quot; name=&quot;day&quot;&gt; (without brackets). What does $_GET[&quot;day&quot;] hold in PHP?",
-        "answer": "Only the last checked checkbox value (&quot;Tuesday&quot;)",
+        "question": "A user checks both Monday and Tuesday in a form using <input type=\"checkbox\" name=\"day\"> (without brackets). What does $_GET[\"day\"] hold in PHP?",
+        "answer": "Only the last checked checkbox value (\"Tuesday\")",
         "wrong": [
-          { "text": "An automatic array [&quot;Monday&quot;, &quot;Tuesday&quot;] with count() equal to 2", "why": "PHP only builds an array when the HTML input name ends with empty brackets: day[]." },
-          { "text": "A comma-separated string &quot;Monday,Tuesday&quot;", "why": "PHP overwrites the scalar key rather than joining checked values with commas." },
+          { "text": "An automatic array [\"Monday\", \"Tuesday\"] with count() equal to 2", "why": "PHP only builds an array when the HTML input name ends with empty brackets: day[]." },
+          { "text": "A comma-separated string \"Monday,Tuesday\"", "why": "PHP overwrites the scalar key rather than joining checked values with commas." },
           { "text": "Null, because PHP rejects duplicate checkbox names completely", "why": "PHP accepts duplicate keys and simply lets the later value overwrite the earlier one." }
         ],
         "hints": ["Recall why the slide highlights the [] brackets on checkbox input names."],
@@ -233,7 +233,7 @@
       "title": "Sanitizing Inputs, Varieties of Input & Boundary Validation",
       "html": "<p><b>Rule #1:</b> Distrust <b>all</b> user input—query strings, form values, hidden fields, and cookies. Always handle values that (1) don't exist, (2) have no value, (3) are the wrong type or out of range, or (4) aren't found in the database. For example, verify an ID with <code>is_int()</code> (and use parameterized queries—plus note the lecture's <code>mysqli_real_escape_string</code> example) and redirect to an error page with <code>exit()</code> if invalid.</p><p><b>Varieties of input:</b></p><ul><li><b>Strict (e.g., Username):</b> Max 8 letters only → validate tightly.</li><li><b>Flexible (e.g., Address):</b> Letters, numbers, spaces, <code>-</code>, <code>'</code> → still cap length (~50) and block HTML.</li><li><b>Anything (e.g., Blog post):</b> May legitimately hold attack-like strings → store and display safely instead of simply rejecting.</li><li><b>Hidden fields &amp; cookies:</b> Created by the server, yet editable by attackers → validate strictly and log tampering.</li></ul><p><b>Five approaches to handling input:</b></p><table><thead><tr><th>Approach</th><th>Core idea</th><th>Strength / Example</th></tr></thead><tbody><tr><td><b>Reject known bad</b> ({blacklist|blacklist})</td><td>Block known attack strings</td><td><b>Weakest</b> — bypassed by <code>SeLeCt</code>, <code>or 2=2--</code>, <code>prompt()</code></td></tr><tr><td><b>Accept known good</b> ({whitelist|whitelist})</td><td>Allow only valid patterns</td><td><b>Strongest</b> — e.g., 6 letters/digits only</td></tr><tr><td><b>Sanitization</b></td><td>Remove or encode dangerous characters</td><td>HTML-encode output to stop XSS</td></tr><tr><td><b>Safe data handling</b></td><td>Pass data to safe APIs</td><td>Parameterized SQL queries</td></tr><tr><td><b>Semantic checks</b></td><td>Check business meaning</td><td>&quot;Does this account belong to this user?&quot;</td></tr></tbody></table><div class=\"flow\"><b>{boundary|Boundary validation}:</b> Browser (untrusted) → <i>check</i> → Web app (server) → <i>check</i> → Database (SQL) → <i>check</i> → OS/other commands.</div><p>Client-side checks improve UX speed, but give <b>zero security</b>. Validate once where data enters the server, and again before each component—using rules tailored to that destination (HTML-encoding for XSS, blocking shell metacharacters for OS commands).</p>",
       "cue": {
-        "q": "Why is blacklisting (&quot;reject known bad&quot;) weaker than whitelisting (&quot;accept known good&quot;)?",
+        "q": "Why is blacklisting (\"reject known bad\") weaker than whitelisting (\"accept known good\")?",
         "a": "Attackers easily bypass blacklists with variations like mixed case (SeLeCt), alternative logic (or 2=2--), or different functions (prompt()). Whitelisting accepts only strictly valid shapes."
       },
       "check": {
@@ -246,7 +246,7 @@
           { "text": "Checking input once is actually identical to whitelisting across every database and shell", "why": "HTML, SQL, and OS shells interpret completely different special characters." }
         ],
         "hints": ["Compare what characters are dangerous in HTML vs SQL vs an OS command."],
-        "explanation": "Each component interprets input differently (e.g., > in HTML, quotes in SQL, &amp; or ; in OS shells), and data transforms as it moves through the application."
+        "explanation": "Each component interprets input differently (e.g., > in HTML, quotes in SQL, & or ; in OS shells), and data transforms as it moves through the application."
       }
     },
     {
@@ -274,11 +274,11 @@
   "sheet": "Everything from Lecture 5 on one page: PHP syntax, include rules, superglobals, and server-side defense.",
   "rules": [
     { "t": "Client vs Server", "h": "<div class=\"note\">Front end = steps 1 &amp; 5 (HTML/CSS/JS, untrusted). Back end = steps 2–4 (PHP/API/DB/security). Only generated HTML reaches the browser.</div>" },
-    { "t": "Variables &amp; Constants", "h": "<div class=\"eq\">$count ≠ $Count &nbsp;·&nbsp; define(&quot;NAME&quot;, val) (no $)</div>" },
-    { "t": "Quotes &amp; Joining", "h": "<div class=\"note\"><code>'single'</code> = literal. <code>&quot;double&quot;</code> = escapes + expands <code>$var</code>. Join with <code>.</code> (append <code>.=</code>). Shorthand: <code>&lt;?= $x ?&gt;</code>.</div>" },
+    { "t": "Variables & Constants", "h": "<div class=\"eq\">$count ≠ $Count &nbsp;·&nbsp; define(&quot;NAME&quot;, val) (no $)</div>" },
+    { "t": "Quotes & Joining", "h": "<div class=\"note\"><code>'single'</code> = literal. <code>&quot;double&quot;</code> = escapes + expands <code>$var</code>. Join with <code>.</code> (append <code>.=</code>). Shorthand: <code>&lt;?= $x ?&gt;</code>.</div>" },
     { "t": "Include Statements", "h": "<div class=\"note\"><code>include</code> = warn &amp; repeat · <code>include_once</code> = warn &amp; skip · <code>require</code> = stop &amp; repeat · <code>require_once</code> = stop &amp; skip.</div>" },
-    { "t": "$this-&gt; vs self::", "h": "<div class=\"eq\">$this-&gt;prop (one object) &nbsp;·&nbsp; self::$count (shared class)</div>" },
-    { "t": "Form &amp; Header Rules", "h": "<div class=\"note\">Checkboxes need <code>name=&quot;day[]&quot;</code> for an array. Check <code>REQUEST_METHOD</code> + <code>isset()</code>. Call <code>header()</code> <b>before</b> any output.</div>" },
+    { "t": "$this-> vs self::", "h": "<div class=\"eq\">$this-&gt;prop (one object) &nbsp;·&nbsp; self::$count (shared class)</div>" },
+    { "t": "Form & Header Rules", "h": "<div class=\"note\">Checkboxes need <code>name=&quot;day[]&quot;</code> for an array. Check <code>REQUEST_METHOD</code> + <code>isset()</code>. Call <code>header()</code> <b>before</b> any output.</div>" },
     { "t": "Server-Side Defense", "h": "<div class=\"note\">Whitelist &gt; Blacklist · Validate at every boundary · <code>display_errors</code> off + <code>error_log()</code> · Protect separate audit logs · Lock down admin pages.</div>" }
   ],
   "quiz": [
@@ -286,9 +286,9 @@
       "id": "q1",
       "type": "mc",
       "question": "Which statement correctly describes what happens when a user opens a .php page in a web browser?",
-      "answer": "The server executes &lt;?php ?&gt; and sends only the generated HTML to browsers",
+      "answer": "The server executes <?php ?> and sends only the generated HTML to browsers",
       "wrong": [
-        { "text": "The browser downloads the raw PHP file and executes &lt;?php ?&gt; blocks inside JavaScript", "why": "Browsers do not execute PHP; it runs exclusively on the web server." },
+        { "text": "The browser downloads the raw PHP file and executes <?php ?> blocks inside JavaScript", "why": "Browsers do not execute PHP; it runs exclusively on the web server." },
         { "text": "Both the PHP source code and the generated HTML are embedded inside View Source", "why": "Raw PHP code is never transmitted to the browser." },
         { "text": "The server compiles PHP scripts into cached WebAssembly modules before sending them", "why": "PHP executes on the server and sends response output (HTML, JSON), not compiled WebAssembly." }
       ],
@@ -311,7 +311,7 @@
     {
       "id": "q3",
       "type": "mc",
-      "question": "What does the PHP code echo 'Hello $user\\n'; print if $user = &quot;Sara&quot;?",
+      "question": "What does the PHP code echo 'Hello $user\\n'; print if $user = \"Sara\"?",
       "answer": "Hello $user\\n literally, because single quotes skip variable expansion here",
       "wrong": [
         { "text": "Hello Sara followed by a newline, because all PHP strings expand variables", "why": "Only double-quoted strings expand variables and interpret \\n." },
@@ -324,7 +324,7 @@
     {
       "id": "q4",
       "type": "mc",
-      "question": "What is the output of echo &quot;A&quot; . &quot;B&quot;; in PHP?",
+      "question": "What is the output of echo \"A\" . \"B\"; in PHP?",
       "answer": "AB, because the dot operator concatenates two strings together in PHP",
       "wrong": [
         { "text": "A syntax error, because PHP only supports + for joining strings together", "why": "PHP uses . for string concatenation; + performs numeric addition." },
@@ -337,12 +337,12 @@
     {
       "id": "q5",
       "type": "mc",
-      "question": "Which PHP shorthand is exactly equivalent to &lt;?php echo $url; ?&gt; inside an HTML attribute?",
-      "answer": "&lt;?= $url ?&gt;",
+      "question": "Which PHP shorthand is exactly equivalent to <?php echo $url; ?> inside an HTML attribute?",
+      "answer": "<?= $url ?>",
       "wrong": [
-        { "text": "&lt;?+ $url ?&gt;", "why": "<?+ is not valid PHP syntax." },
-        { "text": "&lt;?% $url ?&gt;", "why": "<?% is not valid PHP syntax." },
-        { "text": "&lt;?$ $url ?&gt;", "why": "<?$ is not valid PHP syntax." }
+        { "text": "<?+ $url ?>", "why": "<?+ is not valid PHP syntax." },
+        { "text": "<?% $url ?>", "why": "<?% is not valid PHP syntax." },
+        { "text": "<?$ $url ?>", "why": "<?$ is not valid PHP syntax." }
       ],
       "hints": ["Look for the equals-sign short echo tag."],
       "explanation": "<?= $x ?> is PHP's built-in shorthand for <?php echo $x ?>, useful when injecting values into HTML."
@@ -441,7 +441,7 @@
     {
       "id": "q13",
       "type": "mc",
-      "question": "What happens if you call header(&quot;Location: error.php&quot;) after echo &quot;Hi&quot; has already run?",
+      "question": "What happens if you call header(\"Location: error.php\") after echo \"Hi\" has already run?",
       "answer": "It fails because HTTP response headers must be sent before any body output",
       "wrong": [
         { "text": "PHP automatically deletes the echo text and redirects cleanly with zero warnings", "why": "Once output has been sent, HTTP headers are already flushed unless output buffering is enabled." },

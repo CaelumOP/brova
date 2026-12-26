@@ -122,8 +122,8 @@
           "lang": "python",
           "lines": [
             "import subprocess",
-            "host = request.args.get(&quot;host&quot;, &quot;&quot;)",
-            "cmd = &quot;ping -c 1 &quot; + host",
+            "host = request.args.get(\"host\", \"\")",
+            "cmd = \"ping -c 1 \" + host",
             "subprocess.run(cmd, shell=True)"
           ],
           "bug": 3,
@@ -131,9 +131,9 @@
           "why": "Passing a concatenated string with shell=True lets shell metacharacters in host inject arbitrary OS commands.",
           "fix": [
             "import subprocess, re",
-            "host = request.args.get(&quot;host&quot;, &quot;&quot;)",
-            "if not re.fullmatch(r&quot;[a-zA-Z0-9.-]+&quot;, host): abort(400)",
-            "subprocess.run([&quot;ping&quot;, &quot;-c&quot;, &quot;1&quot;, host], shell=False)"
+            "host = request.args.get(\"host\", \"\")",
+            "if not re.fullmatch(r\"[a-zA-Z0-9.-]+\", host): abort(400)",
+            "subprocess.run([\"ping\", \"-c\", \"1\", host], shell=False)"
           ],
           "fixWhy": "Allowlist the input shape and pass arguments as a structured array with shell=False (or use a library API)."
         }
@@ -347,11 +347,11 @@
       "h": "<div class=\"flow\">Untrusted input → App function → Interpreter / service → Impact</div>"
     },
     {
-      "t": "OS Command &amp; Path",
+      "t": "OS Command & Path",
       "h": "<div class=\"note\">Avoid shells (use libraries / arg arrays + allowlists). Canonicalize paths, use opaque IDs, and enforce filesystem permissions.</div>"
     },
     {
-      "t": "XML, SSRF &amp; Mail",
+      "t": "XML, SSRF & Mail",
       "h": "<div class=\"note\">XML: disable external entities + schema/size check. SSRF: allowlist + validate resolved IP + block metadata/private. Mail: reject CR/LF.</div>"
     },
     {

@@ -201,6 +201,7 @@ export function initSearch() {
     );
     dialog.addEventListener("click", (event) => {
       if (event.target === dialog) dialog.close();
+      else if (event.target.closest("a") && !event.metaKey && !event.ctrlKey && !event.shiftKey) dialog.close();
     });
     input.addEventListener("input", () => renderResults(input.value));
     input.addEventListener("keydown", (event) => {
@@ -212,6 +213,7 @@ export function initSearch() {
         if (matches.length) { active = (active - 1 + matches.length) % matches.length; highlightActive(); }
       } else if (event.key === "Enter" && matches[active]) {
         event.preventDefault();
+        dialog.close(); // the result may be on this same page
         location.href = matches[active].url;
       } else if (event.key === "Escape") {
         event.preventDefault();

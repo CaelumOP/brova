@@ -57,6 +57,7 @@ if (typeof st.checks !== "boolean") st.checks = false;
 if (typeof st.recall !== "boolean") st.recall = false;
 if (!SIZES.includes(st.size)) st.size = 20;
 if (!Array.isArray(st.round)) st.round = null;
+if (!st.kept || typeof st.kept !== "object" || !Array.isArray(st.kept.round)) delete st.kept;
 const save = () => saveState(KEY, st);
 
 const Q = {}, QCH = {}, QKIND = {}, QORIG = {}, loaded = {};
@@ -105,7 +106,14 @@ function draw(sel, checks, size) {
   for (let i = 0; out.length < want; i++) for (const p of mix(pools)) { if (i < p.length && out.length < want) out.push(p[i]); }
   return mix(out);
 }
-function newRound(ids, roundMode = "") { st.round = ids; st.roundMode = roundMode; st.isMissed = roundMode === "missed"; st.a = {}; st.ord = {}; save(); ensureOrders(ids); }
+/* A review round (due or missed) takes the place of the practice round on screen. The practice
+   round waits in st.kept, and the practice page brings it back. */
+const isReview = () => st.isMissed || st.roundMode === "due" || st.roundMode === "missed";
+function keepPractice() { if (st.round && !isReview()) st.kept = { round: st.round, a: st.a, ord: st.ord }; }
+function clearRound() { st.round = null; st.roundMode = ""; st.isMissed = false; st.a = {}; st.ord = {}; save(); }
+function restorePractice() { if (!st.kept || (st.round && !isReview())) return;
+  const k = st.kept; delete st.kept; clearRound(); st.round = k.round; st.a = k.a || {}; st.ord = k.ord || {}; save(); }
+function newRound(ids, roundMode = "") { if (roundMode) keepPractice(); else delete st.kept; st.round = ids; st.roundMode = roundMode; st.isMissed = roundMode === "missed"; st.a = {}; st.ord = {}; save(); ensureOrders(ids); }
 
 function crumb(here) { return crumbHTML(courseLink, `${info.code} ${info.name.en}`, here); }
 function sizeLabel(s) { return s ? String(s) : "All"; }
@@ -180,10 +188,8 @@ function answer(id, rec) {
 async function launchDue() {
   const dueList = srsDueForCourse(course, CHS);
   if (!dueList.length) {
-    st.round = null;
-    st.roundMode = "";
-    st.isMissed = false;
-    save();
+    keepPractice();
+    clearRound();
     main.innerHTML = `${crumb("Due for review")}<h1>All caught up</h1><p class="meta">No spaced-repetition cards are due in ${esc(info.code)} right now. Missed questions reappear immediately; correct ones step up 1d → 3d → 7d → 14d.</p><p><a class="btn" href="${esc(courseLink)}">Back to ${esc(info.code)}</a></p>`;
     return;
   }
@@ -199,10 +205,8 @@ async function launchDue() {
 async function launchMissed() {
   const missedList = collectCourseMissed();
   if (!missedList.length) {
-    st.round = null;
-    st.roundMode = "";
-    st.isMissed = false;
-    save();
+    keepPractice();
+    clearRound();
     main.innerHTML = `${crumb("Review missed")}<h1>No missed questions</h1><p class="meta">You have no unanswered mistakes across ${esc(info.code)} right now.</p><p><a class="btn" href="${esc(courseLink)}">Back to ${esc(info.code)}</a></p>`;
     return;
   }
@@ -224,6 +228,7 @@ async function render() {
     await launchMissed();
     return;
   }
+  restorePractice();
   if (st.round) {
     try { await loadChapters(roundChapters0()); } catch (e) { fail("Could not load these chapters", e.message); return; }
     st.round = st.round.filter(id => Q[id]);
@@ -254,7 +259,7 @@ document.addEventListener("click", async e => {
     try { await loadChapters(sel); } catch (err) { fail("Could not load these chapters", err.message); return; }
     newRound(draw(sel, st.checks, st.size), ""); main.innerHTML = roundView(); scrollTo(0, 0); return; }
   if (e.target.closest("[data-retry]")) { newRound(mix(st.round.filter(i => st.a[i] && !st.a[i].ok)), st.roundMode || ""); main.innerHTML = roundView(); scrollTo(0, 0); return; }
-  if (e.target.closest("[data-change]")) { if (st.round) st.sel = roundChapters(); st.round = null; st.roundMode = ""; st.isMissed = false; st.a = {}; st.ord = {}; save(); main.innerHTML = builderView(); scrollTo(0, 0); return; }
+  if (e.target.closest("[data-change]")) { if (st.round) st.sel = roundChapters(); clearRound(); main.innerHTML = builderView(); scrollTo(0, 0); return; }
   const o = e.target.closest(".opt"); if (o && !o.disabled) { const oi = +o.dataset.o; answer(o.dataset.q, { p: oi, ok: oi === 0 }); return; }
   const sh = e.target.closest("[data-show]"); if (sh) { answer(sh.dataset.show, { v: "", ok: false }); return; }
 });

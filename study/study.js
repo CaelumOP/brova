@@ -530,9 +530,11 @@ function drawMaster(f) {
   });
 }
 document.addEventListener("input", e => { if (e.target.id === "gs") { gq = e.target.value; drawGloss(); return; } const f = e.target.closest("[data-mt]"); if (f) drawMaster(f); });
-addEventListener("hashchange", () => { if (curView) pos[curView] = scrollY; render(); scrollTo(0, pos[curView] || 0); });
+/* the section or quiz the address points at, or null when it names a whole view */
+function hashTarget() { const id = location.hash.slice(1); return id && !views.some(v => v.id === id) ? document.getElementById(id) : null; }
+addEventListener("hashchange", () => { if (curView) pos[curView] = scrollY; render(); const el = hashTarget(); if (el) el.scrollIntoView(); else scrollTo(0, pos[curView] || 0); });
 render();
-if (location.hash.length > 1 && !views.some(v => v.id === location.hash.slice(1))) { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }
+hashTarget()?.scrollIntoView();
 }
 
 start();

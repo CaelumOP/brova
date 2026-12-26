@@ -206,7 +206,9 @@ Code lines are plain text (the page escapes them), so braces and angle brackets 
 there. The build checks that `bug` points at a line that exists and is not blank, and the HTML of
 `intro`, `why` and `fixWhy`. Progress is saved with the chapter's answers (`bg`). In HTML fields a
 literal brace is written `&#123;` or `&#125;`, because `&#123;key&#125;` would otherwise be read as a
-glossary term. Content rule as for SEC3104: only the course material, every quiz question multiple
+glossary term. Every field that is not HTML (questions, answers, cues, titles, hints, group names,
+glossary text) is shown exactly as written, so type `"`, `&` and `<` themselves: the build rejects
+`&quot;` and the like there (rule `study-entity`), unless the text is about encoding. Content rule as for SEC3104: only the course material, every quiz question multiple
 choice, and every wrong option says why it is wrong.
 
 ## Addresses and links
