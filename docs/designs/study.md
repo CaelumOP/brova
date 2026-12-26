@@ -92,9 +92,10 @@ accept small typos in words of five letters or more.
 ## Slides added from another section
 
 Two sections of the same course can have different slides and one shared exam. Material from the
-other section's slides goes **inside the chapter on the same topic**, next to what it adds to, not
-in chapters of its own. The reader can hide all of it with one button and is then back to their own
-slides. SEC3204 has the girls' section slides L6 to L9 this way, in chapters 2, 3, 4, 5, 8 and 9.
+other section's slides goes **inside the existing chapters**, after the chapter's own sections and
+under its own part heading, not in chapters of its own. The reader can hide all of it with one button
+and is then back to their own slides. SEC3204 has the girls' section slides this way, by lecture
+number: L6 in chapter 6, L7 in 7, L8 in 8 and L9 in 9.
 
 ```json
 "added": { "name": "girls' slides", "minutes": 30, "source": "the girls' section slides L6 (...)" },
