@@ -149,7 +149,7 @@
   {
    "id": "s2",
    "title": "Process models: how the work is organized",
-   "html": "<table><thead><tr><th>Model</th><th>Main idea</th><th>Strength</th><th>Limitation / security note</th></tr></thead><tbody><tr><td>{waterfall|Waterfall}</td><td>Phase by phase</td><td>Clear planning when requirements are stable</td><td>Late change is costly</td></tr><tr><td>{incremental|Incremental}</td><td>Build and deliver in small pieces</td><td>Early delivery and feedback</td><td>Structure may degrade without {refactor|refactoring}</td></tr><tr><td>{agile|Agile}</td><td>Short iterations (sprints)</td><td>Handles changing requirements</td><td>Speed does not automatically create security</td></tr><tr><td>{integconf|Integration &amp; configuration}</td><td>Assemble existing components</td><td>Reuse, faster development</td><td>Inherits dependency and configuration risks</td></tr></tbody></table><p><b>Waterfall phases:</b> requirements → design → implementation &amp; unit testing → integration &amp; system testing → operation &amp; maintenance. Security goes into <b>every</b> phase, not only testing.</p><p><b>Agile + security:</b> story “As a student, I want to view my grades” gets the condition “a student may view only their own grades”. During the sprint: implement authorization → test normal access → change the student ID → fix failures before the sprint ends. Security is part of the {dod|Definition of Done}.</p>",
+   "html": "<table><thead><tr><th>Model</th><th>Main idea</th><th>Strength</th><th>Limitation / security note</th></tr></thead><tbody><tr><td>{waterfall|Waterfall}</td><td>Phase by phase</td><td>Clear planning when requirements are stable</td><td>Late change is costly</td></tr><tr><td>{incremental|Incremental}</td><td>Build and deliver in small pieces</td><td>Early delivery and feedback</td><td>Structure may degrade without {refactor|refactoring}</td></tr><tr><td>{agile|Agile}</td><td>Short iterations (sprints)</td><td>Handles changing requirements</td><td>Speed does not automatically create security</td></tr><tr><td>{integconf|Integration &amp; configuration}</td><td>Assemble existing components</td><td>Reuse, faster development</td><td>Inherits dependency and configuration risks</td></tr></tbody></table><p><b>Waterfall phases:</b> requirements → design → implementation &amp; unit testing → integration &amp; system testing → operation &amp; maintenance. Security goes into <b>every</b> phase, not only testing.</p>",
    "cue": {
     "q": "Which model inherits third-party risks, and why?",
     "a": "Integration and configuration, because it assembles existing libraries, services and components."
@@ -213,11 +213,90 @@
        "t": "Late changes can force rework of earlier requirements and design",
        "bin": 0,
        "why": "The Waterfall limitation."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "title": "Security in each process model",
+   "html": "<p>Every model does the same four activities. What changes is how they are organized, and so <b>when security happens</b>:</p><table><thead><tr><th>Model</th><th>Flow</th><th>Change</th><th>Security view</th></tr></thead><tbody><tr><td>{waterfall|Waterfall}</td><td>Mostly sequential</td><td>Harder late in development</td><td>Security requirements and reviews must <b>start early</b>. Waiting until final testing is costly</td></tr><tr><td>{incremental|Incremental}</td><td>Several working increments</td><td>Easier between increments</td><td>Check security in <b>every increment</b>. Old and new components must stay secure together</td></tr><tr><td>{agile|Agile}</td><td>Short repeated sprints</td><td>Expected and frequent</td><td>Add security requirements, code review and security tests to <b>each sprint</b></td></tr><tr><td>{integconf|Integration &amp; configuration}</td><td>Reuse and configure components</td><td>Depends on the components</td><td>Check <b>dependency versions</b>, secure configuration, trust, and whether patches are available</td></tr></tbody></table><p><b>One Agile sprint:</b></p><div class=\"flow\"><em>Plan →</em> <em>Implement →</em> <em>Test →</em> <em>Review →</em> <span>Next sprint</span></div><div class=\"note\">Agile does <b>not</b> mean “skip design” or “skip security”. The work is divided into short cycles and improved continuously.</div><p><b>Agile + security:</b> story “As a student, I want to view my grades” gets the condition “a student may view only their own grades”. During the sprint: implement authorization → test normal access → change the student ID → fix failures before the sprint ends. Security is part of the {dod|Definition of Done}.</p><p><b>Why this helps security:</b> when a vulnerability or a new threat is found, the team can fix it in a near sprint. It does not wait for one large future release.</p>",
+   "cue": {
+    "q": "What does Agile add to each sprint for security?",
+    "a": "Security requirements, code review and security tests."
+   },
+   "check": {
+    "type": "mc",
+    "question": "In the Incremental model, what must stay secure together?",
+    "explanation": "Each increment adds new parts to old ones, so both must stay secure together.",
+    "answer": "Old and new components",
+    "wrong": [
+     {
+      "text": "Only the newest increment",
+      "why": "The parts delivered earlier are still in use."
+     },
+     {
+      "text": "Only the final release",
+      "why": "Security can be checked in every increment."
+     },
+     {
+      "text": "The customer and the developers",
+      "why": "The lecture talks about the components of the system."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "One Agile sprint",
+     "steps": [
+      "Plan",
+      "Implement",
+      "Test",
+      "Review",
+      "Next sprint"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which model needs this most?",
+     "bins": [
+      "Waterfall",
+      "Incremental",
+      "Agile",
+      "Integration & configuration"
+     ],
+     "items": [
+      {
+       "t": "Security requirements and reviews must start early",
+       "bin": 0,
+       "why": "Waiting until final testing is costly."
       },
       {
-       "t": "Security must be in the Definition of Done",
+       "t": "Security is checked in every increment",
+       "bin": 1,
+       "why": "The system grows in pieces."
+      },
+      {
+       "t": "Old and new components must stay secure together",
+       "bin": 1,
+       "why": "New increments join old ones."
+      },
+      {
+       "t": "Security requirements, code review and tests in each sprint",
        "bin": 2,
-       "why": "The Agile security note."
+       "why": "Work is done in sprints."
+      },
+      {
+       "t": "Security is part of the Definition of Done",
+       "bin": 2,
+       "why": "A sprint is not finished without it."
+      },
+      {
+       "t": "Check dependency versions and available patches",
+       "bin": 3,
+       "why": "The system is built from existing components."
       }
      ]
     }
@@ -348,35 +427,7 @@
       "why": "The problem is a missing permission check, not a crash."
      }
     ]
-   },
-   "extras": [
-    {
-     "kind": "bug",
-     "title": "Find the missing check",
-     "lines": [
-      "function getGrades(request) {",
-      "  const user = requireLogin(request);",
-      "  const id = request.query.student;",
-      "  const record = db.grades.find(id);",
-      "  return record;",
-      "}"
-     ],
-     "bug": 3,
-     "why": "<p>The record is fetched for whatever student ID the URL names. Login proved who the user is, but nothing checks that this user may see this record, so changing 1001 to 1002 works.</p>",
-     "fix": [
-      "function getGrades(request) {",
-      "  const user = requireLogin(request);",
-      "  const id = request.query.student;",
-      "  if (id !== user.studentId) return forbidden();",
-      "  return db.grades.find(id);",
-      "}"
-     ],
-     "fixWhy": "<p>The server authorizes the request before returning the record: logged-in student 1001 gets a 403 for student 1002.</p>",
-     "lang": "Illustrative pseudocode",
-     "intro": "<p>This server code is the grades demo from the lecture, written out. Login works. Tap the line where the record is fetched without checking that this user may see it.</p>",
-     "hint": "Login is there. Look for where a record is fetched without checking that this user may see it."
-    }
-   ]
+   }
   },
   {
    "id": "s6",
@@ -479,27 +530,7 @@
       "why": "Performance, not security."
      }
     ]
-   },
-   "extras": [
-    {
-     "kind": "bug",
-     "title": "Small code, big problem",
-     "lines": [
-      "char name[8];",
-      "scanf(\"%s\", name);",
-      "printf(\"Hello %s\", name);"
-     ],
-     "bug": 1,
-     "why": "<p><code>%s</code> reads any number of characters into an 8-byte buffer. Input like AZIZALSHEHRI does not fit: memory corruption, a crash, or in exploitable cases a vulnerability.</p>",
-     "fix": [
-      "char name[8];",
-      "if (scanf(\"%7s\", name) != 1) return;",
-      "printf(\"Hello %s\", name);"
-     ],
-     "fixWhy": "<p>The width limit reads at most 7 characters plus the terminator, so the input cannot run past the buffer. (Illustrative fix: the lecture's point is never to trust the user to stay within 7 characters.)</p>",
-     "lang": "C"
-    }
-   ]
+   }
   },
   {
    "id": "s8",
@@ -648,7 +679,7 @@
   {
    "id": "s10",
    "title": "Security testing techniques (preview)",
-   "html": "<table><thead><tr><th>Technique</th><th>Core idea</th><th>Example</th><th>Good at</th></tr></thead><tbody><tr><td>Manual testing</td><td>A human deliberately tries abusive behavior</td><td>Change ?student=1001 to 1002</td><td>{bizlogic|Business logic}, attacker reasoning</td></tr><tr><td>{sanitizer|Sanitizers}</td><td>{instrument|Instrument} the runtime to detect unsafe operations</td><td>AddressSanitizer reports out-of-bounds access</td><td>Memory errors on executed paths</td></tr><tr><td>{fuzzing2|Fuzzing}</td><td>Generate many unusual or malformed inputs</td><td>Huge strings, empty values, unusual bytes</td><td>Unexpected input at scale</td></tr><tr><td>{symexec|Symbolic execution}</td><td>Reason about paths with symbolic inputs</td><td>Find x with x &gt; 10 and x &lt; 20</td><td>Systematic path constraints</td></tr></tbody></table><p>Think like an attacker: for “Enter your name:”, try very long input, empty input, unexpected characters and malformed input. Can you violate an assumption?</p>",
+   "html": "<table><thead><tr><th>Technique</th><th>Core idea</th><th>Example</th><th>Good at</th></tr></thead><tbody><tr><td>Manual testing</td><td>A human deliberately tries abusive behavior</td><td>Change ?student=1001 to 1002</td><td>{bizlogic|Business logic}, attacker reasoning</td></tr><tr><td>{sanitizer|Sanitizers}</td><td>{instrument|Instrument} the runtime to detect unsafe operations</td><td>AddressSanitizer reports out-of-bounds access</td><td>Memory errors on executed paths</td></tr><tr><td>{fuzzing2|Fuzzing}</td><td>Generate many unusual or malformed inputs</td><td>Huge strings, empty values, unusual bytes</td><td>Unexpected input at scale</td></tr><tr><td>{symexec|Symbolic execution}</td><td>Reason about paths with symbolic inputs</td><td>Find x with x &gt; 10 and x &lt; 20</td><td>Systematic path constraints. Limit: {pathexp|path explosion} in large programs</td></tr></tbody></table><div class=\"note\">These techniques <b>complement each other</b>. No single technique finds everything.</div><p>Think like an attacker: for “Enter your name:”, try very long input, empty input, unexpected characters and malformed input. Can you violate an assumption?</p>",
    "cue": {
     "q": "Which technique would find the student=1002 problem best, and which finds memory errors at runtime?",
     "a": "Manual testing for the business-logic ID change; sanitizers for memory errors on executed paths."
@@ -1226,6 +1257,90 @@
      "why": "The opposite."
     }
    ]
+  },
+  {
+   "id": "q20",
+   "type": "mc",
+   "question": "What does Agile NOT mean, according to Lecture 2?",
+   "explanation": "Agile divides the work into short cycles. Design and security stay in every one.",
+   "answer": "Skipping design or security",
+   "wrong": [
+    {
+     "text": "Working in short cycles",
+     "why": "That is what Agile means."
+    },
+    {
+     "text": "Improving the work continuously",
+     "why": "The lecture says this about Agile."
+    },
+    {
+     "text": "Getting frequent feedback",
+     "why": "Agile has frequent feedback."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "type": "mc",
+   "question": "In an Agile project, a new vulnerability is found. How does Agile help?",
+   "explanation": "The team can prioritize the fix in a near sprint and not wait for one large release.",
+   "answer": "The fix can go in a near sprint",
+   "wrong": [
+    {
+     "text": "The fix waits for the final release",
+     "why": "That is one large future release, which Agile avoids."
+    },
+    {
+     "text": "The sprint process prevents all vulnerabilities",
+     "why": "No model does that."
+    },
+    {
+     "text": "The customer fixes it during review",
+     "why": "The team fixes it."
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "type": "mc",
+   "question": "Why should a team use several security testing techniques?",
+   "explanation": "They look in different ways, and no single technique finds everything.",
+   "answer": "They complement each other",
+   "wrong": [
+    {
+     "text": "Together they prove there are no bugs",
+     "why": "Testing gives evidence, not proof."
+    },
+    {
+     "text": "Each technique finds the same problems",
+     "why": "They look for weaknesses in different ways."
+    },
+    {
+     "text": "Manual testing works only with fuzzing",
+     "why": "Each technique can be used alone."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "type": "mc",
+   "question": "What can limit symbolic execution on a large program?",
+   "explanation": "A large program has too many paths to explore them all.",
+   "answer": "Path explosion",
+   "wrong": [
+    {
+     "text": "A lack of test users",
+     "why": "It reasons about paths and does not need users."
+    },
+    {
+     "text": "Oversized inputs",
+     "why": "It uses symbolic inputs, not real ones."
+    },
+    {
+     "text": "A missing patch",
+     "why": "Patches fix released software."
+    }
+   ]
   }
  ],
  "glossary": {
@@ -1466,7 +1581,8 @@
    "plain": "Working out which inputs reach which path.",
    "background": "Lecture 2. Example: find x values satisfying x > 10 and x < 20.",
    "related": [
-    "fuzzing2"
+    "fuzzing2",
+    "pathexp"
    ]
   },
   "patch": {
@@ -1588,6 +1704,16 @@
    "plain": "Stay inside your own memory.",
    "background": "Lecture 2. The safer direction for memory safety: bounds checks and memory-safe languages.",
    "related": []
+  },
+  "pathexp": {
+   "name": "Path explosion",
+   "full": "Path explosion",
+   "what": "A program with many branches has too many possible paths to explore them all.",
+   "plain": "Too many routes to check every one.",
+   "background": "Lecture 2. It can limit symbolic execution on large programs.",
+   "related": [
+    "symexec"
+   ]
   }
  },
  "sheet": "Chapter 2 summary sheet",
@@ -1598,7 +1724,7 @@
   },
   {
    "t": "Activities vs models",
-   "h": "<p><b>Activities:</b> specification, design &amp; implementation, validation, evolution. <b>Models:</b> Waterfall (stable reqs; late change costly), Incremental (early feedback; structure may degrade), Agile (handles change; security in Definition of Done), Integration &amp; configuration (reuse; inherits third-party risks).</p>"
+   "h": "<p><b>Activities:</b> specification, design &amp; implementation, validation, evolution. <b>Models:</b> Waterfall (stable reqs; late change costly), Incremental (early feedback; structure may degrade), Agile (handles change; security in Definition of Done), Integration &amp; configuration (reuse; inherits third-party risks).</p><p><b>Security view:</b> Waterfall: start early. Incremental: check every increment. Agile: every sprint. Integration &amp; configuration: versions, secure configuration, trust, patches.</p><p><b>Sprint:</b> plan → implement → test → review → next sprint.</p>"
   },
   {
    "t": "Requirements",
@@ -1610,7 +1736,7 @@
   },
   {
    "t": "Testing",
-   "h": "<p>Normal, abnormal, boundary, malformed inputs. Happy path is not enough. Testing gives evidence, not proof. Manual testing · sanitizers · fuzzing · symbolic execution.</p>"
+   "h": "<p>Normal, abnormal, boundary, malformed inputs. Happy path is not enough. Testing gives evidence, not proof. Manual testing · sanitizers · fuzzing · symbolic execution (limit: path explosion). They complement each other.</p>"
   },
   {
    "t": "Release and updates",

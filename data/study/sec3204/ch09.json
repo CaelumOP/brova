@@ -52,7 +52,7 @@
   {
    "id": "s0",
    "title": "Two questions, four methods",
-   "html": "<p>Ask two questions about any analysis:</p><ol><li><b>Do I run it?</b> No = {staticana|static}. Yes = {dynana|dynamic}.</li><li><b>What do I examine?</b> The .java files = {sourcean|source}. The compiled .class or .jar = {binaryan|binary}.</li></ol><table><thead><tr><th></th><th>Source</th><th>Binary</th></tr></thead><tbody><tr><td><b>Static</b></td><td>Read the source: manual review, {semgrep|Semgrep}</td><td>Inspect the bytecode: {javap|javap}, a decompiler</td></tr><tr><td><b>Dynamic</b></td><td>Run with the source: debugger, breakpoints</td><td>Run the JAR: browser, {devtools|DevTools}, {curl|curl}</td></tr></tbody></table><table><thead><tr><th></th><th>Strength</th><th>Limit</th></tr></thead><tbody><tr><td>Static</td><td>Sees every path; safe; fast; works on unfinished code</td><td>May report things that never happen</td></tr><tr><td>Dynamic</td><td>Real evidence of real behavior</td><td>Only covers the inputs you tried</td></tr></tbody></table><div class=\"note\"><b>Link to Chapter 8:</b> SAST is static analysis of source; DAST tests a running app. Source or binary only says which artifact you look at.</div>",
+   "html": "<p>Ask two questions about any analysis:</p><ol><li><b>Do I run it?</b> No = {staticana|static}. Yes = {dynana|dynamic}.</li><li><b>What do I examine?</b> The .java files = {sourcean|source}. The compiled .class or .jar = {binaryan|binary}.</li></ol><table><thead><tr><th></th><th>Source</th><th>Binary</th></tr></thead><tbody><tr><td><b>Static</b></td><td>Read the source: manual review, {semgrep|Semgrep}</td><td>Inspect the bytecode: {javap|javap}, a decompiler</td></tr><tr><td><b>Dynamic</b></td><td>Run with the source: debugger, breakpoints</td><td>Run the JAR: browser, {devtools|DevTools}, {curl|curl}</td></tr></tbody></table><p><b>What each box shows, and its limit:</b></p><table><thead><tr><th>Box</th><th>It shows</th><th>Its limit</th></tr></thead><tbody><tr><td>Static + source</td><td>What the code says on every path</td><td>Not how the app behaves with its real database and configuration</td></tr><tr><td>Static + binary</td><td>What was really compiled and shipped</td><td>Harder to read than source: comments and some names are gone</td></tr><tr><td>Dynamic + source</td><td>Which line handled this exact request, and why</td><td>Only the requests you sent</td></tr><tr><td>Dynamic + binary</td><td>How the shipped program behaves from outside</td><td>You see inputs and outputs, not the reason inside the code</td></tr></tbody></table><table><thead><tr><th></th><th>Strength</th><th>Limit</th></tr></thead><tbody><tr><td>Static</td><td>Sees every path; safe; fast; works on unfinished code</td><td>May report things that never happen</td></tr><tr><td>Dynamic</td><td>Real evidence of real behavior</td><td>Only covers the inputs you tried</td></tr></tbody></table><div class=\"note\"><b>Link to Chapter 8:</b> SAST is static analysis of source; DAST tests a running app. Source or binary only says which artifact you look at.</div>",
    "cue": {
     "q": "What two questions place a method in the grid?",
     "a": "Do I run it (static or dynamic)? Do I examine source or binary?"
@@ -126,6 +126,53 @@
        "t": "Open the JAR in a decompiler",
        "bin": 1,
        "why": "Inspecting the compiled artifact."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "What it shows, or its limit: which box?",
+     "bins": [
+      "Static + source",
+      "Static + binary",
+      "Dynamic + source",
+      "Dynamic + binary"
+     ],
+     "items": [
+      {
+       "t": "Shows what the code says on every path",
+       "bin": 0,
+       "why": "You read all the code."
+      },
+      {
+       "t": "Does not show behavior with the real database",
+       "bin": 0,
+       "why": "Nothing runs."
+      },
+      {
+       "t": "Shows what was really compiled and shipped",
+       "bin": 1,
+       "why": "You look at the .class or .jar file."
+      },
+      {
+       "t": "Comments and some names are gone",
+       "bin": 1,
+       "why": "The compiler removes them."
+      },
+      {
+       "t": "Shows which line handled this request, and why",
+       "bin": 2,
+       "why": "You step through the source while it runs."
+      },
+      {
+       "t": "Shows how the shipped program behaves from outside",
+       "bin": 3,
+       "why": "You run the JAR and watch it."
+      },
+      {
+       "t": "You see inputs and outputs, but not the reason inside",
+       "bin": 3,
+       "why": "The source is not open beside it."
       }
      ]
     }
@@ -328,61 +375,9 @@
         ],
         "answer": 1
        }
-      },
-      {
-       "cells": [
-        "8 to 10 Jan",
-        "10 &lt; 10: no",
-        "13 &gt; 8: yes",
-        "No → 200"
-       ],
-       "ask": {
-        "q": "8 to 10 Jan: leaving the day the other guest arrives. Overlap?",
-        "options": [
-         "Yes",
-         "No"
-        ],
-        "answer": 1
-       }
-      },
-      {
-       "cells": [
-        "9 to 15 Jan",
-        "10 &lt; 15: yes",
-        "13 &gt; 9: yes",
-        "Yes → 409"
-       ],
-       "ask": {
-        "q": "9 to 15 Jan surrounds the whole stay. Overlap?",
-        "options": [
-         "Yes",
-         "No"
-        ],
-        "answer": 0
-       }
       }
      ],
-     "result": "<p>Both conditions must be true. Same-day changeover (check out and check in on the 13th) is allowed.</p>"
-    },
-    {
-     "kind": "bug",
-     "title": "Which line lets input change the SQL?",
-     "lines": [
-      "String name = request.guestName();",
-      "String sql = \"SELECT COUNT(*) FROM bookings WHERE guest_name = '\" + name + \"'\";",
-      "Integer n = db.queryForObject(sql, Integer.class);"
-     ],
-     "bug": 1,
-     "why": "The guest name is pasted into the SQL text, so a quote in the name can change the query. This is the pattern you look for in a static source review.",
-     "fix": [
-      "String name = request.guestName();",
-      "Integer n = db.queryForObject(",
-      "    \"SELECT COUNT(*) FROM bookings WHERE guest_name = ?\",",
-      "    Integer.class, name);"
-     ],
-     "fixWhy": "Same style as Green Stay's overlap check: a ? placeholder, and the value passed separately.",
-     "lang": "Java",
-     "intro": "<p>A made-up variant for practice, not Green Stay's real code.</p>"
+     "result": "<p>Both conditions must be true for an overlap.</p>"
     }
    ]
   },
@@ -1407,6 +1402,69 @@
     {
      "text": "It builds SQL by joining text strings",
      "why": "That isn't what makes the console a finding."
+    }
+   ]
+  },
+  {
+   "id": "q44",
+   "type": "mc",
+   "question": "Which method shows what was really compiled and shipped?",
+   "explanation": "You inspect the .class files or the JAR without running them.",
+   "answer": "Static + binary",
+   "wrong": [
+    {
+     "text": "Static + source",
+     "why": "That shows what the code says."
+    },
+    {
+     "text": "Dynamic + source",
+     "why": "That shows which line handled a request."
+    },
+    {
+     "text": "Dynamic + binary",
+     "why": "That shows how the program behaves from outside."
+    }
+   ]
+  },
+  {
+   "id": "q45",
+   "type": "mc",
+   "question": "You step through book() in a debugger during one request. What does this show?",
+   "explanation": "This is dynamic + source. Its limit: only the requests you sent.",
+   "answer": "Which line ran, and why",
+   "wrong": [
+    {
+     "text": "What the code says on every path",
+     "why": "That is reading the source without running it."
+    },
+    {
+     "text": "What was compiled into the JAR",
+     "why": "That is static + binary."
+    },
+    {
+     "text": "How every possible request behaves",
+     "why": "You see only the requests you sent."
+    }
+   ]
+  },
+  {
+   "id": "q46",
+   "type": "mc",
+   "question": "What is the limit of dynamic + binary analysis?",
+   "explanation": "You see inputs and outputs, not the reason inside the code.",
+   "answer": "The reason inside stays hidden",
+   "wrong": [
+    {
+     "text": "You can’t see any real behavior",
+     "why": "You do see real behavior from outside."
+    },
+    {
+     "text": "It does not run the program",
+     "why": "Dynamic means the program runs."
+    },
+    {
+     "text": "It needs the source code open",
+     "why": "That is dynamic + source."
     }
    ]
   },
@@ -2499,7 +2557,7 @@
  "rules": [
   {
    "t": "The grid",
-   "h": "<table><tbody><tr><td>Static + source</td><td>manual review, Semgrep</td></tr><tr><td>Static + binary</td><td>javap, decompiler</td></tr><tr><td>Dynamic + source</td><td>debugger, breakpoints</td></tr><tr><td>Dynamic + binary</td><td>browser, DevTools, curl</td></tr></tbody></table>"
+   "h": "<table><thead><tr><th>Box</th><th>Tools</th><th>Shows</th><th>Limit</th></tr></thead><tbody><tr><td>Static + source</td><td>manual review, Semgrep</td><td>every path</td><td>no real DB or configuration</td></tr><tr><td>Static + binary</td><td>javap, decompiler</td><td>what was shipped</td><td>harder to read</td></tr><tr><td>Dynamic + source</td><td>debugger, breakpoints</td><td>which line, and why</td><td>only requests you sent</td></tr><tr><td>Dynamic + binary</td><td>browser, DevTools, curl</td><td>behavior from outside</td><td>not the reason inside</td></tr></tbody></table>"
   },
   {
    "t": "Strengths and limits",

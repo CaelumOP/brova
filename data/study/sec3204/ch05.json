@@ -298,9 +298,9 @@
        "why": "The out-of-the-box setting is safe."
       },
       {
-       "t": "An internal service's call is still authenticated",
+       "t": "Never trust a caller just because it is “internal”",
        "bin": 5,
-       "why": "Internal doesn't mean trusted."
+       "why": "These are the lecture’s own words for zero trust."
       }
      ]
     }
@@ -309,7 +309,7 @@
   {
    "id": "s3",
    "title": "Threat modeling with STRIDE",
-   "html": "<p>{threatmodel|Threat modeling} finds problems on paper before they exist in code. Four questions:</p><ol><li><b>What are we building?</b> List parts and data flows; mark {trustboundary|trust boundaries}.</li><li><b>What can go wrong?</b> Walk each arrow and part with {stride|STRIDE}.</li><li><b>What will we do about it?</b> A mitigation and an owner for every threat.</li><li><b>Did we do a good job?</b> Review with the team, write a test per mitigation, update the model when the design changes.</li></ol><table><thead><tr><th>Threat</th><th>Property violated</th><th>Hotel booking app example</th></tr></thead><tbody><tr><td>Spoofing</td><td>Authentication</td><td>Someone uses another customer's account</td></tr><tr><td>Tampering</td><td>Integrity</td><td>Changing the room price or booking number</td></tr><tr><td>{repudiation|Repudiation}</td><td>Non-repudiation</td><td>A user denies cancelling a booking</td></tr><tr><td>Information disclosure</td><td>Confidentiality</td><td>Booking or card details shown to another customer</td></tr><tr><td>Denial of service</td><td>Availability</td><td>So many requests the site stops working</td></tr><tr><td>Elevation of privilege</td><td>Authorization</td><td>A customer opens the admin page and changes prices</td></tr></tbody></table><p><b>Mitigations (hotel):</b> slow salted hashes + second factor + lockout (S); server looks up the price itself and checks booking ownership (T); audit log + email confirmation (R); ownership check, hosted payment form, TLS (I); rate limits, a content delivery network (CDN) or web application firewall (WAF) (D); server-side role checks, least-privilege DB account (E). Other approaches: DREAD (risk scoring), PASTA (risk-centric), attack trees.</p>",
+   "html": "<p>{threatmodel|Threat modeling} finds problems on paper before they exist in code. Four questions:</p><ol><li><b>What are we building?</b> List parts and data flows; mark {trustboundary|trust boundaries}.</li><li><b>What can go wrong?</b> Walk each arrow and part with {stride|STRIDE}.</li><li><b>What will we do about it?</b> A mitigation and an owner for every threat.</li><li><b>Did we do a good job?</b> Review with the team, write a test per mitigation, update the model when the design changes.</li></ol><table><thead><tr><th>Threat</th><th>Property violated</th><th>Hotel booking app example</th></tr></thead><tbody><tr><td>Spoofing</td><td>Authentication</td><td>Someone uses another customer's account</td></tr><tr><td>Tampering</td><td>Integrity</td><td>Changing the room price or booking number</td></tr><tr><td>{repudiation|Repudiation}</td><td>Non-repudiation</td><td>A user denies cancelling a booking</td></tr><tr><td>Information disclosure</td><td>Confidentiality</td><td>Booking or card details shown to another customer</td></tr><tr><td>Denial of service</td><td>Availability</td><td>So many requests the site stops working</td></tr><tr><td>Elevation of privilege</td><td>Authorization</td><td>A customer opens the admin page and changes prices</td></tr></tbody></table><p><b>Mitigations (hotel):</b> slow salted hashes + second factor + lockout (S); server looks up the price itself and checks booking ownership (T); audit log + email confirmation (R); ownership check, hosted payment form, TLS (I); rate limits, a {cdn|CDN} or {waf|WAF} (D); server-side role checks, least-privilege DB account (E). Other approaches: DREAD (risk scoring), PASTA (risk-centric), attack trees.</p>",
    "cue": {
     "q": "Give the four threat-modeling questions.",
     "a": "What are we building? What can go wrong? What will we do about it? Did we do a good job?"
@@ -391,6 +391,91 @@
       "What can go wrong? (STRIDE on each arrow and part)",
       "What will we do about it? (mitigation and owner)",
       "Did we do a good job? (review, tests, update the model)"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "title": "STRIDE on a login page",
+   "html": "<p>The lecture asks the six {stride|STRIDE} questions about one login page:</p><table><thead><tr><th>Threat</th><th>On the login page</th><th>Fixes</th></tr></thead><tbody><tr><td><b>S</b>poofing</td><td>An attacker signs in as someone else with stolen, guessed or reused credentials</td><td>{mfa5|Multi-factor authentication}, {ratelimit|rate limiting}, {slowhash|strong password hashing}, {breachedpw|breached-password checks}</td></tr><tr><td><b>T</b>ampering</td><td>The login request is changed on the way, or the user edits a role value stored in a cookie</td><td>{tls5|TLS} everywhere, validation on the server, {signedtok|signed session tokens}, restricted write access to the user table</td></tr><tr><td><b>R</b>epudiation</td><td>An admin denies resetting an account, because logins and resets are not recorded</td><td>An {auditlog|audit log} with time, account, source address and outcome, stored where the application cannot edit it</td></tr><tr><td><b>I</b>nformation disclosure</td><td>The error “no such user” reveals which accounts exist, or a leaked table exposes hashes without a {salt|salt}</td><td>One generic error message, salted slow hashes, TLS, a {leastpriv|least-privilege} database account</td></tr><tr><td><b>D</b>enial of service</td><td>A flood of logins uses up the CPU on the slow hash, or locks every real user out</td><td>Rate limits per address and per account, {progdelay|progressive delays}, {captcha|CAPTCHA} after repeated failures, a {cdn|CDN} or {waf|WAF} in front</td></tr><tr><td><b>E</b>levation of privilege</td><td>{sqli|SQL injection} in the login form signs the attacker in as an administrator</td><td>{paramq|Parameterized queries}, roles checked on the server, a database account that cannot drop tables</td></tr></tbody></table><div class=\"note\"><b>The doctor’s discussion question:</b> take a login page and write one threat and one fix for each letter. Then find the OWASP Top 10 category and the CWE number for each threat.</div>",
+   "cue": {
+    "q": "Which fixes stop a flood of login attempts?",
+    "a": "Rate limits per address and account, progressive delays, a CAPTCHA after repeated failures, and a CDN or WAF in front."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The login error “no such user” shows which accounts exist. Which fix matches?",
+    "explanation": "This is information disclosure: the same message for every failure tells the attacker nothing.",
+    "answer": "One generic error message",
+    "wrong": [
+     {
+      "text": "An audit log of every login",
+      "why": "That fixes repudiation."
+     },
+     {
+      "text": "A second sign-in factor",
+      "why": "That fixes spoofing."
+     },
+     {
+      "text": "A CAPTCHA after repeated failures",
+      "why": "That fixes denial of service."
+     }
+    ]
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which threat does this fix stop?",
+     "bins": [
+      "Spoofing",
+      "Tampering",
+      "Repudiation",
+      "Info disclosure",
+      "Denial of service",
+      "Elevation of privilege"
+     ],
+     "items": [
+      {
+       "t": "Breached-password checks",
+       "bin": 0,
+       "why": "They stop reused, leaked passwords."
+      },
+      {
+       "t": "Multi-factor authentication",
+       "bin": 0,
+       "why": "A stolen password is not enough."
+      },
+      {
+       "t": "Signed session tokens",
+       "bin": 1,
+       "why": "A changed token is noticed."
+      },
+      {
+       "t": "A log that the application cannot edit",
+       "bin": 2,
+       "why": "It proves who did what."
+      },
+      {
+       "t": "One generic error message",
+       "bin": 3,
+       "why": "It does not show which accounts exist."
+      },
+      {
+       "t": "Progressive delays after failures",
+       "bin": 4,
+       "why": "They slow a flood of logins."
+      },
+      {
+       "t": "A CDN or WAF in front of the site",
+       "bin": 4,
+       "why": "It absorbs or filters the flood."
+      },
+      {
+       "t": "Roles checked on the server",
+       "bin": 5,
+       "why": "Nobody can give themselves a role."
+      }
      ]
     }
    ]
@@ -827,16 +912,13 @@
      "kind": "bug",
      "title": "Parsing a server response",
      "lines": [
-      "const responseText = await res.text();",
-      "const data = eval('(' + responseText + ')');",
-      "render(data);"
+      "// responseText is the text the server sent",
+      "const data = eval('(' + responseText + ')');"
      ],
      "bug": 1,
      "why": "<p><code>eval</code> runs whatever the text contains, as code, with your page's privileges.</p>",
      "fix": [
-      "const responseText = await res.text();",
-      "const data = JSON.parse(responseText);",
-      "render(data);"
+      "const data = JSON.parse(responseText);"
      ],
      "fixWhy": "<p><code>JSON.parse</code> accepts data only and throws on anything else.</p>",
      "lang": "JavaScript (CWE-95)"
@@ -846,7 +928,7 @@
      "title": "Handling errors",
      "lines": [
       "try {",
-      "    loadAccount(id);",
+      "    // database work",
       "} catch (SQLException e) {",
       "    e.printStackTrace();",
       "    JOptionPane.showMessageDialog(this, e.toString());",
@@ -856,7 +938,7 @@
      "why": "<p>The dialog shows table names, SQL and driver details that help an attacker. (printStackTrace output also often lands in files nobody watches.)</p>",
      "fix": [
       "try {",
-      "    loadAccount(id);",
+      "    // database work",
       "} catch (SQLException e) {",
       "    String ref = UUID.randomUUID().toString().substring(0, 8);",
       "    log.error(\"Database error (ref {})\", ref, e);",
@@ -934,9 +1016,9 @@
        "why": "Third-party components."
       },
       {
-       "t": "A teammate spots that any user can approve their own refund",
+       "t": "A person reads the code and finds a business-logic flaw that tools miss",
        "bin": 4,
-       "why": "Business logic a human understands."
+       "why": "Tools do not understand the logic, but a person does."
       }
      ]
     }
@@ -1496,6 +1578,69 @@
      "why": "Patch quickly."
     }
    ]
+  },
+  {
+   "id": "q22",
+   "type": "mc",
+   "question": "An admin denies resetting an account. What should the login system have had?",
+   "explanation": "This is repudiation. The log records time, account, source address and outcome.",
+   "answer": "An audit log it cannot edit",
+   "wrong": [
+    {
+     "text": "A slow password hash",
+     "why": "That protects stored passwords."
+    },
+    {
+     "text": "A CDN in front of the site",
+     "why": "That helps against denial of service."
+    },
+    {
+     "text": "A generic error message",
+     "why": "That stops information disclosure."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "type": "mc",
+   "question": "On the login page, which fixes stop spoofing?",
+   "explanation": "Spoofing is signing in with stolen, guessed or reused credentials.",
+   "answer": "A second factor, breached-password checks",
+   "wrong": [
+    {
+     "text": "A database account that cannot drop tables",
+     "why": "That limits elevation of privilege."
+    },
+    {
+     "text": "A generic error message for every failure",
+     "why": "That stops information disclosure."
+    },
+    {
+     "text": "An audit log with the source address",
+     "why": "That stops repudiation."
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "type": "mc",
+   "question": "SQL injection in the login form signs an attacker in as admin. Which STRIDE letter is it, and what is the fix?",
+   "explanation": "Gaining admin rights is elevation of privilege. Parameterized queries keep input as data.",
+   "answer": "E, with parameterized queries",
+   "wrong": [
+    {
+     "text": "S, with a CAPTCHA after failures",
+     "why": "A CAPTCHA slows floods of attempts. It does not stop injection."
+    },
+    {
+     "text": "D, with rate limits",
+     "why": "Nothing is made unavailable."
+    },
+    {
+     "text": "R, with an audit log",
+     "why": "Nobody denies an action here."
+    }
+   ]
   }
  ],
  "glossary": {
@@ -1833,6 +1978,106 @@
    "related": [
     "sca"
    ]
+  },
+  "mfa5": {
+   "name": "Multi-factor authentication",
+   "full": "Multi-factor authentication (MFA)",
+   "what": "Signing in with two or more different kinds of proof, such as a password and a code from your phone.",
+   "plain": "A password alone is not enough.",
+   "background": "Lecture 5. A fix for spoofing on the login page.",
+   "related": [
+    "slowhash"
+   ]
+  },
+  "ratelimit": {
+   "name": "Rate limiting",
+   "full": "Rate limiting",
+   "what": "Allowing only a set number of requests in a period of time.",
+   "plain": "A limit on how often you can try.",
+   "background": "Lecture 5. Limit per address and per account.",
+   "related": [
+    "progdelay"
+   ]
+  },
+  "breachedpw": {
+   "name": "Breached-password check",
+   "full": "Breached-password check",
+   "what": "Refusing a password that is already in a list of leaked passwords.",
+   "plain": "You can’t pick a password that attackers already have.",
+   "background": "Lecture 5. A fix for spoofing with reused credentials.",
+   "related": [
+    "mfa5"
+   ]
+  },
+  "tls5": {
+   "name": "TLS",
+   "full": "Transport Layer Security",
+   "what": "Encrypts data on the way between the browser and the server, and shows if it was changed.",
+   "plain": "The “S” in HTTPS.",
+   "background": "Lecture 5. Use TLS everywhere.",
+   "related": [
+    "signedtok"
+   ]
+  },
+  "signedtok": {
+   "name": "Signed session token",
+   "full": "Signed session token",
+   "what": "A session token with a signature from the server, so the server notices if it was changed.",
+   "plain": "A ticket with a seal on it.",
+   "background": "Lecture 5. A fix for tampering.",
+   "related": [
+    "session"
+   ]
+  },
+  "auditlog": {
+   "name": "Audit log",
+   "full": "Audit log",
+   "what": "A record of who did what, when and from where.",
+   "plain": "The system’s diary.",
+   "background": "Lecture 5. A fix for repudiation. Store it where the application cannot edit it.",
+   "related": [
+    "repudiation"
+   ]
+  },
+  "progdelay": {
+   "name": "Progressive delays",
+   "full": "Progressive delays",
+   "what": "Each failed login makes the next try wait longer.",
+   "plain": "Every wrong try costs more time.",
+   "background": "Lecture 5. A fix for floods of login attempts.",
+   "related": [
+    "ratelimit"
+   ]
+  },
+  "captcha": {
+   "name": "CAPTCHA",
+   "full": "CAPTCHA",
+   "what": "A small test that is easy for people and hard for programs.",
+   "plain": "“Prove you are not a robot.”",
+   "background": "Lecture 5. Shown after repeated failures.",
+   "related": [
+    "ratelimit"
+   ]
+  },
+  "cdn": {
+   "name": "CDN",
+   "full": "Content delivery network",
+   "what": "A network of servers that stands in front of a site and takes the traffic first.",
+   "plain": "Many servers share the load.",
+   "background": "Lecture 5. Helps against denial of service.",
+   "related": [
+    "waf"
+   ]
+  },
+  "waf": {
+   "name": "WAF",
+   "full": "Web application firewall",
+   "what": "A filter in front of a web application that blocks harmful requests.",
+   "plain": "A guard at the door of the site.",
+   "background": "Lecture 5. Helps against denial of service.",
+   "related": [
+    "cdn"
+   ]
   }
  },
  "sheet": "Chapter 5 summary sheet",
@@ -1848,6 +2093,10 @@
   {
    "t": "STRIDE",
    "h": "<table><tbody><tr><td>S Spoofing</td><td>authentication</td></tr><tr><td>T Tampering</td><td>integrity</td></tr><tr><td>R Repudiation</td><td>non-repudiation</td></tr><tr><td>I Information disclosure</td><td>confidentiality</td></tr><tr><td>D Denial of service</td><td>availability</td></tr><tr><td>E Elevation of privilege</td><td>authorization</td></tr></tbody></table><p>Four questions: building? go wrong? do about it? good job?</p>"
+  },
+  {
+   "t": "STRIDE on the login page: fixes",
+   "h": "<table><tbody><tr><td>S</td><td>MFA, rate limiting, strong hashing, breached-password checks</td></tr><tr><td>T</td><td>TLS, server validation, signed tokens, restricted writes to the user table</td></tr><tr><td>R</td><td>Audit log the app cannot edit: time, account, source, outcome</td></tr><tr><td>I</td><td>One generic error, salted slow hashes, TLS, least-privilege DB account</td></tr><tr><td>D</td><td>Rate limits, progressive delays, CAPTCHA, CDN or WAF</td></tr><tr><td>E</td><td>Parameterized queries, roles checked on the server, DB account that cannot drop tables</td></tr></tbody></table>"
   },
   {
    "t": "Code fixes",
