@@ -12,6 +12,8 @@ const SHELL = [
   "js/common.js?v=__BUILD__",
   "js/app.js?v=__BUILD__",
   "js/exam.js?v=__BUILD__",
+  "js/grading.js?v=__BUILD__",
+  "js/syntax.js?v=__BUILD__",
   "study/study.css?v=__BUILD__",
   "study/core.js?v=__BUILD__",
   "study/study.js?v=__BUILD__",
@@ -23,9 +25,15 @@ const SHELL = [
   "manifest.webmanifest?v=__BUILD__",
 ];
 
+// The exams listed in the manifest, so they open offline without being opened online first.
+async function cacheExams(cache) {
+  const { exams } = await (await cache.match("data/manifest.json")).json();
+  await cache.addAll(exams.map((exam) => `data/exams/${exam.id}.json`));
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(SHELL).catch(() => {})),
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL).then(() => cacheExams(cache))).catch(() => {}),
   );
   self.skipWaiting();
 });

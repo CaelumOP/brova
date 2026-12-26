@@ -5,10 +5,11 @@
 **https://caelumop.github.io/brova/**
 
 Brova (بروفة, "rehearsal") is a mock-exam site for my courses. Pick an exam and
-answer the multiple-choice and true/false questions: each answer is checked as
-soon as you choose it, with the correct answer and an explanation. Click
-**Finish and see score** for your total and your score per topic. Your last
-score is saved in your browser.
+answer the multiple-choice and true/false questions. In **Rehearsal** mode you can
+change answers and flag questions, then **Submit and grade** shows your total, your
+score per topic, and an explanation for every question. In **Instant check** mode each
+answer is checked as soon as you choose it. You can set a timer, shuffle questions or
+options, and retry only the ones you missed. Your last full score is saved in your browser.
 
 It is a static site: plain HTML, CSS, and JavaScript on GitHub Pages, with no
 server and no accounts. The design is in [`docs/designs/brova.md`](docs/designs/brova.md)
@@ -52,13 +53,16 @@ pages are in [`docs/designs/study.md`](docs/designs/study.md).
 
 ## Add a course or semester
 
-1. Edit [`data/config.json`](data/config.json): add the course (`code`, English
-   and Arabic `name`) or the semester (`id`, `name`). Semesters are listed newest
-   first; that order is the order on the site.
+1. Edit [`data/config.json`](data/config.json): add the course (`code`, `semester`,
+   English and Arabic `name`) or the semester (`id`, `name`, `startsAt`). List
+   semesters oldest first: when a semester's `startsAt` passes, its courses take over the
+   home page and the semester before it moves to the Archive.
 2. Add the same course code or semester ID to the tables in
    [`prompts/generate-exam.md`](prompts/generate-exam.md). A test fails until you do.
 
-A course with no exams does not appear on the site.
+A course with no chapters or exams shows as "No chapters yet". A course's optional
+`finalChapters` lists the chapters its final covers. To preview a later date, add
+`?asOf=YYYY-MM-DD` to the home page address.
 
 ## Check locally
 

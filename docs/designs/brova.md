@@ -161,8 +161,9 @@ Letter keys map by position: `"A"` is `options[0]`, `"B"` is `options[1]`, and s
 
 ```text
 config.json
-├── semesters: [{ id, name }]                newest first; this order is the display order
-└── courses:   [{ code, name: { en, ar } }]  display order inside a semester
+├── semesters: [{ id, name, startsAt? }]     oldest first; the last one that has started is current,
+│                                            the ones before it are in the Archive
+└── courses:   [{ code, semester?, name: { en, ar }, finalChapters? }]  display order inside a semester
 ```
 
 | id | name |
@@ -248,11 +249,13 @@ The site uses one key, `brova`:
 10. **Report control**: a link (`<a target="_blank" rel="noopener">`) with a flag icon and the accessible name "Report question N". In the DOM it comes after the question's answers; CSS places it in the question's top inline-end corner.
     * It is hidden until the question has a selected answer; after "Finish and see score", it is shown on every question, including unanswered ones ("My answer: Not answered").
     * Its `href` is rebuilt whenever the answer changes or the question is checked (see [Report Templates](#report-templates)).
-11. **Instant checking** (author's decision, 2026-11-03: always on, no exam mode): each answer is checked as soon as it is chosen, through `gradeQuestion` in `js/grading.js`.
+11. **Two modes** (author's decision, 2026-12-22; replaces "always instant, no exam mode" from 2026-11-03). **Rehearsal**, the default: answers can be changed and questions flagged until "Submit and grade". **Instant check**: each answer is checked as soon as it is chosen, through `gradeQuestion` in `js/grading.js`.
     * The question is marked Correct or Incorrect with icon and text; the student's pick is marked correct or wrong; a missed correct option gets the dashed lime outline and "Correct answer"; the explanation appears; and the question's radio buttons are disabled, so the answer cannot be changed after seeing it.
     * A click or tap checks at once. Arrow keys move through a radio group by selecting each option, so a selection made with an arrow key only marks the question as answered; Enter or Space then checks it. A hint under the exam header says answers are checked when chosen, with the keyboard instructions for screen readers.
     * If focus was inside the question when it was checked, focus moves to its explanation (`tabindex="-1"`), because disabling the focused radio button would otherwise drop focus.
-12. **Finish and see score**: checks every question not checked yet (they show "Not answered" with the correct answer marked), then grades the whole exam through `gradeExam`, renders the summary at the top (score line, overall bar, one tile per topic with correct/total and a percent), shows the map's counts, moves focus to the summary heading (`tabindex="-1"`), and saves `{ correct, total, at, hash }` through `updateState`. A score is saved only when the student finishes.
+    * Shuffling questions or options keeps every answer, flag and checked question; it only changes the order.
+    * In a retry of missed questions the score is not saved, so it never replaces the full exam's score.
+12. **Finish and see score** ("Submit and grade" in Rehearsal; with blank questions it asks for a second press): checks every question not checked yet (they show "Not answered" with the correct answer marked), then grades the whole exam through `gradeExam`, renders the summary at the top (score line, overall bar, one tile per topic with correct/total and a percent), shows the map's counts, moves focus to the summary heading (`tabindex="-1"`), and saves `{ correct, total, at, hash }` through `updateState`. A score is saved only when the student finishes.
 13. **Retake**: clears selections, marks, explanations, the summary, and the question map states, and hides the Report controls again until an answer is chosen. Re-enables the radio buttons, scrolls to the top, and focuses the exam `h1`. The saved score is kept. Nothing is re-fetched.
 14. **Debug mode**: with `&debug=true` in the URL, after "Finish and see score" it calls `console.table` with each question's number, expected answer, given answer, and result.
 

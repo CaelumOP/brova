@@ -30,7 +30,7 @@
       },
       "check": {
         "type": "mc",
-        "question": "In the online bookstore &quot;Buy now&quot; scenario, what describes the &quot;security mode&quot; failure?",
+        "question": "In the online bookstore \"Buy now\" scenario, what describes the \"security mode\" failure?",
         "answer": "Trusting a tampered price just because it arrived from the browser",
         "wrong": [
           { "text": "Creating an order row while forgetting to subtract stock after a crash", "why": "That is the reliability 'failure mode' (solved with transactions), not the security mode." },
@@ -134,11 +134,11 @@
       "check": {
         "type": "mc",
         "question": "Which clause filters out categories that have fewer than 3 products AFTER GROUP BY category runs?",
-        "answer": "HAVING COUNT(*) &gt;= 3",
+        "answer": "HAVING COUNT(*) >= 3",
         "wrong": [
-          { "text": "WHERE COUNT(*) &gt;= 3", "why": "WHERE runs on individual rows before grouping and cannot filter aggregate results." },
-          { "text": "ORDER BY COUNT(*) &gt;= 3", "why": "ORDER BY sorts results; it does not filter groups out." },
-          { "text": "JOIN ON COUNT(*) &gt;= 3", "why": "JOIN ON matches keys between two tables, not post-aggregation group filters." }
+          { "text": "WHERE COUNT(*) >= 3", "why": "WHERE runs on individual rows before grouping and cannot filter aggregate results." },
+          { "text": "ORDER BY COUNT(*) >= 3", "why": "ORDER BY sorts results; it does not filter groups out." },
+          { "text": "JOIN ON COUNT(*) >= 3", "why": "JOIN ON matches keys between two tables, not post-aggregation group filters." }
         ],
         "hints": ["Individual rows = WHERE; grouped results = ..."],
         "explanation": "HAVING filters groups after GROUP BY and aggregation complete, whereas WHERE filters individual rows beforehand."
@@ -210,7 +210,7 @@
       ],
       "check": {
         "type": "mc",
-        "question": "Why does cursor.execute(&quot;SELECT * FROM users WHERE name = ?&quot;, (user_input,)) defeat SQL injection?",
+        "question": "Why does cursor.execute(\"SELECT * FROM users WHERE name = ?\", (user_input,)) defeat SQL injection?",
         "answer": "It treats bound input as data, never as executable SQL syntax",
         "wrong": [
           { "text": "It silently deletes every user input containing letters or spaces", "why": "Parameterized queries accept valid literal characters (even names like O'Reilly) safely." },
@@ -237,8 +237,8 @@
           "lang": "python",
           "lines": [
             "# Connected as db_superuser",
-            "term = request.args.get(&quot;q&quot;, &quot;&quot;)",
-            "sql = &quot;SELECT * FROM items WHERE name = '&quot; + term + &quot;'&quot;",
+            "term = request.args.get(\"q\", \"\")",
+            "sql = \"SELECT * FROM items WHERE name = '\" + term + \"'\"",
             "try: rows = cur.execute(sql).fetchall()",
             "except Exception as e: return str(e)"
           ],
@@ -247,10 +247,10 @@
           "why": "Line 3 concatenates user input directly into SQL syntax—letting an attacker break out of quotes and run arbitrary SQL with superuser rights!",
           "fix": [
             "# Connected as web_readonly_app",
-            "term = request.args.get(&quot;q&quot;, &quot;&quot;)",
-            "sql = &quot;SELECT id, name, price FROM items WHERE name = ?&quot;",
+            "term = request.args.get(\"q\", \"\")",
+            "sql = \"SELECT id, name, price FROM items WHERE name = ?\"",
             "try: rows = cur.execute(sql, (term,)).fetchall()",
-            "except Exception: return &quot;Request failed.&quot;, 500"
+            "except Exception: return \"Request failed.\", 500"
           ],
           "fixWhy": "Parameterize the SQL, drop superuser privileges to least privilege, and return a generic error while logging details internally."
         }
@@ -322,7 +322,7 @@
     {
       "id": "q4",
       "type": "mc",
-      "question": "Thinking of the database schema as a &quot;contract&quot; means:",
+      "question": "Thinking of the database schema as a \"contract\" means:",
       "answer": "Code shouldn't assume columns or links missing from schema",
       "wrong": [
         { "text": "Users must sign a legal PDF every time they submit an HTML form", "why": "Schema contract refers to the technical agreement between DB structure and code." },
@@ -491,7 +491,7 @@
     {
       "id": "q17",
       "type": "mc",
-      "question": "In the &quot;over-permissioned shop&quot; case study, which control prevents the initial SQL injection flaw itself?",
+      "question": "In the \"over-permissioned shop\" case study, which control prevents the initial SQL injection flaw itself?",
       "answer": "Parameterizing the SQL search query",
       "wrong": [
         { "text": "Testing backup restorations weekly", "why": "Backups help recovery after damage; they don't prevent SQL injection." },

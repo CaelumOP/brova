@@ -162,9 +162,10 @@ function srsRecord(course, ch, qid, ok) {
   const cleanId = String(qid || "").replace(/^r-/, "");
   const key = `${String(course || "").toLowerCase()}:ch${pad(ch)}:${cleanId}`;
   const m = srsLoad(), prev = m[key], now = Date.now();
-  const box = ok ? Math.min(5, (prev && prev.box ? prev.box : 1) + 1) : 1;
+  const early = ok && prev && prev.box > 1 && prev.due > now; // right again before it is due: no step up
+  const box = !ok ? 1 : early ? prev.box : Math.min(5, (prev && prev.box ? prev.box : 1) + 1);
   const days = SRS_DAYS[box];
-  const due = ok ? now + days * DAY_MS : now;
+  const due = early ? prev.due : ok ? now + days * DAY_MS : now;
   m[key] = { box, due, last: now };
   srsSave(m);
   return { box, days, due };
@@ -299,12 +300,12 @@ function initStudySearch() {
     addHint(["↑", "↓"], "move"); addHint(["Enter"], "open"); addHint(["Esc"], "close");
     dialog = mk("dialog", "search-dialog"); dialog.setAttribute("aria-label", "Search Brova");
     dialog.append(head, list, foot);
-    dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+    dialog.addEventListener("click", e => { if (e.target === dialog || (e.target.closest("a") && !e.metaKey && !e.ctrlKey && !e.shiftKey)) dialog.close(); });
     input.addEventListener("input", () => renderResults(input.value));
     input.addEventListener("keydown", e => {
       if (e.key === "ArrowDown") { e.preventDefault(); if (matches.length) { active = (active + 1) % matches.length; highlightActive(); } }
       else if (e.key === "ArrowUp") { e.preventDefault(); if (matches.length) { active = (active - 1 + matches.length) % matches.length; highlightActive(); } }
-      else if (e.key === "Enter" && matches[active]) { e.preventDefault(); location.href = toHref(matches[active].url); }
+      else if (e.key === "Enter" && matches[active]) { e.preventDefault(); dialog.close(); /* the result may be on this same page */ location.href = toHref(matches[active].url); }
       else if (e.key === "Escape") { e.preventDefault(); dialog.close(); }
     });
     document.body.append(dialog);
