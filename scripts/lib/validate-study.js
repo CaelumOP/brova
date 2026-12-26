@@ -59,7 +59,7 @@ export function plainTextEntities(data) {
   };
   const checkQuestion = (where, q) =>
     check(where, q.question, q.answer, q.explanation, q.accept, q.hints, (q.wrong ?? []).flatMap((w) => [w.text, w.why]));
-  check("chapter details", data.title, data.short, data.label, data.source, data.sheet, data.added?.name, data.added?.source);
+  check("chapter details", data.title, data.short, data.label, data.source, data.sheet, data.group?.name);
   data.map.forEach((row, i) => check(`map ${i + 1}`, row[1]));
   data.sections.forEach((s, i) => {
     const where = `section ${i + 1} (${s.id})`;
@@ -83,45 +83,6 @@ export function plainTextEntities(data) {
 
 function termKeys(text) {
   return [...text.matchAll(TERM)].map((m) => m[1]);
-}
-
-// Every string in a value, at any depth.
-const strings = (value) => (typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []);
-
-// A chapter can also hold material from another set of slides: `added` describes it, and each
-// section, question, rule and term taken from it has a `from`. The reader can hide all of that,
-// so what is left must stand on its own. Returns a list of problems.
-export function addedProblems({ added, big, map, sections, quiz, rules = [], glossary }) {
-  const isAdded = (item) => item.from !== undefined;
-  if (!added) return [...sections, ...quiz, ...rules, ...Object.values(glossary)].some(isAdded) ? ['"from" is used, but the chapter has no "added"'] : [];
-  const out = [];
-  const own = sections.filter((s) => !isAdded(s));
-  if (own.length === sections.length) out.push('the chapter has "added", but no section has "from"');
-  if (!own.length) out.push("no section is left once the added ones are hidden");
-  if (quiz.filter((q) => !isAdded(q)).length < 5) out.push("fewer than 5 quiz questions are left once the added ones are hidden");
-  const kept = [["big", big], ["map", map.flatMap((row) => [`{${row[0]}}`, `{${row[2]}}`])], ...own.map((s) => [`section ${s.id}`, s]), ...rules.filter((r) => !isAdded(r)).map((r) => [`rule "${r.t}"`, r])];
-  for (const [where, value] of kept) {
-    for (const key of new Set(strings(value).flatMap(termKeys))) {
-      if (glossary[key] && isAdded(glossary[key])) out.push(`${where}: {${key}} has "from", so its card disappears when the added slides are hidden`);
-    }
-  }
-  return out;
-}
-
-// One chapter as the course page needs it: totals, and what to take off them when the reader
-// hides the added slides (`ids` are the ids that answers are saved under).
-function indexEntry(data) {
-  const ids = [...data.sections, ...data.quiz].filter((item) => item.from !== undefined).map((item) => `ch${data.chapter}-${item.id}`);
-  return {
-    chapter: data.chapter,
-    ...(data.label ? { label: data.label } : {}),
-    title: data.title,
-    short: data.short,
-    minutes: data.minutes + (data.added?.minutes ?? 0),
-    sections: data.sections.length,
-    questions: data.sections.length + data.quiz.length,
-    ...(data.added ? { added: { name: data.added.name, minutes: data.added.minutes, ids } } : {}),
-  };
 }
 
 export async function validateStudy({ root, config }) {
@@ -171,7 +132,6 @@ export async function validateStudy({ root, config }) {
         for (const k of termKeys(html)) needTerm(where, k);
       };
       for (const [where, entity] of plainTextEntities(data)) problem(file, `${where}: "${entity}" shows on the page as written (this field is plain text, not HTML: type the character itself)`, "study-entity");
-      for (const p of addedProblems(data)) problem(file, p, "study-added");
       checkHtml("big", data.big);
       data.map.forEach((row, i) => { needTerm(`map ${i + 1}`, row[0]); needTerm(`map ${i + 1}`, row[2]); });
       const ids = new Set();
@@ -267,7 +227,7 @@ export async function validateStudy({ root, config }) {
           ...(Array.isArray(c.finalChapters) && c.finalChapters.length ? { finalChapters: c.finalChapters } : {}),
           chapters: chapters
             .filter((ch) => ch.course === c.code)
-            .map(({ data }) => indexEntry(data))
+            .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), ...(data.group ? { group: data.group } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
             .sort((a, b) => a.chapter - b.chapter),
         };
       })

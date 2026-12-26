@@ -45,8 +45,8 @@ predict each step, a Master theorem calculator, hints, and a Rules tab with ever
 List-heavy chapters (SEC3104) have sort-it and put-in-order drills, case studies, a risk matrix and a
 summary sheet instead.
 Code-security chapters (SEC3204) add find-the-bug drills: tap the unsafe line in a short snippet, then
-compare it with the safer version. Chapters 6 to 9 also hold the girls' section slides L6 to L9,
-with a button that hides them.
+compare it with the safer version. After chapter 10 come Chapters 6 to 9 (Girls): what the girls'
+section slides L6 to L9 have and chapters 1 to 10 do not.
 Each chapter is one file, `data/study/<course>/chNN.json` (for example
 `data/study/sec3302/ch04.json`). The build checks every chapter file the same way it checks
 exams. The format and the reasons the study pages look and work differently from the exam

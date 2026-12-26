@@ -97,10 +97,9 @@ function recordVisit(info) {
   } catch (e) {}
 }
 
-/* ---------- slides added to a course from another section: shown unless the reader hides them ---------- */
-const addedKey = course => `brova-added:${String(course || "").toLowerCase()}`;
-function addedHidden(course) { try { return localStorage.getItem(addedKey(course)) === "hidden"; } catch (e) { return false; } }
-function setAddedHidden(course, hide) { try { if (hide) localStorage.setItem(addedKey(course), "hidden"); else localStorage.removeItem(addedKey(course)); } catch (e) {} }
+/* A chapter's number as readers see it. A chapter from another section's slides sits after the
+   others but keeps its lecture number: group { number: 6, name: "Girls" } reads "6 (Girls)". */
+const chapterNumber = ({ chapter, group }) => group ? `${group.number} (${group.name})` : String(chapter);
 
 /* ---------- theme: dark by default, Paper on request ---------- */
 const MODEKEY = "brova-study-mode";
@@ -198,12 +197,12 @@ function srsDueForCourse(course, validChapters) {
   out.sort((a, b) => a.box - b.box || a.due - b.due);
   return out;
 }
-function srsForgetChapter(course, ch, keep = () => false) {
+function srsForgetChapter(course, ch) {
   const prefix = `${String(course || "").toLowerCase()}:ch${pad(ch)}:`;
   const m = srsLoad();
   let changed = false;
   for (const key of Object.keys(m)) {
-    if (key.startsWith(prefix) && !keep(key.slice(prefix.length))) { delete m[key]; changed = true; }
+    if (key.startsWith(prefix)) { delete m[key]; changed = true; }
   }
   if (changed) srsSave(m);
 }
@@ -325,7 +324,7 @@ function initStudySearch() {
   const renderResults = query => {
     if (!index) { list.replaceChildren(mk("li", "search-empty", "Loading index…")); return; }
     const nowMs = Date.now();
-    const visible = index.filter(item => !(item.after && nowMs < item.after) && !(item.added && addedHidden(item.c)));
+    const visible = index.filter(item => !(item.after && nowMs < item.after));
     const q = query.trim().toLowerCase();
     if (!q) { matches = visible.filter(x => x.t === "course" || x.t === "exam").slice(0, 12); }
     else {
@@ -393,5 +392,5 @@ function fitWide(box) {
 const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
 initStudySearch();
 
-return { esc, fmtMath, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, recordVisit, addedHidden, setAddedHidden, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
+return { esc, fmtMath, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, getJson, loadState, saveState, recordVisit, chapterNumber, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
 })();
