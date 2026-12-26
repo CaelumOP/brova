@@ -78,12 +78,12 @@ test("checks figures", async (t) => {
   t.after(() => rm(root, { recursive: true, force: true }));
   const dir = path.join(root, "data", "study", "sec3204");
   await mkdir(dir, { recursive: true });
-  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch11.json"), "utf8"));
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
   const [a, b] = bad.sections.flatMap((s) => s.extras ?? []).filter((x) => x.kind === "figure");
   a.items.find((it) => it.s === "box").w = a.w + 1;
   a.items.find((it) => it.s === "line").p[0] = [-1, 0];
   b.caption = "<p>{nosuchterm}</p>";
-  await writeFile(path.join(dir, "ch11.json"), JSON.stringify(bad));
+  await writeFile(path.join(dir, "ch04.json"), JSON.stringify(bad));
   const { problems } = await validateStudy({ root, config });
   assert.deepEqual(problems.map((p) => p.rule).sort(), ["study-figure", "study-figure", "unknown-term"]);
 });
@@ -107,6 +107,24 @@ test("plain-text fields may not hold HTML, unless the text is about it", async (
   bad.sections[0].cue.q = "Why is &lt; written that way when a page escapes output?";
   bad.sections[1].cue.q = "Which tag makes text bold: <b> or <i>?";
   assert.deepEqual(plainTextEntities(bad), [["quiz 1 (q1)", "&quot;"], ["rule 1 title", "&amp;"], ["rule 2 title", "<sup>"]]);
+});
+
+test("a question can carry the code it asks about", async (t) => {
+  const { toQ, makeQuiz } = await loadCore();
+  const j = { type: "mc", question: "What is wrong here?", code: ["if (a < b) {", "", "}"], explanation: "x", answer: "A", wrong: ["B", "C", "D"].map((text) => ({ text, why: "no" })) };
+  const quiz = (q) => makeQuiz({ st: { a: {}, ord: {} }, Q: () => toQ(q), save() {} }).qHTML("ch1-q1");
+  assert.match(quiz(j), /<\/p><div class="code qcode"><div class="cl"><span class="cx">if \(a &lt; b\) \{<\/span>/);
+  assert.ok(!quiz({ ...j, code: undefined }).includes("qcode"));
+
+  const root = await mkdtemp(path.join(os.tmpdir(), "brova-study-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, "data", "study", "sec3204");
+  await mkdir(dir, { recursive: true });
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch06.json"), "utf8"));
+  bad.quiz[0].code = ["if (a &lt; b) return;"];
+  await writeFile(path.join(dir, "ch06.json"), JSON.stringify(bad));
+  const { problems } = await validateStudy({ root, config });
+  assert.deepEqual(problems.map((p) => p.rule), ["study-entity"]);
 });
 
 test("every committed study chapter is valid", async () => {
@@ -145,14 +163,8 @@ test("builds the study pages and their index", async (t) => {
   const index = JSON.parse(await readFile(path.join(outDir, "data", "study", "index.json"), "utf8"));
   assert.deepEqual(index.courses.map((c) => c.code), ["CS3019", "SEC3104", "SEC3204", "SEC3205", "SEC3302"]);
   assert.deepEqual(index.courses[0].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepEqual(index.courses[2].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   assert.deepEqual(index.courses[3].chapters.map((c) => c.chapter), [5, 6, 7, 8, 10, 11, 12, 13]);
-
-  // The girls' chapters come after chapter 10 and keep their lecture numbers.
-  const { chapters } = index.courses[2];
-  assert.deepEqual(chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
-  assert.deepEqual(chapters.map((c) => c.group?.number), [...Array(10).fill(undefined), 6, 7, 8, 9]);
-  const search = JSON.parse(await readFile(path.join(outDir, "data", "search-index.json"), "utf8"));
-  assert.ok(search.some((x) => x.c === "SEC3204" && x.t === "section" && x.sub.startsWith("Ch 6 (Girls): ")));
 
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
@@ -184,25 +196,6 @@ test("spaced repetition steps a question up only once it is due", async () => {
   assert.deepEqual(answer(true), [3, 3]); // due now: one step up
   assert.deepEqual(answer(false), [1, 0]); // a miss always starts over
   assert.deepEqual(answer(true), [2, 1]);
-});
-
-test("answers move with the questions that became chapters of their own", async () => {
-  const { runInNewContext } = await import("node:vm");
-  const code = await readFile(path.join(repo, "js", "moved.js"), "utf8");
-  const store = new Map();
-  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
-  const run = () => { runInNewContext(code, { localStorage }); return Object.fromEntries([...store].map(([k, v]) => [k, JSON.parse(v)])); };
-  assert.deepEqual(run(), {}); // nothing saved: nothing written
-
-  const [ok, no] = [{ p: 0, ok: true }, { p: 1, ok: false }];
-  store.set("brova-study:sec3204:ch08", JSON.stringify({ a: { "ch8-q1": ok, "ch8-q34": no, "r-ch8-q34": ok, "ch8-q31": no, "ch8-q65": ok, "ch8-s14": ok }, fx: { "ch8-q34": 1 }, ord: { "ch8-q34": [1, 0, 2, 3] } }));
-  store.set("brova-study:sec3204:ch13", JSON.stringify({ a: { "ch13-s14": no } }));
-  store.set("brova-srs", JSON.stringify({ "sec3204:ch08:ch8-q34": { box: 1 }, "sec3204:ch08:ch8-q31": { box: 1 }, "sec3204:ch08:ch8-q1": { box: 2 }, "sec3104:ch08:ch8-q34": { box: 3 } }));
-  const after = run();
-  assert.deepEqual(after["brova-study:sec3204:ch08"], { a: { "ch8-q1": ok, "ch8-q65": ok }, fx: {}, ord: {} });
-  assert.deepEqual(after["brova-study:sec3204:ch13"], { a: { "ch13-s14": no, "ch13-q34": no, "r-ch13-q34": ok }, fx: { "ch13-q34": 1 }, ord: { "ch13-q34": [1, 0, 2, 3] } });
-  assert.deepEqual(after["brova-srs"], { "sec3204:ch08:ch8-q1": { box: 2 }, "sec3104:ch08:ch8-q34": { box: 3 }, "sec3204:ch13:ch13-q34": { box: 1 } });
-  assert.deepEqual(run(), after); // a second run changes nothing
 });
 
 test("the offline shell holds every script and style the pages load", async () => {

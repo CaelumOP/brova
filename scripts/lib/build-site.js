@@ -88,7 +88,7 @@ function buildSearchIndex(config, exams, study) {
     for (const ch of study.chapters) {
       const d = ch.data;
       const base = `study/chapter?course=${encodeURIComponent(d.course.toLowerCase())}&ch=${encodeURIComponent(String(d.chapter))}`;
-      const chTag = d.label ? d.label : d.group ? `Ch ${d.group.number} (${d.group.name})` : `Ch ${d.chapter}`;
+      const chTag = d.label ? d.label : `Ch ${d.chapter}`;
       items.push({
         t: "chapter",
         c: d.course,

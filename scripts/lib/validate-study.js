@@ -57,9 +57,11 @@ export function plainTextEntities(data) {
     const hit = (!ABOUT_ENCODING.test(all) && ENTITY.exec(all)) || (!ABOUT_TAGS.test(all) && FORMAT_TAG.exec(all));
     if (hit) out.push([where, hit[0]]);
   };
-  const checkQuestion = (where, q) =>
+  const checkQuestion = (where, q) => {
     check(where, q.question, q.answer, q.explanation, q.accept, q.hints, (q.wrong ?? []).flatMap((w) => [w.text, w.why]));
-  check("chapter details", data.title, data.short, data.label, data.source, data.sheet, data.group?.name);
+    check(`${where} code`, q.code);
+  };
+  check("chapter details", data.title, data.short, data.label, data.source, data.sheet);
   data.map.forEach((row, i) => check(`map ${i + 1}`, row[1]));
   data.sections.forEach((s, i) => {
     const where = `section ${i + 1} (${s.id})`;
@@ -227,7 +229,7 @@ export async function validateStudy({ root, config }) {
           ...(Array.isArray(c.finalChapters) && c.finalChapters.length ? { finalChapters: c.finalChapters } : {}),
           chapters: chapters
             .filter((ch) => ch.course === c.code)
-            .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), ...(data.group ? { group: data.group } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
+            .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
             .sort((a, b) => a.chapter - b.chapter),
         };
       })

@@ -6,7 +6,7 @@
 (() => {
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/, CH_RE = /^[0-9]{1,2}$/;
 const root = document.documentElement, main = document.getElementById("main");
-const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, chapterNumber, makeQuiz, crumbHTML, srsRecord, srsForgetChapter } = window.BrovaStudy;
+const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter } = window.BrovaStudy;
 const chapterLink = (course, n) => `chapter?${new URLSearchParams({ course, ch: String(n) })}`;
 
 function fail(title, detail) {
@@ -30,16 +30,16 @@ function run(D, INDEX, course) {
 const G = {};
 for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, g.what, g.plain, g.background, (g.related || []).join(" ")];
 const c = { id: "ch" + D.chapter, n: D.chapter, name: D.title, short: D.short, min: D.minutes, big: D.big, map: D.map, sec: {}, parts: {}, quiz: {} };
-for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, x: s.extras || [], from: s.from, cue: [s.cue.q, s.cue.a], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
+for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, x: s.extras || [], cue: [s.cue.q, s.cue.a], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
 const RULES = D.rules || [];
 for (const q of D.quiz) c.quiz[q.id] = toQ(q);
 const CH = [c];
 const courseInfo = INDEX && INDEX.courses.find(x => x.code === D.course);
 const courseName = courseInfo ? courseInfo.name.en : D.course;
 const siblings = courseInfo && !D.label ? courseInfo.chapters.filter(x => !x.label).map(x => x.chapter) : [];
-const num = chapterNumber(D), tag = D.label || `Ch ${num}`, full = D.label || `Chapter ${num}`, lower = D.label ? "this page" : `chapter ${num}`;
+const tag = D.label || `Ch ${c.n}`, full = D.label || `Chapter ${c.n}`, lower = D.label ? "this page" : `chapter ${c.n}`;
 const prevCh = siblings.filter(n => n < c.n).pop(), nextCh = siblings.find(n => n > c.n);
-const chName = n => { const x = courseInfo.chapters.find(y => y.chapter === n); return `Ch ${chapterNumber(x)}: ${x.title}`; };
+const chName = n => { const x = courseInfo.chapters.find(y => y.chapter === n); return `Ch ${n}: ${x.title}`; };
 const courseLink = `../?${new URLSearchParams({ course: D.course })}`;
 document.querySelector(".top .home").href = courseLink;
 document.title = `${D.label ? c.name : `${tag}: ${c.name}`} · ${D.course} · Brova`;
@@ -163,7 +163,7 @@ function chapterView(c) {
   <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${T(c.big)}</div>
   <div class="cmap"><h2>How the key ideas connect</h2>${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
   <div class="study-opts"><label class="tog-sm"><input type="checkbox" id="show-all-checks"${st.showAllChecks ? " checked" : ""}> Always expand quick checks</label></div>
-  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${s.from ? `<p class="from-tag">Slides: ${esc(s.from)}</p>` : ""}${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
+  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
     ${checkBlockHTML(c.id + "-" + k)}
     <div class="cue"><button type="button" data-cue aria-expanded="false"><b>Recall:</b> ${esc(s.cue[0])}</button><div class="ans">${esc(s.cue[1])}</div></div></section>`).join("")}
   <section class="quiz" id="${c.id}-quiz">
@@ -309,14 +309,14 @@ function matrixHTML(id) {
 function bgState(id) { let t = st.bg[id]; if (!t || typeof t !== "object" || !Array.isArray(t.w)) t = st.bg[id] = { w: [], f: 0 }; return t; }
 const codeLine = (s, i) => `<span class="ln">${i + 1}</span><span class="cx">${esc(s) || " "}</span>`;
 function bugHTML(id) {
-  const x = EXTRA[id], t = bgState(id), found = !!t.f, w = t.w.map(Number);
+  const x = EXTRA[id], t = bgState(id), found = !!t.f, w = t.w.map(Number).filter(i => i !== x.bug); // a tap saved before the snippet was edited may now be the bug
   const line = (s, i) => { const cls = found && i === x.bug ? " hit" : w.includes(i) ? " miss" : "";
     return found || w.includes(i) ? `<div class="cl${cls}">${codeLine(s, i)}</div>` : `<button type="button" class="cl" data-bpick="${id}" data-i="${i}" aria-label="Line ${i + 1}: ${esc(s.trim() || "blank")}">${codeLine(s, i)}</button>`; };
   const miss = w.length ? `${w.length} wrong tap${w.length === 1 ? "" : "s"}` : "";
   return `<div class="bug" id="${id}">${head("Find the bug", x.title)}${x.intro ? T(x.intro) : ""}<p class="meta">${found ? "" : "Tap the line that creates the weakness."}${x.lang ? ` <span class="clang">${esc(x.lang)}</span>` : ""}</p>
   <div class="code">${x.lines.map(line).join("")}</div>
   ${found ? `<div class="bfb bad"><p><span class="k">Line ${x.bug + 1}.</span> ${t.s ? "Here is the line." : miss ? `Found after ${miss}.` : "Found first time."}</p>${T(x.why)}</div>
-  <div class="label">Safer version</div><div class="code good">${x.fix.map((s, i) => `<div class="cl">${codeLine(s, i)}</div>`).join("")}</div><div class="bfb good">${T(x.fixWhy)}</div>
+  <div class="label">${x.fix ? "Safer version" : "How to fix it"}</div>${x.fix ? `<div class="code good">${x.fix.map((s, i) => `<div class="cl">${codeLine(s, i)}</div>`).join("")}</div>` : ""}<div class="bfb good">${T(x.fixWhy)}</div>
   <div class="row"><button class="btn ghost sm" type="button" data-breset="${id}">Hide the answer and try again</button></div>`
   : `${w.length ? `<p class="ofb"><span class="k">Not line ${w[w.length - 1] + 1}.</span> ${esc(x.hint || "That line does not let untrusted data or an unchecked value cause harm. Look again.")}</p>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-bshow="${id}">Show me</button></div>`}</div>`;
 }

@@ -86,32 +86,11 @@ Multiple-choice questions always have one right answer and exactly three wrong o
 page shuffles their positions and balances where the right answer lands. Typed answers
 accept small typos in words of five letters or more.
 
+A question about code has a `code` list, one plain-text line per string (up to 12). It shows as a code
+block between the question and its answers, in checks, quizzes and practice rounds:
+`"question": "What is the main risk in this code?", "code": ["free(item);", "print(item->name);"]`.
+
 **Never rename a section or question `id` once published.** Saved answers use them.
-
-## Chapters from another section's slides
-
-Two sections of the same course can have different slides and one shared exam. What the other
-section's slides add gets **chapters of its own, after the course's last chapter**. SEC3204 has the
-girls' slides L6 to L9 this way: files `ch11.json` to `ch14.json`, shown as Chapter 6 (Girls) to
-Chapter 9 (Girls).
-
-```json
-"chapter": 11, "group": { "number": 6, "name": "Girls" },
-"sections": [{ "id": "s9", "from": "L6, slides 4–8", "title": "...", "...": "..." }]
-```
-
-`chapter` is the file number: it sets the order, the address and the key for saved answers. `group`
-is what readers see: the lecture number and whose slides they are. `from` is optional and shows which
-slides a section comes from.
-
-- **Only what the other chapters don't have.** Leave out a topic that any chapter of the course
-  already teaches, together with its questions. When only a part is new, write that part and name the
-  chapter that has the rest.
-- **A different answer counts as new.** If the two sets of slides use one word for two things, or
-  give lists of different length, put a `note` in the section with both. The course's own chapters
-  never mention the other slides.
-- **Moving published questions.** These sections were inside chapters 6 to 9 for a few hours.
-  `js/moved.js` moves the answers saved under the old ids.
 
 ## Text on small screens
 
@@ -238,6 +217,9 @@ A figure's shapes are `box`, `round`, `oval` and `diamond` (with optional text `
 `start`, `middle` or `end`; `\n` starts a new line), and the UML signs `actor`, `start` and `end`.
 Units are pixels at full size. The build checks that no shape leaves the drawing (rule
 `study-figure`).
+
+`fix` is optional: when the source explains the fix only in words, leave it out and the page shows
+`fixWhy` under "How to fix it".
 
 Code lines are plain text (the page escapes them), so braces and angle brackets need no escaping
 there. The build checks that `bug` points at a line that exists and is not blank, and the HTML of
