@@ -12,6 +12,16 @@
     "short": { "$ref": "#/$defs/text" },
     "minutes": { "type": "integer", "minimum": 1, "maximum": 180 },
     "source": { "$ref": "#/$defs/text" },
+    "added": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "minutes", "source"],
+      "properties": {
+        "name": { "type": "string", "pattern": "\\S", "maxLength": 30 },
+        "minutes": { "type": "integer", "minimum": 1, "maximum": 180 },
+        "source": { "$ref": "#/$defs/text" }
+      }
+    },
     "big": { "$ref": "#/$defs/text" },
     "map": {
       "type": "array",
@@ -27,6 +37,7 @@
         "required": ["id", "title", "html", "cue", "check"],
         "properties": {
           "id": { "type": "string", "pattern": "^s[0-9]+$" },
+          "from": { "$ref": "#/$defs/from" },
           "part": {
             "type": "object",
             "additionalProperties": false,
@@ -50,7 +61,7 @@
     "rules": {
       "type": "array",
       "minItems": 1,
-      "items": { "type": "object", "additionalProperties": false, "required": ["t", "h"], "properties": { "t": { "$ref": "#/$defs/text" }, "h": { "$ref": "#/$defs/text" } } }
+      "items": { "type": "object", "additionalProperties": false, "required": ["t", "h"], "properties": { "t": { "$ref": "#/$defs/text" }, "h": { "$ref": "#/$defs/text" }, "from": { "$ref": "#/$defs/from" } } }
     },
     "quiz": {
       "type": "array",
@@ -76,12 +87,58 @@
           "what": { "$ref": "#/$defs/text" },
           "plain": { "$ref": "#/$defs/text" },
           "background": { "$ref": "#/$defs/text" },
-          "related": { "type": "array", "items": { "$ref": "#/$defs/key" } }
+          "related": { "type": "array", "items": { "$ref": "#/$defs/key" } },
+          "from": { "$ref": "#/$defs/from" }
         }
       }
     }
   },
   "$defs": {
+    "from": { "type": "string", "pattern": "\\S", "maxLength": 40 },
+    "shape": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["s", "x", "y", "w", "h"],
+          "properties": {
+            "s": { "enum": ["box", "round", "oval", "diamond"] },
+            "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number", "exclusiveMinimum": 0 }, "h": { "type": "number", "exclusiveMinimum": 0 },
+            "t": { "$ref": "#/$defs/text" },
+            "look": { "enum": ["plain", "soft", "frame"] }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["s", "p"],
+          "properties": {
+            "s": { "const": "line" },
+            "p": { "type": "array", "minItems": 2, "maxItems": 8, "items": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number" } } },
+            "arrow": { "enum": ["end", "both"] },
+            "dash": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["s", "x", "y", "t"],
+          "properties": {
+            "s": { "const": "text" },
+            "x": { "type": "number" }, "y": { "type": "number" },
+            "t": { "$ref": "#/$defs/text" },
+            "a": { "enum": ["start", "middle", "end"] },
+            "bold": { "type": "boolean" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["s", "x", "y"],
+          "properties": { "s": { "enum": ["start", "end", "actor"] }, "x": { "type": "number" }, "y": { "type": "number" } }
+        }
+      ]
+    },
     "extra": {
       "oneOf": [
         {
@@ -169,6 +226,20 @@
         {
           "type": "object",
           "additionalProperties": false,
+          "required": ["kind", "title", "alt", "w", "h", "items"],
+          "properties": {
+            "kind": { "const": "figure" },
+            "title": { "$ref": "#/$defs/text" },
+            "alt": { "$ref": "#/$defs/text" },
+            "w": { "type": "integer", "minimum": 100, "maximum": 1000 },
+            "h": { "type": "integer", "minimum": 60, "maximum": 1000 },
+            "caption": { "$ref": "#/$defs/text" },
+            "items": { "type": "array", "minItems": 1, "maxItems": 150, "items": { "$ref": "#/$defs/shape" } }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
           "required": ["kind", "title", "steps"],
           "properties": {
             "kind": { "const": "order" },
@@ -187,6 +258,7 @@
       "required": ["type", "question", "explanation", "answer"],
       "properties": {
         "id": true,
+        "from": { "$ref": "#/$defs/from" },
         "type": { "enum": ["mc", "typed"] },
         "question": { "$ref": "#/$defs/text" },
         "explanation": { "$ref": "#/$defs/text" },

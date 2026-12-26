@@ -238,7 +238,7 @@ export function initSearch() {
       return;
     }
     const nowMs = Date.now();
-    const visible = index.filter((item) => !(item.after && nowMs < item.after));
+    const visible = index.filter((item) => !(item.after && nowMs < item.after) && !(item.added && addedHidden(item.c)));
     const q = query.trim().toLowerCase();
     if (!q) {
       matches = visible.filter((x) => x.t === "course" || x.t === "exam").slice(0, 12);
@@ -332,6 +332,17 @@ export async function fetchJson(url, { cache = "no-cache" } = {}) {
     return await response.json();
   } catch {
     throw new LoadError({ kind: "load", url, status: null });
+  }
+}
+
+// ---- Added slides (localStorage key "brova-added:<course>", set by the study pages) ----
+
+// Whether the reader hides the material that was added to a course from another set of slides.
+export function addedHidden(code) {
+  try {
+    return localStorage.getItem(`brova-added:${code.toLowerCase()}`) === "hidden";
+  } catch {
+    return false;
   }
 }
 

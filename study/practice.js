@@ -2,7 +2,7 @@
 // ?course=CODE&mode=missed for a unified course-wide review of every missed question.
 "use strict";
 (() => {
-const { esc, pad, mix, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsDueForCourse } = window.BrovaStudy;
+const { esc, pad, mix, grade, toQ, getJson, loadState, saveState, recordVisit, addedHidden, setAddedHidden, makeQuiz, crumbHTML, srsRecord, srsDueForCourse } = window.BrovaStudy;
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/;
 const root = document.documentElement, main = document.getElementById("main");
 const SIZES = [10, 20, 30, 0];
@@ -40,6 +40,13 @@ const CHS = info.chapters.map(ch => ch.chapter);
 const FINAL_CHS = !isArchived && Array.isArray(info.finalChapters) ? info.finalChapters.filter(n => CHS.includes(n)) : [];
 const FINAL_SET = FINAL_CHS.length ? new Set(FINAL_CHS) : null;
 const chInfo = n => info.chapters.find(c => c.chapter === n);
+/* Material added from another section: ADDED has the ids of its questions. The reader can leave it
+   out of new rounds here or with the button in any chapter; a round already drawn keeps its questions. */
+const addedInfo = (info.chapters.find(ch => ch.added) || {}).added;
+const ADDED = new Set(info.chapters.flatMap(ch => ch.added ? ch.added.ids : []));
+const shown = id => !ADDED.has(id) || !addedHidden(course);
+const counts = ch => { const out = ch.added ? ch.added.ids.filter(id => !shown(id)) : [], checks = ch.sections - out.filter(id => /-s\d+$/.test(id)).length;
+  return { checks, quiz: ch.questions - out.length - checks }; };
 
 recordVisit({
   url: `study/practice?course=${encodeURIComponent(course)}${mode === "due" ? "&mode=due" : mode === "missed" ? "&mode=missed" : ""}`,
@@ -60,13 +67,13 @@ if (!Array.isArray(st.round)) st.round = null;
 if (!st.kept || typeof st.kept !== "object" || !Array.isArray(st.kept.round)) delete st.kept;
 const save = () => saveState(KEY, st);
 
-const Q = {}, QCH = {}, QKIND = {}, QORIG = {}, loaded = {};
+const Q = {}, QCH = {}, QKIND = {}, QORIG = {}, QFROM = {}, loaded = {};
 async function loadChapters(ns) {
   const need = ns.filter(n => !loaded[n]);
   const files = await Promise.all(need.map(n => getJson(`../data/study/${course}/ch${pad(n)}.json`)));
   files.forEach((D, i) => { const n = need[i]; loaded[n] = { quiz: [], checks: [] };
-    for (const s of D.sections) { const id = `ch${n}-${s.id}`; Q[id] = toQ(s.check); QCH[id] = n; QKIND[id] = "quick check"; QORIG[id] = id; loaded[n].checks.push(id); }
-    for (const q of D.quiz) { const id = `ch${n}-${q.id}`; Q[id] = toQ(q); QCH[id] = n; QKIND[id] = "quiz"; QORIG[id] = id; loaded[n].quiz.push(id); } });
+    for (const s of D.sections) { const id = `ch${n}-${s.id}`; Q[id] = toQ(s.check); QCH[id] = n; QKIND[id] = "quick check"; QORIG[id] = id; QFROM[id] = s.from; loaded[n].checks.push(id); }
+    for (const q of D.quiz) { const id = `ch${n}-${q.id}`; Q[id] = toQ(q); QCH[id] = n; QKIND[id] = "quiz"; QORIG[id] = id; QFROM[id] = q.from; loaded[n].quiz.push(id); } });
 }
 const { ensureOrders, qHTML, revealOpts } = makeQuiz({
   st, Q: id => Q[id], save,
@@ -81,7 +88,7 @@ function collectCourseMissed() {
     const ans = cst.a && typeof cst.a === "object" ? cst.a : {};
     const fx = cst.fx && typeof cst.fx === "object" ? cst.fx : {};
     for (const [qid, rec] of Object.entries(ans)) {
-      if (qid.startsWith("r-")) continue;
+      if (qid.startsWith("r-") || !shown(qid)) continue;
       if (rec && !rec.ok && !fx[qid]) list.push({ ch: ch.chapter, id: qid });
     }
   }
@@ -98,10 +105,11 @@ function markChapterFixed(origId) {
   saveState(chKey, cst);
 }
 
-const poolSize = (sel, checks) => sel.reduce((t, n) => { const c = chInfo(n); return t + c.questions - (checks ? 0 : c.sections); }, 0);
+const poolSize = (sel, checks) => sel.reduce((t, n) => { const c = counts(chInfo(n)); return t + c.quiz + (checks ? c.checks : 0); }, 0);
+const dueCards = () => srsDueForCourse(course, CHS).filter(m => shown(m.id));
 
 function draw(sel, checks, size) {
-  const pools = sel.map(n => mix([...loaded[n].quiz, ...(checks ? loaded[n].checks : [])]));
+  const pools = sel.map(n => mix([...loaded[n].quiz, ...(checks ? loaded[n].checks : [])].filter(shown)));
   const total = pools.reduce((t, p) => t + p.length, 0), want = size ? Math.min(size, total) : total, out = [];
   for (let i = 0; out.length < want; i++) for (const p of mix(pools)) { if (i < p.length && out.length < want) out.push(p[i]); }
   return mix(out);
@@ -123,7 +131,7 @@ function summaryText() {
   return `${n} question${n === 1 ? "" : "s"} from ${st.sel.length === 1 ? "chapter " + st.sel[0] : st.sel.length + " chapters"} (${avail} available).`;
 }
 function builderView() {
-  const dueList = srsDueForCourse(course, CHS);
+  const dueList = dueCards();
   const dueCard = dueList.length
     ? `<div class="result missed-banner"><div><strong>${dueList.length} card${dueList.length === 1 ? "" : "s"} due for review</strong><p class="score">Spaced repetition queue — right answers step up 1d → 3d → 7d → 14d</p></div><button class="btn fill" type="button" data-start-due>Review due (${dueList.length})</button></div>`
     : "";
@@ -136,10 +144,11 @@ function builderView() {
   ${dueCard}${missedCard}
   <fieldset class="picks"><legend class="label">Chapters</legend>
   <div class="row pickall">${FINAL_SET ? `<button class="btn ghost sm" type="button" data-final>Select final (${FINAL_CHS.length})</button>` : ""}<button class="btn ghost sm" type="button" data-all>Select all</button><button class="btn ghost sm" type="button" data-none>Clear</button></div>
-  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}${FINAL_SET && FINAL_SET.has(ch.chapter) ? ` <span class="final-pill">Final</span>` : ""}</span><span class="m">${ch.questions - ch.sections} quiz questions · ${ch.sections} quick checks</span></span></label>`).join("")}
+  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}${FINAL_SET && FINAL_SET.has(ch.chapter) ? ` <span class="final-pill">Final</span>` : ""}</span><span class="m">${counts(ch).quiz} quiz questions · ${counts(ch).checks} quick checks</span></span></label>`).join("")}
   </fieldset>
   <div class="opts2"><div><div class="label" id="szl">How many questions</div><div class="sizes" role="group" aria-labelledby="szl">${SIZES.map(s => `<button type="button" data-size="${s}" aria-pressed="${st.size === s}">${sizeLabel(s)}</button>`).join("")}</div></div>
   <label class="tog"><input type="checkbox" id="checks"${st.checks ? " checked" : ""}> Include quick checks</label>
+  ${addedInfo ? `<label class="tog"><input type="checkbox" id="added"${addedHidden(course) ? "" : " checked"}> Include the ${esc(addedInfo.name)}</label>` : ""}
   <label class="tog"><input type="checkbox" id="recall"${st.recall ? " checked" : ""}> Hide choices first (active recall)</label></div>
   <div class="result go"><p class="score" id="sum" aria-live="polite">${esc(summaryText())}</p><button class="btn fill" type="button" data-go${st.sel.length ? "" : " disabled"}>Start practising</button></div>`;
 }
@@ -157,7 +166,7 @@ function roundView() {
   return `${crumb(isDue ? "Due for review" : st.isMissed ? "Review missed" : "Practice")}<h1>${title}</h1>
   <div class="quiz-head"><p class="meta" style="margin:0">${chs.length === 1 ? "Chapter" : "Chapters"} ${chs.join(", ")} · ${s.n} questions, shuffled</p><label class="tog-sm"><input type="checkbox" id="recall-round"${st.recall ? " checked" : ""}> Hide choices first</label></div>
   <div class="prog"><i id="rprog" style="width:${s.done / s.n * 100}%"></i></div><p class="score" id="rscore">${progText(s)}</p>
-  ${st.round.map((id, i) => `<div class="pq" style="--c:var(--k${QCH[id] % 4})"><div class="label rlab"><span class="qn">${i + 1}</span> Chapter ${QCH[id]} · ${QKIND[id]}</div>${qHTML(id)}</div>`).join("")}
+  ${st.round.map((id, i) => `<div class="pq" style="--c:var(--k${QCH[id] % 4})"><div class="label rlab"><span class="qn">${i + 1}</span> Chapter ${QCH[id]} · ${QKIND[id]}${QFROM[id] ? ` · ${esc(`${addedInfo.name}, ${QFROM[id]}`)}` : ""}</div>${qHTML(id)}</div>`).join("")}
   <div class="result" id="rres">${resultHTML()}</div>`;
 }
 function resultHTML() {
@@ -186,7 +195,7 @@ function answer(id, rec) {
 }
 
 async function launchDue() {
-  const dueList = srsDueForCourse(course, CHS);
+  const dueList = dueCards();
   if (!dueList.length) {
     keepPractice();
     clearRound();
@@ -240,6 +249,7 @@ function roundChapters0() { return [...new Set(st.round.map(id => +(/^ch(\d+)-/.
 
 document.addEventListener("change", e => {
   const c = e.target.closest("[data-ch]"); if (c) { const n = +c.dataset.ch; st.sel = c.checked ? [...new Set([...st.sel, n])].sort((a, b) => a - b) : st.sel.filter(x => x !== n); save(); refreshBuilder(); return; }
+  if (e.target.id === "added") { setAddedHidden(course, !e.target.checked); main.innerHTML = builderView(); document.getElementById("added").focus({ preventScroll: true }); return; }
   if (e.target.id === "checks") { st.checks = e.target.checked; save(); refreshBuilder(); return; }
   if (e.target.id === "recall") { st.recall = e.target.checked; save(); refreshBuilder(); return; }
   if (e.target.id === "recall-round") { st.recall = e.target.checked; save(); main.innerHTML = roundView(); return; }
