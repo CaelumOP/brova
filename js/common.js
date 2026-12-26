@@ -338,9 +338,9 @@ export async function fetchJson(url, { cache = "no-cache" } = {}) {
 // ---- Added slides (localStorage key "brova-added:<course>", set by the study pages) ----
 
 // Whether the reader hides the material that was added to a course from another set of slides.
-export function addedHidden(code) {
+export function addedHidden(code, storage) {
   try {
-    return localStorage.getItem(`brova-added:${code.toLowerCase()}`) === "hidden";
+    return storageOrDefault(storage)?.getItem(`brova-added:${code.toLowerCase()}`) === "hidden";
   } catch {
     return false;
   }

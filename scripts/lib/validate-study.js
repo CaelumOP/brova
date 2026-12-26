@@ -42,23 +42,24 @@ export function htmlProblems(html) {
   return out;
 }
 
-// The pages show every field that is not markup exactly as written, so "&quot;" there would
-// appear on screen as those six characters. Text about HTML encoding may mean to show one.
+// The pages show every field that is not markup exactly as written, so "&quot;" or "<sup>" there
+// would appear on screen as typed. Text about HTML encoding or tags may mean to show one.
 const ENTITY = /&(?:[a-z]+|#[0-9]+);/i;
 const ABOUT_ENCODING = /encod|escap|entit|htmlspecialchars/i;
+const FORMAT_TAG = /<\/?(?:b|i|em|strong|sup|sub|br|code|p)>/i;
+const ABOUT_TAGS = /\bhtml\b|\btags?\b|<script|\bxss\b/i;
 
-// Returns [where, first entity] for each plain-text field of a chapter that holds an entity.
+// Returns [where, first entity or tag] for each plain-text field of a chapter that holds one.
 export function plainTextEntities(data) {
   const out = [];
   const check = (where, ...texts) => {
-    const all = texts.flat().filter((t) => typeof t === "string");
-    if (ABOUT_ENCODING.test(all.join(" "))) return;
-    const hit = all.map((t) => ENTITY.exec(t)).find(Boolean);
+    const all = texts.flat().filter((t) => typeof t === "string").join(" ");
+    const hit = (!ABOUT_ENCODING.test(all) && ENTITY.exec(all)) || (!ABOUT_TAGS.test(all) && FORMAT_TAG.exec(all));
     if (hit) out.push([where, hit[0]]);
   };
   const checkQuestion = (where, q) =>
     check(where, q.question, q.answer, q.explanation, q.accept, q.hints, (q.wrong ?? []).flatMap((w) => [w.text, w.why]));
-  check("chapter details", data.title, data.short, data.label, data.source, data.sheet);
+  check("chapter details", data.title, data.short, data.label, data.source, data.sheet, data.added?.name, data.added?.source);
   data.map.forEach((row, i) => check(`map ${i + 1}`, row[1]));
   data.sections.forEach((s, i) => {
     const where = `section ${i + 1} (${s.id})`;
@@ -71,6 +72,7 @@ export function plainTextEntities(data) {
       check(`${w} code`, x.lines, x.fix);
       if (x.kind === "example") x.steps.forEach((st, k) => check(`${w} step ${k + 1}`, st.ask, st.why));
       if (x.kind === "trace") x.rows.forEach((r, k) => check(`${w} row ${k + 1}`, r.ask?.q, r.ask?.options));
+      if (x.kind === "figure") check(`${w} drawing`, x.alt, x.items.map((it) => it.t));
     });
   });
   data.quiz.forEach((q, i) => checkQuestion(`quiz ${i + 1} (${q.id})`, q));
@@ -168,7 +170,7 @@ export async function validateStudy({ root, config }) {
         for (const p of htmlProblems(html)) problem(file, `${where}: ${p}`, "study-html");
         for (const k of termKeys(html)) needTerm(where, k);
       };
-      for (const [where, entity] of plainTextEntities(data)) problem(file, `${where}: "${entity}" shows on the page as written (this field is plain text: type the character itself)`, "study-entity");
+      for (const [where, entity] of plainTextEntities(data)) problem(file, `${where}: "${entity}" shows on the page as written (this field is plain text, not HTML: type the character itself)`, "study-entity");
       for (const p of addedProblems(data)) problem(file, p, "study-added");
       checkHtml("big", data.big);
       data.map.forEach((row, i) => { needTerm(`map ${i + 1}`, row[0]); needTerm(`map ${i + 1}`, row[2]); });

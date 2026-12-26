@@ -5,7 +5,8 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promis
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { htmlProblems, plainTextEntities, validateStudy } from "../scripts/lib/validate-study.js";
+import { addedHidden } from "../js/common.js";
+import { addedProblems, htmlProblems, plainTextEntities, validateStudy } from "../scripts/lib/validate-study.js";
 import { buildSite } from "../scripts/lib/build-site.js";
 
 const repo = fileURLToPath(new URL("../", import.meta.url));
@@ -73,6 +74,34 @@ test("checks find-the-bug drills", async (t) => {
   assert.deepEqual(rules, ["study-bug", "study-bug", "unknown-term"]);
 });
 
+test("checks figures", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "brova-study-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, "data", "study", "sec3204");
+  await mkdir(dir, { recursive: true });
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
+  const [a, b] = bad.sections.flatMap((s) => s.extras ?? []).filter((x) => x.kind === "figure");
+  a.items.find((it) => it.s === "box").w = a.w + 1;
+  a.items.find((it) => it.s === "line").p[0] = [-1, 0];
+  b.caption = "<p>{nosuchterm}</p>";
+  await writeFile(path.join(dir, "ch04.json"), JSON.stringify(bad));
+  const { problems } = await validateStudy({ root, config });
+  assert.deepEqual(problems.map((p) => p.rule).sort(), ["study-figure", "study-figure", "unknown-term"]);
+});
+
+test("a chapter still makes sense once its added slides are hidden", async () => {
+  const good = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
+  const problemsAfter = (change) => { const data = structuredClone(good); change(data); return addedProblems(data); };
+  const isAdded = (item) => item.from !== undefined;
+  assert.deepEqual(problemsAfter(() => {}), []);
+  assert.deepEqual(problemsAfter((d) => { delete d.added; }), ['"from" is used, but the chapter has no "added"']);
+  assert.match(problemsAfter((d) => { d.sections = d.sections.filter((s) => !isAdded(s)); })[0], /no section has "from"/);
+  assert.match(problemsAfter((d) => { d.sections = d.sections.filter(isAdded); })[0], /no section is left/);
+  assert.match(problemsAfter((d) => { d.quiz = [...d.quiz.filter(isAdded), ...d.quiz.filter((q) => !isAdded(q)).slice(0, 4)]; })[0], /fewer than 5 quiz questions/);
+  const [key] = Object.entries(good.glossary).find(([, g]) => isAdded(g));
+  assert.deepEqual(problemsAfter((d) => { d.sections.find((s) => !isAdded(s)).html += `<p>{${key}}</p>`; }), [`section s0: {${key}} has "from", so its card disappears when the added slides are hidden`]);
+});
+
 test("htmlProblems rejects tags, attributes, stray brackets and bare ampersands", () => {
   assert.deepEqual(htmlProblems("<script>x</script>"), ["tag <script> is not allowed", "tag <script> is not allowed"]);
   assert.match(htmlProblems('<p onclick="x">a</p>')[0], /has attributes/);
@@ -82,14 +111,16 @@ test("htmlProblems rejects tags, attributes, stray brackets and bare ampersands"
   assert.match(htmlProblems("<p><b>a</p>")[0], /does not match/);
 });
 
-test("plain-text fields may not hold HTML entities, unless the text is about encoding", async () => {
+test("plain-text fields may not hold HTML, unless the text is about it", async () => {
   const good = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3205", "ch05.json"), "utf8"));
   assert.deepEqual(plainTextEntities(good), []);
   const bad = structuredClone(good);
   bad.quiz[0].wrong[1].text = "a &quot;quoted&quot; option";
   bad.rules[0].t = "Client &amp; server";
+  bad.rules[1].t = "The cost is n<sup>2</sup>";
   bad.sections[0].cue.q = "Why is &lt; written that way when a page escapes output?";
-  assert.deepEqual(plainTextEntities(bad), [["quiz 1 (q1)", "&quot;"], ["rule 1 title", "&amp;"]]);
+  bad.sections[1].cue.q = "Which tag makes text bold: <b> or <i>?";
+  assert.deepEqual(plainTextEntities(bad), [["quiz 1 (q1)", "&quot;"], ["rule 1 title", "&amp;"], ["rule 2 title", "<sup>"]]);
 });
 
 test("every committed study chapter is valid", async () => {
@@ -129,6 +160,18 @@ test("builds the study pages and their index", async (t) => {
   assert.deepEqual(index.courses.map((c) => c.code), ["CS3019", "SEC3104", "SEC3204", "SEC3205", "SEC3302"]);
   assert.deepEqual(index.courses[0].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
   assert.deepEqual(index.courses[3].chapters.map((c) => c.chapter), [5, 6, 7, 8, 10, 11, 12, 13]);
+
+  // Slides added from another section: the index has what to take off, and search marks them.
+  const ch4 = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
+  const entry = index.courses[2].chapters.find((c) => c.chapter === 4);
+  assert.equal(entry.minutes, ch4.minutes + ch4.added.minutes);
+  assert.equal(entry.questions, ch4.sections.length + ch4.quiz.length);
+  assert.deepEqual(entry.added.ids, [...ch4.sections, ...ch4.quiz].filter((x) => x.from).map((x) => `ch4-${x.id}`));
+  assert.equal(index.courses[2].chapters.find((c) => c.chapter === 1).added, undefined);
+  const search = JSON.parse(await readFile(path.join(outDir, "data", "search-index.json"), "utf8"));
+  const hit = (s) => search.find((x) => x.c === "SEC3204" && x.t === "section" && x.title === s.title);
+  for (const s of ch4.sections) assert.equal(hit(s).added, s.from ? 1 : undefined, s.title);
+
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
   assert.ok(existsSync(path.join(outDir, "fonts", "inter", "inter-latin-var.woff2")));
@@ -159,6 +202,29 @@ test("spaced repetition steps a question up only once it is due", async () => {
   assert.deepEqual(answer(true), [3, 3]); // due now: one step up
   assert.deepEqual(answer(false), [1, 0]); // a miss always starts over
   assert.deepEqual(answer(true), [2, 1]);
+});
+
+test("added slides show until the reader hides them, and every page reads the same choice", async () => {
+  const store = new Map();
+  const localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  const core = await loadCore({ localStorage });
+  const hidden = (code) => [core.addedHidden(code), addedHidden(code, localStorage)];
+  assert.deepEqual(hidden("sec3204"), [false, false]);
+  core.setAddedHidden("sec3204", true);
+  assert.deepEqual(hidden("SEC3204"), [true, true]);
+  assert.deepEqual(hidden("SEC3104"), [false, false]);
+  core.setAddedHidden("sec3204", false);
+  assert.deepEqual(hidden("SEC3204"), [false, false]);
+});
+
+test("clearing a chapter can leave the review cards of hidden slides alone", async () => {
+  const store = new Map();
+  const { srsRecord, srsForgetChapter, srsDueForCourse } = await loadCore({
+    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) },
+  });
+  for (const [ch, id] of [[4, "ch4-q1"], [4, "ch4-q21"], [5, "ch5-q1"]]) srsRecord("sec3204", ch, id, false);
+  srsForgetChapter("sec3204", 4, (id) => id === "ch4-q21");
+  assert.deepEqual(Array.from(srsDueForCourse("sec3204", [4, 5]), (c) => c.id).sort(), ["ch4-q21", "ch5-q1"]);
 });
 
 test("the offline shell holds every script and style the pages load", async () => {
