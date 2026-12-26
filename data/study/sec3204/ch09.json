@@ -512,7 +512,7 @@
    "id": "s7",
    "from": "L9, slides 18–22",
    "title": "Sandboxing, and how malware avoids it",
-   "html": "<p>{sandboxing|Sandboxing} creates an <b>isolated, secure environment</b>, a “sandbox”. There you can test or run untrusted programs, code or files <b>without risking the host device or the network</b>. It is used to study possible threats, such as {zeroday|zero-day malware}.</p><p>Malware tries to avoid being studied. The slides give three common {evasion|evasion techniques}:</p><table><thead><tr><th>Technique</th><th>How it works</th></tr></thead><tbody><tr><td>Sensing the sandbox</td><td>A sandbox differs slightly from a real user's system. When the malware notices this, it <b>pauses its dangerous activity</b></td></tr><tr><td>Using weak points and gaps</td><td>It uses something the sandbox <b>can't work on</b>, such as mysterious file types or very large files</td></tr><tr><td>{ctxtrigger|Context-aware triggering}</td><td>A {logicbomb|logic bomb} <b>waits</b>: for a certain time, or for something that normally happens only on a real user's system, such as a restart or mouse and keyboard use</td></tr></tbody></table><p><b>Don't mix them up:</b> sensing = it knows it is being watched and stops. Triggering = it waits for a signal from a real user.</p>",
+   "html": "<p>{sandboxing|Sandboxing} creates an <b>isolated, secure environment</b>, a “sandbox”. There you can test or run untrusted programs, code or files <b>without risking the host device or the network</b>. It is used to study possible threats, such as {zeroday|zero-day malware}.</p><p>{malware|Malware} tries to avoid being studied. The slides give three common {evasion|evasion techniques}:</p><table><thead><tr><th>Technique</th><th>How it works</th></tr></thead><tbody><tr><td>Sensing the sandbox</td><td>A sandbox differs slightly from a real user's system. When the malware notices this, it <b>pauses its dangerous activity</b></td></tr><tr><td>Using weak points and gaps</td><td>It uses something the sandbox <b>can't work on</b>, such as mysterious file types or very large files</td></tr><tr><td>{ctxtrigger|Context-aware triggering}</td><td>A {logicbomb|logic bomb} <b>waits</b>: for a certain time, or for something that normally happens only on a real user's system, such as a restart or mouse and keyboard use</td></tr></tbody></table><p><b>Don't mix them up:</b> sensing = it knows it is being watched and stops. Triggering = it waits for a signal from a real user.</p>",
    "cue": {
     "q": "What are the three common sandbox evasion techniques?",
     "a": "Sensing the sandbox, using its weak points and gaps, and context-aware triggering."
@@ -658,7 +658,7 @@
    "id": "s8",
    "from": "L9, slides 7–8",
    "title": "The halting problem: why no tool can be perfect",
-   "html": "<p><b>The question:</b> can we write a program that determines whether <b>any other program</b> will eventually stop (<b>halt</b>) or run forever?</p><div class=\"flow\"><em>Program P →</em> <em>The analyzer →</em> <span>Does P always stop?</span></div><p><b>The answer is no.</b> Alan Turing proved that it is impossible to build a program that solves this correctly for <b>all</b> possible programs. Such an analyzer will fail to give an answer for at least some programs or some inputs. This is the {halting|halting problem}.</p><p><b>What it implies:</b></p><ul><li>You cannot perfectly detect all bugs or malware.</li><li>You cannot guarantee that a program is safe in all cases.</li><li>Some problems are fundamentally {undecidable|undecidable}.</li></ul><p><b>Other undecidable questions about security:</b></p><ul><li>Are all accesses <code>a[i]</code> {inbounds|in bounds}?</li><li>Does this SQL string come from a {taint|tainted} source?</li><li>Is this pointer used after its memory is {freed|freed}?</li><li>Do any variables experience {datarace|data races}?</li></ul><table><thead><tr><th>In short, you cannot</th><th>In practice this means</th></tr></thead><tbody><tr><td>Detect all vulnerabilities. Predict all behaviors</td><td>Security is never perfect. Tools are approximate. Continuous testing is required</td></tr></tbody></table>",
+   "html": "<p><b>The question:</b> can we write a program that determines whether <b>any other program</b> will eventually stop (<b>halt</b>) or run forever?</p><div class=\"flow\"><em>Program P →</em> <em>The analyzer →</em> <span>Does P always stop?</span></div><p><b>The answer is no.</b> Alan Turing proved that it is impossible to build a program that solves this correctly for <b>all</b> possible programs. Such an analyzer will fail to give an answer for at least some programs or some inputs. This is the {halting|halting problem}.</p><p><b>What it implies:</b></p><ul><li>You cannot perfectly detect all bugs or {malware|malware}.</li><li>You cannot guarantee that a program is safe in all cases.</li><li>Some problems are fundamentally {undecidable|undecidable}.</li></ul><p><b>Are security questions easier?</b> No. These are undecidable too:</p><ul><li>Are all accesses <code>a[i]</code> {inbounds|in bounds}?</li><li>Does this SQL string come from a {taint|tainted} source?</li><li>Is this {pointer|pointer} used after its memory is {freed|freed}?</li><li>Do any variables experience {datarace|data races}?</li></ul><table><thead><tr><th>In short, you cannot</th><th>In practice this means</th></tr></thead><tbody><tr><td>Detect all vulnerabilities. Predict all behaviors</td><td>Security is never perfect. Tools are approximate. Continuous testing is required</td></tr></tbody></table>",
    "cue": {
     "q": "What did Alan Turing prove?",
     "a": "It is impossible to build a program that decides, for all possible programs, whether they stop or run forever."
@@ -804,7 +804,7 @@
    "id": "s10",
    "from": "L9, slide 11",
    "title": "Tainted flow analysis: follow untrusted data",
-   "html": "<p>The root cause of many attacks is <b>trusting unvalidated input</b>. Input from the user is {taint|tainted}. The trouble starts when the program uses it as if it were <b>untainted</b> (clean).</p><p>Three places that expect untainted data:</p><table><thead><tr><th>Where the data goes</th><th>What the code assumes</th></tr></thead><tbody><tr><td>The source string of {strcpy|<code>strcpy</code>}</td><td>It is not longer than the target buffer</td></tr><tr><td>The {formatstr|format string} of <code>printf</code></td><td>It contains no {formatspec|format specifiers}</td></tr><tr><td>A form field used in an SQL query</td><td>It contains no SQL commands</td></tr></tbody></table><p>{taintana|Taint analysis} follows the data through the program:</p><div class=\"flow\"><em>Input from the user (tainted) →</em> <em>{sanitize|Sanitize} it →</em> <span>A critical part of the application</span></div><p>It is crucial for making sure that dangerous data is properly sanitized <b>before</b> it reaches the critical parts.</p>",
+   "html": "<p>The root cause of many attacks is <b>trusting unvalidated input</b>. Input from the user is {taint|tainted}. The trouble starts when the program uses it as if it were <b>untainted</b> (clean).</p><p>Three places that expect untainted data:</p><table><thead><tr><th>Where the data goes</th><th>What the code assumes</th></tr></thead><tbody><tr><td>The source string of {strcpy|<code>strcpy</code>}</td><td>It is not longer than the target {buffer|buffer}</td></tr><tr><td>The {formatstr|format string} of <code>printf</code></td><td>It contains no {formatspec|format specifiers}</td></tr><tr><td>A form field used in an SQL query</td><td>It contains no SQL commands</td></tr></tbody></table><p>{taintana|Taint analysis} follows the data through the program:</p><div class=\"flow\"><em>Input from the user (tainted) →</em> <em>{sanitize|Sanitize} it →</em> <span>A critical part of the application</span></div><p>It is crucial for making sure that dangerous data is properly sanitized <b>before</b> it reaches the critical parts.</p>",
    "cue": {
     "q": "What is the root cause of many attacks, and what does taint analysis make sure of?",
     "a": "Trusting unvalidated input. Taint analysis makes sure that dangerous data is sanitized before it reaches critical parts."
@@ -1744,7 +1744,20 @@
    "plain": "So new that there is no repair.",
    "background": "Girls' L9, slide 18. A sandbox helps to study it.",
    "related": [
-    "sandboxing"
+    "sandboxing",
+    "malware"
+   ],
+   "from": "L9"
+  },
+  "malware": {
+   "name": "Malware",
+   "full": "Malware",
+   "what": "Harmful software.",
+   "plain": "A bad program on your machine.",
+   "background": "Girls' L9, slides 7 and 18 to 22.",
+   "related": [
+    "evasion",
+    "zeroday"
    ],
    "from": "L9"
   },
@@ -1830,6 +1843,17 @@
    ],
    "from": "L9"
   },
+  "pointer": {
+   "name": "Pointer",
+   "full": "Pointer",
+   "what": "A variable that holds the address of a place in memory.",
+   "plain": "A note that says where the data is.",
+   "background": "Girls' L9, slide 8.",
+   "related": [
+    "freed"
+   ],
+   "from": "L9"
+  },
   "freed": {
    "name": "Freed memory",
    "full": "Freed memory",
@@ -1837,6 +1861,7 @@
    "plain": "It isn't yours any more.",
    "background": "Girls' L9, slide 8. Using a pointer to it afterwards is an error.",
    "related": [
+    "pointer",
     "undecidable"
    ],
    "from": "L9"
@@ -1884,7 +1909,19 @@
    "plain": "Copy until the text ends.",
    "background": "Girls' L9, slide 11. The source string must not be longer than the target buffer.",
    "related": [
-    "taint"
+    "taint",
+    "buffer"
+   ],
+   "from": "L9"
+  },
+  "buffer": {
+   "name": "Buffer",
+   "full": "Buffer",
+   "what": "A piece of memory with a fixed size that holds data.",
+   "plain": "A box of a certain size.",
+   "background": "Girls' L9, slide 11. Too much data runs past its end.",
+   "related": [
+    "strcpy"
    ],
    "from": "L9"
   },

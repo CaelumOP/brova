@@ -40,13 +40,6 @@ const CHS = info.chapters.map(ch => ch.chapter);
 const FINAL_CHS = !isArchived && Array.isArray(info.finalChapters) ? info.finalChapters.filter(n => CHS.includes(n)) : [];
 const FINAL_SET = FINAL_CHS.length ? new Set(FINAL_CHS) : null;
 const chInfo = n => info.chapters.find(c => c.chapter === n);
-/* Material added from another section: ADDED has the ids of its questions. The reader can leave it
-   out of new rounds here or with the button in any chapter; a round already drawn keeps its questions. */
-const addedInfo = (info.chapters.find(ch => ch.added) || {}).added;
-const ADDED = new Set(info.chapters.flatMap(ch => ch.added ? ch.added.ids : []));
-const shown = id => !ADDED.has(id) || !addedHidden(course);
-const counts = ch => { const out = ch.added ? ch.added.ids.filter(id => !shown(id)) : [], checks = ch.sections - out.filter(id => /-s\d+$/.test(id)).length;
-  return { checks, quiz: ch.questions - out.length - checks }; };
 
 recordVisit({
   url: `study/practice?course=${encodeURIComponent(course)}${mode === "due" ? "&mode=due" : mode === "missed" ? "&mode=missed" : ""}`,
@@ -66,6 +59,18 @@ if (!SIZES.includes(st.size)) st.size = 20;
 if (!Array.isArray(st.round)) st.round = null;
 if (!st.kept || typeof st.kept !== "object" || !Array.isArray(st.kept.round)) delete st.kept;
 const save = () => saveState(KEY, st);
+
+/* Material added from another section: ADDED has the ids of its questions. The reader mixes it in,
+   practises only that, or leaves it out. "Left out" is the same choice as the hide button in the
+   chapters. A round already drawn keeps its questions. */
+const addedInfo = (info.chapters.find(ch => ch.added) || {}).added;
+const ADDED = new Set(info.chapters.flatMap(ch => ch.added ? ch.added.ids : []));
+const ADDED_MODES = [["in", "Mixed in"], ["only", "Only these"], ["out", "Left out"]];
+const addedMode = () => !addedInfo ? "in" : addedHidden(course) ? "out" : st.only ? "only" : "in";
+const shown = id => !ADDED.has(id) || addedMode() !== "out";
+const inRound = id => shown(id) && (addedMode() !== "only" || ADDED.has(id));
+function counts(ch) { const ids = ch.added ? ch.added.ids : [], checks = ids.filter(id => /-s\d+$/.test(id)).length, quiz = ids.length - checks, m = addedMode();
+  return m === "only" ? { checks, quiz } : m === "out" ? { checks: ch.sections - checks, quiz: ch.questions - ch.sections - quiz } : { checks: ch.sections, quiz: ch.questions - ch.sections }; }
 
 const Q = {}, QCH = {}, QKIND = {}, QORIG = {}, QFROM = {}, loaded = {};
 async function loadChapters(ns) {
@@ -109,7 +114,7 @@ const poolSize = (sel, checks) => sel.reduce((t, n) => { const c = counts(chInfo
 const dueCards = () => srsDueForCourse(course, CHS).filter(m => shown(m.id));
 
 function draw(sel, checks, size) {
-  const pools = sel.map(n => mix([...loaded[n].quiz, ...(checks ? loaded[n].checks : [])].filter(shown)));
+  const pools = sel.map(n => mix([...loaded[n].quiz, ...(checks ? loaded[n].checks : [])].filter(inRound)));
   const total = pools.reduce((t, p) => t + p.length, 0), want = size ? Math.min(size, total) : total, out = [];
   for (let i = 0; out.length < want; i++) for (const p of mix(pools)) { if (i < p.length && out.length < want) out.push(p[i]); }
   return mix(out);
@@ -127,9 +132,11 @@ function crumb(here) { return crumbHTML(courseLink, `${info.code} ${info.name.en
 function sizeLabel(s) { return s ? String(s) : "All"; }
 function summaryText() {
   if (!st.sel.length) return "Pick at least one chapter";
+  if (!poolSize(st.sel, st.checks)) return `Nothing from the ${addedInfo.name} in ${st.sel.length === 1 ? "this chapter" : "these chapters"}`;
   const avail = poolSize(st.sel, st.checks), n = st.size ? Math.min(st.size, avail) : avail;
   return `${n} question${n === 1 ? "" : "s"} from ${st.sel.length === 1 ? "chapter " + st.sel[0] : st.sel.length + " chapters"} (${avail} available).`;
 }
+function pickMeta(ch) { const { quiz, checks } = counts(ch); return quiz + checks ? `${quiz} quiz questions · ${checks} quick checks` : `Nothing from the ${esc(addedInfo.name)}`; }
 function builderView() {
   const dueList = dueCards();
   const dueCard = dueList.length
@@ -144,15 +151,15 @@ function builderView() {
   ${dueCard}${missedCard}
   <fieldset class="picks"><legend class="label">Chapters</legend>
   <div class="row pickall">${FINAL_SET ? `<button class="btn ghost sm" type="button" data-final>Select final (${FINAL_CHS.length})</button>` : ""}<button class="btn ghost sm" type="button" data-all>Select all</button><button class="btn ghost sm" type="button" data-none>Clear</button></div>
-  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}${FINAL_SET && FINAL_SET.has(ch.chapter) ? ` <span class="final-pill">Final</span>` : ""}</span><span class="m">${counts(ch).quiz} quiz questions · ${counts(ch).checks} quick checks</span></span></label>`).join("")}
+  ${info.chapters.map(ch => `<label class="pick" style="--c:var(--k${ch.chapter % 4})"><input type="checkbox" data-ch="${ch.chapter}"${st.sel.includes(ch.chapter) ? " checked" : ""}><span class="num">${ch.chapter}</span><span class="body"><span class="t">${esc(ch.title)}${FINAL_SET && FINAL_SET.has(ch.chapter) ? ` <span class="final-pill">Final</span>` : ""}</span><span class="m">${pickMeta(ch)}</span></span></label>`).join("")}
   </fieldset>
   <div class="opts2"><div><div class="label" id="szl">How many questions</div><div class="sizes" role="group" aria-labelledby="szl">${SIZES.map(s => `<button type="button" data-size="${s}" aria-pressed="${st.size === s}">${sizeLabel(s)}</button>`).join("")}</div></div>
+  ${addedInfo ? `<div><div class="label" id="adl">${esc(addedInfo.name.charAt(0).toUpperCase() + addedInfo.name.slice(1))}</div><div class="sizes" role="group" aria-labelledby="adl">${ADDED_MODES.map(([m, l]) => `<button type="button" data-added="${m}" aria-pressed="${addedMode() === m}">${l}</button>`).join("")}</div></div>` : ""}
   <label class="tog"><input type="checkbox" id="checks"${st.checks ? " checked" : ""}> Include quick checks</label>
-  ${addedInfo ? `<label class="tog"><input type="checkbox" id="added"${addedHidden(course) ? "" : " checked"}> Include the ${esc(addedInfo.name)}</label>` : ""}
   <label class="tog"><input type="checkbox" id="recall"${st.recall ? " checked" : ""}> Hide choices first (active recall)</label></div>
-  <div class="result go"><p class="score" id="sum" aria-live="polite">${esc(summaryText())}</p><button class="btn fill" type="button" data-go${st.sel.length ? "" : " disabled"}>Start practising</button></div>`;
+  <div class="result go"><p class="score" id="sum" aria-live="polite">${esc(summaryText())}</p><button class="btn fill" type="button" data-go${poolSize(st.sel, st.checks) ? "" : " disabled"}>Start practising</button></div>`;
 }
-function refreshBuilder() { const s = document.getElementById("sum"), g = main.querySelector("[data-go]"); if (s) s.textContent = summaryText(); if (g) g.disabled = !st.sel.length;
+function refreshBuilder() { const s = document.getElementById("sum"), g = main.querySelector("[data-go]"); if (s) s.textContent = summaryText(); if (g) g.disabled = !poolSize(st.sel, st.checks);
   main.querySelectorAll("[data-ch]").forEach(b => { b.checked = st.sel.includes(+b.dataset.ch); });
   main.querySelectorAll("[data-size]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.size === st.size))); }
 
@@ -249,7 +256,6 @@ function roundChapters0() { return [...new Set(st.round.map(id => +(/^ch(\d+)-/.
 
 document.addEventListener("change", e => {
   const c = e.target.closest("[data-ch]"); if (c) { const n = +c.dataset.ch; st.sel = c.checked ? [...new Set([...st.sel, n])].sort((a, b) => a - b) : st.sel.filter(x => x !== n); save(); refreshBuilder(); return; }
-  if (e.target.id === "added") { setAddedHidden(course, !e.target.checked); main.innerHTML = builderView(); document.getElementById("added").focus({ preventScroll: true }); return; }
   if (e.target.id === "checks") { st.checks = e.target.checked; save(); refreshBuilder(); return; }
   if (e.target.id === "recall") { st.recall = e.target.checked; save(); refreshBuilder(); return; }
   if (e.target.id === "recall-round") { st.recall = e.target.checked; save(); main.innerHTML = roundView(); return; }
@@ -259,15 +265,17 @@ document.addEventListener("click", async e => {
   if (e.target.closest("[data-start-missed]")) { await launchMissed(); return; }
   const ro = e.target.closest("[data-reveal-opts]"); if (ro) { const id = ro.dataset.revealOpts; revealOpts(id); const q = document.getElementById("q-" + id); if (q) q.outerHTML = qHTML(id); return; }
   if (e.target.closest("[data-final]") && FINAL_SET) { st.sel = [...FINAL_CHS]; save(); refreshBuilder(); return; }
-  if (e.target.closest("[data-all]")) { st.sel = [...CHS]; save(); refreshBuilder(); return; }
+  if (e.target.closest("[data-all]")) { st.sel = CHS.filter(n => poolSize([n], true)); save(); refreshBuilder(); return; }
   if (e.target.closest("[data-none]")) { st.sel = []; save(); refreshBuilder(); return; }
+  const ad = e.target.closest("[data-added]"); if (ad) { const m = ad.dataset.added; setAddedHidden(course, m === "out"); st.only = m === "only"; save(); main.innerHTML = builderView(); main.querySelector(`[data-added="${m}"]`).focus({ preventScroll: true }); return; }
   const sz = e.target.closest("[data-size]"); if (sz) { st.size = +sz.dataset.size; save(); refreshBuilder(); return; }
   const go = e.target.closest("[data-go]"), ag = e.target.closest("[data-again]");
   if ((go && !go.disabled) || ag) {
     const sel = ag ? roundChapters() : st.sel; if (!sel.length) return;
     (go || ag).disabled = true;
     try { await loadChapters(sel); } catch (err) { fail("Could not load these chapters", err.message); return; }
-    newRound(draw(sel, st.checks, st.size), ""); main.innerHTML = roundView(); scrollTo(0, 0); return; }
+    const ids = draw(sel, st.checks, st.size); if (!ids.length) { clearRound(); main.innerHTML = builderView(); return; }
+    newRound(ids, ""); main.innerHTML = roundView(); scrollTo(0, 0); return; }
   if (e.target.closest("[data-retry]")) { newRound(mix(st.round.filter(i => st.a[i] && !st.a[i].ok)), st.roundMode || ""); main.innerHTML = roundView(); scrollTo(0, 0); return; }
   if (e.target.closest("[data-change]")) { if (st.round) st.sel = roundChapters(); clearRound(); main.innerHTML = builderView(); scrollTo(0, 0); return; }
   const o = e.target.closest(".opt"); if (o && !o.disabled) { const oi = +o.dataset.o; answer(o.dataset.q, { p: oi, ok: oi === 0 }); return; }
