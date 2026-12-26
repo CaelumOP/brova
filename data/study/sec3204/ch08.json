@@ -257,34 +257,34 @@
      ],
      "items": [
       {
-       "t": "Only a URL",
+       "t": "An external company tests a public website and gets only the URL",
        "bin": 0,
        "why": "Outside view only."
       },
       {
-       "t": "Payment module reviewed with its source code",
+       "t": "A developer reviews the full source code and design of a payment module",
        "bin": 2,
-       "why": "Full code access."
+       "why": "Everything is visible."
       },
       {
-       "t": "A normal user account plus API docs",
+       "t": "A normal user account and the API documentation, but no source code",
        "bin": 1,
        "why": "Partial knowledge."
       },
       {
-       "t": "Architecture diagrams, code and admin accounts",
-       "bin": 2,
-       "why": "Full knowledge."
-      },
-      {
-       "t": "A public mobile app downloaded from the store",
+       "t": "The most realistic view",
        "bin": 0,
-       "why": "Nothing beyond what anyone has."
+       "why": "The tester sees what a stranger sees."
       },
       {
-       "t": "A tester login and the user manual",
+       "t": "The highest coverage",
+       "bin": 2,
+       "why": "The tester sees code, design and configuration."
+      },
+      {
+       "t": "A good balance",
        "bin": 1,
-       "why": "Some inside access, no code."
+       "why": "Some inside knowledge, but no code."
       }
      ]
     }
@@ -293,7 +293,7 @@
   {
    "id": "s3",
    "title": "SAST, DAST, IAST and SCA compared",
-   "html": "<table><thead><tr><th></th><th>{sast8|SAST}</th><th>{dast8|DAST}</th><th>{iast|IAST}</th><th>{sca8|SCA}</th></tr></thead><tbody><tr><td>Box</td><td>White</td><td>Black</td><td>Gray</td><td>White</td></tr><tr><td>Running app?</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><td>When</td><td>Coding, every commit</td><td>Testing, staging</td><td>QA testing</td><td>Build, continuously</td></tr><tr><td>Finds</td><td>Unsafe patterns, secrets</td><td>Runtime and config issues</td><td>Runtime issues with code lines</td><td>Known vulnerabilities ({cve10|CVEs}) and licenses</td></tr><tr><td>Limits</td><td>False positives, no runtime context</td><td>Late, no code line</td><td>Language-specific agents</td><td>Only known issues</td></tr><tr><td>Tools</td><td>SonarQube, Semgrep, CodeQL, Bandit</td><td>ZAP, Burp</td><td>Contrast Assess</td><td>Dependency-Check, Snyk, Dependabot</td></tr></tbody></table><p><b>Fuzzing:</b> mutate inputs, watch for crashes and hangs; needs time and {triage10|triage} (AFL++, libFuzzer, OSS-Fuzz). <b>Pen test:</b> authorized, follows {ptes|PTES}, finds logic flaws, but expensive and point-in-time (Nmap, Metasploit, Burp).</p><p><b>What the “When” words mean:</b> <b>Commit</b>: a developer saves a change to the shared code. <b>Staging</b>: a copy of the real system used for testing before release; DAST runs here, never on the live system. <b>QA</b> (quality assurance): the team or scripts that use the features to check they work; IAST watches during these tests. <b>Build</b>: code and its libraries are packaged into a runnable program; SCA checks then and keeps checking, because new vulnerabilities in old libraries are published every day.</p><div class=\"note\">No single method finds everything, so combine them.</div>",
+   "html": "<table><thead><tr><th></th><th>{sast8|SAST}</th><th>{dast8|DAST}</th><th>{iast|IAST}</th><th>{sca8|SCA}</th></tr></thead><tbody><tr><td>Box</td><td>White</td><td>Black</td><td>Gray</td><td>White</td></tr><tr><td>Running app?</td><td>No</td><td>Yes</td><td>Yes</td><td>No</td></tr><tr><td>When</td><td>Coding, every commit</td><td>Testing, staging</td><td>QA testing</td><td>Build, continuously</td></tr><tr><td>Finds</td><td>Unsafe patterns, secrets</td><td>Runtime and config issues</td><td>Runtime issues with code lines</td><td>Known vulnerabilities ({cve10|CVEs}) and licenses</td></tr><tr><td>Strengths</td><td>Very early; gives the exact file and line; easy to automate</td><td>Works with any language; finds runtime and configuration flaws</td><td>Few false positives; sees the running app and the code line</td><td>Most modern code is third-party; builds an inventory ({sbom8|SBOM}); checks licenses too</td></tr><tr><td>Limits</td><td>False positives; misses runtime and configuration issues</td><td>Needs a running app, so it comes late; no code line</td><td>Language-specific agents; only covers code that the tests run</td><td>Only finds known issues</td></tr><tr><td>Tools</td><td>SonarQube, Semgrep, CodeQL, Bandit</td><td>ZAP, Burp</td><td>Contrast Assess</td><td>Dependency-Check, Snyk, Dependabot</td></tr></tbody></table><table><thead><tr><th></th><th>{fuzzing|Fuzzing}</th><th>{pentest|Penetration test}</th></tr></thead><tbody><tr><td>How</td><td>Changes valid inputs and watches for crashes and hangs</td><td>Authorized experts act like a real attacker and follow a method such as {ptes|PTES}</td></tr><tr><td>Strengths</td><td>Finds bugs that humans do not imagine; great for parsers and file formats</td><td>Finds business-logic flaws and chained issues; shows the real-world risk</td></tr><tr><td>Limits</td><td>Needs time and computing power; results need {triage10|triage}</td><td>Expensive; shows one point in time; needs written permission</td></tr><tr><td>Tools</td><td>AFL++, libFuzzer, OSS-Fuzz</td><td>Nmap, Metasploit, Burp</td></tr></tbody></table><p><b>What the “When” words mean:</b> <b>Commit</b>: a developer saves a change to the shared code. <b>Staging</b>: a copy of the real system used for testing before release; DAST runs here, never on the live system. <b>QA</b> (quality assurance): the team or scripts that use the features to check they work; IAST watches during these tests. <b>Build</b>: code and its libraries are packaged into a runnable program; SCA checks then and keeps checking, because new vulnerabilities in old libraries are published every day.</p><div class=\"note\">No single method finds everything, so combine them.</div>",
    "cue": {
     "q": "Which method gives runtime findings together with the exact code line?",
     "a": "IAST."
@@ -366,6 +366,50 @@
        "why": "Humans find business-logic flaws."
       }
      ]
+    },
+    {
+     "kind": "sort",
+     "title": "Whose strength is it?",
+     "bins": [
+      "SAST",
+      "DAST",
+      "IAST",
+      "SCA",
+      "Fuzzing",
+      "Pen test"
+     ],
+     "items": [
+      {
+       "t": "Gives the exact file and line, very early",
+       "bin": 0,
+       "why": "It reads the code while it is being written."
+      },
+      {
+       "t": "Works with any programming language",
+       "bin": 1,
+       "why": "It tests from outside, so the language does not matter."
+      },
+      {
+       "t": "Sees the running app and the code line, with few false positives",
+       "bin": 2,
+       "why": "Its agent is inside the app."
+      },
+      {
+       "t": "Builds an inventory of third-party parts",
+       "bin": 3,
+       "why": "The inventory is called an SBOM."
+      },
+      {
+       "t": "Finds bugs that humans do not imagine",
+       "bin": 4,
+       "why": "It tries huge numbers of strange inputs."
+      },
+      {
+       "t": "Shows chained issues and the real-world risk",
+       "bin": 5,
+       "why": "People act like a real attacker."
+      }
+     ]
     }
    ]
   },
@@ -379,7 +423,7 @@
    },
    "check": {
     "type": "mc",
-    "question": "A scanner flags SQL injection, but the code uses a parameterized query. This is a…",
+    "question": "SAST warns that a function gets unvalidated input, but a central layer already validates all input. This is a…",
     "explanation": "Reported but not real.",
     "hints": [
      "The tool raised an alarm ('positive'), yet the code is actually safe.",
@@ -393,7 +437,7 @@
      },
      {
       "text": "True positive",
-      "why": "It isn't actually vulnerable."
+      "why": "The input is already validated, so there is no real weakness."
      },
      {
       "text": "True negative",
@@ -413,34 +457,29 @@
      ],
      "items": [
       {
-       "t": "Tool flags XSS; manual check confirms it runs",
-       "bin": 0,
-       "why": "Reported and real."
-      },
-      {
-       "t": "Tool flags a hard-coded secret that's only a test placeholder",
+       "t": "SAST reports a hard-coded password, but it is a fake placeholder in a test file",
        "bin": 1,
-       "why": "Reported but harmless."
+       "why": "Reported but not real."
       },
       {
-       "t": "Tool reports nothing; a pen tester later finds IDOR",
+       "t": "The scanner reports nothing. Later a pen test finds an admin page with no role check on the server",
        "bin": 2,
        "why": "Real but missed."
       },
       {
-       "t": "Tool reports nothing; the code is in fact safe",
+       "t": "SCA reports a known CVE. The vulnerable version is installed and used",
+       "bin": 0,
+       "why": "Reported and real."
+      },
+      {
+       "t": "A scan of a static “About us” page reports nothing, and a review agrees",
        "bin": 3,
        "why": "Correct silence."
       },
       {
-       "t": "Tool flags SQLi in a query already using placeholders",
-       "bin": 1,
-       "why": "False alarm."
-      },
-      {
-       "t": "Tool reports nothing on an outdated library with a known CVE",
-       "bin": 2,
-       "why": "A miss."
+       "t": "DAST reports a session cookie without the Secure flag, and the headers confirm it",
+       "bin": 0,
+       "why": "Reported and real."
       }
      ]
     }
@@ -449,7 +488,7 @@
   {
    "id": "s5",
    "title": "The seven assessment phases",
-   "html": "<table><thead><tr><th>#</th><th>Phase</th><th>What happens</th></tr></thead><tbody><tr><td>1</td><td>Planning and scoping</td><td>Agree goals, scope, timeline and rules; get signed authorization</td></tr><tr><td>2</td><td>Information gathering</td><td>Learn about the target from documentation and public information</td></tr><tr><td>3</td><td>Discovery and scanning</td><td>Identify systems, services and components inside the agreed scope</td></tr><tr><td>4</td><td>Vulnerability analysis</td><td>Analyze findings, remove false positives, rate risk (for example with {cvss|CVSS})</td></tr><tr><td>5</td><td>Controlled validation</td><td>Safely confirm that selected weaknesses are real, without harming the system</td></tr><tr><td>6</td><td>Reporting</td><td>Document findings, evidence, risk ratings and clear fix advice</td></tr><tr><td>7</td><td>Remediation and re-test</td><td>Developers fix issues; testers check that the fixes work</td></tr></tbody></table><p>Nothing starts before written permission and a clear scope. The work isn't finished until fixes are re-tested.</p><p><b>Frameworks:</b> {wstg|OWASP WSTG} (web testing), NIST SP 800-115, PTES, OSSTMM.</p>",
+   "html": "<table><thead><tr><th>#</th><th>Phase</th><th>What happens</th></tr></thead><tbody><tr><td>1</td><td>Planning and scoping</td><td>Agree goals, scope, timeline and rules; get signed authorization</td></tr><tr><td>2</td><td>Information gathering</td><td>Learn about the target from documentation and public information</td></tr><tr><td>3</td><td>Discovery and scanning</td><td>Identify systems, services and components inside the agreed scope</td></tr><tr><td>4</td><td>Vulnerability analysis</td><td>Analyze findings, remove false positives, rate risk (for example with {cvss|CVSS})</td></tr><tr><td>5</td><td>Controlled validation</td><td>Safely confirm that selected weaknesses are real, without harming the system</td></tr><tr><td>6</td><td>Reporting</td><td>Document findings, evidence, risk ratings and clear fix advice</td></tr><tr><td>7</td><td>Remediation and re-test</td><td>Developers fix issues; testers check that the fixes work</td></tr></tbody></table><p>Nothing starts before written permission and a clear scope. The work isn't finished until fixes are re-tested.</p><p><b>Frameworks that testers follow:</b></p><table><thead><tr><th>Framework</th><th>What it is</th></tr></thead><tbody><tr><td>{wstg|OWASP WSTG}</td><td>A structured catalogue of web application test cases (authentication, sessions, input validation)</td></tr><tr><td>{nist800|NIST SP 800-115}</td><td>A technical guide to security testing: planning, execution and post-testing</td></tr><tr><td>{ptes|PTES}</td><td>Defines the phases of a professional, authorized penetration test</td></tr><tr><td>{osstmm|OSSTMM}</td><td>A measurable, scientific approach to operational security testing</td></tr></tbody></table>",
    "cue": {
     "q": "What must exist before any testing starts?",
     "a": "Planning and scoping with signed authorization."
@@ -490,6 +529,38 @@
       "Controlled validation",
       "Reporting",
       "Remediation and re-test"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which framework?",
+     "bins": [
+      "OWASP WSTG",
+      "NIST SP 800-115",
+      "PTES",
+      "OSSTMM"
+     ],
+     "items": [
+      {
+       "t": "A catalogue of web application test cases",
+       "bin": 0,
+       "why": "The W stands for Web."
+      },
+      {
+       "t": "A technical guide: planning, execution and post-testing",
+       "bin": 1,
+       "why": "These are its three parts."
+      },
+      {
+       "t": "The phases of an authorized penetration test",
+       "bin": 2,
+       "why": "The PT stands for Penetration Testing."
+      },
+      {
+       "t": "A measurable, scientific approach to operational security testing",
+       "bin": 3,
+       "why": "It focuses on measuring."
+      }
      ]
     }
    ]
@@ -573,29 +644,28 @@
     },
     {
      "kind": "example",
-     "label": "Case study",
      "title": "Write a test for each requirement",
-     "problem": "A clinic portal has five security requirements. Turn each into a concrete test.",
+     "problem": "<p>The lecture gives five security requirements. Turn each one into a test.</p>",
      "steps": [
       {
-       "ask": "R1: passwords stored as salted hashes.",
-       "do": "Inspect the user table: passwords are stored as salted hashes, never as plain text."
+       "ask": "R1: passwords must be stored securely.",
+       "do": "<p>Inspect the user table. Passwords are stored as salted hashes (for example bcrypt or Argon2), never as plain text.</p>"
       },
       {
-       "ask": "R2: lock after repeated failures.",
-       "do": "Enter 5 wrong passwords and confirm the account is locked."
+       "ask": "R2: accounts must lock after repeated failed logins.",
+       "do": "<p>Enter a wrong password 5 times. The account is temporarily locked and the event is logged.</p>"
       },
       {
-       "ask": "R3: admin pages for admins only.",
-       "do": "As a normal user, request an admin URL directly: expect 403."
+       "ask": "R3: only admins may access the admin panel.",
+       "do": "<p>Log in as a normal user and request the admin page directly. The server returns 403 Forbidden.</p>"
       },
       {
-       "ask": "R4: sessions expire.",
-       "do": "Stay idle past the timeout, then act: you must log in again."
+       "ask": "R4: sessions must expire after inactivity.",
+       "do": "<p>Stay idle for longer than the timeout, then act. You must log in again.</p>"
       },
       {
-       "ask": "R5: generic error messages.",
-       "do": "Send an invalid request: no stack trace or DB details shown."
+       "ask": "R5: error messages must not reveal internal details.",
+       "do": "<p>Send an invalid request. The response is a generic message, without stack traces or server paths.</p>"
       }
      ]
     }
@@ -890,39 +960,6 @@
     "q": "What is the difference between padding and traffic masking?",
     "a": "Padding adds fake data so that all packets have the same size. Traffic masking sends dummy packets at regular intervals to hide the true distribution."
    },
-   "extras": [
-    {
-     "kind": "example",
-     "label": "Case study",
-     "title": "Protect the traffic of a bank app",
-     "problem": "<p>A bank app is used on open Wi-Fi in a coffee shop. Go through the threats one at a time.</p>",
-     "steps": [
-      {
-       "ask": "Which attacker is this, and what can they see?",
-       "do": "<p>A <b>snooping attacker</b>. Message traffic is visible.</p>",
-       "why": "The attacker is on the same network as the user."
-      },
-      {
-       "ask": "What is the first response?",
-       "do": "<p><b>Encrypt</b> the communication, for example with SSL at the application layer.</p>"
-      },
-      {
-       "ask": "The team says: now nobody can learn anything. Is that right?",
-       "do": "<p><b>No.</b> The size and distribution of encrypted messages can still show what the user is doing.</p>",
-       "why": "“Encrypted traffic carries no information” is a mistaken assumption."
-      },
-      {
-       "ask": "How can the app hide the size of its messages?",
-       "do": "<p>With <b>padding</b>: fake data makes all packets the same size.</p>"
-      },
-      {
-       "ask": "How can the app hide when real messages are sent?",
-       "do": "<p>With <b>traffic masking</b>: dummy packets are sent at regular intervals.</p>"
-      }
-     ],
-     "answer": "<p>Encrypt first. Then remember what an observer can still measure.</p>"
-    }
-   ],
    "check": {
     "type": "mc",
     "question": "An observer can't read your encrypted packets but learns something from their sizes. What stops this?",
@@ -1401,34 +1438,6 @@
     "q": "How does an abuse case differ from a use case?",
     "a": "A use case describes what the system should do. An abuse case describes what it should not do."
    },
-   "extras": [
-    {
-     "kind": "example",
-     "label": "Case study",
-     "title": "Build an abuse case step by step",
-     "problem": "<p>A bank sends withdrawal messages over the network. Use the method from the slides.</p>",
-     "steps": [
-      {
-       "ask": "Who is the attacker in the threat model?",
-       "do": "<p>A <b>snooping attacker</b> on the same network. This attacker can intercept and duplicate messages.</p>"
-      },
-      {
-       "ask": "Which security requirement could be violated?",
-       "do": "<p><b>Integrity:</b> only the account owner can authorize withdrawals.</p>"
-      },
-      {
-       "ask": "Use the attacker's power against the requirement.",
-       "do": "<p>The attacker captures a withdrawal message and <b>sends it again</b>. The bank makes a second withdrawal.</p>",
-       "why": "This is a replay attack."
-      },
-      {
-       "ask": "Which missing measure makes it possible?",
-       "do": "<p>The messages have <b>no nonce</b>. A nonce is a value that is used only once, so the bank could notice the repeated message.</p>"
-      }
-     ],
-     "answer": "<p>Attacker's power + security requirement + missing measure = abuse case.</p>"
-    }
-   ],
    "check": {
     "type": "mc",
     "question": "Which of these is an abuse case?",
@@ -2430,6 +2439,90 @@
     {
      "text": "Controlled validation",
      "why": "Validation comes after analysis."
+    }
+   ]
+  },
+  {
+   "id": "q65",
+   "type": "mc",
+   "question": "Which framework is a technical guide covering planning, execution and post-testing?",
+   "explanation": "NIST SP 800-115 is a technical guide to security testing and assessment.",
+   "answer": "NIST SP 800-115",
+   "wrong": [
+    {
+     "text": "OWASP WSTG",
+     "why": "That is a catalogue of web application test cases."
+    },
+    {
+     "text": "PTES",
+     "why": "That defines the phases of a penetration test."
+    },
+    {
+     "text": "OSSTMM",
+     "why": "That is a measurable, scientific approach to operational security testing."
+    }
+   ]
+  },
+  {
+   "id": "q66",
+   "type": "mc",
+   "question": "What describes OSSTMM?",
+   "explanation": "OSSTMM is a measurable, scientific approach to operational security testing.",
+   "answer": "A measurable, scientific approach",
+   "wrong": [
+    {
+     "text": "A catalogue of web test cases",
+     "why": "That is OWASP WSTG."
+    },
+    {
+     "text": "A tool that scans source code",
+     "why": "OSSTMM is a manual, not a tool."
+    },
+    {
+     "text": "A list of known vulnerabilities",
+     "why": "That is the CVE list."
+    }
+   ]
+  },
+  {
+   "id": "q67",
+   "type": "mc",
+   "question": "Why can IAST miss a flaw in the code?",
+   "explanation": "IAST only covers code that the tests execute.",
+   "answer": "The tests never run that code",
+   "wrong": [
+    {
+     "text": "It cannot see the running app",
+     "why": "Its agent is inside the running app."
+    },
+    {
+     "text": "It works only on finished products",
+     "why": "It works during QA testing."
+    },
+    {
+     "text": "It only checks third-party libraries",
+     "why": "That is SCA."
+    }
+   ]
+  },
+  {
+   "id": "q68",
+   "type": "mc",
+   "question": "Which method gives the exact file and line very early?",
+   "explanation": "SAST reads the source code, so it works before the app runs.",
+   "answer": "SAST",
+   "wrong": [
+    {
+     "text": "DAST",
+     "why": "It needs a running app and cannot point to the code line."
+    },
+    {
+     "text": "Penetration test",
+     "why": "It comes late and takes time."
+    },
+    {
+     "text": "Fuzzing",
+     "why": "It finds inputs that crash the program."
     }
    ]
   },
@@ -4650,6 +4743,39 @@
     "logagg"
    ],
    "from": "L8"
+  },
+  "nist800": {
+   "name": "NIST SP 800-115",
+   "full": "NIST Special Publication 800-115",
+   "what": "A technical guide to security testing and assessment. It covers planning, execution and post-testing activities.",
+   "plain": "NIST’s guide to running a security test.",
+   "background": "Chapter 8. NIST is a United States standards organization.",
+   "related": [
+    "wstg",
+    "osstmm"
+   ]
+  },
+  "osstmm": {
+   "name": "OSSTMM",
+   "full": "Open Source Security Testing Methodology Manual",
+   "what": "A manual with a measurable, scientific approach to operational security testing.",
+   "plain": "Security testing with measurements.",
+   "background": "Chapter 8.",
+   "related": [
+    "wstg",
+    "nist800"
+   ]
+  },
+  "sbom8": {
+   "name": "SBOM",
+   "full": "Software bill of materials",
+   "what": "A list of all the parts and libraries in a program, with their versions.",
+   "plain": "The ingredients list of the software.",
+   "background": "Chapter 8. SCA builds it and compares the versions with lists of known vulnerabilities (CVE).",
+   "related": [
+    "sca8",
+    "cve10"
+   ]
   }
  },
  "sheet": "Chapter 8 summary sheet",
@@ -4668,7 +4794,7 @@
   },
   {
    "t": "Methods",
-   "h": "<table><tbody><tr><td>SAST</td><td>white, no app, every commit, FPs</td></tr><tr><td>DAST</td><td>black, running, late, no line</td></tr><tr><td>IAST</td><td>gray, running, code lines</td></tr><tr><td>SCA</td><td>white, build, known only</td></tr><tr><td>Fuzzing</td><td>crashes, needs triage</td></tr><tr><td>Pen test</td><td>logic flaws, expensive</td></tr></tbody></table>"
+   "h": "<table><tbody><tr><td>SAST</td><td>white, no app, every commit; + early, exact line; − FPs</td></tr><tr><td>DAST</td><td>black, running; + any language; − late, no line</td></tr><tr><td>IAST</td><td>gray, running; + code line, few FPs; − only code the tests run</td></tr><tr><td>SCA</td><td>white, build; + SBOM, licenses; − known issues only</td></tr><tr><td>Fuzzing</td><td>+ bugs humans do not imagine; − time, triage</td></tr><tr><td>Pen test</td><td>+ logic flaws, chained issues, real risk; − expensive, point-in-time</td></tr></tbody></table>"
   },
   {
    "t": "Results",
@@ -4684,7 +4810,7 @@
   },
   {
    "t": "Frameworks",
-   "h": "<p>OWASP WSTG · NIST SP 800-115 · PTES · OSSTMM.</p>"
+   "h": "<p>OWASP WSTG: web test cases · NIST SP 800-115: technical guide (planning, execution, post-testing) · PTES: phases of a pen test · OSSTMM: measurable, scientific, operational security.</p>"
   },
   {
    "t": "Four common phases and their security work",

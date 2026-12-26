@@ -184,7 +184,7 @@
   {
    "id": "s2",
    "title": "Example A: SQL injection",
-   "html": "<p>The input is joined directly into SQL text, so it can change what the query means ({sqli7|SQL injection}).</p><table><tbody><tr><td>Source</td><td>Login or search form</td></tr><tr><td>Weakness</td><td>Input joined into the SQL text</td></tr><tr><td>Sink</td><td>Database</td></tr><tr><td>Safer</td><td>A {paramq7|parameterized query}: the SQL is fixed and the input is always data</td></tr></tbody></table>",
+   "html": "<p>A search term is joined directly into SQL text, so it can change what the query means ({sqli7|SQL injection}).</p><pre>query = \"SELECT * FROM users WHERE name='\" + input + \"'\"</pre><table><tbody><tr><td>Source</td><td>Search box</td></tr><tr><td>Flow</td><td>Search box → query-building code → database</td></tr><tr><td>Weakness</td><td>The input is mixed with the SQL text</td></tr><tr><td>Sink</td><td>Database</td></tr><tr><td>Safer</td><td>A {paramq7|parameterized query}: the SQL is fixed and the input is always data</td></tr></tbody></table>",
    "cue": {
     "q": "Why is joining input into SQL text dangerous?",
     "a": "The input becomes part of the command, so it can change the query's meaning."
@@ -212,34 +212,12 @@
       "why": "The request can still be sent without the box."
      }
     ]
-   },
-   "extras": [
-    {
-     "kind": "bug",
-     "title": "Find the vector",
-     "lines": [
-      "String input = request.getParameter(\"name\");",
-      "String query = \"SELECT * FROM users WHERE name='\" + input + \"'\";",
-      "ResultSet rs = db.executeQuery(query);"
-     ],
-     "bug": 1,
-     "why": "The user's input is joined into the SQL text, so a quote in it can change the query.",
-     "fix": [
-      "String input = request.getParameter(\"name\");",
-      "PreparedStatement ps = db.prepareStatement(\"SELECT * FROM users WHERE name = ?\");",
-      "ps.setString(1, input);",
-      "ResultSet rs = ps.executeQuery();"
-     ],
-     "fixWhy": "The SQL is fixed with a ? placeholder; the input is bound as data and can never become part of the command.",
-     "lang": "Java",
-     "hint": "Look for where the input meets the SQL text."
-    }
-   ]
+   }
   },
   {
    "id": "s3",
    "title": "Example B: cross-site scripting",
-   "html": "<p>A name taken from the URL is written into the page with <code>innerHTML</code>, so the browser reads it as HTML and may run a script ({xss7|XSS}).</p><table><tbody><tr><td>Source</td><td>URL parameter</td></tr><tr><td>Weakness</td><td>Untrusted input interpreted as HTML or script</td></tr><tr><td>Sink</td><td>Web page</td></tr><tr><td>Safer</td><td>{textcontent|textContent}, which shows the text and never runs it</td></tr></tbody></table>",
+   "html": "<p>A visitor’s name is taken from the URL and written into the page with <code>innerHTML</code>, so the browser reads it as HTML and may run a script ({xss7|XSS}).</p><pre>welcome.innerHTML = nameFromUrl;</pre><table><tbody><tr><td>Source</td><td>URL</td></tr><tr><td>Flow</td><td>URL → page code → browser display</td></tr><tr><td>Weakness</td><td>Untrusted data is shown as HTML</td></tr><tr><td>Sink</td><td>Web page</td></tr><tr><td>Safer</td><td><code>welcome.textContent = nameFromUrl;</code> {textcontent|textContent} shows the text and never runs it</td></tr></tbody></table>",
    "cue": {
     "q": "What's the difference between innerHTML and textContent?",
     "a": "innerHTML reads the text as HTML tags, called markup (so it can run script); textContent shows plain text only."
@@ -267,29 +245,7 @@
       "why": "innerHTML does display it; the risk is how it is read."
      }
     ]
-   },
-   "extras": [
-    {
-     "kind": "bug",
-     "title": "Find the vector",
-     "lines": [
-      "const params = new URLSearchParams(location.search);",
-      "const nameFromUrl = params.get(\"name\");",
-      "const welcome = document.getElementById(\"welcome\");",
-      "welcome.innerHTML = nameFromUrl;"
-     ],
-     "bug": 3,
-     "why": "The URL value is written as HTML, so markup or script in it is interpreted by the browser.",
-     "fix": [
-      "const params = new URLSearchParams(location.search);",
-      "const nameFromUrl = params.get(\"name\");",
-      "const welcome = document.getElementById(\"welcome\");",
-      "welcome.textContent = nameFromUrl;"
-     ],
-     "fixWhy": "textContent inserts the value as plain text, so it is displayed and never executed.",
-     "lang": "JavaScript"
-    }
-   ]
+   }
   },
   {
    "id": "s4",
@@ -335,8 +291,7 @@
      "why": "The invoice is returned without checking it belongs to the signed-in user, so any ID works.",
      "fix": [
       "invoice = findInvoice(request.id)",
-      "if invoice.ownerId != currentUser.id:",
-      "    deny()",
+      "verify invoice.ownerId == currentUser.id",
       "return invoice"
      ],
      "fixWhy": "The server confirms ownership of this specific object before returning it.",
@@ -399,62 +354,29 @@
      ],
      "items": [
       {
-       "t": "Search input joined into SQL",
+       "t": "A search term joined into SQL",
        "bin": 0,
        "why": "Keep the input as data in a fixed query."
       },
       {
-       "t": "URL name written with innerHTML",
+       "t": "A name from the URL written with innerHTML",
        "bin": 1,
-       "why": "Show it as text so it can't run."
+       "why": "Show it as text so it can’t run."
       },
       {
-       "t": "Order returned by ID without an owner check",
+       "t": "An invoice returned by number without an owner check",
        "bin": 2,
-       "why": "Check the order belongs to this user."
+       "why": "Check that the invoice belongs to this user."
       },
       {
-       "t": "Comment shown on a page as HTML",
-       "bin": 1,
-       "why": "Encode output so markup is shown, not run."
-      },
-      {
-       "t": "Login form value joined into a WHERE clause",
+       "t": "The input is mixed with the SQL text",
        "bin": 0,
-       "why": "Bind the value with a placeholder."
+       "why": "The values must travel separately from the SQL."
       },
       {
-       "t": "Profile edit for any user ID in the request",
-       "bin": 2,
-       "why": "Confirm the profile is the current user's."
-      }
-     ]
-    },
-    {
-     "kind": "example",
-     "label": "Case study",
-     "title": "Analyze a new feature",
-     "problem": "A clinic app lets a patient download a lab report with GET /reports?id=77. The server loads the report by ID and sends the PDF.",
-     "steps": [
-      {
-       "ask": "Source?",
-       "do": "The id parameter in the URL."
-      },
-      {
-       "ask": "Sink?",
-       "do": "The report file returned to the browser."
-      },
-      {
-       "ask": "Missing check at the trust boundary?",
-       "do": "Whether report 77 belongs to the signed-in patient."
-      },
-      {
-       "ask": "Impact if exploited?",
-       "do": "Other patients' reports exposed: a confidentiality impact."
-      },
-      {
-       "ask": "Control?",
-       "do": "Object-level authorization: return the report only if its patient is the current user."
+       "t": "Untrusted data is shown as HTML",
+       "bin": 1,
+       "why": "Use a text-only output method or encoding."
       }
      ]
     }
@@ -892,7 +814,7 @@
    ],
    "check": {
     "type": "mc",
-    "question": "A shop shows the same sales data as a table and as a chart. Why does MVC fit?",
+    "question": "A system must present the same data in different ways. Why does MVC fit?",
     "explanation": "MVC is used when there are multiple ways to view and interact with data.",
     "hints": [
      "Which MVC part would you need twice?"
@@ -2213,33 +2135,6 @@
    },
    "extras": [
     {
-     "kind": "example",
-     "label": "Case study",
-     "title": "Turn the allergy requirements into tests",
-     "problem": "<p>A separate testing team gets the two MHC-PMS requirements above. How can they test each one?</p>",
-     "steps": [
-      {
-       "ask": "Requirement 1: an allergy must cause a warning.",
-       "do": "<p>Use a patient with a known allergy. Prescribe that medication. A warning message <b>must appear</b>.</p>",
-       "why": "The test comes straight from the words of the requirement."
-      },
-      {
-       "ask": "Requirement 2: a reason is needed to ignore the warning.",
-       "do": "<p>Ignore the warning and give no reason. The system must <b>ask for the reason</b>.</p>",
-       "why": "The requirement says a reason shall be provided."
-      },
-      {
-       "ask": "Which approach is this?",
-       "do": "<p><b>Requirements-based testing</b>: one or more tests for each requirement.</p>"
-      },
-      {
-       "ask": "How would scenario testing differ?",
-       "do": "<p>It would start from a story, for example a doctor who sees a patient, looks at the record and prescribes a medication. One story can touch several requirements.</p>"
-      }
-     ],
-     "answer": "<p>Requirement → test is requirements-based testing. Story → test is scenario testing.</p>"
-    },
-    {
      "kind": "sort",
      "title": "Which release testing approach?",
      "bins": [
@@ -2384,10 +2279,10 @@
  ],
  "quiz": [
   {
-   "id": "q0",
+   "id": "q46",
    "type": "mc",
-   "question": "A signed-in user can edit any profile by changing the user ID in the request. Which control is missing?",
-   "explanation": "Check that this profile belongs to the current user.",
+   "question": "An endpoint returns any invoice number without checking the owner. Which control is missing?",
+   "explanation": "The server must check that this user may see this invoice.",
    "answer": "Object-level authorization",
    "wrong": [
     {
@@ -2395,8 +2290,8 @@
      "why": "That is a memory-safety control, not about ownership."
     },
     {
-     "text": "Parameterized queries",
-     "why": "They protect SQL text, not who owns a profile."
+     "text": "Password hashing",
+     "why": "That protects stored passwords, not access to records."
     },
     {
      "text": "Output encoding for the page",
@@ -2451,47 +2346,22 @@
    ]
   },
   {
-   "id": "q3",
+   "id": "q47",
    "type": "mc",
-   "question": "In the clinic case, other patients' lab reports are exposed. Which kind of impact is this?",
-   "explanation": "Exposure hurts confidentiality; changes hurt integrity; disruption hurts availability.",
-   "answer": "Confidentiality",
+   "question": "In the invoice example, what is the missing check?",
+   "explanation": "Being signed in is not enough: the server must check invoice.ownerId against the current user.",
+   "answer": "Whether the invoice belongs to the signed-in user",
    "wrong": [
     {
-     "text": "Integrity",
-     "why": "Nothing is changed, only exposed."
+     "text": "Whether the invoice exists in the database",
+     "why": "The server does find the invoice. That is not the problem."
     },
     {
-     "text": "Availability",
-     "why": "The service keeps working."
+     "text": "Whether the user is signed in",
+     "why": "The user is signed in already."
     },
     {
-     "text": "Authorization",
-     "why": "That is a check, not a kind of impact."
-    }
-   ]
-  },
-  {
-   "id": "q4",
-   "type": "mc",
-   "question": "In the clinic case (GET /reports?id=77), what is the missing check?",
-   "explanation": "The server must confirm the report belongs to the current user: object-level authorization.",
-   "hints": [
-    "This is an IDOR scenario — login succeeded, but ownership was never verified.",
-    "What must the server ask about report 77 before sending the PDF?"
-   ],
-   "answer": "Whether report 77 belongs to the signed-in patient",
-   "wrong": [
-    {
-     "text": "Whether the patient's password is hashed",
-     "why": "That protects stored passwords, not access to reports."
-    },
-    {
-     "text": "Whether the report is stored encrypted",
-     "why": "Useful elsewhere, but not the missing check at the boundary."
-    },
-    {
-     "text": "Whether the report ID value is hidden in the page",
+     "text": "Whether the invoice number is hidden in the page",
      "why": "Hiding does not stop a request sent by hand."
     }
    ]
@@ -2627,22 +2497,22 @@
    ]
   },
   {
-   "id": "q11",
+   "id": "q48",
    "type": "mc",
-   "question": "A logged-in user can view /orders/501, another customer's order. Why does login leave this record open?",
-   "explanation": "Each object needs its own check.",
+   "question": "A signed-in user can open another customer’s invoice. Why does login not stop this?",
+   "explanation": "Each record needs its own check.",
    "answer": "Login shows who you are, not what is yours",
    "wrong": [
     {
      "text": "Login only protects the first page you open",
-     "why": "Login is not about pages; each record needs its own check."
+     "why": "Login is not about pages. Each record needs its own check."
     },
     {
-     "text": "Orders are public data once you sign in",
-     "why": "Customer orders are private; that is why it is a problem."
+     "text": "Invoices are public once you sign in",
+     "why": "They are private records. That is why it is a problem."
     },
     {
-     "text": "The session was not encrypted in transit",
+     "text": "The invoice number was not encrypted",
      "why": "Encryption is a different control."
     }
    ]

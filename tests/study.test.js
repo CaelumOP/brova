@@ -63,12 +63,12 @@ test("checks find-the-bug drills", async (t) => {
   t.after(() => rm(root, { recursive: true, force: true }));
   const dir = path.join(root, "data", "study", "sec3204");
   await mkdir(dir, { recursive: true });
-  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch07.json"), "utf8"));
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch05.json"), "utf8"));
   const bugs = bad.sections.flatMap((s) => s.extras ?? []).filter((x) => x.kind === "bug");
   bugs[0].bug = bugs[0].lines.length;
   bugs[1].lines[bugs[1].bug] = "   ";
   bugs[2].why = "<p>{nosuchterm}</p>";
-  await writeFile(path.join(dir, "ch07.json"), JSON.stringify(bad));
+  await writeFile(path.join(dir, "ch05.json"), JSON.stringify(bad));
   const { problems } = await validateStudy({ root, config });
   const rules = problems.map((p) => p.rule).sort();
   assert.deepEqual(rules, ["study-bug", "study-bug", "unknown-term"]);
