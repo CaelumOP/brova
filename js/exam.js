@@ -595,7 +595,7 @@ function renderMap() {
 function renderMobileBar() {
   ui.mobileCount = el("span", { class: "mobile-bar-count" }, `0 / ${state.qOrder.length}`);
   ui.mobileTimer = el("span", { class: "map-timer mobile-bar-timer", hidden: true });
-  const mapBtn = el("button", {
+  ui.mobileMapButton = el("button", {
     type: "button",
     class: "button-secondary mobile-bar-map",
     onclick: () => document.getElementById("exam-map")?.scrollIntoView({ behavior: "smooth", block: "start" }),
@@ -607,7 +607,7 @@ function renderMobileBar() {
   }, mainLabels()[1]);
   return el("div", { class: "exam-mobile-bar", role: "region", "aria-label": "Exam status and actions" },
     el("div", { class: "mobile-bar-info" }, ui.mobileCount, ui.mobileTimer),
-    el("div", { class: "mobile-bar-actions" }, mapBtn, ui.mobileMainButton));
+    el("div", { class: "mobile-bar-actions" }, ui.mobileMapButton, ui.mobileMainButton));
 }
 
 function renderNextCard(manifest) {
@@ -637,6 +637,8 @@ function updateMainButtons() {
   const [main, mobile] = mainLabels();
   ui.mainButton?.replaceChildren(main);
   ui.mobileMainButton?.replaceChildren(mobile);
+  // The longer "submit?" label needs the room on a narrow phone.
+  if (ui.mobileMapButton) ui.mobileMapButton.hidden = Boolean(state.submitArmedAt);
 }
 
 function disarmSubmit() {
