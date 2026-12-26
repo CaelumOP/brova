@@ -11,6 +11,7 @@ const SHELL = [
   "css/style.css?v=__BUILD__",
   "js/common.js?v=__BUILD__",
   "js/app.js?v=__BUILD__",
+  "js/moved.js?v=__BUILD__",
   "js/exam.js?v=__BUILD__",
   "js/grading.js?v=__BUILD__",
   "js/syntax.js?v=__BUILD__",

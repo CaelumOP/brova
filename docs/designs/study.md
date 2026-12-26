@@ -46,8 +46,7 @@ limited to the `study/` folder:
     fetch path.
   * Chapter files are written by the site author, never by visitors.
 * **Saved progress.** Each chapter saves answers in `localStorage` under
-  `brova-study:<course>:chNN`, the theme under `brova-study-mode`, and whether slides added
-  from another section are hidden under `brova-added:<course>`. Nothing leaves the
+  `brova-study:<course>:chNN`, and the theme under `brova-study-mode`. Nothing leaves the
   browser.
 
 ## Chapter file format
@@ -89,38 +88,30 @@ accept small typos in words of five letters or more.
 
 **Never rename a section or question `id` once published.** Saved answers use them.
 
-## Slides added from another section
+## Chapters from another section's slides
 
-Two sections of the same course can have different slides and one shared exam. Material from the
-other section's slides goes **inside the existing chapters**, after the chapter's own sections and
-under its own part heading, not in chapters of its own. The reader can hide all of it with one button
-and is then back to their own slides. SEC3204 has the girls' section slides this way, by lecture
-number: L6 in chapter 6, L7 in 7, L8 in 8 and L9 in 9.
+Two sections of the same course can have different slides and one shared exam. What the other
+section's slides add gets **chapters of its own, after the course's last chapter**. SEC3204 has the
+girls' slides L6 to L9 this way: files `ch11.json` to `ch14.json`, shown as Chapter 6 (Girls) to
+Chapter 9 (Girls).
 
 ```json
-"added": { "name": "girls' slides", "minutes": 30, "source": "the girls' section slides L6 (...)" },
-"sections": [{ "id": "s10", "from": "L6, slides 3–8", "title": "...", "...": "..." }]
+"chapter": 11, "group": { "number": 6, "name": "Girls" },
+"sections": [{ "id": "s9", "from": "L6, slides 4–8", "title": "...", "...": "..." }]
 ```
 
-`added` names the other set of slides, says how many minutes it adds to `minutes`, and gives its
-source. `from` marks each section, quiz question, rule or glossary entry taken from it and says which
-slides. Add ids after the existing ones (`s10`, `q21`), wherever the section stands in the chapter.
+`chapter` is the file number: it sets the order, the address and the key for saved answers. `group`
+is what readers see: the lecture number and whose slides they are. `from` is optional and shows which
+slides a section comes from.
 
-- **Shown by default.** A bar at the top of the chapter, of its Summary and of its Glossary says how
-  much is added and has the button. On wide screens the button is also above the section list. Every
-  added part has a small tag with its slides.
-- **The choice is per course** (`brova-added:<course>` is `hidden`, or absent). The course page's
-  counts and progress, search, the Review tab and the practice builder all follow it.
-- **Hiding loses nothing.** Saved answers stay, and count again when the slides are shown. "Clear my
-  answers" and the review queue leave hidden questions alone. A link to a hidden section shows the
-  added slides for that visit without changing the saved choice.
-- **The practice builder has three choices:** mixed in, only these, or left out. "Left out" is the
-  same choice as the hide button.
-- **What is left must stand on its own.** The build checks (rule `study-added`) that at least one
-  section and five quiz questions remain, and that no remaining text links to a card with `from`.
-- **Say it where the two sets of slides disagree.** If they use one word for two things, put a
-  `note` in the added section with both meanings. The added section is the one that can be hidden, so
-  the chapter's own text never mentions the other slides.
+- **Only what the other chapters don't have.** Leave out a topic that any chapter of the course
+  already teaches, together with its questions. When only a part is new, write that part and name the
+  chapter that has the rest.
+- **A different answer counts as new.** If the two sets of slides use one word for two things, or
+  give lists of different length, put a `note` in the section with both. The course's own chapters
+  never mention the other slides.
+- **Moving published questions.** These sections were inside chapters 6 to 9 for a few hours.
+  `js/moved.js` moves the answers saved under the old ids.
 
 ## Text on small screens
 

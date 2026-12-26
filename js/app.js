@@ -3,7 +3,7 @@
 // Quiz prep, Study chapters, and Exams.
 import {
   LoadError, el, fetchJson, icon, initSearch, initTheme, installErrorHandlers, loadLastVisit,
-  addedHidden, loadState, registerSw, showBanner, emptyState, tidyUrl, updateState,
+  loadState, registerSw, showBanner, emptyState, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
 
 installErrorHandlers();
@@ -32,9 +32,8 @@ async function start() {
   if (wanted && !course) showBanner("That course is not on Brova. Here are all the courses.", { kind: "notice" });
   const draw = () => {
     const state = semesterState(manifest, effectiveNow());
-    const shown = shownStudy(study);
-    if (course) renderCourse(manifest, shown, course, state);
-    else renderHome(manifest, shown, state);
+    if (course) renderCourse(manifest, study, course, state);
+    else renderHome(manifest, study, state);
   };
   draw();
   window.addEventListener("pageshow", (event) => {
@@ -78,21 +77,6 @@ const practiceLink = (code, mode) => {
   return withAsOf(`study/practice?${qs}`);
 };
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-// The study index as this reader sees it. Where they hide the slides added to a course, those
-// leave the totals, and `hiddenIds` names the saved answers to skip.
-function shownStudy(study) {
-  if (!study) return study;
-  const withoutAdded = ({ added, ...ch }) => (added ? {
-    ...ch,
-    minutes: ch.minutes - added.minutes,
-    sections: ch.sections - added.ids.filter((id) => /-s\d+$/.test(id)).length,
-    questions: ch.questions - added.ids.length,
-    hiddenIds: added.ids,
-  } : ch);
-  return { ...study, courses: study.courses.map((c) => (addedHidden(c.code) ? { ...c, chapters: c.chapters.map(withoutAdded) } : c)) };
-}
-
 const studyCourseOf = (study, code) => study?.courses?.find((c) => c.code === code) ?? null;
 const chaptersOf = (study, code) => studyCourseOf(study, code)?.chapters ?? [];
 
@@ -115,10 +99,10 @@ function readChapterState(code, n) {
   }
 }
 
-function studyProgress(code, { chapter, questions: total, hiddenIds = [] }) {
-  const st = readChapterState(code, chapter);
+function studyProgress(code, n, total) {
+  const st = readChapterState(code, n);
   if (!st || !st.a || typeof st.a !== "object") return null;
-  const ids = Object.keys(st.a).filter((k) => !k.startsWith("r-") && !hiddenIds.includes(k));
+  const ids = Object.keys(st.a).filter((k) => !k.startsWith("r-"));
   if (!ids.length) return null;
   const fx = st.fx && typeof st.fx === "object" ? st.fx : {};
   const ok = ids.filter((k) => st.a[k]?.ok).length;
@@ -129,7 +113,6 @@ function studyProgress(code, { chapter, questions: total, hiddenIds = [] }) {
 function courseSrsStats(code, chapters) {
   const stats = { total: 0, due: 0, boxes: [0, 0, 0, 0, 0, 0], nextDueMs: Infinity };
   const validSet = Array.isArray(chapters) ? new Set(chapters.map((c) => Number(c.chapter))) : null;
-  const hidden = new Set((chapters ?? []).flatMap((c) => c.hiddenIds ?? []));
   try {
     const raw = localStorage.getItem("brova-srs");
     if (!raw) return stats;
@@ -148,7 +131,7 @@ function courseSrsStats(code, chapters) {
           continue;
         }
       }
-      if (!v || typeof v.due !== "number" || hidden.has(k.split(":")[2])) continue;
+      if (!v || typeof v.due !== "number") continue;
       stats.total += 1;
       const b = Math.min(5, Math.max(1, Number(v.box) || 1));
       stats.boxes[b] += 1;
@@ -232,7 +215,7 @@ function isValidLastVisit(last, manifest, study) {
 function courseMissedCount(code, chapters) {
   let missed = 0;
   for (const ch of chapters) {
-    const p = studyProgress(code, ch);
+    const p = studyProgress(code, ch.chapter, ch.questions);
     if (p) missed += p.missed;
   }
   return missed;
@@ -246,7 +229,7 @@ function courseMastery(code, chapters, exams) {
   let startedCh = 0;
   for (const ch of numbered) {
     totalQ += ch.questions;
-    const p = studyProgress(code, ch);
+    const p = studyProgress(code, ch.chapter, ch.questions);
     if (p) {
       startedCh += 1;
       okQ += p.ok;
@@ -604,7 +587,7 @@ function renderCourse(manifest, study, course, state) {
 }
 
 function prepCard(code, ch) {
-  const p = studyProgress(code, ch);
+  const p = studyProgress(code, ch.chapter, ch.questions);
   return el("a", { class: "action-card", href: chapterLink(code, ch.chapter) },
     el("div", { class: "action-card-top" },
       el("span", { class: "action-title" }, ch.title),
@@ -615,12 +598,13 @@ function prepCard(code, ch) {
 }
 
 function chapterRow(code, ch, isFinal = false) {
-  const p = studyProgress(code, ch);
-  const num = String(ch.chapter).padStart(2, "0");
+  const p = studyProgress(code, ch.chapter, ch.questions);
+  // A chapter from another section's slides (`group`) keeps its lecture number and has a name tag.
+  const num = String(ch.group?.number ?? ch.chapter).padStart(2, "0");
   return el("a", { class: "ledger-row chapter-row", href: chapterLink(code, ch.chapter) },
     el("span", { class: "chapter-idx" }, ch.label ? "Prep" : num),
     el("span", { class: "chapter-info" },
-      el("span", { class: "chapter-title" }, ch.title, isFinal ? el("span", { class: "final-pill" }, "Final") : null),
+      el("span", { class: "chapter-title" }, ch.title, ch.group ? el("span", { class: "group-pill" }, ch.group.name) : null, isFinal ? el("span", { class: "final-pill" }, "Final") : null),
       el("span", { class: "row-meta" }, `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`)),
     el("span", { class: "chapter-side" },
       p

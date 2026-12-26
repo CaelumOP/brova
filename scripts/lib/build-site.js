@@ -88,9 +88,7 @@ function buildSearchIndex(config, exams, study) {
     for (const ch of study.chapters) {
       const d = ch.data;
       const base = `study/chapter?course=${encodeURIComponent(d.course.toLowerCase())}&ch=${encodeURIComponent(String(d.chapter))}`;
-      const chTag = d.label ? d.label : `Ch ${d.chapter}`;
-      // Search leaves these out for a reader who hides the added slides.
-      const fromAdded = (item) => (item.from === undefined ? {} : { added: 1 });
+      const chTag = d.label ? d.label : d.group ? `Ch ${d.group.number} (${d.group.name})` : `Ch ${d.chapter}`;
       items.push({
         t: "chapter",
         c: d.course,
@@ -105,7 +103,6 @@ function buildSearchIndex(config, exams, study) {
           title: s.title,
           sub: `${chTag}: ${d.short || d.title}`,
           url: `${base}#ch${d.chapter}-${s.id}`,
-          ...fromAdded(s),
         });
         if (s.check?.question) {
           items.push({
@@ -114,7 +111,6 @@ function buildSearchIndex(config, exams, study) {
             title: trunc(s.check.question, 96),
             sub: `${chTag} · quick check`,
             url: `${base}#ch${d.chapter}-${s.id}`,
-            ...fromAdded(s),
           });
         }
       }
@@ -127,7 +123,6 @@ function buildSearchIndex(config, exams, study) {
           title: rt,
           sub: `${chTag} · ${d.sheet ? "Summary" : "Rules & formulas"}`,
           url: `${base}#rules`,
-          ...fromAdded(r),
         });
       }
       for (const q of d.quiz || []) {
@@ -137,7 +132,6 @@ function buildSearchIndex(config, exams, study) {
           title: trunc(q.question, 96),
           sub: `${chTag} · quiz`,
           url: `${base}#ch${d.chapter}-quiz`,
-          ...fromAdded(q),
         });
       }
       for (const entry of Object.values(d.glossary)) {
@@ -147,7 +141,6 @@ function buildSearchIndex(config, exams, study) {
           title: entry.name,
           sub: trunc(`${entry.full ? `${entry.full} · ` : ""}${chTag} · ${entry.plain}`, 80),
           url: `${base}#glossary`,
-          ...fromAdded(entry),
         });
       }
     }
