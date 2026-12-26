@@ -5,6 +5,11 @@
  "short": "Modeling",
  "minutes": 30,
  "source": "SEC3204 Software Security, Lecture 4: System Modeling through a Hospital Patient Registration System (slides and interactive lecture V2)",
+ "added": {
+  "name": "girls' slides",
+  "minutes": 30,
+  "source": "the girls' section slides L6 (Sequence and State Diagrams)"
+ },
  "big": "{sysmodel|System modeling} draws the plan before the build. Draw the {boundary|boundary}, then a {context|context diagram} (one process and its entities), then a {dfd|DFD} with {process|processes}, {dataflow|data flows} and {datastore|data stores}, zoomed with {parentchild|parent and child} diagrams kept in {balancing|balance}. {uml|UML} adds five views: {ucd|use case}, {activity|activity}, {sequence|sequence}, {classd|class} and {component|component}.",
  "map": [
   [
@@ -565,6 +570,1566 @@
    ]
   },
   {
+   "id": "s10",
+   "from": "L6, slides 3–8",
+   "title": "What a sequence diagram shows",
+   "html": "<p>A {sequence|sequence diagram} is part of {uml|UML}. It models the interactions between the {actor|actors} and the {object|objects} in a system, in the order they happen, during one {usecase|use case}.</p><table><thead><tr><th>You see</th><th>It means</th></tr></thead><tbody><tr><td>Names along the top</td><td>The actors and objects that take part</td></tr><tr><td>A dotted line going down from each name</td><td>That actor or object as time passes</td></tr><tr><td>A thin rectangle on the dotted line</td><td>The {lifeline|lifeline}: the time that object is involved in the computation</td></tr><tr><td>An arrow with text</td><td>One interaction. The text gives the call, its {param|parameters} and the {retval|return value}</td></tr><tr><td>A box named <b>alt</b></td><td>A choice: one of the options inside is executed ({alt|alt box})</td></tr><tr><td><code>[ ]</code> square brackets</td><td>The condition of an option in the alt box</td></tr><tr><td>A dotted line across the alt box</td><td>It separates one option from the next</td></tr></tbody></table><p>Read it <b>from top to bottom</b>: what is higher happens first.</p><div class=\"note\"><b>The two sections use one word differently.</b> The girls' slides call the <b>rectangle</b> the lifeline. Our slides (Activity and sequence diagrams, above) call the <b>dashed vertical line</b> the lifeline. Both run down the page, so check which one the question offers.</div>",
+   "cue": {
+    "q": "In which direction do you read a sequence diagram, and what does the text on an arrow give you?",
+    "a": "From top to bottom. The text gives the call, its parameters and the return value."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "What does each sign tell you?",
+     "bins": [
+      "Who takes part",
+      "One interaction",
+      "A choice"
+     ],
+     "items": [
+      {
+       "t": "A name in a box along the top",
+       "bin": 0,
+       "why": "Objects are listed along the top."
+      },
+      {
+       "t": "A stick figure along the top",
+       "bin": 0,
+       "why": "Actors are listed along the top too."
+      },
+      {
+       "t": "A solid arrow with <code>ViewInfo (PID)</code>",
+       "bin": 1,
+       "why": "A call with its parameter."
+      },
+      {
+       "t": "A dashed arrow with <code>authorization</code>",
+       "bin": 1,
+       "why": "A return value is an interaction too."
+      },
+      {
+       "t": "A box with <code>alt</code> in its corner",
+       "bin": 2,
+       "why": "One of the options inside is executed."
+      },
+      {
+       "t": "<code>[authorization fail]</code>",
+       "bin": 2,
+       "why": "The condition of one option in the alt box."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What does an arrow with text between two objects stand for?",
+    "explanation": "Interactions between objects are drawn as arrows with text on them.",
+    "hints": [
+     "The objects are talking to each other.",
+     "The text on it names a call or a return value."
+    ],
+    "answer": "An interaction between them",
+    "wrong": [
+     {
+      "text": "A time when one object is busy",
+      "why": "That is the thin rectangle on the dotted line."
+     },
+     {
+      "text": "A choice between two options",
+      "why": "That is a box named alt."
+     },
+     {
+      "text": "A condition that must be true",
+      "why": "Conditions are written in square brackets."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s11",
+   "from": "L6, slides 4–8",
+   "title": "Reading Fig. 5.6: view patient information",
+   "html": "<p>A medical receptionist wants to see some patient information in the {mentcare|Mentcare} system. One actor and three objects take part:</p><ul><li><b>Medical Receptionist</b>: the actor.</li><li><b>P: PatientInfo</b>: a {uiobject|user interface object}, displayed as a form.</li><li><b>D: Mentcare-DB</b>: the patient database.</li><li><b>AS: Authorization</b>: the {authsys|authorization system}.</li></ul><p>Read it like this:</p><ol><li>The receptionist triggers the method <code>ViewInfo</code> in P and supplies the patient's identifier, {pid|PID}.</li><li>P calls the database to get the information. It also supplies the receptionist's identifier, {uid|UID}, so that security can be checked.</li><li>The database checks with the authorization system that the receptionist is authorized for this action.</li><li>If authorized, the patient information is returned and shown on the form. If not, an error message is returned.</li></ol><p><b>Don't mix them up:</b> PID says <b>which patient</b> to look for. UID says <b>who is asking</b>.</p>",
+   "cue": {
+    "q": "In Fig. 5.6, what does PID identify and what does UID identify?",
+    "a": "PID identifies the patient. UID identifies the receptionist, so that permission can be checked."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "View patient information (Fig. 5.6)",
+     "alt": "Sequence diagram. Medical Receptionist sends ViewInfo(PID) to P: PatientInfo. P sends report(Info, PID, UID) to D: Mentcare-DB. D sends authorize(Info, UID) to AS: Authorization, which returns authorization. An alt box follows: if authorization is OK, D returns patient info to P; if it fails, D returns Error (no access) to P.",
+     "w": 665,
+     "h": 405,
+     "items": [
+      {
+       "s": "text",
+       "x": 62,
+       "y": 12,
+       "t": "Medical Receptionist"
+      },
+      {
+       "s": "actor",
+       "x": 62,
+       "y": 24
+      },
+      {
+       "s": "box",
+       "x": 168,
+       "y": 24,
+       "w": 104,
+       "h": 28,
+       "t": "P: PatientInfo"
+      },
+      {
+       "s": "box",
+       "x": 365,
+       "y": 24,
+       "w": 120,
+       "h": 28,
+       "t": "D: Mentcare-DB"
+      },
+      {
+       "s": "box",
+       "x": 526,
+       "y": 24,
+       "w": 128,
+       "h": 28,
+       "t": "AS: Authorization"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         62,
+         66
+        ],
+        [
+         62,
+         400
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         220,
+         52
+        ],
+        [
+         220,
+         400
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         425,
+         52
+        ],
+        [
+         425,
+         400
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         590,
+         52
+        ],
+        [
+         590,
+         400
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "box",
+       "x": 57,
+       "y": 80,
+       "w": 10,
+       "h": 310,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 215,
+       "y": 88,
+       "w": 10,
+       "h": 292,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 420,
+       "y": 118,
+       "w": 10,
+       "h": 252,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 585,
+       "y": 148,
+       "w": 10,
+       "h": 52,
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         67,
+         95
+        ],
+        [
+         215,
+         95
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 141,
+       "y": 85,
+       "t": "ViewInfo (PID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         225,
+         125
+        ],
+        [
+         420,
+         125
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 322.5,
+       "y": 115,
+       "t": "report (Info, PID, UID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         430,
+         158
+        ],
+        [
+         585,
+         158
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 507.5,
+       "y": 148,
+       "t": "authorize (Info, UID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         585,
+         192
+        ],
+        [
+         430,
+         192
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 507.5,
+       "y": 182,
+       "t": "authorization"
+      },
+      {
+       "s": "box",
+       "x": 165,
+       "y": 212,
+       "w": 320,
+       "h": 166,
+       "look": "frame"
+      },
+      {
+       "s": "box",
+       "x": 165,
+       "y": 212,
+       "w": 37,
+       "h": 20,
+       "t": "alt"
+      },
+      {
+       "s": "text",
+       "x": 236,
+       "y": 244,
+       "t": "[authorization OK]",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         420,
+         280
+        ],
+        [
+         225,
+         280
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 322.5,
+       "y": 270,
+       "t": "Patient info"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         165,
+         300
+        ],
+        [
+         485,
+         300
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 236,
+       "y": 318,
+       "t": "[authorization fail]",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         420,
+         356
+        ],
+        [
+         225,
+         356
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 322.5,
+       "y": 346,
+       "t": "Error (no access)"
+      }
+     ],
+     "caption": "<p>Read it from top to bottom. A solid arrow is a call and a dashed arrow is a return value. Scroll sideways on a phone.</p>"
+    },
+    {
+     "kind": "order",
+     "title": "View patient information, step by step",
+     "steps": [
+      "The receptionist calls ViewInfo with the PID",
+      "P asks the database, and adds the UID",
+      "The database asks the authorization system",
+      "The authorization result comes back",
+      "One option runs: patient info or an error"
+     ],
+     "result": "<p>The alt box comes last, because the system needs the authorization result before it can choose.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "In Fig. 5.6, why does P send the receptionist's identifier to the database?",
+    "explanation": "The database uses it to ask the authorization system whether the receptionist is allowed.",
+    "hints": [
+     "PID is for the patient. UID is for the person asking.",
+     "What must the system know before it shows private information?"
+    ],
+    "answer": "So that security can be checked",
+    "wrong": [
+     {
+      "text": "So that the right patient is found",
+      "why": "The patient is found with the PID, not the UID."
+     },
+     {
+      "text": "So that it appears on the form",
+      "why": "The form shows patient information."
+     },
+     {
+      "text": "So that a new object is created",
+      "why": "Object creation appears in Fig. 5.7, not here."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s12",
+   "from": "L6, slides 9–12",
+   "title": "Fig. 5.7: transfer data, with two new features",
+   "html": "<p>The second diagram comes from the same system. It adds two features:</p><ul><li><b>Actors communicate directly.</b> The receptionist logs in to the {prs|PRS} (the national patient records system). The PRS is drawn as an actor too.</li><li><b>An object is created on the way.</b> An object of type <b>Summary</b> is created to hold the summary data that will be uploaded to the PRS.</li></ul><p>Read it like this:</p><ol><li>The receptionist logs on to the PRS.</li><li>The alt box gives two options: send <b>updated patient information</b>, or send a <b>summary</b> of the health data.</li><li>In each option, the receptionist's permissions are checked with the authorization system.</li><li>Personal information may be transferred directly from the user interface object to the PRS. Or a summary record is created from the database, and that record is transferred.</li><li>When the transfer is complete, the PRS issues a status message and the user logs off.</li></ol><div class=\"note\">In step 4 the slide's text says “directly from the user interface object”. In the drawing, the arrow <code>update (PID)</code> to the PRS starts at the database.</div>",
+   "cue": {
+    "q": "Which two features does Fig. 5.7 add to Fig. 5.6?",
+    "a": "Actors that communicate directly, and an object (the summary) that is created during the sequence."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Transfer data (Fig. 5.7)",
+     "alt": "Sequence diagram. The Medical Receptionist logs in to PRS and gets ok. An alt box has two options. sendInfo: updateInfo to P, updatePRS(UID) to D, authorize to AS, authorization back, update(PID) from D to PRS, update OK back, Message(OK) to P. sendSummary: UpdateSummary to P, summarize(UID) to D, authorize to AS, authorization back, D creates the object :summary, which sends update(PID) to PRS, gets update OK and sends Message(OK) to P. Finally the receptionist sends logout to PRS.",
+     "w": 695,
+     "h": 695,
+     "items": [
+      {
+       "s": "text",
+       "x": 2,
+       "y": 12,
+       "t": "Medical Receptionist",
+       "a": "start"
+      },
+      {
+       "s": "actor",
+       "x": 45,
+       "y": 24
+      },
+      {
+       "s": "box",
+       "x": 126,
+       "y": 24,
+       "w": 100,
+       "h": 28,
+       "t": "P: PatientInfo"
+      },
+      {
+       "s": "box",
+       "x": 262,
+       "y": 24,
+       "w": 112,
+       "h": 28,
+       "t": "D: Mentcare-DB"
+      },
+      {
+       "s": "box",
+       "x": 388,
+       "y": 24,
+       "w": 124,
+       "h": 28,
+       "t": "AS: Authorization"
+      },
+      {
+       "s": "text",
+       "x": 655,
+       "y": 12,
+       "t": "PRS"
+      },
+      {
+       "s": "actor",
+       "x": 655,
+       "y": 24
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         45,
+         66
+        ],
+        [
+         45,
+         690
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         176,
+         52
+        ],
+        [
+         176,
+         690
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         318,
+         52
+        ],
+        [
+         318,
+         690
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         450,
+         52
+        ],
+        [
+         450,
+         690
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         550,
+         541
+        ],
+        [
+         550,
+         690
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         655,
+         66
+        ],
+        [
+         655,
+         690
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "box",
+       "x": 40,
+       "y": 80,
+       "w": 10,
+       "h": 600,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 171,
+       "y": 198,
+       "w": 10,
+       "h": 432,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 313,
+       "y": 220,
+       "w": 10,
+       "h": 410,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 445,
+       "y": 250,
+       "w": 10,
+       "h": 40,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 445,
+       "y": 466,
+       "w": 10,
+       "h": 40,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 545,
+       "y": 545,
+       "w": 10,
+       "h": 80,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 650,
+       "y": 80,
+       "w": 10,
+       "h": 600,
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         50,
+         95
+        ],
+        [
+         650,
+         95
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 550,
+       "y": 85,
+       "t": "login ( )"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         650,
+         124
+        ],
+        [
+         50,
+         124
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 110,
+       "y": 114,
+       "t": "ok"
+      },
+      {
+       "s": "box",
+       "x": 20,
+       "y": 140,
+       "w": 665,
+       "h": 500,
+       "look": "frame"
+      },
+      {
+       "s": "box",
+       "x": 20,
+       "y": 140,
+       "w": 37,
+       "h": 20,
+       "t": "alt"
+      },
+      {
+       "s": "text",
+       "x": 58,
+       "y": 172,
+       "t": "[sendInfo]",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         50,
+         206
+        ],
+        [
+         171,
+         206
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 110.5,
+       "y": 196,
+       "t": "updateInfo ( )"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         181,
+         230
+        ],
+        [
+         313,
+         230
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 247,
+       "y": 220,
+       "t": "updatePRS (UID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         323,
+         258
+        ],
+        [
+         445,
+         258
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 384,
+       "y": 248,
+       "t": "authorize (TF, UID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         445,
+         284
+        ],
+        [
+         323,
+         284
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 384,
+       "y": 274,
+       "t": "authorization"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         323,
+         314
+        ],
+        [
+         650,
+         314
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 550,
+       "y": 304,
+       "t": "update (PID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         650,
+         342
+        ],
+        [
+         323,
+         342
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 550,
+       "y": 332,
+       "t": "update OK"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         313,
+         362
+        ],
+        [
+         181,
+         362
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 247,
+       "y": 352,
+       "t": "Message (OK)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         20,
+         380
+        ],
+        [
+         685,
+         380
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 58,
+       "y": 398,
+       "t": "[sendSummary]",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         50,
+         430
+        ],
+        [
+         171,
+         430
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 110.5,
+       "y": 420,
+       "t": "UpdateSummary ( )"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         181,
+         452
+        ],
+        [
+         313,
+         452
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 247,
+       "y": 442,
+       "t": "summarize (UID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         323,
+         476
+        ],
+        [
+         445,
+         476
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 384,
+       "y": 466,
+       "t": "authorize (TF, UID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         445,
+         502
+        ],
+        [
+         323,
+         502
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 384,
+       "y": 492,
+       "t": "authorization"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         323,
+         527
+        ],
+        [
+         512,
+         527
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 404,
+       "y": 517,
+       "t": "creates"
+      },
+      {
+       "s": "box",
+       "x": 512,
+       "y": 513,
+       "w": 76,
+       "h": 28,
+       "t": ":summary"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         555,
+         570
+        ],
+        [
+         650,
+         570
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 602.5,
+       "y": 560,
+       "t": "update (PID)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         650,
+         596
+        ],
+        [
+         555,
+         596
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 602.5,
+       "y": 586,
+       "t": "update OK"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         545,
+         618
+        ],
+        [
+         181,
+         618
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 247,
+       "y": 608,
+       "t": "Message (OK)"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         50,
+         668
+        ],
+        [
+         650,
+         668
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 384,
+       "y": 658,
+       "t": "logout ( )"
+      }
+     ],
+     "caption": "<p>The two actors (Medical Receptionist and PRS) talk to each other directly. The object <b>:summary</b> sits lower down because it exists only after it is created. The word “creates” is added here to help you: the slide leaves that arrow without a label.</p>"
+    },
+    {
+     "kind": "sort",
+     "title": "Which option of Fig. 5.7?",
+     "bins": [
+      "Both options",
+      "sendInfo only",
+      "sendSummary only"
+     ],
+     "items": [
+      {
+       "t": "The receptionist's permissions are checked",
+       "bin": 0,
+       "why": "Each option asks the authorization system."
+      },
+      {
+       "t": "A new object is created",
+       "bin": 2,
+       "why": "The :summary object holds the summary data."
+      },
+      {
+       "t": "The database is asked to <code>summarize (UID)</code>",
+       "bin": 2,
+       "why": "A summary record is made from the database."
+      },
+      {
+       "t": "The database is asked to <code>updatePRS (UID)</code>",
+       "bin": 1,
+       "why": "This starts the direct transfer of updated information."
+      },
+      {
+       "t": "The PRS answers <code>update OK</code>",
+       "bin": 0,
+       "why": "The PRS confirms the transfer in each case."
+      },
+      {
+       "t": "The database itself sends <code>update (PID)</code>",
+       "bin": 1,
+       "why": "In the other option the :summary object sends it."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which feature is in Fig. 5.7 but not in Fig. 5.6?",
+    "explanation": "The Summary object is created on the way. Everything else listed here is in both figures.",
+    "hints": [
+     "Three of the options are in both figures.",
+     "Look for a box that is not at the top of the diagram."
+    ],
+    "answer": "An object created during the sequence",
+    "wrong": [
+     {
+      "text": "An alt box that holds two options",
+      "why": "Fig. 5.6 has one too: authorization OK or fail."
+     },
+     {
+      "text": "A check by the authorization system",
+      "why": "Both figures check the receptionist's permission."
+     },
+     {
+      "text": "Dashed arrows for the return values",
+      "why": "Both figures use them, for example for authorization."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s13",
+   "from": "L6, slides 13–15",
+   "title": "How much detail to draw",
+   "html": "<p>You don't have to include every interaction. You need all of them only when the diagram is used for {codegen|code generation} or for detailed documentation.</p><p>Models made early in development support {reqeng|requirements engineering} and high-level design. At that point many interactions still <b>depend on implementation decisions</b>, so you leave them out.</p><p><b>Example:</b> in Fig. 5.7, how does the system get the user identifier for the authorization check? The final program might ask a User object. That decision can wait, so the diagram doesn't show it.</p><p><b>A high-level example: the online bookshop.</b> The customer can search the book catalogue, view the description of a selected book, add the book to the shopping cart and check out. The drawing uses three more box names: {boxnames|loop, opt and ref}.</p>",
+   "cue": {
+    "q": "When do you need to include every interaction in a sequence diagram?",
+    "a": "When you use it for code generation or for detailed documentation."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Online bookshop (example 1)",
+     "alt": "Sequence diagram with the actor :Web Customer and the object :Online Bookshop. A loop box holds: search inventory, search results returned, an opt box with view book description, and an opt box with add to shopping cart. After the loop, an opt box holds a ref box named Checkout.",
+     "w": 530,
+     "h": 445,
+     "items": [
+      {
+       "s": "text",
+       "x": 95,
+       "y": 10,
+       "t": ":Web Customer"
+      },
+      {
+       "s": "actor",
+       "x": 95,
+       "y": 20
+      },
+      {
+       "s": "box",
+       "x": 360,
+       "y": 24,
+       "w": 140,
+       "h": 28,
+       "t": ":Online Bookshop"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         95,
+         60
+        ],
+        [
+         95,
+         440
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         430,
+         52
+        ],
+        [
+         430,
+         440
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "box",
+       "x": 90,
+       "y": 92,
+       "w": 10,
+       "h": 338,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 425,
+       "y": 132,
+       "w": 10,
+       "h": 30,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 425,
+       "y": 220,
+       "w": 10,
+       "h": 20,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 425,
+       "y": 296,
+       "w": 10,
+       "h": 20,
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 35,
+       "y": 76,
+       "w": 460,
+       "h": 254,
+       "look": "frame"
+      },
+      {
+       "s": "box",
+       "x": 35,
+       "y": 76,
+       "w": 44,
+       "h": 20,
+       "t": "loop"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         100,
+         132
+        ],
+        [
+         425,
+         132
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 262.5,
+       "y": 122,
+       "t": "search inventory"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         425,
+         160
+        ],
+        [
+         100,
+         160
+        ]
+       ],
+       "arrow": "end",
+       "dash": true
+      },
+      {
+       "s": "text",
+       "x": 262.5,
+       "y": 150,
+       "t": "search results"
+      },
+      {
+       "s": "box",
+       "x": 55,
+       "y": 176,
+       "w": 420,
+       "h": 64,
+       "look": "frame"
+      },
+      {
+       "s": "box",
+       "x": 55,
+       "y": 176,
+       "w": 37,
+       "h": 20,
+       "t": "opt"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         100,
+         222
+        ],
+        [
+         425,
+         222
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 262.5,
+       "y": 212,
+       "t": "view book description"
+      },
+      {
+       "s": "box",
+       "x": 55,
+       "y": 252,
+       "w": 420,
+       "h": 64,
+       "look": "frame"
+      },
+      {
+       "s": "box",
+       "x": 55,
+       "y": 252,
+       "w": 37,
+       "h": 20,
+       "t": "opt"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         100,
+         298
+        ],
+        [
+         425,
+         298
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 262.5,
+       "y": 288,
+       "t": "add to shopping cart"
+      },
+      {
+       "s": "box",
+       "x": 35,
+       "y": 344,
+       "w": 460,
+       "h": 78,
+       "look": "frame"
+      },
+      {
+       "s": "box",
+       "x": 35,
+       "y": 344,
+       "w": 37,
+       "h": 20,
+       "t": "opt"
+      },
+      {
+       "s": "box",
+       "x": 110,
+       "y": 366,
+       "w": 300,
+       "h": 42
+      },
+      {
+       "s": "box",
+       "x": 110,
+       "y": 366,
+       "w": 37,
+       "h": 20,
+       "t": "ref"
+      },
+      {
+       "s": "text",
+       "x": 270,
+       "y": 388,
+       "t": "Checkout"
+      }
+     ],
+     "caption": "<p><b>loop</b>: the steps inside can repeat. <b>opt</b>: the step may or may not happen. <b>ref</b>: the details are drawn in another diagram.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A team draws a sequence diagram early, to discuss requirements. What can it leave out?",
+    "explanation": "Those decisions can wait, so the early diagram doesn't need them.",
+    "hints": [
+     "Think of the User object example.",
+     "Which decisions are made later, when the code is written?"
+    ],
+    "answer": "Steps that depend on implementation",
+    "wrong": [
+     {
+      "text": "The actors and objects along the top",
+      "why": "Without them nobody can see who takes part."
+     },
+     {
+      "text": "The order in which things happen",
+      "why": "The order is the whole point of the diagram."
+     },
+     {
+      "text": "The alternatives, such as an error",
+      "why": "Alternatives are part of the use case and are shown in an alt box."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s14",
+   "from": "L6, slides 16–17",
+   "title": "Example: Facebook login in a web application",
+   "html": "<p>The last example shows how a web application can reach a Facebook user's resources <b>without using the user's Facebook credentials</b>. Facebook uses the {oauth|OAuth 2.0} protocol framework for this.</p><ul><li>The web application is called the <b>client</b>. It usually doesn't own the resources. It <b>acts on the user's behalf</b>.</li><li>The resources are <b>controlled by the user</b> and <b>hosted by the Facebook server</b>.</li><li>Instead of using the user's {credentials|credentials}, the application gets an {token|access token}.</li></ul><p>Step through the sequence below. There are two Facebook servers: the <b>authorization server</b> asks for permission and gives tokens, and the <b>content server</b> holds the protected resource.</p>",
+   "cue": {
+    "q": "In the Facebook example, who is the client and what does it use instead of the user's credentials?",
+    "a": "The web application is the client. It uses an access token."
+   },
+   "extras": [
+    {
+     "kind": "trace",
+     "title": "Facebook login, message by message",
+     "intro": "<p>Read one message at a time and predict the next. This is example 2 on the slides.</p>",
+     "cols": [
+      "From → to",
+      "Message"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "User → browser",
+        "get FB resource"
+       ],
+       "note": "<p>FB means Facebook.</p>"
+      },
+      {
+       "cells": [
+        "Browser → application",
+        "request FB access"
+       ]
+      },
+      {
+       "cells": [
+        "Application → browser (return)",
+        "http redirect"
+       ],
+       "note": "<p>The browser is sent on to Facebook.</p>"
+      },
+      {
+       "cells": [
+        "Browser → authorization server",
+        "authorize"
+       ]
+      },
+      {
+       "cells": [
+        "Authorization server → browser → user (return)",
+        "permission form"
+       ],
+       "note": "<p>Facebook itself asks the user, not the application.</p>",
+       "ask": {
+        "q": "Who sends the permission form?",
+        "options": [
+         "The authorization server",
+         "The application",
+         "The content server"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "User → browser → authorization server",
+        "user permission, then process permission"
+       ]
+      },
+      {
+       "cells": [
+        "Authorization server → browser (return)",
+        "http redirect"
+       ],
+       "note": "<p>Now an alt box starts: permission granted, or no permission.</p>"
+      },
+      {
+       "cells": [
+        "[permission granted] Browser → application → authorization server",
+        "FB authorization code"
+       ]
+      },
+      {
+       "cells": [
+        "Authorization server → application (return)",
+        "access token"
+       ],
+       "ask": {
+        "q": "The application has sent the authorization code. What does it get back?",
+        "options": [
+         "The user's password",
+         "An access token",
+         "A permission form"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "Application → content server",
+        "access FB user protected resource"
+       ],
+       "ask": {
+        "q": "Which server does the application ask for the resource?",
+        "options": [
+         "The authorization server",
+         "The content server"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "Content server → application → browser → user (return)",
+        "user protected resource"
+       ]
+      },
+      {
+       "cells": [
+        "[no permission] Browser → application",
+        "no authorization"
+       ],
+       "note": "<p>The answer that goes back to the user is: FB resource not available.</p>"
+      }
+     ],
+     "result": "<p>No message carries the user's Facebook password to the application. It gets a code, then a token.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What does the web application use to reach the user's protected resources?",
+    "explanation": "The application gets a token, so it doesn't need the user's Facebook credentials.",
+    "hints": [
+     "It is given by the authorization server.",
+     "It comes back after the application sends the authorization code."
+    ],
+    "answer": "An access token",
+    "wrong": [
+     {
+      "text": "The user's credentials",
+      "why": "The point of OAuth 2.0 here is that the application doesn't use them."
+     },
+     {
+      "text": "The permission form",
+      "why": "The form only asks the user whether access is allowed."
+     },
+     {
+      "text": "The authorization code",
+      "why": "The code comes first. The application exchanges it for the token."
+     }
+    ]
+   }
+  },
+  {
    "id": "s8",
    "title": "Class and component diagrams",
    "html": "<p>A {classd|class diagram} shows classes (top: name, middle: attributes, bottom: operations) and their relationships. Patient is a class; Ahmed and Sara are objects made from it.</p><table><thead><tr><th>Class</th><th>Attributes</th><th>Operations</th></tr></thead><tbody><tr><td>Patient</td><td>patientID, name, phoneNumber, insuranceNumber</td><td>register(), updateInformation()</td></tr><tr><td>Doctor</td><td>doctorID, name, specialization, availability</td><td>updateSchedule()</td></tr><tr><td>Appointment</td><td>appointmentID, date, time, status</td><td>confirm(), cancel()</td></tr><tr><td>Payment</td><td>paymentID, amount, paymentStatus</td><td>processPayment()</td></tr></tbody></table><p>Each link has a name: Patient <i>books</i> Appointment, Doctor <i>attends</i> Appointment, Appointment <i>is paid by</i> Payment. Doctor and Payment are not linked directly; they connect through Appointment.</p><table><thead><tr><th>Link</th><th>{multiplicity|Multiplicity}</th><th>Reads as</th></tr></thead><tbody><tr><td>Patient – Appointment</td><td>1 to 0..*</td><td>A patient can have many appointments; each belongs to one patient</td></tr><tr><td>Doctor – Appointment</td><td>1 to 0..*</td><td>A doctor can have many appointments; each belongs to one doctor</td></tr><tr><td>Appointment – Payment</td><td>1 to 0..1</td><td>An appointment may have one payment, or none yet</td></tr></tbody></table><p>A {component|component diagram} shows the major technical parts and their dependencies (dashed arrow = depends on): Patient Portal, Receptionist Interface, Appointment, Authentication, Patient Records, Payment and Notification services, Hospital Database, Laboratory API, Insurance API. Components are technical building blocks, not user actions.</p>",
@@ -713,6 +2278,2398 @@
      ]
     }
    ]
+  },
+  {
+   "id": "s15",
+   "from": "L6, slide 19",
+   "title": "Where these diagrams sit in UML",
+   "html": "<p>UML diagrams form two families:</p><table><thead><tr><th>Family</th><th>Question it answers</th><th>Diagrams</th></tr></thead><tbody><tr><td>{structd|Structure}</td><td>What is the system made of?</td><td>Class, component, composite structure, deployment, object, package</td></tr><tr><td>{behaviord|Behavior}</td><td>What does the system do as it runs?</td><td>Activity, use case, state machine, interaction</td></tr></tbody></table><p><b>Interaction</b> is a group with four diagrams of its own: <b>sequence</b>, communication, interaction overview and timing.</p><p><b>Don't mix them up:</b> a sequence diagram and a state machine diagram are both behavior diagrams, but only the sequence diagram is an {interactiond|interaction diagram}.</p>",
+   "cue": {
+    "q": "Which four diagrams are interaction diagrams?",
+    "a": "Sequence, communication, interaction overview and timing."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "The UML diagram types",
+     "alt": "Tree. Diagram splits into structure diagram and behavior diagram. Structure: class, component, composite structure, deployment, object, package. Behavior: activity, use case, state machine, interaction. Interaction splits into sequence, communication, interaction overview and timing.",
+     "w": 630,
+     "h": 350,
+     "items": [
+      {
+       "s": "box",
+       "x": 8,
+       "y": 158,
+       "w": 84,
+       "h": 32,
+       "t": "Diagram",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 130,
+       "y": 74,
+       "w": 100,
+       "h": 40,
+       "t": "Structure\ndiagram",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 130,
+       "y": 268,
+       "w": 100,
+       "h": 40,
+       "t": "Behavior\ndiagram",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         92,
+         174
+        ],
+        [
+         111,
+         174
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         130,
+         94
+        ],
+        [
+         111,
+         94
+        ],
+        [
+         111,
+         288
+        ],
+        [
+         130,
+         288
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         230,
+         94
+        ],
+        [
+         250,
+         94
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         20
+        ],
+        [
+         250,
+         170
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         20
+        ],
+        [
+         270,
+         20
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 8,
+       "w": 150,
+       "h": 24,
+       "t": "Class"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         50
+        ],
+        [
+         270,
+         50
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 38,
+       "w": 150,
+       "h": 24,
+       "t": "Component"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         80
+        ],
+        [
+         270,
+         80
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 68,
+       "w": 150,
+       "h": 24,
+       "t": "Composite structure"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         110
+        ],
+        [
+         270,
+         110
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 98,
+       "w": 150,
+       "h": 24,
+       "t": "Deployment"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         140
+        ],
+        [
+         270,
+         140
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 128,
+       "w": 150,
+       "h": 24,
+       "t": "Object"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         170
+        ],
+        [
+         270,
+         170
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 158,
+       "w": 150,
+       "h": 24,
+       "t": "Package"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         230,
+         288
+        ],
+        [
+         250,
+         288
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         216
+        ],
+        [
+         250,
+         318
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         216
+        ],
+        [
+         270,
+         216
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 204,
+       "w": 150,
+       "h": 24,
+       "t": "Activity"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         250
+        ],
+        [
+         270,
+         250
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 238,
+       "w": 150,
+       "h": 24,
+       "t": "Use case"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         284
+        ],
+        [
+         270,
+         284
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 272,
+       "w": 150,
+       "h": 24,
+       "t": "State machine"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         250,
+         318
+        ],
+        [
+         270,
+         318
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 270,
+       "y": 306,
+       "w": 150,
+       "h": 24,
+       "t": "Interaction",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         420,
+         318
+        ],
+        [
+         440,
+         318
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         440,
+         226
+        ],
+        [
+         440,
+         328
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         440,
+         226
+        ],
+        [
+         460,
+         226
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 460,
+       "y": 214,
+       "w": 160,
+       "h": 24,
+       "t": "Sequence"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         440,
+         260
+        ],
+        [
+         460,
+         260
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 460,
+       "y": 248,
+       "w": 160,
+       "h": 24,
+       "t": "Communication"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         440,
+         294
+        ],
+        [
+         460,
+         294
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 460,
+       "y": 282,
+       "w": 160,
+       "h": 24,
+       "t": "Interaction overview"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         440,
+         328
+        ],
+        [
+         460,
+         328
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 460,
+       "y": 316,
+       "w": 160,
+       "h": 24,
+       "t": "Timing"
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which family?",
+     "bins": [
+      "Structure",
+      "Behavior, not interaction",
+      "Interaction"
+     ],
+     "items": [
+      {
+       "t": "Class diagram",
+       "bin": 0,
+       "why": "It shows what the system is made of."
+      },
+      {
+       "t": "Package diagram",
+       "bin": 0,
+       "why": "It is one of the six structure diagrams."
+      },
+      {
+       "t": "Deployment diagram",
+       "bin": 0,
+       "why": "It is one of the six structure diagrams."
+      },
+      {
+       "t": "Activity diagram",
+       "bin": 1,
+       "why": "It hangs directly under behavior."
+      },
+      {
+       "t": "State machine diagram",
+       "bin": 1,
+       "why": "It hangs directly under behavior."
+      },
+      {
+       "t": "Timing diagram",
+       "bin": 2,
+       "why": "One of the four interaction diagrams."
+      },
+      {
+       "t": "Communication diagram",
+       "bin": 2,
+       "why": "One of the four interaction diagrams."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which of these is an interaction diagram?",
+    "explanation": "Interaction diagrams are sequence, communication, interaction overview and timing.",
+    "hints": [
+     "Interaction is about messages between objects."
+    ],
+    "answer": "Sequence diagram",
+    "wrong": [
+     {
+      "text": "State machine diagram",
+      "why": "It is a behavior diagram, but not in the interaction group."
+     },
+     {
+      "text": "Use case diagram",
+      "why": "It is a behavior diagram, but not in the interaction group."
+     },
+     {
+      "text": "Component diagram",
+      "why": "It is a structure diagram."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s16",
+   "from": "L6, slides 18, 20–22",
+   "title": "Event-driven modeling and state diagrams",
+   "html": "<p>{behmodel|Behavioral models} describe the dynamic behavior of a system while it is executing. You can look at that behavior in two ways: through the <b>data</b> the system processes, or through the <b>events</b> that make it respond.</p><p>{eventdriven|Event-driven modeling} takes the second way. {realtime|Real-time systems} are often event-driven, with very little data processing. Example: a landline phone switching system gets the event “receiver off hook” and responds with a dial tone.</p><p>The assumption behind it: a system has a <b>finite number of {state|states}</b>, and {stimulus|events (stimuli)} may cause a {transition|transition} from one state to another.</p><p>A {statemachine|state machine model} shows this. In UML it is drawn as a state diagram (state chart):</p><table><thead><tr><th>You see</th><th>It means</th></tr></thead><tbody><tr><td>Rounded rectangle</td><td>A state of the system</td></tr><tr><td>Text after “do” in the rectangle</td><td>The actions taken in that state</td></tr><tr><td>Arrow with a label</td><td>A stimulus that forces a transition to another state</td></tr><tr><td>Filled circle</td><td>The start state or the end state, as in activity diagrams</td></tr></tbody></table><div class=\"note\"><b>Don't mix them up:</b> in a sequence diagram an arrow is a message between two objects. In a state diagram an arrow is an event that moves the system from one state to another.</div>",
+   "cue": {
+    "q": "What does event-driven modeling assume about a system?",
+    "a": "It has a finite number of states, and events (stimuli) may move it from one state to another."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Sequence diagram or state diagram?",
+     "bins": [
+      "Sequence diagram",
+      "State diagram"
+     ],
+     "items": [
+      {
+       "t": "Show which object asks the database first",
+       "bin": 0,
+       "why": "Order of messages between objects."
+      },
+      {
+       "t": "Show what an oven does when its door is opened",
+       "bin": 1,
+       "why": "A response to an event."
+      },
+      {
+       "t": "Show the calls made during one use case",
+       "bin": 0,
+       "why": "It follows one use case from top to bottom."
+      },
+      {
+       "t": "Show that a system can be waiting, running or disabled",
+       "bin": 1,
+       "why": "Those are states of one system."
+      },
+      {
+       "t": "Show a real-time system that reacts to events",
+       "bin": 1,
+       "why": "State machines are often used for real-time systems."
+      },
+      {
+       "t": "Show what is returned after a permission check",
+       "bin": 0,
+       "why": "A return value is a dashed arrow between objects."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "In a state diagram, what does a labelled arrow show?",
+    "explanation": "The event forces a transition from one state to the next.",
+    "hints": [
+     "Nodes are states. What are the arrows between them?"
+    ],
+    "answer": "A stimulus that changes the state",
+    "wrong": [
+     {
+      "text": "A message between two objects",
+      "why": "That is an arrow in a sequence diagram."
+     },
+     {
+      "text": "An action taken inside a state",
+      "why": "Actions follow the word “do” inside the rounded rectangle."
+     },
+     {
+      "text": "A state the system can be in",
+      "why": "States are the rounded rectangles."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s17",
+   "from": "L6, slides 23–26",
+   "title": "The microwave oven",
+   "html": "<p>The slides model a very simple oven. It has a switch for full or half power, a numeric {keypad|keypad} for the cooking time, a start and stop button, and a display. The user does this:</p><div class=\"flow\"><em>Select the power level →</em> <em>Input the cooking time →</em> <span>Press Start</span></div><p>Two rules: for safety, the oven should not operate when the door is open, and a buzzer sounds when cooking is complete.</p><p>What the diagram tells you:</p><ul><li>The system starts in <b>Waiting</b> and first responds to the full-power or the half-power button.</li><li>The user can change their mind and press the other button.</li><li>The time is set. If the door is closed, the Start button is <b>enabled</b>. If the door is open, the oven is <b>disabled</b>.</li><li>Pressing Start starts the operation, and cooking takes place for the specified time.</li><li>That is the end of the cooking cycle, and the system returns to <b>Waiting</b>.</li></ul>",
+   "cue": {
+    "q": "Why does the oven need a Disabled state?",
+    "a": "For safety. It should not operate when the door is open."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Microwave oven (Fig. 5.16)",
+     "alt": "State diagram. Start goes to Waiting (display time). Full power button leads to Full power (set power 600), Half power button to Half power (set power 300); each can switch to the other. Timer leads from either to Set time (get number; on exit set time), where Number loops back to Set time. Door open leads to Disabled, door closed to Enabled (display Ready). From Disabled, door closed leads to Enabled. Start leads to Operation (operate oven). Door open goes from Operation to Disabled, Cancel goes to Waiting, and an arrow with no label also goes to Waiting, then the end state.",
+     "w": 695,
+     "h": 470,
+     "items": [
+      {
+       "s": "start",
+       "x": 14,
+       "y": 190
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         21,
+         190
+        ],
+        [
+         42,
+         190
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "round",
+       "x": 42,
+       "y": 160,
+       "w": 84,
+       "h": 60,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 84,
+       "y": 172,
+       "t": "Waiting",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         42,
+         183
+        ],
+        [
+         126,
+         183
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 84,
+       "y": 201.5,
+       "t": "do: display\ntime"
+      },
+      {
+       "s": "round",
+       "x": 180,
+       "y": 10,
+       "w": 100,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 230,
+       "y": 22,
+       "t": "Full power",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         180,
+         33
+        ],
+        [
+         280,
+         33
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 230,
+       "y": 52.5,
+       "t": "do: set power\n= 600"
+      },
+      {
+       "s": "round",
+       "x": 180,
+       "y": 300,
+       "w": 100,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 230,
+       "y": 312,
+       "t": "Half power",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         180,
+         323
+        ],
+        [
+         280,
+         323
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 230,
+       "y": 342.5,
+       "t": "do: set power\n= 300"
+      },
+      {
+       "s": "round",
+       "x": 320,
+       "y": 140,
+       "w": 120,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 380,
+       "y": 152,
+       "t": "Set time",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         320,
+         163
+        ],
+        [
+         440,
+         163
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 380,
+       "y": 182.5,
+       "t": "do: get number\nexit: set time"
+      },
+      {
+       "s": "round",
+       "x": 320,
+       "y": 400,
+       "w": 104,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 372,
+       "y": 412,
+       "t": "Disabled",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         320,
+         423
+        ],
+        [
+         424,
+         423
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 372,
+       "y": 442.5,
+       "t": "do: display\n'Waiting'"
+      },
+      {
+       "s": "round",
+       "x": 440,
+       "y": 290,
+       "w": 96,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 488,
+       "y": 302,
+       "t": "Enabled",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         440,
+         313
+        ],
+        [
+         536,
+         313
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 488,
+       "y": 332.5,
+       "t": "do: display\n'Ready'"
+      },
+      {
+       "s": "round",
+       "x": 570,
+       "y": 130,
+       "w": 98,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 619,
+       "y": 142,
+       "t": "Operation",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         570,
+         153
+        ],
+        [
+         668,
+         153
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 619,
+       "y": 172.5,
+       "t": "do: operate\noven"
+      },
+      {
+       "s": "round",
+       "x": 600,
+       "y": 300,
+       "w": 84,
+       "h": 60,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 642,
+       "y": 312,
+       "t": "Waiting",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         600,
+         323
+        ],
+        [
+         684,
+         323
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 642,
+       "y": 341.5,
+       "t": "do: display\ntime"
+      },
+      {
+       "s": "end",
+       "x": 642,
+       "y": 400
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         642,
+         360
+        ],
+        [
+         642,
+         390
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         84,
+         160
+        ],
+        [
+         84,
+         41
+        ],
+        [
+         180,
+         41
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 132,
+       "y": 30,
+       "t": "Full power"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         84,
+         220
+        ],
+        [
+         84,
+         331
+        ],
+        [
+         180,
+         331
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 132,
+       "y": 345,
+       "t": "Half power"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         205,
+         72
+        ],
+        [
+         205,
+         300
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 200,
+       "y": 222,
+       "t": "Half\npower",
+       "a": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         252,
+         300
+        ],
+        [
+         252,
+         72
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 257,
+       "y": 150,
+       "t": "Full\npower",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         275,
+         71
+        ],
+        [
+         340,
+         140
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 316,
+       "y": 98,
+       "t": "Timer",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         275,
+         302
+        ],
+        [
+         340,
+         202
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 316,
+       "y": 262,
+       "t": "Timer",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         440,
+         170
+        ],
+        [
+         474,
+         170
+        ],
+        [
+         474,
+         112
+        ],
+        [
+         410,
+         112
+        ],
+        [
+         410,
+         140
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 442,
+       "y": 100,
+       "t": "Number"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         362,
+         202
+        ],
+        [
+         362,
+         400
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 357,
+       "y": 330,
+       "t": "Door\nopen",
+       "a": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         410,
+         202
+        ],
+        [
+         475,
+         290
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 450,
+       "y": 236,
+       "t": "Door\nclosed",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         412,
+         401
+        ],
+        [
+         462,
+         352
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 449,
+       "y": 383,
+       "t": "Door\nclosed",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         510,
+         290
+        ],
+        [
+         582,
+         192
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 544,
+       "y": 262,
+       "t": "Start",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         640,
+         192
+        ],
+        [
+         640,
+         300
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 635,
+       "y": 250,
+       "t": "Cancel",
+       "a": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         668,
+         150
+        ],
+        [
+         690,
+         150
+        ],
+        [
+         690,
+         272
+        ],
+        [
+         668,
+         272
+        ],
+        [
+         668,
+         300
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         592,
+         192
+        ],
+        [
+         592,
+         435
+        ],
+        [
+         424,
+         435
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 508,
+       "y": 424,
+       "t": "Door open"
+      }
+     ],
+     "caption": "<p>Boxes are states and arrows are stimuli. “Waiting” is drawn twice only to keep the picture tidy. The arrow with no label, from Operation to Waiting, is the normal end of cooking.</p>"
+    },
+    {
+     "kind": "trace",
+     "title": "Use the oven, one stimulus at a time",
+     "intro": "<p>The oven is in the Waiting state. Predict the next state.</p>",
+     "cols": [
+      "Stimulus",
+      "New state",
+      "What happens"
+     ],
+     "rows": [
+      {
+       "cells": [
+        "Full power",
+        "Full power",
+        "The power is set to 600."
+       ]
+      },
+      {
+       "cells": [
+        "Half power",
+        "Half power",
+        "The power is set to 300."
+       ],
+       "note": "<p>The user changed their mind.</p>",
+       "ask": {
+        "q": "The user now presses the half-power button. Where does the oven go?",
+        "options": [
+         "It stays in Full power",
+         "Half power",
+         "Back to Waiting"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "Timer",
+        "Set time",
+        "The oven gets the number for the cooking time."
+       ]
+      },
+      {
+       "cells": [
+        "Number",
+        "Set time",
+        "The oven stays in Set time and gets the number."
+       ],
+       "ask": {
+        "q": "The user presses a number key. Where does the oven go?",
+        "options": [
+         "It stays in Set time",
+         "Enabled",
+         "Operation"
+        ],
+        "answer": 0
+       }
+      },
+      {
+       "cells": [
+        "Door open",
+        "Disabled",
+        "The oven can't start."
+       ],
+       "ask": {
+        "q": "The door is open. Where does the oven go?",
+        "options": [
+         "Enabled",
+         "Disabled",
+         "Waiting"
+        ],
+        "answer": 1
+       }
+      },
+      {
+       "cells": [
+        "Door closed",
+        "Enabled",
+        "The oven is ready."
+       ]
+      },
+      {
+       "cells": [
+        "Start",
+        "Operation",
+        "The oven operates."
+       ]
+      },
+      {
+       "cells": [
+        "Cancel",
+        "Waiting",
+        "The oven shows the time again."
+       ],
+       "ask": {
+        "q": "The user presses Cancel during cooking. Where does the oven go?",
+        "options": [
+         "Disabled",
+         "Set time",
+         "Waiting"
+        ],
+        "answer": 2
+       }
+      }
+     ],
+     "result": "<p>Every move needed a stimulus. Without one, the oven stays in the state it is in.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "When is the Start button enabled?",
+    "explanation": "The Enabled state needs both: a time, and a closed door.",
+    "hints": [
+     "Follow the arrows out of Set time.",
+     "There are two arrows: door open and door closed."
+    ],
+    "answer": "When the time is set and the door is closed",
+    "wrong": [
+     {
+      "text": "When a power level is chosen by the user",
+      "why": "The time must still be set."
+     },
+     {
+      "text": "When the door is closed, at any moment",
+      "why": "A closed door isn't enough. The time must be set first."
+     },
+     {
+      "text": "When the buzzer has sounded for five seconds",
+      "why": "The buzzer comes after cooking, not before Start."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s18",
+   "from": "L6, slides 27–29",
+   "title": "Superstates: hiding detail",
+   "html": "<p>State models have a problem: the number of possible states <b>increases rapidly</b>. For large systems you need to hide detail.</p><p>A {superstate|superstate} encapsulates (wraps up) several separate states. On the high-level model it looks like <b>a single state</b>. A separate diagram expands it and shows the {substate|substates} inside.</p><p><b>Example: Operation is a superstate.</b> Fig. 5.17 shows what is inside it:</p><ul><li><b>Checking</b>: operation starts with a status check.</li><li><b>Alarm</b>: if a problem is found (a {fault|turntable fault or emitter fault}), an alarm is indicated and operation is disabled.</li><li><b>Cook</b>: if the check is OK, the microwave {generator|generator} runs for the specified time.</li><li><b>Done</b>: when the time is over, a buzzer sounds for 5 seconds. Then the oven goes back to Waiting.</li></ul><p>If the door is opened during operation, the system moves to <b>Disabled</b>. If the user presses Cancel, it moves to <b>Waiting</b>.</p>",
+   "cue": {
+    "q": "How does a superstate look on the high-level model?",
+    "a": "Like a single state. A separate diagram expands it and shows its substates."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Inside the Operation superstate (Fig. 5.17)",
+     "alt": "State diagram of the Operation superstate. Checking (check status) goes to Cook on OK, and to Alarm on turntable fault or emitter fault. Cook (run generator) loops on Time and goes to Done on Timeout. Done sounds the buzzer for 5 seconds and goes to Waiting. Alarm (display event) goes to Disabled. Leaving from the superstate itself: Door open goes to Disabled and Cancel goes to Waiting.",
+     "w": 560,
+     "h": 435,
+     "items": [
+      {
+       "s": "round",
+       "x": 20,
+       "y": 10,
+       "w": 492,
+       "h": 330,
+       "look": "frame"
+      },
+      {
+       "s": "box",
+       "x": 215,
+       "y": 10,
+       "w": 96,
+       "h": 28,
+       "t": "Operation"
+      },
+      {
+       "s": "round",
+       "x": 80,
+       "y": 60,
+       "w": 110,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 135,
+       "y": 72,
+       "t": "Checking",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         80,
+         83
+        ],
+        [
+         190,
+         83
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 135,
+       "y": 102.5,
+       "t": "do: check\nstatus"
+      },
+      {
+       "s": "round",
+       "x": 320,
+       "y": 70,
+       "w": 120,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 380,
+       "y": 82,
+       "t": "Cook",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         320,
+         93
+        ],
+        [
+         440,
+         93
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 380,
+       "y": 112.5,
+       "t": "do: run\ngenerator"
+      },
+      {
+       "s": "round",
+       "x": 80,
+       "y": 230,
+       "w": 110,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 135,
+       "y": 242,
+       "t": "Alarm",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         80,
+         253
+        ],
+        [
+         190,
+         253
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 135,
+       "y": 272.5,
+       "t": "do: display\nevent"
+      },
+      {
+       "s": "round",
+       "x": 320,
+       "y": 230,
+       "w": 120,
+       "h": 62,
+       "look": "soft"
+      },
+      {
+       "s": "text",
+       "x": 380,
+       "y": 242,
+       "t": "Done",
+       "bold": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         320,
+         253
+        ],
+        [
+         440,
+         253
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 380,
+       "y": 272.5,
+       "t": "do: buzzer on\nfor 5 secs."
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         190,
+         95
+        ],
+        [
+         320,
+         95
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 255,
+       "y": 84,
+       "t": "OK"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         410,
+         70
+        ],
+        [
+         410,
+         48
+        ],
+        [
+         460,
+         48
+        ],
+        [
+         460,
+         100
+        ],
+        [
+         440,
+         100
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 466,
+       "y": 74,
+       "t": "Time",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         110,
+         122
+        ],
+        [
+         110,
+         230
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 104,
+       "y": 176,
+       "t": "Turntable\nfault",
+       "a": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         160,
+         122
+        ],
+        [
+         160,
+         230
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 166,
+       "y": 176,
+       "t": "Emitter\nfault",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         380,
+         132
+        ],
+        [
+         380,
+         230
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 388,
+       "y": 180,
+       "t": "Timeout",
+       "a": "start"
+      },
+      {
+       "s": "round",
+       "x": 80,
+       "y": 390,
+       "w": 110,
+       "h": 34,
+       "t": "Disabled",
+       "look": "soft"
+      },
+      {
+       "s": "round",
+       "x": 325,
+       "y": 390,
+       "w": 110,
+       "h": 34,
+       "t": "Waiting",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         135,
+         292
+        ],
+        [
+         135,
+         390
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         380,
+         292
+        ],
+        [
+         380,
+         390
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         240,
+         340
+        ],
+        [
+         240,
+         407
+        ],
+        [
+         190,
+         407
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 248,
+       "y": 365,
+       "t": "Door open",
+       "a": "start"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         480,
+         340
+        ],
+        [
+         480,
+         407
+        ],
+        [
+         435,
+         407
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 488,
+       "y": 365,
+       "t": "Cancel",
+       "a": "start"
+      }
+     ],
+     "caption": "<p>The big frame is the superstate. The arrows “Door open” and “Cancel” start at the frame, so they apply whatever substate the oven is in.</p>"
+    },
+    {
+     "kind": "sort",
+     "title": "Inside Operation: where does the oven go?",
+     "bins": [
+      "Alarm",
+      "Cook",
+      "Disabled",
+      "Waiting"
+     ],
+     "items": [
+      {
+       "t": "The status check finds a turntable fault",
+       "bin": 0,
+       "why": "A fault leads to the alarm."
+      },
+      {
+       "t": "The status check is OK",
+       "bin": 1,
+       "why": "The generator can run."
+      },
+      {
+       "t": "The alarm has displayed the event",
+       "bin": 2,
+       "why": "After an alarm, operation is disabled."
+      },
+      {
+       "t": "The buzzer has finished",
+       "bin": 3,
+       "why": "Cooking is complete."
+      },
+      {
+       "t": "The user presses Cancel",
+       "bin": 3,
+       "why": "Cancel leaves the superstate for Waiting."
+      },
+      {
+       "t": "The status check finds an emitter fault",
+       "bin": 0,
+       "why": "Both kinds of fault lead to the alarm."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Why use a superstate in a large state model?",
+    "explanation": "The number of states grows quickly, so several states are wrapped into one.",
+    "hints": [
+     "Large models have too many states to read."
+    ],
+    "answer": "To hide detail in the high-level view",
+    "wrong": [
+     {
+      "text": "To describe each stimulus in words",
+      "why": "That is the job of the table of stimuli."
+     },
+     {
+      "text": "To show messages between objects",
+      "why": "That is a sequence diagram."
+     },
+     {
+      "text": "To make the start and end states clear",
+      "why": "Filled circles do that."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s19",
+   "from": "L6, slides 30–32",
+   "title": "Tables of states and stimuli",
+   "html": "<p>A state model is an <b>overview</b>. You normally extend it with a table that describes each state and each stimulus in more detail.</p><p><b>States of the oven:</b></p><table><thead><tr><th>State</th><th>Description</th></tr></thead><tbody><tr><td>Waiting</td><td>The oven waits for input. The display shows the current time.</td></tr><tr><td>Half power</td><td>The power is set to 300 watts. The display shows “Half power”.</td></tr><tr><td>Full power</td><td>The power is set to 600 watts. The display shows “Full power”.</td></tr><tr><td>Set time</td><td>The cooking time is set to the user's input. The display shows the time and is updated as it is set.</td></tr><tr><td>Disabled</td><td>Operation is disabled for safety. The inside light is <b>on</b>. The display shows “Not ready”.</td></tr><tr><td>Enabled</td><td>Operation is enabled. The inside light is <b>off</b>. The display shows “Ready to cook”.</td></tr><tr><td>Operation</td><td>The oven is working. The inside light is <b>on</b>. The display shows the timer countdown. When cooking is complete, the buzzer sounds for five seconds and the display shows “Cooking complete”.</td></tr></tbody></table><p><b>Stimuli:</b></p><table><thead><tr><th>Stimulus</th><th>Description</th></tr></thead><tbody><tr><td>Half power, Full power</td><td>The user has pressed that power button.</td></tr><tr><td>Timer</td><td>The user has pressed one of the timer buttons.</td></tr><tr><td>Number</td><td>The user has pressed a numeric key.</td></tr><tr><td>Door open</td><td>The oven door switch is <b>not</b> closed.</td></tr><tr><td>Door closed</td><td>The oven door switch is closed.</td></tr><tr><td>Start, Cancel</td><td>The user has pressed that button.</td></tr></tbody></table><div class=\"note\">The figure and the table use different display words. In Fig. 5.16 Disabled shows “Waiting” and Enabled shows “Ready”. In the table they show “Not ready” and “Ready to cook”. The slides really do differ.</div>",
+   "cue": {
+    "q": "“Half power” is in both tables. What is the difference?",
+    "a": "As a state, the oven's power is set to 300 watts. As a stimulus, the user has pressed the half-power button."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "State or stimulus?",
+     "bins": [
+      "State",
+      "Stimulus"
+     ],
+     "items": [
+      {
+       "t": "Door open",
+       "bin": 1,
+       "why": "The door switch is not closed: something happened to the oven."
+      },
+      {
+       "t": "Disabled",
+       "bin": 0,
+       "why": "A condition the oven stays in."
+      },
+      {
+       "t": "The oven power is set to 300 watts",
+       "bin": 0,
+       "why": "This describes the Half power state."
+      },
+      {
+       "t": "The user has pressed the half-power button",
+       "bin": 1,
+       "why": "This describes the Half power stimulus."
+      },
+      {
+       "t": "The display shows the cooking time selected",
+       "bin": 0,
+       "why": "This describes Set time."
+      },
+      {
+       "t": "The user has pressed one of the timer buttons",
+       "bin": 1,
+       "why": "This describes Timer."
+      },
+      {
+       "t": "The display shows the timer countdown",
+       "bin": 0,
+       "why": "This describes Operation."
+      },
+      {
+       "t": "Cancel",
+       "bin": 1,
+       "why": "The user has pressed the Cancel button."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "In which state is the inside light off and the display “Ready to cook”?",
+    "explanation": "The door is closed and the oven can start, so the light is off.",
+    "hints": [
+     "The door is closed, but cooking hasn't started."
+    ],
+    "answer": "Enabled",
+    "wrong": [
+     {
+      "text": "Disabled",
+      "why": "There the light is on and the display shows “Not ready”."
+     },
+     {
+      "text": "Waiting",
+      "why": "There the display shows the current time."
+     },
+     {
+      "text": "Operation",
+      "why": "There the light is on and the display shows the countdown."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s20",
+   "from": "L6, slides 33–35",
+   "title": "A second state machine: the elevator",
+   "html": "<p>The elevator has eight states. Its transitions have {condition|conditions}: a transition may happen only when its condition is met.</p><table><thead><tr><th>From</th><th>To</th><th>Condition</th></tr></thead><tbody><tr><td>Idle</td><td>a decision</td><td>A floor is chosen</td></tr><tr><td>The decision</td><td>Moving Down</td><td>The elevator is above the current floor</td></tr><tr><td>The decision</td><td>Moving Up</td><td>The elevator is below the current floor</td></tr><tr><td>Moving Down or Moving Up</td><td>Stopping</td><td>The elevator approached the destination floor</td></tr><tr><td>Stopping</td><td>Door Opening</td><td>It stopped on the destination floor</td></tr><tr><td>Door Opening</td><td>Open Door</td><td>The door is fully open</td></tr><tr><td>Open Door</td><td>Door Closing</td><td>The open door timer elapsed (ran out)</td></tr><tr><td>Door Closing</td><td>Door Opening</td><td>Someone stepped into the door</td></tr><tr><td>Door Closing</td><td>Next Stop Processing</td><td>The door is closed</td></tr><tr><td>Next Stop Processing</td><td>Moving Down</td><td>The elevator is above the destination floor</td></tr><tr><td>Next Stop Processing</td><td>Moving Up</td><td>The elevator is below the destination floor</td></tr><tr><td>Next Stop Processing</td><td>Idle</td><td>No other destination is available</td></tr></tbody></table><p><b>Easy way to remember the direction:</b> if the elevator is <b>above</b> the floor it must go to, it moves <b>down</b>. If it is <b>below</b>, it moves <b>up</b>.</p>",
+   "cue": {
+    "q": "What are the three ways out of Next Stop Processing?",
+    "a": "Moving Down if the elevator is above the destination floor, Moving Up if it is below, and Idle if there is no other destination."
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Elevator state machine",
+     "alt": "State machine. Start leads to Idle. When a floor is chosen, a decision goes to Moving Down if the elevator is above the current floor, or Moving Up if below. Both go to Stopping when the destination floor is approached. Stopping goes to Door Opening when stopped, then Open Door when fully open, then Door Closing when the timer elapses. Door Closing returns to Door Opening if someone steps in, or goes to Next Stop Processing when closed. From there: Moving Down, Moving Up, or Idle if there is no other destination.",
+     "w": 655,
+     "h": 568,
+     "items": [
+      {
+       "s": "start",
+       "x": 330,
+       "y": 12
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         330,
+         19
+        ],
+        [
+         330,
+         38
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "round",
+       "x": 270,
+       "y": 38,
+       "w": 120,
+       "h": 32,
+       "t": "Idle",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         330,
+         70
+        ],
+        [
+         330,
+         100
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 338,
+       "y": 84,
+       "t": "[floor chosen]",
+       "a": "start"
+      },
+      {
+       "s": "diamond",
+       "x": 312,
+       "y": 100,
+       "w": 36,
+       "h": 28
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         312,
+         114
+        ],
+        [
+         200,
+         114
+        ],
+        [
+         200,
+         160
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 192,
+       "y": 136,
+       "t": "[elevator is above\nthe current floor]",
+       "a": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         348,
+         114
+        ],
+        [
+         460,
+         114
+        ],
+        [
+         460,
+         160
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 468,
+       "y": 136,
+       "t": "[elevator is below\nthe current floor]",
+       "a": "start"
+      },
+      {
+       "s": "round",
+       "x": 140,
+       "y": 160,
+       "w": 120,
+       "h": 32,
+       "t": "Moving Down",
+       "look": "soft"
+      },
+      {
+       "s": "round",
+       "x": 400,
+       "y": 160,
+       "w": 120,
+       "h": 32,
+       "t": "Moving Up",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         200,
+         192
+        ],
+        [
+         200,
+         246
+        ],
+        [
+         270,
+         246
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         460,
+         192
+        ],
+        [
+         460,
+         246
+        ],
+        [
+         390,
+         246
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 192,
+       "y": 218,
+       "t": "[approached the\ndestination floor]",
+       "a": "end"
+      },
+      {
+       "s": "text",
+       "x": 468,
+       "y": 218,
+       "t": "[approached the\ndestination floor]",
+       "a": "start"
+      },
+      {
+       "s": "round",
+       "x": 270,
+       "y": 230,
+       "w": 120,
+       "h": 32,
+       "t": "Stopping",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         330,
+         262
+        ],
+        [
+         330,
+         300
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 338,
+       "y": 281,
+       "t": "[stopped on the destination floor]",
+       "a": "start"
+      },
+      {
+       "s": "round",
+       "x": 270,
+       "y": 300,
+       "w": 120,
+       "h": 32,
+       "t": "Door Opening",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         330,
+         332
+        ],
+        [
+         330,
+         370
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 338,
+       "y": 351,
+       "t": "[door fully open]",
+       "a": "start"
+      },
+      {
+       "s": "round",
+       "x": 270,
+       "y": 370,
+       "w": 120,
+       "h": 32,
+       "t": "Open Door",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         330,
+         402
+        ],
+        [
+         330,
+         440
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 338,
+       "y": 421,
+       "t": "[open door timer elapsed]",
+       "a": "start"
+      },
+      {
+       "s": "round",
+       "x": 270,
+       "y": 440,
+       "w": 120,
+       "h": 32,
+       "t": "Door Closing",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         330,
+         472
+        ],
+        [
+         330,
+         510
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 338,
+       "y": 491,
+       "t": "[door closed]",
+       "a": "start"
+      },
+      {
+       "s": "round",
+       "x": 270,
+       "y": 510,
+       "w": 120,
+       "h": 40,
+       "t": "Next Stop\nProcessing",
+       "look": "soft"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         270,
+         456
+        ],
+        [
+         220,
+         456
+        ],
+        [
+         220,
+         316
+        ],
+        [
+         270,
+         316
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 212,
+       "y": 386,
+       "t": "[someone stepped\ninto the door]",
+       "a": "end"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         270,
+         530
+        ],
+        [
+         60,
+         530
+        ],
+        [
+         60,
+         176
+        ],
+        [
+         140,
+         176
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 166,
+       "y": 502,
+       "t": "[elevator is above the\ndestination floor]"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         390,
+         522
+        ],
+        [
+         600,
+         522
+        ],
+        [
+         600,
+         176
+        ],
+        [
+         520,
+         176
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 512,
+       "y": 498,
+       "t": "[elevator is below the\ndestination floor]"
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         390,
+         542
+        ],
+        [
+         640,
+         542
+        ],
+        [
+         640,
+         54
+        ],
+        [
+         390,
+         54
+        ]
+       ],
+       "arrow": "end"
+      },
+      {
+       "s": "text",
+       "x": 515,
+       "y": 555,
+       "t": "[no other destination]"
+      }
+     ],
+     "caption": "<p>Text in square brackets is a condition: the transition happens only when it is true.</p>"
+    },
+    {
+     "kind": "order",
+     "title": "One trip down, then no other destination",
+     "intro": "<p>Put the states in the order the elevator goes through them.</p>",
+     "steps": [
+      "Idle",
+      "Moving Down",
+      "Stopping",
+      "Door Opening",
+      "Open Door",
+      "Door Closing",
+      "Next Stop Processing"
+     ],
+     "result": "<p>With no other destination, the elevator returns to Idle.</p>"
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "The elevator door is closing and someone steps into it. Which state comes next?",
+    "explanation": "The door must open again before anything else can happen.",
+    "hints": [
+     "The door is half closed. What must it do first?"
+    ],
+    "answer": "Door Opening",
+    "wrong": [
+     {
+      "text": "Open Door",
+      "why": "The door has to open fully first, so Door Opening comes before it."
+     },
+     {
+      "text": "Next Stop Processing",
+      "why": "That needs the door to be closed."
+     },
+     {
+      "text": "Stopping",
+      "why": "The elevator is already standing at the floor."
+     }
+    ]
+   }
   }
  ],
  "quiz": [
@@ -1164,6 +5121,578 @@
      "why": "Data stores belong to DFDs."
     }
    ]
+  },
+  {
+   "id": "q21",
+   "from": "L6, slides 3–8",
+   "type": "mc",
+   "question": "What does a sequence diagram model?",
+   "explanation": "It shows them in the order they happen during a use case.",
+   "answer": "Interactions between actors and objects",
+   "wrong": [
+    {
+     "text": "The parts of a system and their links",
+     "why": "That is a structure view, such as a class diagram."
+    },
+    {
+     "text": "The states of a system and its stimuli",
+     "why": "That is a state diagram."
+    },
+    {
+     "text": "The use cases each actor is allowed",
+     "why": "That is a use case diagram."
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "from": "L6, slides 3–8",
+   "type": "mc",
+   "question": "On the girls' slides, what does the thin rectangle on a dotted line show?",
+   "explanation": "The slides call it the lifeline: the time the object takes part in the computation.",
+   "answer": "When the object is involved",
+   "wrong": [
+    {
+     "text": "What the object returns",
+     "why": "Return values are written on the arrows."
+    },
+    {
+     "text": "Which class the object has",
+     "why": "The class is in the name at the top."
+    },
+    {
+     "text": "When the object is deleted",
+     "why": "The slides show no sign for deleting an object."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "from": "L6, slides 3–8",
+   "type": "mc",
+   "question": "What is written in square brackets inside an alt box?",
+   "explanation": "For example [authorization OK] and [authorization fail].",
+   "answer": "The condition of an option",
+   "wrong": [
+    {
+     "text": "The parameters of a call",
+     "why": "They are in round brackets after the call, as in ViewInfo (PID)."
+    },
+    {
+     "text": "The name of the actor",
+     "why": "Actors are named along the top."
+    },
+    {
+     "text": "The value that is returned",
+     "why": "Return values are written on the arrows."
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "from": "L6, slides 3–8",
+   "type": "mc",
+   "question": "An alt box holds two options. How many are executed?",
+   "explanation": "alt shows alternatives. The conditions decide which one is executed.",
+   "answer": "One, chosen by its condition",
+   "wrong": [
+    {
+     "text": "Two, one after the other",
+     "why": "Then there would be no choice."
+    },
+    {
+     "text": "One, the option at the top",
+     "why": "The condition decides, not the position."
+    },
+    {
+     "text": "Two, both at the same time",
+     "why": "Only one of the interactions inside is executed."
+    }
+   ]
+  },
+  {
+   "id": "q25",
+   "from": "L6, slides 4–8",
+   "type": "mc",
+   "question": "In Fig. 5.6, what is P?",
+   "explanation": "P is an instance of PatientInfo and shows the patient information.",
+   "answer": "A user interface object shown as a form",
+   "wrong": [
+    {
+     "text": "A database that stores patient information",
+     "why": "That is D, the Mentcare database."
+    },
+    {
+     "text": "A system that checks what users may do",
+     "why": "That is AS, the authorization system."
+    },
+    {
+     "text": "A person who asks for patient information",
+     "why": "That is the medical receptionist, the actor."
+    }
+   ]
+  },
+  {
+   "id": "q26",
+   "from": "L6, slides 4–8",
+   "type": "mc",
+   "question": "In Fig. 5.6, who asks the authorization system whether the receptionist is allowed?",
+   "explanation": "D sends the authorize call to AS and gets the authorization back.",
+   "answer": "The database",
+   "wrong": [
+    {
+     "text": "The form",
+     "why": "P only passes the request and the UID to the database."
+    },
+    {
+     "text": "The receptionist",
+     "why": "The actor only triggers ViewInfo."
+    },
+    {
+     "text": "The national PRS",
+     "why": "The PRS appears only in Fig. 5.7."
+    }
+   ]
+  },
+  {
+   "id": "q27",
+   "from": "L6, slides 4–8",
+   "type": "mc",
+   "question": "In Fig. 5.6, what happens if authorization fails?",
+   "explanation": "The second option of the alt box returns Error (no access).",
+   "answer": "An error message is returned",
+   "wrong": [
+    {
+     "text": "The receptionist is logged off",
+     "why": "There is no log off in Fig. 5.6."
+    },
+    {
+     "text": "A summary record is returned",
+     "why": "Summaries belong to Fig. 5.7."
+    },
+    {
+     "text": "The PID is changed and sent again",
+     "why": "Nothing is sent again in the figure."
+    }
+   ]
+  },
+  {
+   "id": "q28",
+   "from": "L6, slides 9–12",
+   "type": "mc",
+   "question": "In Fig. 5.7, what is the Summary object for?",
+   "explanation": "It holds the summary data that is transferred to the national patient records system.",
+   "answer": "To hold data for upload to the PRS",
+   "wrong": [
+    {
+     "text": "To hold the receptionist's permissions",
+     "why": "The authorization system handles permissions."
+    },
+    {
+     "text": "To keep a full copy of the database",
+     "why": "It holds only a summary."
+    },
+    {
+     "text": "To show an error when access is denied",
+     "why": "Errors are shown in Fig. 5.6."
+    }
+   ]
+  },
+  {
+   "id": "q29",
+   "from": "L6, slides 9–12",
+   "type": "mc",
+   "question": "In Fig. 5.7, what do the two options in the alt box have in common?",
+   "explanation": "In each case the authorization system is asked first.",
+   "answer": "Both check the user's permissions",
+   "wrong": [
+    {
+     "text": "Both create a Summary object",
+     "why": "Only the summary option creates one."
+    },
+    {
+     "text": "Both skip the authorization system",
+     "why": "The opposite is true. Both ask it."
+    },
+    {
+     "text": "Both end before the PRS replies",
+     "why": "In both, the PRS sends update OK."
+    }
+   ]
+  },
+  {
+   "id": "q30",
+   "from": "L6, slides 9–12",
+   "type": "mc",
+   "question": "How do the receptionist and the PRS communicate at login in Fig. 5.7?",
+   "explanation": "Direct communication between actors is one of the two new features.",
+   "answer": "Directly, as two actors",
+   "wrong": [
+    {
+     "text": "Through the PatientInfo form",
+     "why": "The form is used later, inside the alt box."
+    },
+    {
+     "text": "Through the Mentcare database",
+     "why": "The database is used later, inside the alt box."
+    },
+    {
+     "text": "Through the Summary object",
+     "why": "It doesn't exist yet at login."
+    }
+   ]
+  },
+  {
+   "id": "q31",
+   "from": "L6, slides 13–15",
+   "type": "mc",
+   "question": "When should a sequence diagram include every interaction?",
+   "explanation": "Code generation and detailed documentation need the full detail.",
+   "answer": "When it is used to generate code",
+   "wrong": [
+    {
+     "text": "When it supports early requirements work",
+     "why": "Early models leave out what depends on implementation."
+    },
+    {
+     "text": "When it shows more than one actor",
+     "why": "The number of actors doesn't decide the level of detail."
+    },
+    {
+     "text": "When design decisions are still open",
+     "why": "Open decisions are a reason to leave detail out."
+    }
+   ]
+  },
+  {
+   "id": "q32",
+   "from": "L6, slides 13–15",
+   "type": "mc",
+   "question": "In the bookshop diagram, “add to shopping cart” is inside an opt box. What does that say?",
+   "explanation": "opt marks an optional step.",
+   "answer": "It may or may not happen",
+   "wrong": [
+    {
+     "text": "It repeats many times",
+     "why": "Repetition is shown by a loop box."
+    },
+    {
+     "text": "It is drawn elsewhere",
+     "why": "ref points to another diagram."
+    },
+    {
+     "text": "It happens after checkout",
+     "why": "Checkout comes last in the diagram."
+    }
+   ]
+  },
+  {
+   "id": "q33",
+   "from": "L6, slides 16–17",
+   "type": "mc",
+   "question": "In the Facebook example, what is the web application called?",
+   "explanation": "It acts on the user's behalf to request access.",
+   "answer": "The client",
+   "wrong": [
+    {
+     "text": "The resource owner",
+     "why": "The application usually isn't the owner. The user controls the resources."
+    },
+    {
+     "text": "The content server",
+     "why": "That is the Facebook server that holds the resource."
+    },
+    {
+     "text": "The access token",
+     "why": "The token is what the application receives."
+    }
+   ]
+  },
+  {
+   "id": "q34",
+   "from": "L6, slides 16–17",
+   "type": "mc",
+   "question": "In the Facebook example, what does the application avoid by using an access token?",
+   "explanation": "The token replaces the user's Facebook credentials.",
+   "answer": "Using the user's credentials",
+   "wrong": [
+    {
+     "text": "Asking the user for permission",
+     "why": "The user still gets a permission form."
+    },
+    {
+     "text": "Contacting the Facebook servers",
+     "why": "It contacts both the authorization and the content server."
+    },
+    {
+     "text": "Showing the resource to the user",
+     "why": "The resource goes back to the user at the end."
+    }
+   ]
+  },
+  {
+   "id": "q35",
+   "from": "L6, slide 19",
+   "type": "mc",
+   "question": "Which of these is a structure diagram?",
+   "explanation": "Structure: class, component, composite structure, deployment, object and package.",
+   "answer": "Deployment diagram",
+   "wrong": [
+    {
+     "text": "Activity diagram",
+     "why": "It is a behavior diagram."
+    },
+    {
+     "text": "Timing diagram",
+     "why": "It is an interaction diagram, so it is in the behavior family."
+    },
+    {
+     "text": "State machine diagram",
+     "why": "It is a behavior diagram."
+    }
+   ]
+  },
+  {
+   "id": "q36",
+   "from": "L6, slides 18, 20–22",
+   "type": "mc",
+   "question": "What does event-driven modeling show?",
+   "explanation": "It covers both external and internal events.",
+   "answer": "How a system responds to events",
+   "wrong": [
+    {
+     "text": "How data is stored in a system",
+     "why": "It isn't about storing data."
+    },
+    {
+     "text": "How classes are linked in a system",
+     "why": "That is a class diagram."
+    },
+    {
+     "text": "How users are given permissions",
+     "why": "That is authorization."
+    }
+   ]
+  },
+  {
+   "id": "q37",
+   "from": "L6, slides 18, 20–22",
+   "type": "mc",
+   "question": "A phone system gets “receiver off hook” and gives a dial tone. What is “receiver off hook”?",
+   "explanation": "It is the stimulus. The dial tone is the response.",
+   "answer": "An event",
+   "wrong": [
+    {
+     "text": "A state",
+     "why": "A state is something the system stays in, such as waiting."
+    },
+    {
+     "text": "A response",
+     "why": "The response is the dial tone."
+    },
+    {
+     "text": "A superstate",
+     "why": "A superstate wraps up several states."
+    }
+   ]
+  },
+  {
+   "id": "q38",
+   "from": "L6, slides 18, 20–22",
+   "type": "mc",
+   "question": "How is a state drawn in a UML state diagram?",
+   "explanation": "It may include actions after the word “do”.",
+   "answer": "As a rounded rectangle",
+   "wrong": [
+    {
+     "text": "As an arrow with a label",
+     "why": "That is a stimulus."
+    },
+    {
+     "text": "As a small filled circle",
+     "why": "That marks the start or the end."
+    },
+    {
+     "text": "As a dotted vertical line",
+     "why": "That belongs to a sequence diagram."
+    }
+   ]
+  },
+  {
+   "id": "q39",
+   "from": "L6, slides 23–26",
+   "type": "mc",
+   "question": "The cooking time is set, but the oven door is open. Which state is the oven in?",
+   "explanation": "For safety, the oven should not operate with the door open.",
+   "answer": "Disabled",
+   "wrong": [
+    {
+     "text": "Enabled",
+     "why": "That needs the door to be closed."
+    },
+    {
+     "text": "Waiting",
+     "why": "The oven waits before a power level is chosen."
+    },
+    {
+     "text": "Operation",
+     "why": "Operation starts only after Start is pressed in Enabled."
+    }
+   ]
+  },
+  {
+   "id": "q40",
+   "from": "L6, slides 27–29",
+   "type": "mc",
+   "question": "In Fig. 5.17, what happens if the door is opened during operation?",
+   "explanation": "The arrow starts at the superstate, so it applies in every substate.",
+   "answer": "The oven moves to Disabled",
+   "wrong": [
+    {
+     "text": "The oven moves to Alarm",
+     "why": "Alarm is for turntable and emitter faults."
+    },
+    {
+     "text": "The oven moves to Waiting",
+     "why": "That happens after Cancel or when cooking is done."
+    },
+    {
+     "text": "The oven stays in Cook",
+     "why": "That would not be safe."
+    }
+   ]
+  },
+  {
+   "id": "q41",
+   "from": "L6, slides 27–29",
+   "type": "mc",
+   "question": "On a high-level state model, what does a superstate look like?",
+   "explanation": "A separate diagram shows the substates inside it.",
+   "answer": "A single state",
+   "wrong": [
+    {
+     "text": "A table of states",
+     "why": "A table is another way to add detail."
+    },
+    {
+     "text": "A list of stimuli",
+     "why": "Stimuli are the arrows."
+    },
+    {
+     "text": "A box named alt",
+     "why": "alt belongs to sequence diagrams."
+    }
+   ]
+  },
+  {
+   "id": "q42",
+   "from": "L6, slides 30–32",
+   "type": "mc",
+   "question": "Why add a table to a state diagram?",
+   "explanation": "The diagram is only an overview.",
+   "answer": "To describe each state and stimulus",
+   "wrong": [
+    {
+     "text": "To show the order of the messages",
+     "why": "That is the job of a sequence diagram."
+    },
+    {
+     "text": "To hide the substates of a large model",
+     "why": "That is the job of a superstate."
+    },
+    {
+     "text": "To replace the arrows between states",
+     "why": "The arrows stay. The table adds detail to them."
+    }
+   ]
+  },
+  {
+   "id": "q43",
+   "from": "L6, slides 27–29",
+   "type": "mc",
+   "question": "What does the oven do when cooking is complete?",
+   "explanation": "Then it goes back to Waiting.",
+   "answer": "It sounds a buzzer for five seconds",
+   "wrong": [
+    {
+     "text": "It shows an alarm for five seconds",
+     "why": "The alarm is for faults."
+    },
+    {
+     "text": "It moves to Disabled until Start is pressed",
+     "why": "Disabled is for an open door or a fault."
+    },
+    {
+     "text": "It moves to Enabled for the next meal",
+     "why": "It returns to Waiting, where a power level is chosen again."
+    }
+   ]
+  },
+  {
+   "id": "q44",
+   "from": "L6, slides 33–35",
+   "type": "mc",
+   "question": "In the elevator, the door has just closed. Which state comes next?",
+   "explanation": "The elevator now works out where to go.",
+   "answer": "Next Stop Processing",
+   "wrong": [
+    {
+     "text": "Door Opening",
+     "why": "That happens if someone steps into the door while it closes."
+    },
+    {
+     "text": "Idle",
+     "why": "It becomes idle only if there is no other destination."
+    },
+    {
+     "text": "Stopping",
+     "why": "It stops when it gets near the destination floor."
+    }
+   ]
+  },
+  {
+   "id": "q45",
+   "from": "L6, slides 33–35",
+   "type": "mc",
+   "question": "The elevator is above the floor it must go to. Which state follows?",
+   "explanation": "Above the destination means it has to go down.",
+   "answer": "Moving Down",
+   "wrong": [
+    {
+     "text": "Moving Up",
+     "why": "That is for an elevator below the destination."
+    },
+    {
+     "text": "Door Closing",
+     "why": "The door is already closed at this point."
+    },
+    {
+     "text": "Idle",
+     "why": "Idle needs no other destination."
+    }
+   ]
+  },
+  {
+   "id": "q46",
+   "from": "L6, slides 18, 20–22",
+   "type": "mc",
+   "question": "How does an arrow in a state diagram differ from an arrow in a sequence diagram?",
+   "explanation": "State diagram: an event changes the state. Sequence diagram: a message goes from one object to another.",
+   "answer": "It is an event, not a message",
+   "wrong": [
+    {
+     "text": "It is a message, not an event",
+     "why": "This is the wrong way round."
+    },
+    {
+     "text": "It is a state, not a condition",
+     "why": "States are the rounded rectangles."
+    },
+    {
+     "text": "It is an object, not an actor",
+     "why": "Objects and actors are named at the top of a sequence diagram."
+    }
+   ]
   }
  ],
  "glossary": {
@@ -1382,6 +5911,403 @@
     "ucd",
     "boundary"
    ]
+  },
+  "object": {
+   "name": "Object",
+   "full": "Object",
+   "what": "A part of the running system that receives calls and answers them.",
+   "plain": "One working piece of the program.",
+   "background": "In Fig. 5.6 the objects are P (PatientInfo), D (Mentcare-DB) and AS (Authorization).",
+   "related": [
+    "actor",
+    "uiobject"
+   ],
+   "from": "L6"
+  },
+  "usecase": {
+   "name": "Use case",
+   "full": "Use case",
+   "what": "One thing a user wants to do with the system.",
+   "plain": "One job, such as “view patient information”.",
+   "background": "A sequence diagram shows what happens during one use case.",
+   "related": [
+    "sequence",
+    "actor"
+   ],
+   "from": "L6"
+  },
+  "lifeline": {
+   "name": "Lifeline",
+   "full": "Lifeline",
+   "what": "On the girls' slides: the rectangle on the dotted line, showing the time the object is involved in the computation.",
+   "plain": "When this object is taking part.",
+   "background": "Girls' L6, slide 5. Our slides use the same word for the dashed vertical line itself.",
+   "related": [
+    "sequence",
+    "object"
+   ],
+   "from": "L6"
+  },
+  "param": {
+   "name": "Parameter",
+   "full": "Parameter",
+   "what": "A value sent along with a call.",
+   "plain": "The extra information in the brackets.",
+   "background": "In ViewInfo (PID), the parameter is PID.",
+   "related": [
+    "retval",
+    "pid"
+   ],
+   "from": "L6"
+  },
+  "retval": {
+   "name": "Return value",
+   "full": "Return value",
+   "what": "The answer that comes back from a call. Drawn as a dashed arrow in the figures.",
+   "plain": "What you get back.",
+   "background": "In Fig. 5.6, “authorization” comes back from the authorization system.",
+   "related": [
+    "param"
+   ],
+   "from": "L6"
+  },
+  "alt": {
+   "name": "alt box",
+   "full": "Alternatives box",
+   "what": "A box in a sequence diagram that holds alternatives. One option is executed.",
+   "plain": "If this, do that. Otherwise do the other.",
+   "background": "Girls' L6, slides 6 and 8. The conditions are in square brackets, and a dotted line separates the options.",
+   "related": [
+    "sequence",
+    "boxnames"
+   ],
+   "from": "L6"
+  },
+  "mentcare": {
+   "name": "Mentcare",
+   "full": "Mentcare",
+   "what": "The patient information system used as the example on the slides.",
+   "plain": "The hospital system in Fig. 5.6 and Fig. 5.7.",
+   "background": "The object D is its database (Mentcare-DB).",
+   "related": [
+    "prs"
+   ],
+   "from": "L6"
+  },
+  "uiobject": {
+   "name": "User interface object",
+   "full": "User interface object",
+   "what": "An object that is displayed to the user, for example as a form.",
+   "plain": "The part you see on the screen.",
+   "background": "In Fig. 5.6, P is one: a form that shows patient information.",
+   "related": [
+    "object"
+   ],
+   "from": "L6"
+  },
+  "authsys": {
+   "name": "Authorization system",
+   "full": "Authorization system",
+   "what": "The object that is asked whether a user is allowed to do an action.",
+   "plain": "The part that says yes or no.",
+   "background": "Named AS in Fig. 5.6 and Fig. 5.7.",
+   "related": [
+    "uid"
+   ],
+   "from": "L6"
+  },
+  "pid": {
+   "name": "PID",
+   "full": "Patient identifier",
+   "what": "The identifier of the patient whose information is needed.",
+   "plain": "Which patient.",
+   "background": "Sent by the receptionist with ViewInfo.",
+   "related": [
+    "uid"
+   ],
+   "from": "L6"
+  },
+  "uid": {
+   "name": "UID",
+   "full": "User identifier",
+   "what": "The identifier of the user who is asking. In Fig. 5.6 it is the receptionist.",
+   "plain": "Who is asking.",
+   "background": "Sent to the database so that permission can be checked.",
+   "related": [
+    "pid",
+    "authsys"
+   ],
+   "from": "L6"
+  },
+  "prs": {
+   "name": "PRS",
+   "full": "Patient records system",
+   "what": "The national system that receives the patient data in Fig. 5.7.",
+   "plain": "The country's store of patient records.",
+   "background": "Drawn as an actor, because it is outside the Mentcare system.",
+   "related": [
+    "mentcare",
+    "actor"
+   ],
+   "from": "L6"
+  },
+  "codegen": {
+   "name": "Code generation",
+   "full": "Code generation",
+   "what": "Producing program code from a model.",
+   "plain": "The diagram is turned into code.",
+   "background": "Girls' L6, slide 13. It needs every interaction in the diagram.",
+   "related": [
+    "sequence"
+   ],
+   "from": "L6"
+  },
+  "reqeng": {
+   "name": "Requirements engineering",
+   "full": "Requirements engineering",
+   "what": "Finding out and writing down what the system must do.",
+   "plain": "Agreeing on what to build.",
+   "background": "Chapter 3 covers it. Early models support this work.",
+   "related": [
+    "codegen"
+   ],
+   "from": "L6"
+  },
+  "boxnames": {
+   "name": "loop, opt and ref",
+   "full": "loop, opt and ref",
+   "what": "Three more box names, used in the bookshop figure. loop repeats, opt is optional, ref points to another diagram.",
+   "plain": "Again, maybe, and look over there.",
+   "background": "Girls' L6, slide 15. The slide shows the boxes without explaining them.",
+   "related": [
+    "alt"
+   ],
+   "from": "L6"
+  },
+  "oauth": {
+   "name": "OAuth 2.0",
+   "full": "OAuth 2.0",
+   "what": "The protocol framework Facebook uses to let an application access a user's resources without the user's credentials.",
+   "plain": "Permission by token, not by password.",
+   "background": "Girls' L6, slide 16. The application is called the client.",
+   "related": [
+    "token",
+    "credentials"
+   ],
+   "from": "L6"
+  },
+  "credentials": {
+   "name": "Credentials",
+   "full": "Credentials",
+   "what": "What a user logs in with, such as a user name and password.",
+   "plain": "Your login details.",
+   "background": "In the Facebook example the application doesn't use them.",
+   "related": [
+    "token",
+    "oauth"
+   ],
+   "from": "L6"
+  },
+  "token": {
+   "name": "Access token",
+   "full": "Access token",
+   "what": "A value the application gets and uses to access protected resources.",
+   "plain": "A pass that opens only what was allowed.",
+   "background": "The authorization server gives it in exchange for the authorization code.",
+   "related": [
+    "oauth",
+    "credentials"
+   ],
+   "from": "L6"
+  },
+  "structd": {
+   "name": "Structure diagram",
+   "full": "Structure diagram",
+   "what": "A UML diagram that shows what a system is made of.",
+   "plain": "The parts.",
+   "background": "Class, component, composite structure, deployment, object and package diagrams.",
+   "related": [
+    "behaviord",
+    "uml"
+   ],
+   "from": "L6"
+  },
+  "behaviord": {
+   "name": "Behavior diagram",
+   "full": "Behavior diagram",
+   "what": "A UML diagram that shows what a system does as it runs.",
+   "plain": "The action.",
+   "background": "Activity, use case and state machine diagrams, and the interaction diagrams.",
+   "related": [
+    "structd",
+    "interactiond"
+   ],
+   "from": "L6"
+  },
+  "interactiond": {
+   "name": "Interaction diagram",
+   "full": "Interaction diagram",
+   "what": "A group of behavior diagrams about how parts communicate.",
+   "plain": "Who talks to whom.",
+   "background": "Sequence, communication, interaction overview and timing diagrams.",
+   "related": [
+    "behaviord",
+    "sequence"
+   ],
+   "from": "L6"
+  },
+  "behmodel": {
+   "name": "Behavioral model",
+   "full": "Behavioral model",
+   "what": "A model of the dynamic behavior of a system while it is executing.",
+   "plain": "What the system does while it runs.",
+   "background": "Girls' L6, slide 36. It can follow the data processed or the events that cause a response.",
+   "related": [
+    "eventdriven"
+   ],
+   "from": "L6"
+  },
+  "eventdriven": {
+   "name": "Event-driven modeling",
+   "full": "Event-driven modeling",
+   "what": "Showing how a system responds to external and internal events.",
+   "plain": "Something happens, the system reacts.",
+   "background": "Girls' L6, slide 20. It assumes a finite number of states.",
+   "related": [
+    "state",
+    "stimulus",
+    "realtime"
+   ],
+   "from": "L6"
+  },
+  "realtime": {
+   "name": "Real-time system",
+   "full": "Real-time system",
+   "what": "A system that must respond to events as they happen.",
+   "plain": "It reacts straight away.",
+   "background": "Girls' L6, slides 20 and 21. Often event-driven, with minimal data processing. Example: a landline phone switching system.",
+   "related": [
+    "eventdriven"
+   ],
+   "from": "L6"
+  },
+  "state": {
+   "name": "State",
+   "full": "State",
+   "what": "A situation the system stays in until an event changes it.",
+   "plain": "What it is doing right now.",
+   "background": "Drawn as a rounded rectangle. Example: Waiting.",
+   "related": [
+    "stimulus",
+    "transition",
+    "superstate"
+   ],
+   "from": "L6"
+  },
+  "stimulus": {
+   "name": "Stimulus",
+   "full": "Stimulus",
+   "what": "An event that may cause the system to change state. The plural is stimuli.",
+   "plain": "The thing that makes it react.",
+   "background": "Drawn as an arrow with a label. Example: Door open.",
+   "related": [
+    "state",
+    "transition"
+   ],
+   "from": "L6"
+  },
+  "transition": {
+   "name": "Transition",
+   "full": "Transition",
+   "what": "The move from one state to another.",
+   "plain": "Going from one state to the next.",
+   "background": "A stimulus forces it.",
+   "related": [
+    "state",
+    "stimulus",
+    "condition"
+   ],
+   "from": "L6"
+  },
+  "statemachine": {
+   "name": "State machine model",
+   "full": "State machine model",
+   "what": "A model with the states as nodes and the events as arrows between them.",
+   "plain": "A map of states and what moves you between them.",
+   "background": "Girls' L6, slide 21. UML state charts are used to draw it.",
+   "related": [
+    "state",
+    "stimulus",
+    "superstate"
+   ],
+   "from": "L6"
+  },
+  "keypad": {
+   "name": "Keypad",
+   "full": "Keypad",
+   "what": "The number keys on the oven, used to input the cooking time.",
+   "plain": "The number buttons.",
+   "background": "Pressing one is the stimulus called Number.",
+   "related": [
+    "stimulus"
+   ],
+   "from": "L6"
+  },
+  "superstate": {
+   "name": "Superstate",
+   "full": "Superstate",
+   "what": "A state that encapsulates several separate states.",
+   "plain": "One box that hides several boxes.",
+   "background": "Girls' L6, slides 27 and 28. Example: Operation in the microwave oven.",
+   "related": [
+    "substate",
+    "state"
+   ],
+   "from": "L6"
+  },
+  "substate": {
+   "name": "Substate",
+   "full": "Substate",
+   "what": "A state inside a superstate.",
+   "plain": "One of the hidden boxes.",
+   "background": "Operation has Checking, Cook, Done and Alarm.",
+   "related": [
+    "superstate"
+   ],
+   "from": "L6"
+  },
+  "fault": {
+   "name": "Turntable or emitter fault",
+   "full": "Turntable or emitter fault",
+   "what": "The two problems that the oven's status check can find in Fig. 5.17.",
+   "plain": "Something inside the oven is broken.",
+   "background": "Either one leads to the Alarm state.",
+   "related": [
+    "substate"
+   ],
+   "from": "L6"
+  },
+  "generator": {
+   "name": "Generator",
+   "full": "Generator",
+   "what": "The part of the oven that does the cooking.",
+   "plain": "It makes the heat.",
+   "background": "It runs in the Cook state for the specified time.",
+   "related": [
+    "substate"
+   ],
+   "from": "L6"
+  },
+  "condition": {
+   "name": "Condition",
+   "full": "Condition",
+   "what": "Something that must be true before a transition may happen.",
+   "plain": "Only if this is true.",
+   "background": "In the elevator diagram conditions are in square brackets, such as [door closed].",
+   "related": [
+    "transition"
+   ],
+   "from": "L6"
   }
  },
  "sheet": "Chapter 4 summary sheet",
@@ -1405,6 +6331,46 @@
   {
    "t": "Lab 4",
    "h": "<p>Hotel Management System: use case (3), activity (2), sequence (3), class (2) = 10 marks. One PDF: SEC3204_Lab4_StudentID.pdf.</p>"
+  },
+  {
+   "t": "Sequence diagram signs",
+   "h": "<table><tbody><tr><td>Shows</td><td>Interactions between actors and objects during one use case</td></tr><tr><td>Read</td><td>Top to bottom</td></tr><tr><td>Along the top</td><td>Actors and objects, each with a dotted line down</td></tr><tr><td>Rectangle</td><td>Lifeline in the girls' slides: the time the object is involved. (Our slides: the dashed line is the lifeline.)</td></tr><tr><td>Arrow text</td><td>Call, parameters, return value</td></tr><tr><td>alt</td><td>One option is executed. Condition in <code>[ ]</code>, options separated by a dotted line</td></tr><tr><td>loop, opt, ref</td><td>Repeat, may happen, drawn in another diagram</td></tr></tbody></table>",
+   "from": "L6"
+  },
+  {
+   "t": "Two worked figures",
+   "h": "<table><tbody><tr><td>Fig. 5.6 View patient information</td><td>ViewInfo (PID) → database call with UID → authorization → patient info or error</td></tr><tr><td>Fig. 5.7 Transfer data</td><td>Log in to PRS → send information or send summary → permissions checked in both → status message → log off</td></tr><tr><td>New in 5.7</td><td>Actors talk directly, and an object (Summary) is created</td></tr></tbody></table>",
+   "from": "L6"
+  },
+  {
+   "t": "How much detail",
+   "h": "<p>Every interaction: only for code generation or detailed documentation. Early models leave out what depends on implementation decisions.</p>",
+   "from": "L6"
+  },
+  {
+   "t": "OAuth 2.0 example",
+   "h": "<p>The web application (client) acts on the user's behalf. The user controls the resources and the Facebook server hosts them. Authorization code → access token → protected resource. The user's credentials are not used by the application.</p>",
+   "from": "L6"
+  },
+  {
+   "t": "UML families",
+   "h": "<table><tbody><tr><td>Structure</td><td>Class, component, composite structure, deployment, object, package</td></tr><tr><td>Behavior</td><td>Activity, use case, state machine, interaction</td></tr><tr><td>Interaction</td><td>Sequence, communication, interaction overview, timing</td></tr></tbody></table>",
+   "from": "L6"
+  },
+  {
+   "t": "State diagram signs",
+   "h": "<table><tbody><tr><td>Shows</td><td>How a system responds to internal and external events</td></tr><tr><td>Assumes</td><td>A finite number of states. Events (stimuli) cause transitions</td></tr><tr><td>Rounded rectangle</td><td>A state, with its actions after “do”</td></tr><tr><td>Labelled arrow</td><td>A stimulus</td></tr><tr><td>Filled circle</td><td>Start or end state</td></tr><tr><td>Superstate</td><td>Looks like one state, hides several substates</td></tr><tr><td>Table</td><td>Describes each state and each stimulus in detail</td></tr></tbody></table>",
+   "from": "L6"
+  },
+  {
+   "t": "Microwave oven",
+   "h": "<table><tbody><tr><td>Normal use</td><td>Power level → time → Start</td></tr><tr><td>Set time, door closed</td><td>Enabled (light off)</td></tr><tr><td>Set time, door open</td><td>Disabled (light on)</td></tr><tr><td>Inside Operation</td><td>Checking → Cook → Done, or Checking → Alarm</td></tr><tr><td>Door opened while operating</td><td>Disabled</td></tr><tr><td>Cancel</td><td>Waiting</td></tr><tr><td>Watts</td><td>Half power 300, full power 600</td></tr></tbody></table>",
+   "from": "L6"
+  },
+  {
+   "t": "Elevator",
+   "h": "<p>Idle → Moving Down or Moving Up → Stopping → Door Opening → Open Door → Door Closing → Next Stop Processing → Moving Down, Moving Up or Idle. Someone in the door: back to Door Opening.</p>",
+   "from": "L6"
   }
  ]
 }

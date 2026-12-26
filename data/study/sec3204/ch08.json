@@ -5,6 +5,11 @@
  "short": "Testing methods",
  "minutes": 35,
  "source": "SEC3204 Software Security, Chapter 8: Security Testing Methodologies (interactive lecture)",
+ "added": {
+  "name": "girls' slides",
+  "minutes": 20,
+  "source": "the girls' section slides L7 (Software Testing) and L9 (Program Analysis and Testing)"
+ },
  "big": "{sectest|Security testing} is planned, systematic and authorized. {shiftleft8|Shift left} so each phase of the software development life cycle (SDLC) has a test activity. Testers work {blackbox|black}, {graybox|gray} or {whitebox|white} box. {sast8|SAST} reads code, {dast8|DAST} probes the running app, {iast|IAST} watches from inside, {sca8|SCA} checks libraries, {fuzzing|fuzzing} throws junk inputs, and a {pentest|pen test} simulates an authorized attack. Watch for {fp|false positives} and especially {fn|false negatives}. Assessments run in seven phases, starting with signed authorization. {stride8|STRIDE} and requirements turn into concrete tests.",
  "map": [
   [
@@ -210,6 +215,356 @@
    ]
   },
   {
+   "id": "s7",
+   "from": "L7, slides 31–32",
+   "title": "Three stages of testing",
+   "html": "<table><thead><tr><th>Stage</th><th>Who tests</th><th>When or where</th></tr></thead><tbody><tr><td>{devtest|Development testing}</td><td>The team developing the system</td><td>During development, to discover bugs, defects and vulnerabilities</td></tr><tr><td>{reltest|Release testing}</td><td>A <b>separate</b> testing team</td><td>On a complete version, before it is released to users</td></tr><tr><td>{usertest|User testing}</td><td>Users or potential users</td><td>In <b>their own environment</b></td></tr></tbody></table><p>Each stage has three types:</p><table><thead><tr><th>Development</th><th>Release</th><th>User</th></tr></thead><tbody><tr><td>Unit testing</td><td>Requirements-based testing</td><td>Alpha testing</td></tr><tr><td>Component testing</td><td>Scenario testing</td><td>Beta testing</td></tr><tr><td>System testing</td><td>Performance testing</td><td>Acceptance testing</td></tr></tbody></table><p><b>Don't mix them up:</b> system testing and release testing both look at the complete system. System testing is done by the <b>developers</b>. Release testing is done by a <b>separate team</b>.</p>",
+   "cue": {
+    "q": "Which three types of testing belong to each stage?",
+    "a": "Development: unit, component, system. Release: requirements-based, scenario, performance. User: alpha, beta, acceptance."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which stage of testing?",
+     "bins": [
+      "Development",
+      "Release",
+      "User"
+     ],
+     "items": [
+      {
+       "t": "Unit testing",
+       "bin": 0,
+       "why": "One program unit or class at a time, by the developers."
+      },
+      {
+       "t": "Acceptance testing",
+       "bin": 2,
+       "why": "Customers decide whether to accept the system."
+      },
+      {
+       "t": "Scenario testing",
+       "bin": 1,
+       "why": "The separate team follows a typical story of use."
+      },
+      {
+       "t": "Component testing",
+       "bin": 0,
+       "why": "The developers test integrated units."
+      },
+      {
+       "t": "Beta testing",
+       "bin": 2,
+       "why": "A larger group of users tries an early release."
+      },
+      {
+       "t": "Performance testing",
+       "bin": 1,
+       "why": "The separate team increases the load."
+      },
+      {
+       "t": "System testing",
+       "bin": 0,
+       "why": "The developers test all components together."
+      },
+      {
+       "t": "Alpha testing",
+       "bin": 2,
+       "why": "Selected users test at the developer's site."
+      },
+      {
+       "t": "Requirements-based testing",
+       "bin": 1,
+       "why": "The separate team tests each requirement."
+      }
+     ]
+    },
+    {
+     "kind": "order",
+     "title": "The three stages, first to last",
+     "steps": [
+      "Development testing",
+      "Release testing",
+      "User testing"
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Who carries out release testing?",
+    "explanation": "They test a complete version before it goes to users.",
+    "hints": [
+     "Not the people who wrote it, and not the people who will use it."
+    ],
+    "answer": "A separate testing team",
+    "wrong": [
+     {
+      "text": "The developers of the system",
+      "why": "They do development testing."
+     },
+     {
+      "text": "Users in their own workplace",
+      "why": "They do user testing."
+     },
+     {
+      "text": "Volunteers from the Internet",
+      "why": "They take part in open source development."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "from": "L7, slide 33",
+   "title": "Development testing: unit, component, system",
+   "html": "<table><thead><tr><th>Type</th><th>What is tested</th><th>Focus</th></tr></thead><tbody><tr><td>{unittest|Unit testing}</td><td>Individual program units or object classes</td><td>The functionality of objects or methods</td></tr><tr><td>{comptest|Component testing}</td><td>Several units, integrated into a composite component</td><td>The interactions between components</td></tr><tr><td>{systest|System testing}</td><td>All components, integrated</td><td>The system as a whole</td></tr></tbody></table><p>Whenever possible, unit testing should be {automated|automated}, so that tests are run <b>and checked</b> without manual intervention.</p>",
+   "cue": {
+    "q": "Why should unit testing be automated when possible?",
+    "a": "So that tests are run and checked without manual intervention."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Unit, component or system?",
+     "bins": [
+      "Unit",
+      "Component",
+      "System"
+     ],
+     "items": [
+      {
+       "t": "Check one method of an object class",
+       "bin": 0,
+       "why": "A single piece is tested on its own."
+      },
+      {
+       "t": "Check that integrated units work together",
+       "bin": 1,
+       "why": "The focus is on their interactions."
+      },
+      {
+       "t": "Check the program with all of its components integrated",
+       "bin": 2,
+       "why": "The system is tested as a whole."
+      },
+      {
+       "t": "Check the functionality of one object",
+       "bin": 0,
+       "why": "Unit testing covers objects and methods."
+      },
+      {
+       "t": "Check several units that form a composite component",
+       "bin": 1,
+       "why": "It is bigger than a unit and smaller than the system."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Three units have been joined into a composite component. What should the test focus on?",
+    "explanation": "Component testing focuses on the interactions.",
+    "hints": [
+     "Each unit already passed its own test. What is new?"
+    ],
+    "answer": "How the parts interact",
+    "wrong": [
+     {
+      "text": "How each method works",
+      "why": "That is unit testing."
+     },
+     {
+      "text": "How the system works as a whole",
+      "why": "That is system testing."
+     },
+     {
+      "text": "How much load it can process",
+      "why": "That is performance testing."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "from": "L7, slides 34–37",
+   "title": "Release testing: three approaches",
+   "html": "<p><b>1. {reqtest|Requirements-based testing}:</b> examine each requirement and develop a test, or tests, for it. Two requirements of the MHC-PMS are the example:</p><ul><li>If a patient is known to be allergic to a medication, prescribing it shall result in a warning message to the system user.</li><li>If a {prescriber|prescriber} chooses to ignore an allergy warning, they shall provide a reason why.</li></ul><p><b>2. {scentest|Scenario testing}:</b> think of typical {scenario|scenarios} of use and develop test cases from them. A scenario is a <b>story</b> that describes one way in which the system might be used. If you used scenarios or user stories in requirements engineering, you may be able to reuse them here.</p><p><b>3. {perftest|Performance testing}:</b> check that the system can process its intended {load|load}. Usually you plan a series of tests where the load is <b>steadily increased</b> until performance becomes unacceptable.</p>",
+   "cue": {
+    "q": "In testing, what is a scenario?",
+    "a": "A story that describes one way in which the system might be used."
+   },
+   "extras": [
+    {
+     "kind": "example",
+     "label": "Case study",
+     "title": "Turn the allergy requirements into tests",
+     "problem": "<p>A separate testing team gets the two MHC-PMS requirements above. How can they test each one?</p>",
+     "steps": [
+      {
+       "ask": "Requirement 1: an allergy must cause a warning.",
+       "do": "<p>Use a patient with a known allergy. Prescribe that medication. A warning message <b>must appear</b>.</p>",
+       "why": "The test comes straight from the words of the requirement."
+      },
+      {
+       "ask": "Requirement 2: a reason is needed to ignore the warning.",
+       "do": "<p>Ignore the warning and give no reason. The system must <b>ask for the reason</b>.</p>",
+       "why": "The requirement says a reason shall be provided."
+      },
+      {
+       "ask": "Which approach is this?",
+       "do": "<p><b>Requirements-based testing</b>: one or more tests for each requirement.</p>"
+      },
+      {
+       "ask": "How would scenario testing differ?",
+       "do": "<p>It would start from a story, for example a doctor who sees a patient, looks at the record and prescribes a medication. One story can touch several requirements.</p>"
+      }
+     ],
+     "answer": "<p>Requirement → test is requirements-based testing. Story → test is scenario testing.</p>"
+    },
+    {
+     "kind": "sort",
+     "title": "Which release testing approach?",
+     "bins": [
+      "Requirements-based",
+      "Scenario",
+      "Performance"
+     ],
+     "items": [
+      {
+       "t": "Develop a test for each requirement",
+       "bin": 0,
+       "why": "The requirement decides the test."
+      },
+      {
+       "t": "Follow a story about one way the system is used",
+       "bin": 1,
+       "why": "A scenario is a story of use."
+      },
+      {
+       "t": "Increase the load steadily",
+       "bin": 2,
+       "why": "It shows how much the system can process."
+      },
+      {
+       "t": "Reuse the user stories from requirements engineering",
+       "bin": 1,
+       "why": "They can become testing scenarios."
+      },
+      {
+       "t": "Check that an allergy causes a warning, as written",
+       "bin": 0,
+       "why": "It checks one written requirement."
+      },
+      {
+       "t": "Check that the system can process its intended load",
+       "bin": 2,
+       "why": "That is the purpose of performance tests."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "How are performance tests usually planned?",
+    "explanation": "A series of tests increases the load steadily until performance is unacceptable.",
+    "hints": [
+     "Performance is about the load a system can process."
+    ],
+    "answer": "The load grows until the system is too slow",
+    "wrong": [
+     {
+      "text": "Each requirement gets one or more tests",
+      "why": "That is requirements-based testing."
+     },
+     {
+      "text": "A typical story of use is turned into tests",
+      "why": "That is scenario testing."
+     },
+     {
+      "text": "Users try the system with their own data",
+      "why": "That is acceptance testing."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "from": "L7, slides 38–39",
+   "title": "User testing: alpha, beta, acceptance",
+   "html": "<p>In {usertest|user testing} (or customer testing), users or customers give input and advice on testing the system. It is <b>essential, even after</b> comprehensive system and release testing.</p><p><b>Why?</b> The user's working environment has a major effect on the reliability, performance, usability and {robust|robustness} of a system. A testing environment <b>can't replicate</b> it.</p><table><thead><tr><th>Type</th><th>Who</th><th>Where</th><th>What for</th></tr></thead><tbody><tr><td>{alpha|Alpha}</td><td>A selected group of users, working closely with the developers</td><td>At the <b>developer's site</b></td><td>To test the software</td></tr><tr><td>{beta|Beta}</td><td>A <b>larger</b> group of users</td><td>At the <b>user's end</b>: their own devices, networks and workflows</td><td>To experiment with an early release and report problems to the developers</td></tr><tr><td>{accept|Acceptance}</td><td>Customers</td><td>With <b>their own data</b></td><td>To decide whether the system is ready to be accepted and deployed</td></tr></tbody></table>",
+   "cue": {
+    "q": "Why is user testing needed even after full release testing?",
+    "a": "The user's working environment has a major effect on the system, and a testing environment can't replicate it."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Alpha, beta or acceptance?",
+     "bins": [
+      "Alpha",
+      "Beta",
+      "Acceptance"
+     ],
+     "items": [
+      {
+       "t": "Takes place at the developer's site",
+       "bin": 0,
+       "why": "Users work closely with the development team there."
+      },
+      {
+       "t": "A larger group experiments with an early release",
+       "bin": 1,
+       "why": "Many users raise the problems they discover."
+      },
+      {
+       "t": "Customers use their own data",
+       "bin": 2,
+       "why": "They check that it is right for them."
+      },
+      {
+       "t": "Real users use their own devices and networks",
+       "bin": 1,
+       "why": "It is done at the user's end."
+      },
+      {
+       "t": "Decides whether the system can be deployed",
+       "bin": 2,
+       "why": "The customer accepts it or not."
+      },
+      {
+       "t": "A selected group works closely with the developers",
+       "bin": 0,
+       "why": "The group is small and chosen."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Customers use their own data to decide whether to take the system. Which test is it?",
+    "explanation": "The customer decides whether the system is ready to be accepted and deployed.",
+    "hints": [
+     "The word for saying yes to a delivery."
+    ],
+    "answer": "Acceptance testing",
+    "wrong": [
+     {
+      "text": "Alpha testing",
+      "why": "Alpha users help the developers at the developer's site."
+     },
+     {
+      "text": "Beta testing",
+      "why": "Beta users try an early release and report problems."
+     },
+     {
+      "text": "Release testing",
+      "why": "That is done by a separate testing team, not by customers."
+     }
+    ]
+   }
+  },
+  {
    "id": "s2",
    "title": "Black, white and gray box",
    "html": "<p>How much the tester knows decides the box:</p><table><thead><tr><th>Box</th><th>Tester has</th><th>Like</th><th>Strength</th></tr></thead><tbody><tr><td>{blackbox|Black}</td><td>Only the outside: a URL</td><td>A stranger</td><td>Most realistic</td></tr><tr><td>{whitebox|White}</td><td>Code, design, accounts</td><td>The architect</td><td>Highest coverage</td></tr><tr><td>{graybox|Gray}</td><td>An account plus docs, no code</td><td>A registered user with some documentation</td><td>Good balance</td></tr></tbody></table>",
@@ -365,6 +720,108 @@
    ]
   },
   {
+   "id": "s11",
+   "from": "L9, slides 12–14",
+   "title": "Fuzzing: how it works, three types, four tools",
+   "html": "<p>{fuzzing|Fuzzing} (fuzz testing) is an <b>automated</b> testing technique. It puts <b>invalid, unexpected or random data</b> into a program to find coding errors, security vulnerabilities and crashes. It is widely used to find {memleak|memory leaks}, {intover|integer overflows} and {unhandled|unhandled exceptions}.</p><ul><li><b>Purpose:</b> to uncover vulnerabilities and stability problems that manual testing might not notice.</li><li><b>Process:</b> the {fuzzer|fuzzer} generates large volumes of data (fuzz), feeds it into the application and <b>monitors</b> for crashes or failed {assertion|assertions}.</li></ul><table><thead><tr><th>Type</th><th>Where the inputs come from</th></tr></thead><tbody><tr><td>{mutbased|Mutation-based}</td><td>It <b>modifies</b> existing valid inputs</td></tr><tr><td>{genbased|Generation-based}</td><td>It creates inputs <b>from scratch</b>, based on a <b>model of the input format</b></td></tr><tr><td>{covguided|Coverage-guided}</td><td>It tracks {codecov|code coverage} and generates inputs that reach <b>new code paths</b></td></tr></tbody></table><table><thead><tr><th>Tool</th><th>What the slides say</th></tr></thead><tbody><tr><td><b>AFL++</b></td><td>A popular coverage-guided fuzzer</td></tr><tr><td><b>LibFuzzer</b></td><td>An {inprocess|in-process}, coverage-guided fuzzer, often used with {llvm|LLVM}</td></tr><tr><td><b>ffuf</b></td><td>A fast web fuzzer for {gapi|API} and web application testing</td></tr><tr><td><b>Burp Suite</b></td><td>Has tools for manual and automated fuzzing of web requests</td></tr></tbody></table>",
+   "cue": {
+    "q": "What are the three types of fuzzing?",
+    "a": "Mutation-based (modifies valid inputs), generation-based (builds inputs from a model of the format) and coverage-guided (looks for new code paths)."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which type of fuzzing?",
+     "bins": [
+      "Mutation-based",
+      "Generation-based",
+      "Coverage-guided"
+     ],
+     "items": [
+      {
+       "t": "Changes a few bytes of a real, valid file",
+       "bin": 0,
+       "why": "It starts from an existing valid input."
+      },
+      {
+       "t": "Knows the format of a message and builds new ones from it",
+       "bin": 1,
+       "why": "It uses a model of the input format."
+      },
+      {
+       "t": "Prefers inputs that reach code nobody has run yet",
+       "bin": 2,
+       "why": "It looks for new code paths."
+      },
+      {
+       "t": "Creates its inputs from scratch",
+       "bin": 1,
+       "why": "No existing input is needed."
+      },
+      {
+       "t": "Tracks which parts of the code have been executed",
+       "bin": 2,
+       "why": "That is code coverage."
+      }
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which fuzzing tool?",
+     "bins": [
+      "AFL++ or LibFuzzer",
+      "ffuf",
+      "Burp Suite"
+     ],
+     "items": [
+      {
+       "t": "Coverage-guided fuzzing",
+       "bin": 0,
+       "why": "Both are coverage-guided."
+      },
+      {
+       "t": "Fast fuzzing of an API or a web application",
+       "bin": 1,
+       "why": "It is a fast web fuzzer."
+      },
+      {
+       "t": "Manual and automated fuzzing of web requests",
+       "bin": 2,
+       "why": "It has tools for both."
+      },
+      {
+       "t": "Works in-process and is often used with LLVM",
+       "bin": 0,
+       "why": "This is LibFuzzer."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A fuzzer takes a valid photo file and changes some of its bytes. Which type is it?",
+    "explanation": "It modifies an existing valid input.",
+    "hints": [
+     "Did it start from an existing file or from nothing?"
+    ],
+    "answer": "Mutation-based",
+    "wrong": [
+     {
+      "text": "Generation-based",
+      "why": "That builds the input from scratch, from a model of the format."
+     },
+     {
+      "text": "Coverage-guided",
+      "why": "That chooses inputs by looking at which code paths they reach."
+     },
+     {
+      "text": "Requirements-based",
+      "why": "That is an approach to release testing, not a type of fuzzing."
+     }
+    ]
+   }
+  },
+  {
    "id": "s4",
    "title": "False positives and false negatives",
    "html": "<table><thead><tr><th></th><th>Tool says vulnerable</th><th>Tool says safe</th></tr></thead><tbody><tr><td>Really vulnerable</td><td>True positive</td><td>{fn|False negative} (most dangerous)</td></tr><tr><td>Really safe</td><td>{fp|False positive} (false alarm)</td><td>True negative</td></tr></tbody></table><ul><li>A false negative is the most dangerous: a real hole stays hidden and you feel safe.</li><li>Too many false positives cause {alertfatigue|alert fatigue}: people stop reading alerts.</li><li>SAST tends to produce more false positives; IAST fewer, because it sees real execution.</li></ul>",
@@ -488,6 +945,84 @@
      ]
     }
    ]
+  },
+  {
+   "id": "s12",
+   "from": "L9, slides 15–17",
+   "title": "Penetration testing in five phases",
+   "html": "<p>{pentest|Penetration testing} (pen testing) is a <b>simulated, authorized</b> cyberattack on computer systems, networks or applications, to <b>identify, exploit and fix</b> vulnerabilities. {ethical|Ethical hackers} do it, using the techniques of malicious actors. It helps an organization to prevent breaches, strengthen its security and meet {compliance|compliance} regulations.</p><table><thead><tr><th>Phase</th><th>What happens</th></tr></thead><tbody><tr><td>1. Planning &amp; approval</td><td>Define the scope and goals, gather initial information, and get approval from the organization</td></tr><tr><td>2. Scanning, or target discovery</td><td>Use tools to understand how the target responds to security intrusions</td></tr><tr><td>3. Exploitation</td><td>Execute simulated attacks to gain unauthorized access</td></tr><tr><td>4. Analysis &amp; reporting</td><td>Deliver a detailed report with findings, risk levels and {remediation|remediation} steps</td></tr><tr><td>5. Remediation &amp; retesting</td><td>Fix the vulnerabilities that were found, and validate the fixes</td></tr></tbody></table><div class=\"note\"><b>Five phases or seven?</b> The girls' slides have five. Our slides have seven (the section on the seven assessment phases). Both start with planning and permission, and both end with fixing and testing again. The girls' first phase covers our phases 1 and 2. If a question gives a number, use the list with that number.</div><table><thead><tr><th>Tool</th><th>Used for</th></tr></thead><tbody><tr><td><b>Metasploit</b></td><td>Exploiting vulnerabilities</td></tr><tr><td><b>Nmap</b></td><td>Network discovery and {portscan|port scanning}</td></tr><tr><td><b>Wireshark</b></td><td>Network traffic analysis</td></tr><tr><td><b>Burp Suite</b></td><td>Web application security testing</td></tr></tbody></table>",
+   "cue": {
+    "q": "Name the five phases of penetration testing on the girls' slides.",
+    "a": "Planning and approval, scanning (target discovery), exploitation, analysis and reporting, remediation and retesting."
+   },
+   "extras": [
+    {
+     "kind": "order",
+     "title": "Penetration testing on the girls' slides",
+     "steps": [
+      "Planning and approval",
+      "Scanning, or target discovery",
+      "Exploitation",
+      "Analysis and reporting",
+      "Remediation and retesting"
+     ]
+    },
+    {
+     "kind": "sort",
+     "title": "Which tool?",
+     "bins": [
+      "Metasploit",
+      "Nmap",
+      "Wireshark",
+      "Burp Suite"
+     ],
+     "items": [
+      {
+       "t": "Find which ports are open on a network",
+       "bin": 1,
+       "why": "It is for network discovery and port scanning."
+      },
+      {
+       "t": "Exploit a vulnerability that was found",
+       "bin": 0,
+       "why": "It is for exploiting vulnerabilities."
+      },
+      {
+       "t": "Look at the traffic that passes through the network",
+       "bin": 2,
+       "why": "It is for network traffic analysis."
+      },
+      {
+       "t": "Test the security of a web application",
+       "bin": 3,
+       "why": "It is for web application security testing."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What separates a penetration test from a real attack?",
+    "explanation": "Approval is part of the first phase.",
+    "hints": [
+     "What must the organization give before it starts?"
+    ],
+    "answer": "It is authorized by the organization",
+    "wrong": [
+     {
+      "text": "It uses other techniques than attackers",
+      "why": "Ethical hackers use the techniques of malicious actors."
+     },
+     {
+      "text": "It never exploits a weakness it finds",
+      "why": "Exploitation is one of the phases."
+     },
+     {
+      "text": "It runs without looking at the network",
+      "why": "Networks are one of the possible targets."
+     }
+    ]
+   }
   },
   {
    "id": "s6",
@@ -987,6 +1522,292 @@
      "why": "Validation comes after analysis."
     }
    ]
+  },
+  {
+   "id": "q18",
+   "from": "L7, slides 31–32",
+   "type": "mc",
+   "question": "Who carries out development testing?",
+   "explanation": "It is done during development to find bugs, defects and vulnerabilities.",
+   "answer": "The team building the system",
+   "wrong": [
+    {
+     "text": "A separate testing team",
+     "why": "That is release testing."
+    },
+    {
+     "text": "A selected group of users",
+     "why": "That is alpha testing."
+    },
+    {
+     "text": "The customer's own staff",
+     "why": "That is acceptance testing."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "from": "L7, slide 33",
+   "type": "mc",
+   "question": "Which test looks at individual objects or methods?",
+   "explanation": "It should be automated whenever possible.",
+   "answer": "Unit testing",
+   "wrong": [
+    {
+     "text": "Component testing",
+     "why": "It looks at interactions between integrated units."
+    },
+    {
+     "text": "System testing",
+     "why": "It looks at the system as a whole."
+    },
+    {
+     "text": "Scenario testing",
+     "why": "It follows a story of use."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "from": "L7, slides 34–37",
+   "type": "mc",
+   "question": "A tester reads “an allergy shall cause a warning” and writes a test for it. Which approach is this?",
+   "explanation": "Each requirement is examined and gets a test.",
+   "answer": "Requirements-based testing",
+   "wrong": [
+    {
+     "text": "Scenario testing",
+     "why": "That starts from a story of use."
+    },
+    {
+     "text": "Performance testing",
+     "why": "That increases the load."
+    },
+    {
+     "text": "Component testing",
+     "why": "That checks interactions between units."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "from": "L7, slides 34–37",
+   "type": "mc",
+   "question": "What can be reused as testing scenarios?",
+   "explanation": "They already describe ways to use the system.",
+   "answer": "User stories from requirements",
+   "wrong": [
+    {
+     "text": "Unit tests from the developers",
+     "why": "They test single methods, not stories of use."
+    },
+    {
+     "text": "Reports from performance tests",
+     "why": "They describe load, not a story."
+    },
+    {
+     "text": "Backups from the repository",
+     "why": "They are copies of data."
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "from": "L7, slides 38–39",
+   "type": "mc",
+   "question": "Where does alpha testing take place?",
+   "explanation": "Selected users work closely with the development team.",
+   "answer": "At the developer's site",
+   "wrong": [
+    {
+     "text": "At the user's own site",
+     "why": "That is beta testing."
+    },
+    {
+     "text": "In the customer's live system",
+     "why": "The customer decides on deployment after acceptance testing."
+    },
+    {
+     "text": "In the release team's lab",
+     "why": "Alpha testing is a type of user testing, not release testing."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "from": "L7, slides 38–39",
+   "type": "mc",
+   "question": "How does beta testing differ from alpha testing?",
+   "explanation": "Beta users have their own devices, networks and workflows.",
+   "answer": "More users, in their own environment",
+   "wrong": [
+    {
+     "text": "Fewer users, working next to the developers",
+     "why": "Alpha testing is the one with a selected group at the developer's site."
+    },
+    {
+     "text": "A separate team, before the release",
+     "why": "That is release testing."
+    },
+    {
+     "text": "One customer, who signs a contract",
+     "why": "Deciding to accept the system is acceptance testing."
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "from": "L7, slides 38–39",
+   "type": "mc",
+   "question": "Why is release testing not enough on its own?",
+   "explanation": "The working environment has a major effect on the system.",
+   "answer": "It can't replicate the user's workplace",
+   "wrong": [
+    {
+     "text": "It can't include performance tests",
+     "why": "Performance testing is one of its approaches."
+    },
+    {
+     "text": "It can't use a complete version",
+     "why": "It does test a complete version."
+    },
+    {
+     "text": "It can't be carried out by a separate team",
+     "why": "It is carried out by a separate team."
+    }
+   ]
+  },
+  {
+   "id": "q25",
+   "from": "L9, slides 12–14",
+   "type": "mc",
+   "question": "While a fuzzer runs, what does it watch for?",
+   "explanation": "These show that an input caused a problem.",
+   "answer": "Crashes and failed assertions",
+   "wrong": [
+    {
+     "text": "Messages from a real user",
+     "why": "Fuzzing is automated and generates its own data."
+    },
+    {
+     "text": "Approval from the owner",
+     "why": "That belongs to the planning of a penetration test."
+    },
+    {
+     "text": "Mouse and keyboard use",
+     "why": "Some malware waits for that in a sandbox."
+    }
+   ]
+  },
+  {
+   "id": "q26",
+   "from": "L9, slides 12–14",
+   "type": "mc",
+   "question": "What does generation-based fuzzing need?",
+   "explanation": "It creates inputs from scratch by following that model.",
+   "answer": "A model of the input format",
+   "wrong": [
+    {
+     "text": "A set of existing valid inputs",
+     "why": "That is what mutation-based fuzzing starts from."
+    },
+    {
+     "text": "A list of known vulnerabilities",
+     "why": "Fuzzing looks for problems without such a list."
+    },
+    {
+     "text": "A signed report from the testers",
+     "why": "Reports belong to penetration testing."
+    }
+   ]
+  },
+  {
+   "id": "q27",
+   "from": "L9, slides 12–14",
+   "type": "mc",
+   "question": "Which two tools are coverage-guided fuzzers?",
+   "explanation": "LibFuzzer also works in-process and is often used with LLVM.",
+   "answer": "AFL++ and LibFuzzer",
+   "wrong": [
+    {
+     "text": "ffuf and Wireshark",
+     "why": "ffuf is a web fuzzer. Wireshark analyzes network traffic."
+    },
+    {
+     "text": "Nmap and Metasploit",
+     "why": "Nmap scans networks. Metasploit exploits vulnerabilities."
+    },
+    {
+     "text": "Burp Suite and Nmap",
+     "why": "Burp Suite is for web requests. Nmap scans networks."
+    }
+   ]
+  },
+  {
+   "id": "q28",
+   "from": "L9, slides 15–17",
+   "type": "mc",
+   "question": "On the girls' slides, which phase comes right after exploitation?",
+   "explanation": "The findings, risk levels and remediation steps go into a report.",
+   "answer": "Analysis and reporting",
+   "wrong": [
+    {
+     "text": "Remediation and retesting",
+     "why": "It comes last, after the report."
+    },
+    {
+     "text": "Scanning and target discovery",
+     "why": "It comes before exploitation."
+    },
+    {
+     "text": "Planning and approval",
+     "why": "It comes first."
+    }
+   ]
+  },
+  {
+   "id": "q29",
+   "from": "L9, slides 15–17",
+   "type": "mc",
+   "question": "What happens in the last phase of a penetration test?",
+   "explanation": "This is remediation and retesting.",
+   "answer": "Weaknesses are fixed and the fixes checked",
+   "wrong": [
+    {
+     "text": "Findings and risk levels are written down",
+     "why": "That is analysis and reporting."
+    },
+    {
+     "text": "Simulated attacks try to gain access",
+     "why": "That is exploitation."
+    },
+    {
+     "text": "Scope and goals are defined",
+     "why": "That is planning and approval."
+    }
+   ]
+  },
+  {
+   "id": "q30",
+   "from": "L9, slides 15–17",
+   "type": "mc",
+   "question": "Which tool analyzes network traffic?",
+   "explanation": "Nmap is for discovery and port scanning.",
+   "answer": "Wireshark",
+   "wrong": [
+    {
+     "text": "Metasploit",
+     "why": "It is for exploiting vulnerabilities."
+    },
+    {
+     "text": "Burp Suite",
+     "why": "It is for web application security testing."
+    },
+    {
+     "text": "LibFuzzer",
+     "why": "It is a coverage-guided fuzzer."
+    }
+   ]
   }
  ],
  "glossary": {
@@ -1211,6 +2032,387 @@
    "related": [
     "sca8"
    ]
+  },
+  "devtest": {
+   "name": "Development testing",
+   "full": "Development testing",
+   "what": "Testing done by the team that develops the system.",
+   "plain": "The builders check their own work.",
+   "background": "Girls' L7, slides 32 and 33. Types: unit, component and system testing.",
+   "related": [
+    "unittest",
+    "comptest",
+    "systest"
+   ],
+   "from": "L7"
+  },
+  "reltest": {
+   "name": "Release testing",
+   "full": "Release testing",
+   "what": "A separate team tests a complete version before it goes to users.",
+   "plain": "A second team checks it before it leaves.",
+   "background": "Girls' L7, slides 32 and 34. Types: requirements-based, scenario and performance testing.",
+   "related": [
+    "reqtest",
+    "scentest",
+    "perftest"
+   ],
+   "from": "L7"
+  },
+  "usertest": {
+   "name": "User testing",
+   "full": "User testing",
+   "what": "Users or potential users test the system in their own environment.",
+   "plain": "The people who will use it try it.",
+   "background": "Girls' L7, slides 32, 38 and 39. Types: alpha, beta and acceptance testing.",
+   "related": [
+    "alpha",
+    "beta",
+    "accept"
+   ],
+   "from": "L7"
+  },
+  "unittest": {
+   "name": "Unit testing",
+   "full": "Unit testing",
+   "what": "Testing individual program units or object classes.",
+   "plain": "One small piece at a time.",
+   "background": "It focuses on the functionality of objects or methods.",
+   "related": [
+    "comptest",
+    "automated"
+   ],
+   "from": "L7"
+  },
+  "comptest": {
+   "name": "Component testing",
+   "full": "Component testing",
+   "what": "Testing several units integrated into a composite component.",
+   "plain": "Do the pieces work together?",
+   "background": "It focuses on interactions.",
+   "related": [
+    "unittest",
+    "systest"
+   ],
+   "from": "L7"
+  },
+  "systest": {
+   "name": "System testing",
+   "full": "System testing",
+   "what": "Testing the system as a whole, with all components integrated.",
+   "plain": "Everything together.",
+   "background": "It is done by the developers, unlike release testing.",
+   "related": [
+    "comptest",
+    "reltest"
+   ],
+   "from": "L7"
+  },
+  "automated": {
+   "name": "Automated test",
+   "full": "Automated test",
+   "what": "A test that is run and checked by the computer.",
+   "plain": "No person has to do it by hand.",
+   "background": "Girls' L7, slide 33.",
+   "related": [
+    "unittest"
+   ],
+   "from": "L7"
+  },
+  "reqtest": {
+   "name": "Requirements-based testing",
+   "full": "Requirements-based testing",
+   "what": "Examining each requirement and developing a test, or tests, for it.",
+   "plain": "One rule, one test or more.",
+   "background": "Girls' L7, slide 35. Example: the allergy warning.",
+   "related": [
+    "reltest",
+    "prescriber"
+   ],
+   "from": "L7"
+  },
+  "prescriber": {
+   "name": "Prescriber",
+   "full": "Prescriber",
+   "what": "The person who prescribes a medication, such as a doctor.",
+   "plain": "Who writes the prescription.",
+   "background": "Girls' L7, slide 35.",
+   "related": [
+    "reqtest"
+   ],
+   "from": "L7"
+  },
+  "scentest": {
+   "name": "Scenario testing",
+   "full": "Scenario testing",
+   "what": "Developing test cases from typical scenarios of use.",
+   "plain": "Testing by following a story.",
+   "background": "Girls' L7, slide 36.",
+   "related": [
+    "scenario",
+    "reltest"
+   ],
+   "from": "L7"
+  },
+  "scenario": {
+   "name": "Scenario",
+   "full": "Scenario",
+   "what": "A story that describes one way in which the system might be used.",
+   "plain": "A short story of use.",
+   "background": "Scenarios from requirements engineering can be reused for testing.",
+   "related": [
+    "scentest"
+   ],
+   "from": "L7"
+  },
+  "perftest": {
+   "name": "Performance testing",
+   "full": "Performance testing",
+   "what": "Checking that the system can process its intended load.",
+   "plain": "How much can it take?",
+   "background": "Girls' L7, slide 37. The load is steadily increased until performance is unacceptable.",
+   "related": [
+    "load"
+   ],
+   "from": "L7"
+  },
+  "load": {
+   "name": "Load",
+   "full": "Load",
+   "what": "The amount of work the system has to process.",
+   "plain": "How busy it is.",
+   "background": "Performance tests increase it step by step.",
+   "related": [
+    "perftest"
+   ],
+   "from": "L7"
+  },
+  "robust": {
+   "name": "Robustness",
+   "full": "Robustness",
+   "what": "How well a system keeps working when conditions are difficult.",
+   "plain": "Hard to break.",
+   "background": "The user's working environment has a major effect on it.",
+   "related": [
+    "usertest"
+   ],
+   "from": "L7"
+  },
+  "alpha": {
+   "name": "Alpha testing",
+   "full": "Alpha testing",
+   "what": "A selected group of users tests the software at the developer's site.",
+   "plain": "A few users, next to the developers.",
+   "background": "Girls' L7, slide 39.",
+   "related": [
+    "beta",
+    "accept"
+   ],
+   "from": "L7"
+  },
+  "beta": {
+   "name": "Beta testing",
+   "full": "Beta testing",
+   "what": "A larger group of users tries an early release in their own environment.",
+   "plain": "Many users, at home or at work.",
+   "background": "Girls' L7, slide 39.",
+   "related": [
+    "alpha",
+    "accept"
+   ],
+   "from": "L7"
+  },
+  "accept": {
+   "name": "Acceptance testing",
+   "full": "Acceptance testing",
+   "what": "Customers test the system with their own data to decide whether to accept it.",
+   "plain": "Yes, we take it. Or no.",
+   "background": "Girls' L7, slide 39.",
+   "related": [
+    "alpha",
+    "beta"
+   ],
+   "from": "L7"
+  },
+  "memleak": {
+   "name": "Memory leak",
+   "full": "Memory leak",
+   "what": "A program takes memory and never gives it back.",
+   "plain": "It uses more and more.",
+   "background": "Girls' L9, slide 12. Fuzzing is used to find it.",
+   "related": [
+    "fuzzing"
+   ],
+   "from": "L9"
+  },
+  "intover": {
+   "name": "Integer overflow",
+   "full": "Integer overflow",
+   "what": "A number gets too large for the space that stores it.",
+   "plain": "The counter runs past its end.",
+   "background": "Girls' L9, slide 12. Fuzzing is used to find it.",
+   "related": [
+    "fuzzing"
+   ],
+   "from": "L9"
+  },
+  "unhandled": {
+   "name": "Unhandled exception",
+   "full": "Unhandled exception",
+   "what": "An error during a run that the program has no plan for.",
+   "plain": "Something went wrong and nobody caught it.",
+   "background": "Girls' L9, slide 12. Fuzzing is used to find it.",
+   "related": [
+    "fuzzing"
+   ],
+   "from": "L9"
+  },
+  "fuzzer": {
+   "name": "Fuzzer",
+   "full": "Fuzzer",
+   "what": "The tool that generates the data and watches the program.",
+   "plain": "The machine that throws the junk.",
+   "background": "Girls' L9, slides 13 and 14. AFL++, LibFuzzer, ffuf and Burp Suite.",
+   "related": [
+    "fuzzing",
+    "covguided"
+   ],
+   "from": "L9"
+  },
+  "assertion": {
+   "name": "Assertion",
+   "full": "Assertion",
+   "what": "A line of code that says what must be true at that point. If it isn't, the program reports a failure.",
+   "plain": "A built-in check.",
+   "background": "Girls' L9, slide 13. A failed assertion shows the fuzzer that something is wrong.",
+   "related": [
+    "fuzzer"
+   ],
+   "from": "L9"
+  },
+  "mutbased": {
+   "name": "Mutation-based fuzzing",
+   "full": "Mutation-based fuzzing",
+   "what": "Modifying existing valid inputs to create test cases.",
+   "plain": "Take a good file and damage it a little.",
+   "background": "Girls' L9, slide 13.",
+   "related": [
+    "genbased",
+    "covguided"
+   ],
+   "from": "L9"
+  },
+  "genbased": {
+   "name": "Generation-based fuzzing",
+   "full": "Generation-based fuzzing",
+   "what": "Creating inputs from scratch, based on a model of the input format.",
+   "plain": "Build new files from the rules.",
+   "background": "Girls' L9, slide 13.",
+   "related": [
+    "mutbased",
+    "covguided"
+   ],
+   "from": "L9"
+  },
+  "covguided": {
+   "name": "Coverage-guided fuzzing",
+   "full": "Coverage-guided fuzzing",
+   "what": "Tracking code coverage and generating inputs that reach new code paths.",
+   "plain": "Go where nobody has been yet.",
+   "background": "Girls' L9, slide 13. AFL++ and LibFuzzer work this way.",
+   "related": [
+    "codecov",
+    "mutbased"
+   ],
+   "from": "L9"
+  },
+  "codecov": {
+   "name": "Code coverage",
+   "full": "Code coverage",
+   "what": "Which parts of the code have been executed during the tests.",
+   "plain": "How much of the code did we run?",
+   "background": "Girls' L9, slide 13.",
+   "related": [
+    "covguided"
+   ],
+   "from": "L9"
+  },
+  "inprocess": {
+   "name": "In-process",
+   "full": "In-process",
+   "what": "Running inside the same process as the code that is tested.",
+   "plain": "Inside the program, not next to it.",
+   "background": "Girls' L9, slide 14. LibFuzzer works this way.",
+   "related": [
+    "llvm"
+   ],
+   "from": "L9"
+  },
+  "llvm": {
+   "name": "LLVM",
+   "full": "LLVM",
+   "what": "A set of tools for building compilers.",
+   "plain": "The toolbox that turns code into programs.",
+   "background": "Girls' L9, slide 14. LibFuzzer is often used with it.",
+   "related": [
+    "inprocess"
+   ],
+   "from": "L9"
+  },
+  "gapi": {
+   "name": "API",
+   "full": "Application programming interface",
+   "what": "The set of calls that lets one program use another.",
+   "plain": "The door between two programs.",
+   "background": "Girls' L9, slide 14. ffuf can fuzz it.",
+   "related": [
+    "fuzzer"
+   ],
+   "from": "L9"
+  },
+  "ethical": {
+   "name": "Ethical hacker",
+   "full": "Ethical hacker",
+   "what": "A person who attacks a system with permission, to make it safer.",
+   "plain": "A friendly attacker.",
+   "background": "Girls' L9, slide 15.",
+   "related": [
+    "pentest"
+   ],
+   "from": "L9"
+  },
+  "compliance": {
+   "name": "Compliance",
+   "full": "Compliance",
+   "what": "Following the laws and rules that apply to the organization.",
+   "plain": "Doing what the rules say.",
+   "background": "Girls' L9, slide 15.",
+   "related": [
+    "pentest"
+   ],
+   "from": "L9"
+  },
+  "remediation": {
+   "name": "Remediation",
+   "full": "Remediation",
+   "what": "Fixing the vulnerabilities that were found.",
+   "plain": "Repairing the holes.",
+   "background": "Girls' L9, slide 16. It is followed by retesting.",
+   "related": [
+    "pentest"
+   ],
+   "from": "L9"
+  },
+  "portscan": {
+   "name": "Port scanning",
+   "full": "Port scanning",
+   "what": "Checking which ports (network doors) of a computer are open.",
+   "plain": "Trying every door handle.",
+   "background": "Girls' L9, slide 17. Nmap does it.",
+   "related": [
+    "pentest"
+   ],
+   "from": "L9"
   }
  },
  "sheet": "Chapter 8 summary sheet",
@@ -1246,6 +2448,21 @@
   {
    "t": "Frameworks",
    "h": "<p>OWASP WSTG · NIST SP 800-115 · PTES · OSSTMM.</p>"
+  },
+  {
+   "t": "Testing stages",
+   "h": "<table><thead><tr><th>Stage</th><th>Who</th><th>Types</th></tr></thead><tbody><tr><td>Development</td><td>The developers</td><td>Unit (methods), component (interactions), system (whole)</td></tr><tr><td>Release</td><td>A separate team</td><td>Requirements-based, scenario (story), performance (load grows)</td></tr><tr><td>User</td><td>Users or customers</td><td>Alpha (developer's site), beta (user's end, larger group), acceptance (customer's own data)</td></tr></tbody></table>",
+   "from": "L7"
+  },
+  {
+   "t": "Fuzzing",
+   "h": "<table><tbody><tr><td>Mutation-based</td><td>Modifies valid inputs</td></tr><tr><td>Generation-based</td><td>From scratch, with a model of the format</td></tr><tr><td>Coverage-guided</td><td>Looks for new code paths (AFL++, LibFuzzer)</td></tr><tr><td>Web</td><td>ffuf, Burp Suite</td></tr></tbody></table>",
+   "from": "L9"
+  },
+  {
+   "t": "Pen test: the girls' five phases",
+   "h": "<p>Planning and approval → scanning → exploitation → analysis and reporting → remediation and retesting. Tools: Nmap (discovery, ports), Metasploit (exploit), Wireshark (traffic), Burp Suite (web).</p>",
+   "from": "L9"
   }
  ]
 }

@@ -5,6 +5,11 @@
  "short": "Static & dynamic",
  "minutes": 35,
  "source": "SEC3204 Software Security, Lecture 9: Static and Dynamic Analysis, Source and Binary (Green Stay hotel booking lab)",
+ "added": {
+  "name": "girls' slides",
+  "minutes": 15,
+  "source": "the girls' section slides L9 (Program Analysis and Testing)"
+ },
  "big": "Two questions give four methods: do you run it ({staticana|static} or {dynana|dynamic}), and do you examine {sourcean|source} or {binaryan|binary}? Static sees every path but may report false issues; dynamic gives real evidence for the inputs tried. Java compiles to {bytecode|bytecode} that keeps names, so {javap|javap} can read it. In the Green Stay hotel app, read the {paramq9|parameterized} overlap query, run the JAR and check {statuscode|status codes} with {devtools|DevTools} and {curl|curl}, and remember what tests miss: a {race9|race}, an open {h2console|H2 console}.",
  "map": [
   [
@@ -125,6 +130,82 @@
      ]
     }
    ]
+  },
+  {
+   "id": "s6",
+   "from": "L9, slides 3–5",
+   "title": "Three ways to check a program",
+   "html": "<p>The girls' slides compare three ways to gain confidence that software works correctly:</p><table><thead><tr><th></th><th>{gtesting|Testing}</th><th>{codeaudit|Code auditing}</th><th>{staticana|Static analysis}</th></tr></thead><tbody><tr><td><b>Idea</b></td><td>Make sure the program runs correctly on a <b>set of inputs</b></td><td>Convince <b>someone else</b> that your source code is correct</td><td>Analyze the code <b>without running it</b>. The computer does what a human might do in a code review</td></tr><tr><td><b>Benefits</b></td><td>A {concretefail|concrete failure} proves that there is an issue and helps you fix it</td><td>Humans can {generalize|generalize} beyond single runs</td><td>Much higher {gcoverage|coverage}: it reasons about many possible runs, sometimes all of them, which gives a {guarantee|guarantee}. It also works on incomplete programs, such as {glibrary|libraries}</td></tr><tr><td><b>Drawbacks</b></td><td>Expensive and difficult. Hard to cover all {codepath|code paths}. No guarantees</td><td>Expensive and hard. No guarantees</td><td>It can analyze only limited {gproperty|properties}. It may miss some errors or have {falsealarm|false alarms}</td></tr></tbody></table><p><b>Easy way to remember:</b> testing looks at <b>some</b> runs, an auditor <b>thinks</b> about the code, and static analysis reasons about <b>many or all</b> runs.</p>",
+   "cue": {
+    "q": "What is the main benefit and the main drawback of static analysis?",
+    "a": "Benefit: much higher coverage, because it reasons about many possible runs, sometimes all. Drawback: only limited properties, with missed errors or false alarms."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which method is it?",
+     "bins": [
+      "Testing",
+      "Code auditing",
+      "Static analysis"
+     ],
+     "items": [
+      {
+       "t": "The program crashes on one input, so you know there is a problem",
+       "bin": 0,
+       "why": "A concrete failure proves the issue."
+      },
+      {
+       "t": "A colleague reads your code, and you explain why it is correct",
+       "bin": 1,
+       "why": "You convince someone else."
+      },
+      {
+       "t": "A tool reports a problem in a library that can't run on its own",
+       "bin": 2,
+       "why": "It can reason about incomplete programs."
+      },
+      {
+       "t": "A tool warns about a line that is really safe",
+       "bin": 2,
+       "why": "It may have false alarms."
+      },
+      {
+       "t": "Many inputs are tried, but some code paths are never reached",
+       "bin": 0,
+       "why": "It is hard to cover all code paths."
+      },
+      {
+       "t": "A person sees that a mistake would appear in many runs, not just one",
+       "bin": 1,
+       "why": "Humans can generalize beyond single runs."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Which method can sometimes give a guarantee, and why?",
+    "explanation": "It sometimes reasons about all possible runs of the program.",
+    "hints": [
+     "Two of the three methods have “no guarantees” on the slides."
+    ],
+    "answer": "Static analysis: it can cover all runs",
+    "wrong": [
+     {
+      "text": "Testing: a failure proves an issue",
+      "why": "That proves one problem. It gives no guarantee about the other runs."
+     },
+     {
+      "text": "Code auditing: humans can generalize",
+      "why": "That is its benefit, but the slides say it gives no guarantees."
+     },
+     {
+      "text": "Testing: it covers every code path",
+      "why": "The slides say it is hard to cover all code paths."
+     }
+    ]
+   }
   },
   {
    "id": "s1",
@@ -428,6 +509,77 @@
    ]
   },
   {
+   "id": "s7",
+   "from": "L9, slides 18–22",
+   "title": "Sandboxing, and how malware avoids it",
+   "html": "<p>{sandboxing|Sandboxing} creates an <b>isolated, secure environment</b>, a “sandbox”. There you can test or run untrusted programs, code or files <b>without risking the host device or the network</b>. It is used to study possible threats, such as {zeroday|zero-day malware}.</p><p>Malware tries to avoid being studied. The slides give three common {evasion|evasion techniques}:</p><table><thead><tr><th>Technique</th><th>How it works</th></tr></thead><tbody><tr><td>Sensing the sandbox</td><td>A sandbox differs slightly from a real user's system. When the malware notices this, it <b>pauses its dangerous activity</b></td></tr><tr><td>Using weak points and gaps</td><td>It uses something the sandbox <b>can't work on</b>, such as mysterious file types or very large files</td></tr><tr><td>{ctxtrigger|Context-aware triggering}</td><td>A {logicbomb|logic bomb} <b>waits</b>: for a certain time, or for something that normally happens only on a real user's system, such as a restart or mouse and keyboard use</td></tr></tbody></table><p><b>Don't mix them up:</b> sensing = it knows it is being watched and stops. Triggering = it waits for a signal from a real user.</p>",
+   "cue": {
+    "q": "What are the three common sandbox evasion techniques?",
+    "a": "Sensing the sandbox, using its weak points and gaps, and context-aware triggering."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which evasion technique?",
+     "bins": [
+      "Sensing the sandbox",
+      "Weak points and gaps",
+      "Context-aware triggering"
+     ],
+     "items": [
+      {
+       "t": "A very large file that the sandbox can't process",
+       "bin": 1,
+       "why": "It is too big for the sandbox."
+      },
+      {
+       "t": "The program notices a small difference from a real system and pauses",
+       "bin": 0,
+       "why": "It has identified the sandbox."
+      },
+      {
+       "t": "The harmful code runs only after a restart",
+       "bin": 2,
+       "why": "A restart is typical of a real user's system."
+      },
+      {
+       "t": "A strange file type that the sandbox doesn't know",
+       "bin": 1,
+       "why": "The sandbox can't work on it."
+      },
+      {
+       "t": "The code waits for a specific time before it acts",
+       "bin": 2,
+       "why": "This is a logic bomb."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "Malware does nothing until somebody moves the mouse. Which technique is this?",
+    "explanation": "It waits for something that is normally seen only on a real user's system.",
+    "hints": [
+     "It is waiting for a trigger."
+    ],
+    "answer": "Context-aware triggering",
+    "wrong": [
+     {
+      "text": "Sensing the sandbox",
+      "why": "Then it would notice a difference in the environment and pause."
+     },
+     {
+      "text": "Using weak points and gaps",
+      "why": "That is about files the sandbox can't work on."
+     },
+     {
+      "text": "Tainted flow analysis",
+      "why": "That is a way to find unsafe input, not an evasion technique."
+     }
+    ]
+   }
+  },
+  {
    "id": "s5",
    "title": "What tests don't reveal",
    "html": "<p>A careful reviewer of Green Stay may still raise issues that <b>no test above would show</b>:</p><table><thead><tr><th>Finding</th><th>Why it matters</th></tr></thead><tbody><tr><td>The overlap check and the insert are two separate statements</td><td>{race9|Race condition}: two requests at the same moment could both pass</td></tr><tr><td>New booking's id read with <code>SELECT MAX(id)</code></td><td>Under concurrent use it may return another guest's row</td></tr><tr><td><code>GET /api/bookings</code> returns every guest name to any visitor</td><td>No accounts or authentication: private data is exposed</td></tr><tr><td>{h2console|H2 console} at /db-console, user sa, empty password</td><td>Anyone can query the database</td></tr><tr><td>Names shown with <code>textContent</code></td><td>Good: markup in a name is shown as plain text, not run</td></tr></tbody></table><p>These are acceptable in a classroom prototype, and show why you combine static review with dynamic tests.</p><p><b>Lab report fields:</b> method, input or artifact, expected result, observed result, evidence (code line, rule, status, response, bytecode), conclusion, one limitation.</p>",
@@ -501,6 +653,223 @@
      ]
     }
    ]
+  },
+  {
+   "id": "s8",
+   "from": "L9, slides 7–8",
+   "title": "The halting problem: why no tool can be perfect",
+   "html": "<p><b>The question:</b> can we write a program that determines whether <b>any other program</b> will eventually stop (<b>halt</b>) or run forever?</p><div class=\"flow\"><em>Program P →</em> <em>The analyzer →</em> <span>Does P always stop?</span></div><p><b>The answer is no.</b> Alan Turing proved that it is impossible to build a program that solves this correctly for <b>all</b> possible programs. Such an analyzer will fail to give an answer for at least some programs or some inputs. This is the {halting|halting problem}.</p><p><b>What it implies:</b></p><ul><li>You cannot perfectly detect all bugs or malware.</li><li>You cannot guarantee that a program is safe in all cases.</li><li>Some problems are fundamentally {undecidable|undecidable}.</li></ul><p><b>Other undecidable questions about security:</b></p><ul><li>Are all accesses <code>a[i]</code> {inbounds|in bounds}?</li><li>Does this SQL string come from a {taint|tainted} source?</li><li>Is this pointer used after its memory is {freed|freed}?</li><li>Do any variables experience {datarace|data races}?</li></ul><table><thead><tr><th>In short, you cannot</th><th>In practice this means</th></tr></thead><tbody><tr><td>Detect all vulnerabilities. Predict all behaviors</td><td>Security is never perfect. Tools are approximate. Continuous testing is required</td></tr></tbody></table>",
+   "cue": {
+    "q": "What did Alan Turing prove?",
+    "a": "It is impossible to build a program that decides, for all possible programs, whether they stop or run forever."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Possible or impossible?",
+     "bins": [
+      "Possible",
+      "Impossible"
+     ],
+     "items": [
+      {
+       "t": "One analyzer that decides for every program whether it stops",
+       "bin": 1,
+       "why": "This is the halting problem."
+      },
+      {
+       "t": "A tool that finds many real bugs",
+       "bin": 0,
+       "why": "A useful tool doesn't have to be perfect."
+      },
+      {
+       "t": "A guarantee that any given program is safe in all cases",
+       "bin": 1,
+       "why": "The halting problem rules this out."
+      },
+      {
+       "t": "Checking a library that isn't a complete program",
+       "bin": 0,
+       "why": "Static analysis can reason about incomplete programs."
+      },
+      {
+       "t": "Detecting all malware perfectly",
+       "bin": 1,
+       "why": "You cannot perfectly detect all bugs or malware."
+      },
+      {
+       "t": "Reasoning about all runs of some programs",
+       "bin": 0,
+       "why": "Static analysis can sometimes do this. It can't do it for every program."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A company says its scanner finds every bug in every program. What does the halting problem say?",
+    "explanation": "It is impossible to detect all bugs perfectly, whatever tool you buy.",
+    "hints": [
+     "Look at the word “every”."
+    ],
+    "answer": "No such scanner can exist",
+    "wrong": [
+     {
+      "text": "The scanner needs a faster computer",
+      "why": "Speed doesn't help. The problem can't be solved for all programs."
+     },
+     {
+      "text": "The scanner works if the code is short",
+      "why": "The claim is about every program, and that is impossible."
+     },
+     {
+      "text": "Only a human auditor can do this",
+      "why": "Code auditing gives no guarantees either."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s9",
+   "from": "L9, slides 9 and 23",
+   "title": "Perfect static analysis is impossible, useful analysis is not",
+   "html": "<p>Because of the halting problem, <b>perfect</b> static analysis is not possible. But <b>useful</b> static analysis is perfectly possible, despite three problems:</p><table><thead><tr><th>Problem</th><th>What happens</th></tr></thead><tbody><tr><td>{nonterm|Nontermination}</td><td>The analyzer never finishes</td></tr><tr><td>{falsealarm|False alarms}</td><td>The errors it claims are not really errors</td></tr><tr><td>{missederr|Missed errors}</td><td>It reports nothing, but there is an error. “No error reports” does <b>not</b> mean “error free”</td></tr></tbody></table><div class=\"note\"><b>Same ideas, other names.</b> Chapter 8 calls a false alarm a <b>false positive</b> and a missed error a <b>false negative</b>.</div><p>The slides end with this thought: “Secure systems are not those without vulnerabilities, but those designed to minimize risk and recover effectively.”</p>",
+   "cue": {
+    "q": "What are the three problems of static analysis tools?",
+    "a": "Nontermination, false alarms and missed errors."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "Which problem is it?",
+     "bins": [
+      "Nontermination",
+      "False alarm",
+      "Missed error"
+     ],
+     "items": [
+      {
+       "t": "The tool has been running for days and gives no result",
+       "bin": 0,
+       "why": "The analyzer never finishes."
+      },
+      {
+       "t": "The tool marks a line, but the line is safe",
+       "bin": 1,
+       "why": "The claimed error isn't real."
+      },
+      {
+       "t": "The report is empty, and a week later a crash shows a bug",
+       "bin": 2,
+       "why": "The bug was there, but nobody was told."
+      },
+      {
+       "t": "Developers check ten warnings, and none is a real problem",
+       "bin": 1,
+       "why": "Ten claims, no real errors."
+      },
+      {
+       "t": "The tool lists one bug and says nothing about a second one",
+       "bin": 2,
+       "why": "The second bug isn't in the report."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "A static analyzer gives an empty report. What can you conclude?",
+    "explanation": "No error reports is not the same as error free.",
+    "hints": [
+     "Which of the three problems makes a report shorter than it should be?"
+    ],
+    "answer": "There may still be missed errors",
+    "wrong": [
+     {
+      "text": "The program is free of errors",
+      "why": "This is the mistake the slides warn about."
+     },
+     {
+      "text": "The analyzer did not terminate",
+      "why": "It gave a report, so it finished."
+     },
+     {
+      "text": "The report is a false alarm",
+      "why": "A false alarm is an error that is claimed but not real."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s10",
+   "from": "L9, slide 11",
+   "title": "Tainted flow analysis: follow untrusted data",
+   "html": "<p>The root cause of many attacks is <b>trusting unvalidated input</b>. Input from the user is {taint|tainted}. The trouble starts when the program uses it as if it were <b>untainted</b> (clean).</p><p>Three places that expect untainted data:</p><table><thead><tr><th>Where the data goes</th><th>What the code assumes</th></tr></thead><tbody><tr><td>The source string of {strcpy|<code>strcpy</code>}</td><td>It is not longer than the target buffer</td></tr><tr><td>The {formatstr|format string} of <code>printf</code></td><td>It contains no {formatspec|format specifiers}</td></tr><tr><td>A form field used in an SQL query</td><td>It contains no SQL commands</td></tr></tbody></table><p>{taintana|Taint analysis} follows the data through the program:</p><div class=\"flow\"><em>Input from the user (tainted) →</em> <em>{sanitize|Sanitize} it →</em> <span>A critical part of the application</span></div><p>It is crucial for making sure that dangerous data is properly sanitized <b>before</b> it reaches the critical parts.</p>",
+   "cue": {
+    "q": "What is the root cause of many attacks, and what does taint analysis make sure of?",
+    "a": "Trusting unvalidated input. Taint analysis makes sure that dangerous data is sanitized before it reaches critical parts."
+   },
+   "extras": [
+    {
+     "kind": "sort",
+     "title": "What does the code assume about the tainted data?",
+     "bins": [
+      "It fits in the buffer",
+      "It has no format specifiers",
+      "It has no SQL commands"
+     ],
+     "items": [
+      {
+       "t": "The user's name is copied with <code>strcpy</code>",
+       "bin": 0,
+       "why": "The source string must not be longer than the target buffer."
+      },
+      {
+       "t": "The user's comment is the first argument of <code>printf</code>",
+       "bin": 1,
+       "why": "The first argument is the format string."
+      },
+      {
+       "t": "A search word is joined into a <code>SELECT</code> query",
+       "bin": 2,
+       "why": "A command inside the word would change the query."
+      },
+      {
+       "t": "A file name from the user is copied into a small array",
+       "bin": 0,
+       "why": "A long name would run past the end."
+      },
+      {
+       "t": "A login name is placed inside an SQL string",
+       "bin": 2,
+       "why": "This is how SQL injection starts."
+      }
+     ]
+    }
+   ],
+   "check": {
+    "type": "mc",
+    "question": "What does “tainted” mean in taint analysis?",
+    "explanation": "It can't be trusted until it has been checked or sanitized.",
+    "hints": [
+     "Who could have written this data?"
+    ],
+    "answer": "Data that came from the user",
+    "wrong": [
+     {
+      "text": "Data that is already encrypted",
+      "why": "Encryption has nothing to do with it."
+     },
+     {
+      "text": "Data that nobody uses any more",
+      "why": "Tainted data is dangerous because the program does use it."
+     },
+     {
+      "text": "Data that was cleaned before use",
+      "why": "That is the opposite: sanitized data."
+     }
+    ]
+   }
   }
  ],
  "quiz": [
@@ -855,6 +1224,248 @@
      "why": "That isn't what makes the console a finding."
     }
    ]
+  },
+  {
+   "id": "q16",
+   "from": "L9, slides 3–5",
+   "type": "mc",
+   "question": "What is the benefit of a concrete failure found by testing?",
+   "explanation": "You have an input that shows the problem.",
+   "answer": "It proves the issue and helps to fix it",
+   "wrong": [
+    {
+     "text": "It guarantees there are no other issues",
+     "why": "Testing gives no guarantees."
+    },
+    {
+     "text": "It shows how all the code paths behave",
+     "why": "One failure is one run on one path."
+    },
+    {
+     "text": "It convinces an auditor the code is right",
+     "why": "It shows that something is wrong."
+    }
+   ]
+  },
+  {
+   "id": "q17",
+   "from": "L9, slides 3–5",
+   "type": "mc",
+   "question": "Why can static analysis reach higher coverage than testing?",
+   "explanation": "Sometimes it reasons about all of them, without running the program.",
+   "answer": "It reasons about many possible runs",
+   "wrong": [
+    {
+     "text": "It runs the program with many inputs",
+     "why": "It doesn't run the program at all."
+    },
+    {
+     "text": "It asks many people to read the code",
+     "why": "That is closer to code auditing."
+    },
+    {
+     "text": "It checks complete programs and nothing else",
+     "why": "It can check incomplete programs, such as libraries."
+    }
+   ]
+  },
+  {
+   "id": "q18",
+   "from": "L9, slides 3–5",
+   "type": "mc",
+   "question": "Which of these is a drawback of static analysis?",
+   "explanation": "It may also miss errors or have false alarms.",
+   "answer": "It analyzes only limited properties",
+   "wrong": [
+    {
+     "text": "It needs a complete program that can run",
+     "why": "It works without running, even on incomplete programs."
+    },
+    {
+     "text": "It sees the result of a single run",
+     "why": "That is a limit of testing. Static analysis reasons about many runs."
+    },
+    {
+     "text": "It has to convince another person",
+     "why": "That is the idea of code auditing."
+    }
+   ]
+  },
+  {
+   "id": "q19",
+   "from": "L9, slides 7–8",
+   "type": "mc",
+   "question": "What question does the halting problem ask?",
+   "explanation": "Turing proved that no program can answer this for all programs.",
+   "answer": "Will any given program stop or run forever?",
+   "wrong": [
+    {
+     "text": "Will a program run faster on a new computer?",
+     "why": "The halting problem isn't about speed."
+    },
+    {
+     "text": "Will a program stop when its user logs off?",
+     "why": "It is about programs in general, not about users."
+    },
+    {
+     "text": "Will a program accept input that is tainted?",
+     "why": "That is about taint analysis."
+    }
+   ]
+  },
+  {
+   "id": "q20",
+   "from": "L9, slides 7–8",
+   "type": "mc",
+   "question": "Which question is undecidable, according to the slides?",
+   "explanation": "The slides also list array bounds, tainted SQL strings and data races.",
+   "answer": "Is this pointer used after its memory is freed?",
+   "wrong": [
+    {
+     "text": "Is this penetration test approved by the owner?",
+     "why": "The organization simply says yes or no."
+    },
+    {
+     "text": "Is this tool made for fuzzing web requests?",
+     "why": "You can look this up."
+    },
+    {
+     "text": "Is this file larger than the sandbox allows?",
+     "why": "The size of a file can be measured."
+    }
+   ]
+  },
+  {
+   "id": "q21",
+   "from": "L9, slides 7–8",
+   "type": "mc",
+   "question": "What do the slides conclude for daily practice?",
+   "explanation": "Security is never perfect and tools are approximate.",
+   "answer": "Continuous testing is required",
+   "wrong": [
+    {
+     "text": "One perfect tool is enough",
+     "why": "No tool can be perfect."
+    },
+    {
+     "text": "Testing can stop after the release",
+     "why": "The slides ask for continuous testing."
+    },
+    {
+     "text": "Static analysis isn't worth using",
+     "why": "Useful static analysis is perfectly possible."
+    }
+   ]
+  },
+  {
+   "id": "q22",
+   "from": "L9, slides 9 and 23",
+   "type": "mc",
+   "question": "Which three problems can a useful static analyzer still have?",
+   "explanation": "It is useful despite these problems.",
+   "answer": "Nontermination, false alarms, missed errors",
+   "wrong": [
+    {
+     "text": "Memory leaks, integer overflows, crashes",
+     "why": "These are bugs that fuzzing finds in programs."
+    },
+    {
+     "text": "Sensing, weak points, context triggers",
+     "why": "These are ways to avoid a sandbox."
+    },
+    {
+     "text": "Scanning, exploitation, reporting",
+     "why": "These are phases of penetration testing."
+    }
+   ]
+  },
+  {
+   "id": "q23",
+   "from": "L9, slide 11",
+   "type": "mc",
+   "question": "What is the root cause of many attacks, according to the slides?",
+   "explanation": "Input from the user is tainted until it is checked.",
+   "answer": "Trusting input that was not validated",
+   "wrong": [
+    {
+     "text": "Running programs inside a sandbox",
+     "why": "A sandbox protects the host device."
+    },
+    {
+     "text": "Using tools that give false alarms",
+     "why": "False alarms cost time. They don't cause attacks."
+    },
+    {
+     "text": "Testing the program only by hand",
+     "why": "The slides don't name this as the root cause."
+    }
+   ]
+  },
+  {
+   "id": "q24",
+   "from": "L9, slide 11",
+   "type": "mc",
+   "question": "A form field goes into an SQL query. What does the query expect of it?",
+   "explanation": "If it is tainted, commands in it could change the query.",
+   "answer": "No SQL commands inside",
+   "wrong": [
+    {
+     "text": "No format specifiers inside",
+     "why": "That is expected of the format string of printf."
+    },
+    {
+     "text": "Fewer characters than a buffer",
+     "why": "That is expected of the source string of strcpy."
+    },
+    {
+     "text": "No spaces or capital letters",
+     "why": "The slides don't ask for this."
+    }
+   ]
+  },
+  {
+   "id": "q25",
+   "from": "L9, slides 18–22",
+   "type": "mc",
+   "question": "What is a sandbox used for?",
+   "explanation": "The host device and the network are not put at risk.",
+   "answer": "Running untrusted code in isolation",
+   "wrong": [
+    {
+     "text": "Keeping a backup of the user's files",
+     "why": "The slides don't describe a backup."
+    },
+    {
+     "text": "Making trusted programs run faster",
+     "why": "It is about safety, not speed."
+    },
+    {
+     "text": "Storing passwords in a hashed form",
+     "why": "That protects a password file."
+    }
+   ]
+  },
+  {
+   "id": "q26",
+   "from": "L9, slides 18–22",
+   "type": "mc",
+   "question": "What does malware do when it senses a sandbox?",
+   "explanation": "Then the sandbox sees nothing harmful.",
+   "answer": "It pauses its dangerous activity",
+   "wrong": [
+    {
+     "text": "It sends a report to the developers",
+     "why": "Malware hides. It doesn't report itself."
+    },
+    {
+     "text": "It deletes the file types it can't read",
+     "why": "File types are about the sandbox's gaps."
+    },
+    {
+     "text": "It restarts the user's own computer",
+     "why": "A restart is something a logic bomb may wait for."
+    }
+   ]
   }
  ],
  "glossary": {
@@ -998,6 +1609,330 @@
    "related": [
     "devtools"
    ]
+  },
+  "gtesting": {
+   "name": "Testing",
+   "full": "Testing",
+   "what": "Running the program on a set of inputs to make sure it works correctly.",
+   "plain": "Try it and see.",
+   "background": "Girls' L9, slide 3. Hard to cover all code paths, and it gives no guarantees.",
+   "related": [
+    "codeaudit",
+    "staticana",
+    "codepath"
+   ],
+   "from": "L9"
+  },
+  "codeaudit": {
+   "name": "Code auditing",
+   "full": "Code auditing",
+   "what": "A person reads the source code, and you convince them that it is correct.",
+   "plain": "Explain your code to somebody who checks it.",
+   "background": "Girls' L9, slide 4. Humans can generalize beyond single runs, but it is expensive and hard.",
+   "related": [
+    "gtesting",
+    "staticana"
+   ],
+   "from": "L9"
+  },
+  "concretefail": {
+   "name": "Concrete failure",
+   "full": "Concrete failure",
+   "what": "A real run in which the program goes wrong.",
+   "plain": "It broke, and you saw it happen.",
+   "background": "Girls' L9, slide 3. It proves the issue and helps you fix it.",
+   "related": [
+    "gtesting"
+   ],
+   "from": "L9"
+  },
+  "generalize": {
+   "name": "Generalize",
+   "full": "Generalize",
+   "what": "To go from one example to a rule about many cases.",
+   "plain": "If it happens here, it happens there too.",
+   "background": "Girls' L9, slide 4. People can do this when they read code.",
+   "related": [
+    "codeaudit"
+   ],
+   "from": "L9"
+  },
+  "gcoverage": {
+   "name": "Coverage",
+   "full": "Coverage",
+   "what": "How much of the program's possible behavior a method looks at.",
+   "plain": "How much did we check?",
+   "background": "Girls' L9, slide 5. Static analysis has much higher coverage than testing.",
+   "related": [
+    "codepath",
+    "staticana"
+   ],
+   "from": "L9"
+  },
+  "guarantee": {
+   "name": "Guarantee",
+   "full": "Guarantee",
+   "what": "A promise that something is true for all runs of the program.",
+   "plain": "It is certain, not just likely.",
+   "background": "Girls' L9, slide 5. Static analysis can sometimes give one. Testing and auditing can't.",
+   "related": [
+    "staticana"
+   ],
+   "from": "L9"
+  },
+  "glibrary": {
+   "name": "Library",
+   "full": "Library",
+   "what": "Ready-made code that other programs use. It isn't a complete program.",
+   "plain": "A box of parts.",
+   "background": "Girls' L9, slide 5. Static analysis can check it without a complete program.",
+   "related": [
+    "staticana"
+   ],
+   "from": "L9"
+  },
+  "codepath": {
+   "name": "Code path",
+   "full": "Code path",
+   "what": "One possible way through the code, depending on the input.",
+   "plain": "Which branches the program takes.",
+   "background": "Girls' L9, slides 3 and 13. Testing can hardly cover all of them.",
+   "related": [
+    "gcoverage"
+   ],
+   "from": "L9"
+  },
+  "gproperty": {
+   "name": "Property",
+   "full": "Property",
+   "what": "Something that is true or false about a program, such as “it never reads outside its arrays”.",
+   "plain": "A question about the program with a yes or no answer.",
+   "background": "Girls' L9, slides 5 and 8. Static analysis can check only some of them.",
+   "related": [
+    "undecidable"
+   ],
+   "from": "L9"
+  },
+  "falsealarm": {
+   "name": "False alarm",
+   "full": "False alarm",
+   "what": "An error that the tool claims, but that isn't really an error.",
+   "plain": "The tool cried wolf.",
+   "background": "Girls' L9, slides 5 and 9. Chapter 8 calls it a false positive.",
+   "related": [
+    "missederr",
+    "nonterm"
+   ],
+   "from": "L9"
+  },
+  "sandboxing": {
+   "name": "Sandboxing",
+   "full": "Sandboxing",
+   "what": "Running untrusted programs, code or files in an isolated, secure environment.",
+   "plain": "A safe playground for dangerous toys.",
+   "background": "Girls' L9, slide 18.",
+   "related": [
+    "zeroday",
+    "evasion"
+   ],
+   "from": "L9"
+  },
+  "zeroday": {
+   "name": "Zero-day malware",
+   "full": "Zero-day malware",
+   "what": "Malware that uses a weakness nobody has fixed yet.",
+   "plain": "So new that there is no repair.",
+   "background": "Girls' L9, slide 18. A sandbox helps to study it.",
+   "related": [
+    "sandboxing"
+   ],
+   "from": "L9"
+  },
+  "evasion": {
+   "name": "Sandbox evasion",
+   "full": "Sandbox evasion",
+   "what": "Tricks that malware uses so that a sandbox doesn't see its harmful behavior.",
+   "plain": "Good behavior while it is being watched.",
+   "background": "Girls' L9, slides 19 to 22. Three techniques.",
+   "related": [
+    "sandboxing",
+    "ctxtrigger",
+    "logicbomb"
+   ],
+   "from": "L9"
+  },
+  "ctxtrigger": {
+   "name": "Context-aware triggering",
+   "full": "Context-aware triggering",
+   "what": "The harmful code starts only when something happens that is typical of a real user's system.",
+   "plain": "It waits for a real person.",
+   "background": "Girls' L9, slide 22.",
+   "related": [
+    "logicbomb",
+    "evasion"
+   ],
+   "from": "L9"
+  },
+  "logicbomb": {
+   "name": "Logic bomb",
+   "full": "Logic bomb",
+   "what": "Code that waits for a certain time or event before it does harm.",
+   "plain": "A hidden timer.",
+   "background": "Girls' L9, slide 22. The event can be a restart, or mouse and keyboard use.",
+   "related": [
+    "ctxtrigger"
+   ],
+   "from": "L9"
+  },
+  "halting": {
+   "name": "Halting problem",
+   "full": "Halting problem",
+   "what": "The question whether any given program will stop or run forever. No program can answer it for all programs.",
+   "plain": "Will it ever stop?",
+   "background": "Girls' L9, slide 7. Proven by Alan Turing.",
+   "related": [
+    "undecidable",
+    "nonterm"
+   ],
+   "from": "L9"
+  },
+  "undecidable": {
+   "name": "Undecidable",
+   "full": "Undecidable",
+   "what": "No program can give the right answer in every case.",
+   "plain": "There is no perfect method.",
+   "background": "Girls' L9, slides 7 and 8. The halting problem is one example.",
+   "related": [
+    "halting"
+   ],
+   "from": "L9"
+  },
+  "inbounds": {
+   "name": "In bounds",
+   "full": "In bounds",
+   "what": "Inside the memory that belongs to the array.",
+   "plain": "Not past the end.",
+   "background": "Girls' L9, slide 8. <code>a[i]</code> is in bounds if i is a valid position.",
+   "related": [
+    "undecidable"
+   ],
+   "from": "L9"
+  },
+  "taint": {
+   "name": "Tainted",
+   "full": "Tainted",
+   "what": "Data that comes from the user and hasn't been checked.",
+   "plain": "Dirty until it is cleaned.",
+   "background": "Girls' L9, slide 11. The opposite is untainted.",
+   "related": [
+    "taintana",
+    "sanitize"
+   ],
+   "from": "L9"
+  },
+  "freed": {
+   "name": "Freed memory",
+   "full": "Freed memory",
+   "what": "Memory that the program has given back.",
+   "plain": "It isn't yours any more.",
+   "background": "Girls' L9, slide 8. Using a pointer to it afterwards is an error.",
+   "related": [
+    "undecidable"
+   ],
+   "from": "L9"
+  },
+  "datarace": {
+   "name": "Data race",
+   "full": "Data race",
+   "what": "Two parts of a program use the same variable at the same time, and at least one of them changes it.",
+   "plain": "Two hands on the same thing.",
+   "background": "Girls' L9, slide 8.",
+   "related": [
+    "undecidable"
+   ],
+   "from": "L9"
+  },
+  "nonterm": {
+   "name": "Nontermination",
+   "full": "Nontermination",
+   "what": "The analyzer never finishes.",
+   "plain": "It runs forever.",
+   "background": "Girls' L9, slide 9. It is one of the three problems a useful tool can still have.",
+   "related": [
+    "falsealarm",
+    "missederr",
+    "halting"
+   ],
+   "from": "L9"
+  },
+  "missederr": {
+   "name": "Missed error",
+   "full": "Missed error",
+   "what": "A real error that the tool doesn't report.",
+   "plain": "It is there, but nobody tells you.",
+   "background": "Girls' L9, slides 5 and 9. Chapter 8 calls it a false negative.",
+   "related": [
+    "falsealarm",
+    "nonterm"
+   ],
+   "from": "L9"
+  },
+  "strcpy": {
+   "name": "strcpy",
+   "full": "strcpy",
+   "what": "A C function that copies a string into a buffer. It doesn't check the length.",
+   "plain": "Copy until the text ends.",
+   "background": "Girls' L9, slide 11. The source string must not be longer than the target buffer.",
+   "related": [
+    "taint"
+   ],
+   "from": "L9"
+  },
+  "formatstr": {
+   "name": "Format string",
+   "full": "Format string",
+   "what": "The first argument of printf. It says how the output should look.",
+   "plain": "The pattern for printing.",
+   "background": "Girls' L9, slide 11. It should never come straight from the user.",
+   "related": [
+    "formatspec",
+    "taint"
+   ],
+   "from": "L9"
+  },
+  "formatspec": {
+   "name": "Format specifier",
+   "full": "Format specifier",
+   "what": "A sign such as <code>%s</code> or <code>%d</code> that tells printf to insert a value.",
+   "plain": "A gap to fill in.",
+   "background": "Girls' L9, slide 11.",
+   "related": [
+    "formatstr"
+   ],
+   "from": "L9"
+  },
+  "taintana": {
+   "name": "Taint analysis",
+   "full": "Taint analysis",
+   "what": "Following untrusted data through a program, to see that it is sanitized before it reaches critical parts.",
+   "plain": "Follow the dirty water.",
+   "background": "Girls' L9, slide 11. Also called tainted flow analysis.",
+   "related": [
+    "taint",
+    "sanitize"
+   ],
+   "from": "L9"
+  },
+  "sanitize": {
+   "name": "Sanitize",
+   "full": "Sanitize",
+   "what": "To clean data so that it is safe to use.",
+   "plain": "Wash it first.",
+   "background": "Girls' L9, slide 11. It must happen before the data reaches a critical part.",
+   "related": [
+    "taint"
+   ],
+   "from": "L9"
   }
  },
  "sheet": "Chapter 9 summary sheet",
@@ -1025,6 +1960,31 @@
   {
    "t": "Tests miss",
    "h": "<p>Check-then-insert race · SELECT MAX(id) · GET /api/bookings shows all names · H2 console sa / empty password. Good: textContent.</p>"
+  },
+  {
+   "t": "Three ways to check a program",
+   "h": "<table><thead><tr><th>Method</th><th>Good</th><th>Bad</th></tr></thead><tbody><tr><td>Testing</td><td>A concrete failure proves an issue</td><td>Hard to cover all paths, no guarantees</td></tr><tr><td>Code auditing</td><td>Humans generalize beyond single runs</td><td>Expensive, hard, no guarantees</td></tr><tr><td>Static analysis</td><td>High coverage, sometimes a guarantee, incomplete programs</td><td>Limited properties, missed errors, false alarms</td></tr></tbody></table>",
+   "from": "L9"
+  },
+  {
+   "t": "Halting problem",
+   "h": "<p>Turing: no program can decide for all programs whether they stop. So you cannot detect all bugs or malware, and you cannot guarantee safety in all cases. Security is never perfect, tools are approximate, continuous testing is required.</p>",
+   "from": "L9"
+  },
+  {
+   "t": "Useful, not perfect",
+   "h": "<p>Static analysis is useful despite nontermination, false alarms (false positives) and missed errors (false negatives). No error reports is not the same as error free.</p>",
+   "from": "L9"
+  },
+  {
+   "t": "Tainted data",
+   "h": "<table><tbody><tr><td>Tainted</td><td>Input from the user</td></tr><tr><td>strcpy</td><td>Assumes the string fits in the buffer</td></tr><tr><td>printf</td><td>Assumes no format specifiers in the format string</td></tr><tr><td>SQL query</td><td>Assumes no SQL commands in the form field</td></tr><tr><td>Fix</td><td>Sanitize before it reaches a critical part</td></tr></tbody></table>",
+   "from": "L9"
+  },
+  {
+   "t": "Sandbox evasion",
+   "h": "<table><tbody><tr><td>Sandbox</td><td>Isolated place to run untrusted code</td></tr><tr><td>Sensing</td><td>Notices the sandbox and pauses</td></tr><tr><td>Weak points</td><td>Strange file types, very large files</td></tr><tr><td>Context-aware</td><td>Logic bomb: waits for a time, a restart, mouse or keyboard use</td></tr></tbody></table>",
+   "from": "L9"
   }
  ]
 }
