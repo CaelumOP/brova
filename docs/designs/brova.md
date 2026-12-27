@@ -591,12 +591,12 @@ Repository `CaelumOP/brova`; live site `https://caelumop.github.io/brova/`. Tool
     * **Concurrency**: group `pages`, `cancel-in-progress: false`.
     * **Job `build`** (`ubuntu-latest`), in order:
       * `actions/checkout@v7`;
-      * `actions/setup-node@v7` with `node-version-file: .nvmrc` and `cache: npm`;
-      * steps "Install" (`npm ci`), "Unit tests" (`npm test`), "Source checks" (`npm run check`), and "Validate and build" (`npm run build`);
+      * `./.github/actions/check`, the one list of checks: `actions/setup-node@v7` with `node-version-file: .nvmrc` and `cache: npm`; "Install" (`npm ci`), "Unit tests" (`npm test`), "Source checks" (`npm run check`), "Validate and build" (`npm run build`), and the phone layout check (`npm run check:mobile`);
       * `actions/configure-pages@v6`;
       * `actions/upload-pages-artifact@v5` with `path: _site`.
     * **Job `deploy`** (needs `build`; environment `github-pages` with `url: ${{ steps.deployment.outputs.page_url }}`): `actions/deploy-pages@v5` with `id: deployment`.
     * The action versions are the latest releases as of 2026-11-02, checked on GitHub.
+    * **`.github/workflows/checks.yml`** runs the same `./.github/actions/check` on every pull request, with read-only permissions and without publishing. Its job is named `checks`, the name to require when protecting `main`.
     * **One-time setup**: repository Settings > Pages > Source: "GitHub Actions." No `.nojekyll` file is needed, because deploying through Actions does not run Jekyll.
 15. **Placeholders**, so the build's copy list exists from Phase 2 on:
     * `index.html`: one heading reading `Brova · بروفة — coming soon`, replaced in Phase 4;

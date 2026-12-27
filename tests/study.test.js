@@ -162,10 +162,15 @@ test("builds the study pages and their index", async (t) => {
   assert.deepEqual(result.problems, []);
   assert.ok(result.chapters > 0);
   const index = JSON.parse(await readFile(path.join(outDir, "data", "study", "index.json"), "utf8"));
-  assert.deepEqual(index.courses.map((c) => c.code), ["CS3019", "SEC3104", "SEC3204", "SEC3205", "SEC3302"]);
-  assert.deepEqual(index.courses[0].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-  assert.deepEqual(index.courses[2].chapters.map((c) => c.chapter), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-  assert.deepEqual(index.courses[3].chapters.map((c) => c.chapter), [5, 6, 7, 8, 10, 11, 12, 13]);
+  // The index lists every chapter file, in order. Read from the folder, so a new lecture or
+  // course needs no change here.
+  const studyDir = path.join(repo, "data", "study");
+  const onDisk = [];
+  for (const dir of (await readdir(studyDir)).sort()) {
+    const files = (await readdir(path.join(studyDir, dir))).sort();
+    onDisk.push([dir.toUpperCase(), files.map((file) => Number(file.slice(2, 4)))]);
+  }
+  assert.deepEqual(index.courses.map((c) => [c.code, c.chapters.map((ch) => ch.chapter)]), onDisk);
 
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
