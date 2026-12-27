@@ -5,7 +5,7 @@
 import { createHash } from "node:crypto";
 
 const TERM = /\{([^{}|]+)(?:\|([^{}]+))?\}/g;
-const DRAWN = /^[\s→←↑↓↔⇄⇅⇒⇐•·|]+|[\s→←↑↓↔⇄⇅⇒⇐•·|]+$/g; // arrows and bullets around a line are drawing, not words
+const DRAWN = /^[\s→←↑↓↔⇄⇅⇒⇐•·|✓✔]+|[\s→←↑↓↔⇄⇅⇒⇐•·|✓✔]+$/g; // arrows, bullets and check marks around a line are drawing, not words
 const LINE_TAGS = new Set(["p", "li", "ul", "ol", "table", "thead", "tbody", "tr", "td", "th", "div", "pre", "br", "span"]);
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
