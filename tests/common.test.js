@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  EXAM_ID_PATTERN, emptyState, errorReportUrl, loadState, questionReportUrl, truncate, updateState,
+  EXAM_ID_PATTERN, emptyState, errorReportUrl, loadState, questionReportUrl, readTimer, truncate, updateState,
 } from "../js/common.js";
 
 test("EXAM_ID_PATTERN accepts real IDs and rejects unsafe ones", () => {
@@ -94,4 +94,21 @@ test("errorReportUrl caps the stack and leaves out missing lines", () => {
 
   const bare = errorReportUrl({ message: { toString: () => "odd reason" }, pageUrl: "p", userAgent: "UA" });
   assert.deepEqual(bodyOf(bare).split("\n"), ["Page: p", "Message: odd reason", "Browser: UA"]);
+});
+
+test("the exam timer reads the clock, so sleeping does not stop it", () => {
+  const at = (seconds, last, limit) => readTimer({ startedAt: 1000, now: 1000 + seconds * 1000, last, limit });
+  assert.deepEqual(at(4.9, 3, 1800), { elapsed: 4, isUp: false, fiveLeft: false });
+  // Ten minutes asleep: no ticks came, but the time went on.
+  assert.equal(at(604, 4, 1800).elapsed, 604);
+  // The 5-minute warning comes once, also when the exact second was slept through.
+  assert.equal(at(1499, 1498, 1800).fiveLeft, false);
+  assert.equal(at(1500, 1499, 1800).fiveLeft, true);
+  assert.equal(at(1501, 1500, 1800).fiveLeft, false);
+  assert.equal(at(1620, 900, 1800).fiveLeft, true);
+  // Time up: never past the limit, and no warning at the same moment.
+  assert.deepEqual(at(5000, 900, 1800), { elapsed: 1800, isUp: true, fiveLeft: false });
+  // A stopwatch has no end, and a clock that is set back does not take time away.
+  assert.deepEqual(at(9000, 8999, -1), { elapsed: 9000, isUp: false, fiveLeft: false });
+  assert.equal(at(-3600, 50, 1800).elapsed, 50);
 });
