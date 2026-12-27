@@ -3,7 +3,7 @@
   "chapter": 9,
   "title": "IP Security (IPsec)",
   "short": "IPsec",
-  "minutes": 22,
+  "minutes": 29,
   "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 9 lecture slides",
   "big": "Most security tools protect one app at a time: TLS protects the web, PGP protects e-mail. {ipsec} protects traffic one layer lower, at {ip} itself, so <strong>every</strong> app on top is covered without changing it. It has two protocols that do the work, {ah} (authentication only) and {esp} (encryption, optionally with authentication), two ways of wrapping packets ({transport} and {tunnelmode}), a pair of databases that decide what to protect ({spd}) and how ({sad}), and a key-agreement protocol, {ike}, that sets up the keys. Picture the post office sealing every envelope, instead of asking every letter-writer to buy their own safe.",
   "map": [
@@ -285,7 +285,7 @@
     {
       "id": "s7",
       "title": "The Security Policy Database (SPD)",
-      "html": "<p>The {sad} says <em>how</em> an SA works. The {spd} says <em>which traffic</em> goes to which SA, or whether it's protected at all. Each SPD entry describes a subset of IP traffic using {selector|selectors} and points to an SA (one entry can match several SAs, and several entries can share one SA).</p><p>The selectors:</p><table><tr><td>Remote IP address</td><td>Single, a list or range, or a wildcard (mask). Lists and wildcards let many destinations share one SA.</td></tr><tr><td>Local IP address</td><td>Same options, for the source side.</td></tr><tr><td>Next layer protocol</td><td>The protocol running over IP (TCP, UDP, or ICMP, the protocol for network error messages).</td></tr><tr><td>Name</td><td>A user ID from the operating system. Not a packet field, but available if IPsec runs on the same OS as the user.</td></tr><tr><td>Local and remote ports</td><td>Single TCP or UDP {port|ports}, a list, or a wildcard.</td></tr></table><p>The textbook's host SPD example shows the three possible actions: <strong>BYPASS</strong> (send without IPsec, e.g. IKE's own traffic on UDP port 500, ICMP, or HTTPS on port 443 that is already encrypted by TLS), <strong>PROTECT</strong> (use ESP, e.g. for the company's internal network), and <strong>DISCARD</strong> (drop it, e.g. all traffic to a blocked network).</p>",
+      "html": "<p>The {sad} says <em>how</em> an SA works. The {spd} says <em>which traffic</em> goes to which SA, or whether it's protected at all. Each SPD entry describes a subset of IP traffic using {selector|selectors} and points to an SA (one entry can match several SAs, and several entries can share one SA).</p><p>The selectors:</p><table><tr><td>Remote IP address</td><td>Single, a list or range, or a wildcard (mask). Lists and wildcards let many destinations share one SA.</td></tr><tr><td>Local IP address</td><td>Same options, for the source side.</td></tr><tr><td>Next layer protocol</td><td>The protocol running over IP (TCP, UDP, or ICMP, the protocol for network error messages).</td></tr><tr><td>Name</td><td>A user ID from the operating system. Not a packet field, but available if IPsec runs on the same OS as the user.</td></tr><tr><td>Local and remote ports</td><td>Single TCP or UDP {port|ports}, a list, or a wildcard.</td></tr></table><p>The textbook's host SPD example shows the three possible actions: <strong>BYPASS</strong> (send without IPsec, e.g. IKE's own traffic on UDP port 500, ICMP, or HTTPS on port 443 that is already encrypted by TLS), <strong>PROTECT</strong> (use ESP, e.g. for the company's internal network), and <strong>DISCARD</strong> (drop it, e.g. all traffic to a blocked network).</p><p>In the example, the host has the address 1.2.3.101. The basic company network is 1.2.3.0/24. A secure LAN, called the {dmz}, is 1.2.4.0/24. The host may connect to the server 1.2.4.10 in the DMZ. A star (*) means \"any\", and {cidr|/24} means a whole network.</p><p><strong>Table 9.2. Host SPD example</strong></p><table><tr><th>Protocol</th><th>Local IP</th><th>Port</th><th>Remote IP</th><th>Port</th><th>Action</th><th>Comment</th></tr><tr><td>UDP</td><td>1.2.3.101</td><td>500</td><td>*</td><td>500</td><td>BYPASS</td><td>IKE</td></tr><tr><td>{icmp|ICMP}</td><td>1.2.3.101</td><td>*</td><td>*</td><td>*</td><td>BYPASS</td><td>Error messages</td></tr><tr><td>*</td><td>1.2.3.101</td><td>*</td><td>1.2.3.0/24</td><td>*</td><td>PROTECT: {esp|ESP} in transport mode</td><td>Encrypt intranet traffic</td></tr><tr><td>TCP</td><td>1.2.3.101</td><td>*</td><td>1.2.4.10</td><td>80</td><td>PROTECT: ESP in transport mode</td><td>Encrypt to server</td></tr><tr><td>TCP</td><td>1.2.3.101</td><td>*</td><td>1.2.4.10</td><td>443</td><td>BYPASS</td><td>TLS: avoid double encryption</td></tr><tr><td>*</td><td>1.2.3.101</td><td>*</td><td>1.2.4.0/24</td><td>*</td><td>DISCARD</td><td>Others in DMZ</td></tr><tr><td>*</td><td>1.2.3.101</td><td>*</td><td>*</td><td>*</td><td>BYPASS</td><td>Internet</td></tr></table>",
       "cue": {
         "q": "What are the three actions an SPD entry can lead to?",
         "a": "DISCARD, BYPASS, PROTECT."
@@ -526,6 +526,64 @@
           {
             "text": "Wrong group parameters",
             "why": "Groups are negotiated, not protected by nonces."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s14",
+      "title": "IKE payload types (Table 9.3)",
+      "html": "<p>An IKE message is built from {ikepayload|payloads}. Table 9.3 lists the 14 types and the fields (parameters) inside each one. The last column says what it is for, from the notes under the slide.</p><p><strong>Table 9.3. IKE payload types</strong></p><table><tr><th>Type</th><th>Parameters</th><th>What it is for</th></tr><tr><td>Security Association</td><td>Proposals</td><td>Starts the setup of an SA. A proposal names a protocol (AH, ESP or IKE) and the algorithms to use.</td></tr><tr><td>Key Exchange</td><td>DH Group #, Key Exchange Data</td><td>Carries the data needed to generate a session key.</td></tr><tr><td>Identification</td><td>ID Type, ID Data</td><td>Says who each peer is. The ID data is typically an IPv4 or IPv6 address.</td></tr><tr><td>Certificate</td><td>Cert Encoding, Certificate Data</td><td>Transfers a public-key certificate.</td></tr><tr><td>Certificate Request</td><td>Cert Encoding, Certification Authority</td><td>Requests the certificate of the other side.</td></tr><tr><td>Authentication</td><td>Auth Method, Authentication Data</td><td>Holds the data used to authenticate messages.</td></tr><tr><td>Nonce</td><td>Nonce Data</td><td>Holds random data that guarantees liveness and protects against replay attacks.</td></tr><tr><td>Notify</td><td>Protocol-ID, SPI Size, Notify Message Type, SPI, Notification Data</td><td>Holds error or status information about this SA.</td></tr><tr><td>Delete</td><td>Protocol-ID, SPI Size, # of SPIs, SPI (one or more)</td><td>Names SAs that the sender has deleted, so they are no longer valid.</td></tr><tr><td>Vendor ID</td><td>Vendor ID</td><td>Lets vendors recognize their own products and try new features.</td></tr><tr><td>Traffic Selector</td><td>Number of TSs, Traffic Selectors</td><td>Lets the peers identify packet flows for processing by IPsec.</td></tr><tr><td>Encrypted</td><td>IV, Encrypted IKE payloads, Padding, Pad Length, ICV</td><td>Holds other payloads in encrypted form. Its format is similar to ESP.</td></tr><tr><td>Configuration</td><td>CFG Type, Configuration Attributes</td><td>Exchanges settings between the IKE peers.</td></tr><tr><td>Extensible Authentication Protocol</td><td>EAP Message</td><td>Lets IKE use {eap|EAP} to authenticate an SA.</td></tr></table>",
+      "cue": {
+        "q": "Which IKE payload begins an SA, and which one ends SAs?",
+        "a": "The Security Association payload begins the setup of an SA. The Delete payload names the SAs that are no longer valid."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which IKE payload protects the exchange against replay attacks?",
+        "explanation": "The Nonce payload carries random data. It guarantees liveness during the exchange and protects against replay.",
+        "answer": "Nonce",
+        "wrong": [
+          {
+            "text": "Notify",
+            "why": "Notify carries error or status information."
+          },
+          {
+            "text": "Vendor ID",
+            "why": "Vendor ID lets a vendor recognize its own implementations."
+          },
+          {
+            "text": "Configuration",
+            "why": "Configuration exchanges configuration information between the peers."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s15",
+      "title": "IPsec algorithm suites (Table 9.4)",
+      "html": "<p>IPsec can use many algorithms, each with many settings. To promote interoperability, two RFCs define ready-made {suites|suites}.</p><p><strong>Table 9.4 (a). Virtual private networks (RFC 4308)</strong></p><table><tr><th></th><th>VPN-A</th><th>VPN-B</th></tr><tr><td>ESP encryption</td><td>{tdes|3DES}-{cbcm|CBC}</td><td>{aes|AES}-CBC (128-bit key)</td></tr><tr><td>ESP integrity</td><td>{hmac|HMAC}-SHA1-96</td><td>{xcbc|AES-XCBC}-MAC-96</td></tr><tr><td>IKE encryption</td><td>3DES-CBC</td><td>AES-CBC (128-bit key)</td></tr><tr><td>IKE {prf|PRF}</td><td>HMAC-SHA1</td><td>AES-XCBC-PRF-128</td></tr><tr><td>IKE integrity</td><td>HMAC-SHA1-96</td><td>AES-XCBC-MAC-96</td></tr><tr><td>IKE {group|DH group}</td><td>1024-bit {modp|MODP}</td><td>2048-bit MODP</td></tr></table><p>VPN-A matches the older corporate VPN security. <strong>VPN-B is stronger</strong> and is recommended for new VPNs. VPN-A relies on 3DES and HMAC. VPN-B relies only on AES. The \"96\" at the end means that the output is cut to 96 bits.</p><p><strong>Table 9.4 (b). NSA Suite B (RFC 4869)</strong></p><table><tr><th></th><th>GCM-128</th><th>GCM-256</th><th>GMAC-128</th><th>GMAC-256</th></tr><tr><td>ESP encryption/integrity</td><td>AES-{gcm|GCM} (128-bit key)</td><td>AES-GCM (256-bit key)</td><td>Null</td><td>Null</td></tr><tr><td>ESP integrity</td><td>Null</td><td>Null</td><td>AES-{gmac|GMAC} (128-bit key)</td><td>AES-GMAC (256-bit key)</td></tr><tr><td>IKE encryption</td><td>AES-CBC (128-bit key)</td><td>AES-CBC (256-bit key)</td><td>AES-CBC (128-bit key)</td><td>AES-CBC (256-bit key)</td></tr><tr><td>IKE PRF</td><td>HMAC-SHA-256</td><td>HMAC-SHA-384</td><td>HMAC-SHA-256</td><td>HMAC-SHA-384</td></tr><tr><td>IKE integrity</td><td>HMAC-SHA-256-128</td><td>HMAC-SHA-384-192</td><td>HMAC-SHA-256-128</td><td>HMAC-SHA-384-192</td></tr><tr><td>IKE DH group</td><td>256-bit random {ecp|ECP}</td><td>384-bit random ECP</td><td>256-bit random ECP</td><td>384-bit random ECP</td></tr></table><p>\"Null\" means that the job is not done by that line. All four suites give more protection than the two VPN suites. The two GCM suites give ESP both confidentiality and integrity. The two GMAC suites give integrity only.</p>",
+      "cue": {
+        "q": "What is the difference between the GCM suites and the GMAC suites?",
+        "a": "With the GCM suites, ESP gives confidentiality and integrity. With the GMAC suites, it gives integrity only."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which suite is recommended for new VPNs that implement IPsecv3 and IKEv2?",
+        "explanation": "The notes under Table 9.4 say that VPN-B provides stronger security and is recommended for new VPNs.",
+        "answer": "VPN-B",
+        "wrong": [
+          {
+            "text": "VPN-A",
+            "why": "VPN-A matches the older corporate VPN security, with 3DES and HMAC."
+          },
+          {
+            "text": "GMAC-128",
+            "why": "This is a Suite B set in which ESP gives integrity only."
+          },
+          {
+            "text": "ISAKMP/Oakley",
+            "why": "That is the older key management protocol, not a suite of algorithms."
           }
         ]
       }
@@ -1590,6 +1648,144 @@
       "related": [
         "antireplay",
         "seqnum"
+      ]
+    },
+    "dmz": {
+      "name": "DMZ",
+      "full": "Demilitarized zone",
+      "what": "A separate network for servers that outsiders may reach. It is kept apart from the inside network by firewalls.",
+      "plain": "The reception area of a building: visitors may enter it, but not the offices.",
+      "background": "In Table 9.2 it is the network 1.2.4.0/24.",
+      "related": [
+        "firewall"
+      ]
+    },
+    "cidr": {
+      "name": "/24",
+      "full": "Network number with a prefix length",
+      "what": "A short way to write a whole network. /24 means that the first 24 bits (the first three numbers) name the network.",
+      "plain": "A street name that covers every house in the street.",
+      "background": "1.2.3.0/24 covers every address that starts with 1.2.3.",
+      "related": [
+        "ip"
+      ]
+    },
+    "icmp": {
+      "name": "ICMP",
+      "full": "Internet Control Message Protocol",
+      "what": "The protocol that networks use for error messages.",
+      "plain": "The note that comes back when a letter could not be delivered.",
+      "background": "In Table 9.2 its action is BYPASS.",
+      "related": [
+        "ip",
+        "spd"
+      ]
+    },
+    "eap": {
+      "name": "EAP",
+      "full": "Extensible Authentication Protocol",
+      "what": "A framework that carries many different ways to log in.",
+      "plain": "A socket that fits many kinds of plug.",
+      "background": "Explained in Chapter 5. IKE can use it to authenticate an SA (Table 9.3).",
+      "related": [
+        "ikepayload"
+      ]
+    },
+    "tdes": {
+      "name": "3DES",
+      "full": "Triple DES",
+      "what": "The old DES cipher applied three times, to make it stronger.",
+      "plain": "Locking the same box three times.",
+      "background": "The VPN-A suite uses it (Table 9.4).",
+      "related": [
+        "suites",
+        "aes"
+      ]
+    },
+    "aes": {
+      "name": "AES",
+      "full": "Advanced Encryption Standard",
+      "what": "The modern standard block cipher.",
+      "plain": "The strong lock that most systems use today.",
+      "background": "VPN-B and all four Suite B sets use it (Table 9.4).",
+      "related": [
+        "suites"
+      ]
+    },
+    "cbcm": {
+      "name": "CBC",
+      "full": "Cipher Block Chaining",
+      "what": "A way to use a block cipher in which each block is mixed with the encrypted block before it.",
+      "plain": "Each link of a chain depends on the one before it.",
+      "background": "Explained in Chapter 2.",
+      "related": [
+        "iv",
+        "aes"
+      ]
+    },
+    "hmac": {
+      "name": "HMAC",
+      "full": "Hash-based Message Authentication Code",
+      "what": "A tag made from a hash function and a secret key. It shows that data was not changed.",
+      "plain": "A tamper seal that only people who share the secret can make.",
+      "background": "The name shows the hash and the length, for example HMAC-SHA-256-128 keeps 128 bits.",
+      "related": [
+        "icv",
+        "prf"
+      ]
+    },
+    "xcbc": {
+      "name": "AES-XCBC",
+      "full": "AES-XCBC",
+      "what": "A way to make an integrity tag with the AES cipher instead of a hash function.",
+      "plain": "Using the lock itself to stamp the seal.",
+      "background": "The slide notes call it a variant of CMAC. VPN-B uses it (Table 9.4).",
+      "related": [
+        "aes",
+        "hmac"
+      ]
+    },
+    "gcm": {
+      "name": "GCM",
+      "full": "Galois/Counter Mode",
+      "what": "A way to use a block cipher that encrypts the data and protects its integrity at the same time.",
+      "plain": "One machine that locks the box and seals it in one go.",
+      "background": "Used by the GCM-128 and GCM-256 suites (Table 9.4).",
+      "related": [
+        "gmac",
+        "aes"
+      ]
+    },
+    "gmac": {
+      "name": "GMAC",
+      "full": "Galois Message Authentication Code",
+      "what": "Only the authentication part of GCM: it protects integrity and does not encrypt.",
+      "plain": "The same machine with only the seal switched on.",
+      "background": "Used by the GMAC-128 and GMAC-256 suites (Table 9.4).",
+      "related": [
+        "gcm"
+      ]
+    },
+    "modp": {
+      "name": "MODP",
+      "full": "Modular exponentiation group",
+      "what": "The classic kind of Diffie-Hellman group. It calculates with very large prime numbers.",
+      "plain": "The size, 1024 or 2048 bits, says how big the numbers are. Bigger is stronger.",
+      "background": "Used by VPN-A and VPN-B (Table 9.4).",
+      "related": [
+        "group",
+        "dh"
+      ]
+    },
+    "ecp": {
+      "name": "ECP",
+      "full": "Elliptic curve group modulo a prime",
+      "what": "A kind of Diffie-Hellman group that uses elliptic curves. It gives the same strength with fewer bits.",
+      "plain": "A smaller key for an equally strong lock.",
+      "background": "Used by the four Suite B sets (Table 9.4).",
+      "related": [
+        "group",
+        "modp"
       ]
     }
   }

@@ -3,7 +3,7 @@
   "chapter": 11,
   "title": "Intruders",
   "short": "Intruders",
-  "minutes": 25,
+  "minutes": 30,
   "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 11 lecture slides",
   "big": "Who breaks in, how, and how do you catch them? This chapter sorts {intruder|intruders} into {masquerader|masqueraders}, {misfeasor|misfeasors} and {clandestine|clandestine users}, then looks at hackers, criminals and {insider|insiders}. Next comes the {ids}: {auditrec|audit records}, {anomaly|statistical anomaly} and {rulebased|rule-based} detection, the {baserate}, {hids|host IDSs} and monitoring methods, {dids|distributed IDSs} and {honeypot|honeypots}. It ends with passwords: {hashedpw|hashing} with a {salt}, common attacks, and {proactive|proactive password checking}.",
   "map": [
@@ -226,7 +226,7 @@
     {
       "id": "s5",
       "title": "Threshold and profile-based detection",
-      "html": "<table><tr><th>{threshold|Threshold detection}</th><th>{profile|Profile-based detection}</th></tr><tr><td>Count how often a <strong>specific event type</strong> occurs in a time interval. If the count goes past a reasonable number, assume an intrusion.</td><td>Characterize the <strong>past behaviour of individual users</strong> or groups, then detect <strong>significant deviations</strong>.</td></tr><tr><td>Independent of the user.</td><td>A profile is a set of parameters, so a change in <strong>just one parameter may not be enough</strong> to raise an alert.</td></tr><tr><td>On its own, <strong>crude and ineffective</strong> against even moderately sophisticated attacks.</td><td>Better at catching unusual behaviour by one account.</td></tr></table><p>Measures that can feed these methods include login frequency by day and time, login frequency at different locations, time since last login, session time, quantity of output, CPU and I/O use, command frequency, file access and read/write activity, and failed login and execution attempts.</p>",
+      "html": "<table><tr><th>{threshold|Threshold detection}</th><th>{profile|Profile-based detection}</th></tr><tr><td>Count how often a <strong>specific event type</strong> occurs in a time interval. If the count goes past a reasonable number, assume an intrusion.</td><td>Characterize the <strong>past behaviour of individual users</strong> or groups, then detect <strong>significant deviations</strong>.</td></tr><tr><td>Independent of the user.</td><td>A profile is a set of parameters, so a change in <strong>just one parameter may not be enough</strong> to raise an alert.</td></tr><tr><td>On its own, <strong>crude and ineffective</strong> against even moderately sophisticated attacks.</td><td>Better at catching unusual behaviour by one account.</td></tr></table><p>Table 11.1 in the next section lists the measures that can feed these methods. They include login frequency by day and time, login frequency at different locations, time since last login, session time, quantity of output, CPU and I/O use, command frequency, file access and read/write activity, and failed login and execution attempts.</p>",
       "cue": {
         "q": "Why is threshold detection on its own a weak detector?",
         "a": "It's crude: just counting events misses even moderately sophisticated attacks."
@@ -267,9 +267,38 @@
       }
     },
     {
+      "id": "s16",
+      "title": "What to measure (Table 11.1)",
+      "html": "<p>Each measure is checked with a <strong>model</strong>, which is the way to decide what counts as strange. The table uses two: {meanmodel|mean and standard deviation}, and {opmodel|operational}.</p><p><strong>Table 11.1. Measures that may be used for intrusion detection</strong></p><p><strong>Login and session activity</strong></p><table><tr><th>Measure</th><th>Model</th><th>Type of intrusion detected</th></tr><tr><td>Login frequency by day and time</td><td>Mean and standard deviation</td><td>Intruders may be likely to log in during off-hours.</td></tr><tr><td>Frequency of login at different locations</td><td>Mean and standard deviation</td><td>Intruders may log in from a location that a particular user rarely or never uses.</td></tr><tr><td>Time since last login</td><td>Operational</td><td>Break-in on a \"dead\" account.</td></tr><tr><td>Elapsed time per session</td><td>Mean and standard deviation</td><td>Significant deviations might indicate a {masquerader}.</td></tr><tr><td>Quantity of output to location</td><td>Mean and standard deviation</td><td>Excessive amounts of data transmitted to remote locations could signify leakage of sensitive data.</td></tr><tr><td>Session resource utilization</td><td>Mean and standard deviation</td><td>Unusual processor or I/O levels could signal an intruder.</td></tr><tr><td>Password failures at login</td><td>Operational</td><td>Attempted break-in by password guessing.</td></tr><tr><td>Failures to login from specified terminals</td><td>Operational</td><td>Attempted break-in.</td></tr></table><p><strong>Command or program execution activity</strong></p><table><tr><th>Measure</th><th>Model</th><th>Type of intrusion detected</th></tr><tr><td>Execution frequency</td><td>Mean and standard deviation</td><td>May detect intruders, who are likely to use different commands, or a successful penetration by a legitimate user, who has gained access to privileged commands.</td></tr><tr><td>Program resource utilization</td><td>Mean and standard deviation</td><td>An abnormal value might suggest injection of a virus or {trojan|Trojan horse}, which performs side-effects that increase I/O or processor utilization.</td></tr><tr><td>Execution denials</td><td>Operational</td><td>May detect penetration attempt by individual user who seeks higher privileges.</td></tr></table><p><strong>File access activity</strong></p><table><tr><th>Measure</th><th>Model</th><th>Type of intrusion detected</th></tr><tr><td>Read, write, create, delete frequency</td><td>Mean and standard deviation</td><td>Abnormalities for read and write access for individual users may signify masquerading or browsing.</td></tr><tr><td>Records read, written</td><td>Mean and standard deviation</td><td>Abnormality could signify an attempt to obtain sensitive data by {inference|inference and aggregation}.</td></tr><tr><td>Failure count for read, write, create, delete</td><td>Operational</td><td>May detect users who persistently attempt to access … (the picture on the slide is cut off here)</td></tr></table>",
+      "cue": {
+        "q": "Which model does Table 11.1 use for counting failures, such as wrong passwords?",
+        "a": "The operational model: password failures, login failures, execution denials and file access failures all use it."
+      },
+      "check": {
+        "type": "mc",
+        "question": "A login on a \"dead\" account is best noticed by which measure?",
+        "explanation": "Table 11.1: time since last login detects a break-in on a dead account, one that nobody has used for a long time.",
+        "answer": "Time since last login",
+        "wrong": [
+          {
+            "text": "Login frequency by day and time",
+            "why": "This one notices logins during off-hours."
+          },
+          {
+            "text": "Elapsed time per session",
+            "why": "This one can point to a masquerader, whose sessions are unusually long or short."
+          },
+          {
+            "text": "Password failures at login",
+            "why": "This one notices password guessing."
+          }
+        ]
+      }
+    },
+    {
       "id": "s6",
       "title": "Rule-based intrusion detection",
-      "html": "<p>Rule-based techniques watch events and apply a set of rules to decide whether a pattern of activity is suspicious.</p><table><tr><th>Kind</th><th>How</th></tr><tr><td>Rule-based anomaly detection</td><td>Similar to statistical anomaly detection. Historical audit records are analysed to <strong>generate rules automatically</strong> describing usage patterns; current transactions are matched against them. Needs a <strong>large database of rules</strong>.</td></tr><tr><td>{penetration|Rule-based penetration identification}</td><td>Rules identify known penetrations. They're usually <strong>specific to the machine and OS</strong>. The most fruitful way to build them is to <strong>analyse attack tools and scripts</strong> collected on the Internet, plus rules from knowledgeable security staff.</td></tr></table><p>{ustat} is a model that is <strong>independent of specific audit records</strong>: it works with general actions instead of the detailed actions recorded by UNIX auditing. It was implemented on SunOS, which provides audit records on <strong>239 events</strong>.</p>",
+      "html": "<p>Rule-based techniques watch events and apply a set of rules to decide whether a pattern of activity is suspicious.</p><table><tr><th>Kind</th><th>How</th></tr><tr><td>Rule-based anomaly detection</td><td>Similar to statistical anomaly detection. Historical audit records are analysed to <strong>generate rules automatically</strong> describing usage patterns; current transactions are matched against them. Needs a <strong>large database of rules</strong>.</td></tr><tr><td>{penetration|Rule-based penetration identification}</td><td>Rules identify known penetrations. They're usually <strong>specific to the machine and OS</strong>. The most fruitful way to build them is to <strong>analyse attack tools and scripts</strong> collected on the Internet, plus rules from knowledgeable security staff.</td></tr></table><p>{ustat} is a model that is <strong>independent of specific audit records</strong>: it works with general actions instead of the detailed actions recorded by UNIX auditing. It was implemented on SunOS, which provides audit records on <strong>239 events</strong>.</p><p>Table 11.2 shows the idea. On the left is the general USTAT action, and on the right are the SunOS events that count as that action. The event names are UNIX {syscall|system calls}.</p><p><strong>Table 11.2. USTAT actions versus SunOS event types</strong></p><table><tr><th>USTAT action</th><th>SunOS event type</th></tr><tr><td>Read</td><td>open_r, open_rc, open_rtc, open_rwc, open_rwtc, open_rt, open_rw, open_rwt</td></tr><tr><td>Write</td><td>truncate, ftruncate, creat, open_rtc, open_rwc, open_rwtc, open_rt, open_rw, open_rwt, open_w, open_wt, open_wc, open_wct</td></tr><tr><td>Create</td><td>mkdir, creat, open_rc, open_rtc, open_rwc, open_rwtc, open_wc, open_wtc, mknod</td></tr><tr><td>Delete</td><td>rmdir, unlink</td></tr><tr><td>Execute</td><td>exec, execve</td></tr><tr><td>Exit</td><td>exit</td></tr><tr><td>Modify_Owner</td><td>chown, fchown</td></tr><tr><td>Modify_Perm</td><td>chmod, fchmod</td></tr><tr><td>Rename</td><td>rename</td></tr><tr><td>Hardlink</td><td>link</td></tr></table>",
       "cue": {
         "q": "How are rules for penetration identification best developed?",
         "a": "By analysing attack tools and scripts collected on the Internet, supplemented by rules from knowledgeable security staff."
@@ -529,8 +558,8 @@
     },
     {
       "id": "s15",
-      "title": "How weak real passwords are (Table 11.4)",
-      "html": "<p>Table 11.4 reports a study of <strong>13,797 accounts</strong>. The guessers searched many word lists (62,727 words in total) and matched <strong>3,340 passwords, 24.2%</strong>.</p><table><tr><th>Word list</th><th>Words tried</th><th>Share matched</th><th>{costbenefit|Cost/benefit ratio}</th></tr><tr><td>User or account name</td><td>130</td><td>2.7%</td><td>2.830</td></tr><tr><td>Common names</td><td>2,239</td><td>4.0%</td><td>0.245</td></tr><tr><td>System dictionary</td><td>19,683</td><td>7.4%</td><td>0.052</td></tr></table><p>The cost/benefit ratio is the number of matches divided by the search size. The more words that need to be tested, the lower the ratio. A short list built from the user's own name gave the best return.</p>",
+      "title": "How weak real passwords are (Tables 11.3 and 11.4)",
+      "html": "<p>Table 11.3 counts how long the passwords of real users were.</p><p><strong>Table 11.3. Observed password lengths</strong></p><table><tr><th>Length</th><th>Number</th><th>Fraction of total</th></tr><tr><td>1</td><td>55</td><td>.004</td></tr><tr><td>2</td><td>87</td><td>.006</td></tr><tr><td>3</td><td>212</td><td>.02</td></tr><tr><td>4</td><td>449</td><td>.03</td></tr><tr><td>5</td><td>1260</td><td>.09</td></tr><tr><td>6</td><td>3035</td><td>.22</td></tr><tr><td>7</td><td>2917</td><td>.21</td></tr><tr><td>8</td><td>5772</td><td>.42</td></tr><tr><td><strong>Total</strong></td><td><strong>13787</strong></td><td><strong>1.0</strong></td></tr></table><p>Table 11.4 reports a study of <strong>13,797 accounts</strong>. The guessers searched many word lists (62,727 words in total) and matched <strong>3,340 passwords, 24.2%</strong>.</p><table><tr><th>Word list</th><th>Words tried</th><th>Share matched</th><th>{costbenefit|Cost/benefit ratio}</th></tr><tr><td>User or account name</td><td>130</td><td>2.7%</td><td>2.830</td></tr><tr><td>Common names</td><td>2,239</td><td>4.0%</td><td>0.245</td></tr><tr><td>System dictionary</td><td>19,683</td><td>7.4%</td><td>0.052</td></tr></table><p>The cost/benefit ratio is the number of matches divided by the search size. The more words that need to be tested, the lower the ratio. A short list built from the user's own name gave the best return.</p>",
       "cue": {
         "q": "How is the cost/benefit ratio worked out?",
         "a": "The number of matches divided by the search size."
@@ -1545,6 +1574,48 @@
       "plain": "How much you find for each word you try.",
       "background": "The more words that need to be tested, the lower the ratio.",
       "related": []
+    },
+    "meanmodel": {
+      "name": "mean and standard deviation",
+      "full": "Mean and standard deviation model",
+      "what": "Compares a value with the average of the past, and with how much it normally moves up and down.",
+      "plain": "You normally sleep about 7 hours. A night of 2 hours stands out.",
+      "background": "The most common model in Table 11.1. It needs a history of past behaviour.",
+      "related": [
+        "profile",
+        "opmodel"
+      ]
+    },
+    "opmodel": {
+      "name": "operational model",
+      "full": "Operational model",
+      "what": "Uses a fixed limit that someone has judged to be normal. Anything past the limit looks like an intrusion.",
+      "plain": "Three wrong PIN codes and the card is blocked.",
+      "background": "Table 11.1 uses it for failures and denials, and for the time since the last login.",
+      "related": [
+        "threshold",
+        "meanmodel"
+      ]
+    },
+    "trojan": {
+      "name": "Trojan horse",
+      "full": "Trojan horse",
+      "what": "A program that looks useful or normal but secretly does something harmful.",
+      "plain": "A gift with an enemy hiding inside.",
+      "background": "Table 11.1: it can show up as extra I/O or processor use.",
+      "related": [
+        "masquerader"
+      ]
+    },
+    "inference": {
+      "name": "inference and aggregation",
+      "full": "Inference and aggregation",
+      "what": "Working out a secret from many harmless pieces of data, by collecting them and drawing conclusions.",
+      "plain": "Guessing a surprise party from ten small hints.",
+      "background": "Table 11.1: reading an unusual number of records can be a sign of it.",
+      "related": [
+        "profile"
+      ]
     }
   }
 }
