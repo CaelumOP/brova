@@ -39,7 +39,7 @@ Students preparing for exams want practice material in the format of the real te
 * **No author review of every answer key.** The author does not check each AI-generated answer before publishing. Students can report wrong keys with the per-question Report control; keys nobody reports stay live. See [Risks & Mitigations](#risks--mitigations).
 * **No light mode and no theme switcher.** The site is dark only, whatever the system setting is (author's decision, 2026-11-02).
 * **No score history.** Only the last score per exam is stored.
-* **No option shuffling.** Options keep their authored order on every attempt, so the letters in a report match the letters in the file.
+* **No option shuffling by default.** Since 2026-12-22 a student can turn on "Shuffle options". A question keeps the order in the file when its explanation names an option by letter or place, or when an option says "All of the above" or "Both A and B" (`keepsOptionOrder` in `js/grading.js`).
 * **No offline/PWA support.**
 * **No private site.** The site, the answer keys inside the JSON files, and filed reports are public. Accepted by the author.
 
@@ -550,6 +550,7 @@ Repository `CaelumOP/brova`; live site `https://caelumop.github.io/brova/`. Tool
      | `unknown-semester` | file | `semester "{id}" is not in config.json` |
      | `invalid-date` | file | `date "{date}" is not a real calendar date` |
      | `correct-out-of-range` | question | `correct answer "{letter}" but only {n} options` |
+     | `option-place` | question | `explanation points at an option by its letter or place; …` |
      | `highlight-not-found` | question | `highlight "{text}" is not in the question text` |
      | `missing-image` | question | `image "{src}" is not in data/exam-images` |
 

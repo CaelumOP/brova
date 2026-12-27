@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gradeExam, gradeQuestion, isAnswered, letterToIndex } from "../js/grading.js";
+import { gradeExam, gradeQuestion, isAnswered, keepsOptionOrder, letterToIndex, namesOptionPlace } from "../js/grading.js";
 
 const mc = (topic, correct) => ({ type: "mc", topic, question: "Q", options: ["a", "b", "c", "d", "e", "f"], correct, explanation: "E" });
 const tf = (topic, correct) => ({ type: "tf", topic, question: "Q", correct, explanation: "E" });
@@ -81,4 +81,34 @@ test("order follows the order of the options", () => {
 test("open uses the student's own mark", () => {
   const q = { type: "open", topic: "T", question: "Q", explanation: "E" };
   assert.deepEqual([true, false, null].map((a) => status(q, a)), ["correct", "incorrect", "unanswered"]);
+});
+
+test("an explanation that names an option's letter, place or line is found", () => {
+  for (const explanation of [
+    "REJECT sends an error back, so option D is wrong.",
+    "Option A describes CSRF, B describes eavesdropping, and C describes SQLi.",
+    "Deciding what the user may do is authorization (option A).",
+    "B. The server uses a user-controlled path.",
+    "It reads the code. The first option describes DAST, the third is fuzzing.",
+    "B is wrong because it needs a login.",
+    "Line 2 pastes the search text into the SQL string.",
+  ]) assert.ok(namesOptionPlace({ explanation }), explanation);
+  for (const explanation of [
+    "C is a language without memory safety.",
+    "A SYN flood never completes the handshake.",
+    "The server answers A queries with an IPv4 address.",
+    "A pipeline cannot answer a login prompt.",
+    "Greedy means a safe first choice.",
+    "The line uses index 3, which is outside the array.",
+  ]) assert.ok(!namesOptionPlace({ explanation }), explanation);
+  assert.ok(!namesOptionPlace({ explanation: "Line 2 writes past the array.", code: "int a[3];\na[3] = 1;" }));
+});
+
+test("a question keeps its option order only when mixing would make it wrong", () => {
+  const q = (options, explanation = "E") => ({ type: "mc", topic: "T", question: "Q", options, correct: "A", explanation });
+  assert.equal(keepsOptionOrder(q(["a", "b"])), false);
+  assert.equal(keepsOptionOrder(q(["a", "b"], "B. Because b.")), true);
+  assert.equal(keepsOptionOrder(q(["a", "b", "All of the above"])), true);
+  assert.equal(keepsOptionOrder(q(["a", "b", "Both A and B"])), true);
+  assert.equal(keepsOptionOrder(tf("T", true)), false);
 });

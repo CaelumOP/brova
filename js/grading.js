@@ -4,6 +4,24 @@ export function letterToIndex(letter) {
   return letter.charCodeAt(0) - "A".charCodeAt(0);
 }
 
+// An explanation can point at an option by its letter or its place: "option D", "The first
+// option", "B. The server…" at the start, or "Line 2" when the options are the lines of a program.
+const BY_LETTER = /\b(?:[Oo]ptions?|[Aa]nswer|[Cc]hoices?)\s+\(?[A-F]\b|\b[A-F]\s+(?:is|are)\s+(?:right|wrong|correct|incorrect)\b|^\(?[A-F][.)]\s/;
+const BY_PLACE = /\b(?:first|second|third|fourth|fifth|sixth|last)\s+(?:options?|answers?)\b/i;
+const BY_LINE = /\blines?\s+\d/i;
+
+export function namesOptionPlace({ explanation, code }) {
+  return BY_LETTER.test(explanation) || BY_PLACE.test(explanation) || (!code && BY_LINE.test(explanation));
+}
+
+// Mixed options would make these questions wrong, so theirs keep the order in the file. An
+// option such as "All of the above" or "Both A and B" also depends on the other options' places.
+const PLACE_OPTION = /\b[Oo]f [Tt]he [Aa]bove\b|\b[A-F] (?:and|or|nor) [A-F]\b/;
+
+export function keepsOptionOrder(question) {
+  return namesOptionPlace(question) || Boolean(question.options?.some((option) => PLACE_OPTION.test(option)));
+}
+
 const percentOf = (correct, total) => (total === 0 ? 0 : Math.round((100 * correct) / total));
 
 // What an answer looks like for each question type (null when there is none):

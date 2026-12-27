@@ -146,12 +146,13 @@ test("reports bad chapters with a rule name", async (t) => {
   const bad = structuredClone(good);
   bad.sections[0].html = '<p>{nosuchterm} <img src="x"></p>';
   bad.chapter = 5;
+  bad.quiz.find((q) => q.type === "mc").explanation = "Option B is the only one that fits.";
   await writeFile(path.join(dir, "ch04.json"), JSON.stringify(bad));
   await writeFile(path.join(dir, "chapter-4.json"), "{}");
   await mkdir(path.join(root, "data", "study", "zz9999"));
   const { problems } = await validateStudy({ root, config });
   const rules = problems.map((p) => p.rule).sort();
-  assert.deepEqual(rules, ["file-name", "study-chapter", "study-html", "unknown-course", "unknown-term"]);
+  assert.deepEqual(rules, ["file-name", "option-place", "study-chapter", "study-html", "unknown-course", "unknown-term"]);
 });
 
 test("builds the study pages and their index", async (t) => {

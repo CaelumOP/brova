@@ -109,6 +109,8 @@ test("mistakes in the other question types are reported", async () => {
     [{ type: "order", options, correct: "A" }, /^schema: correct is not allowed on this question type/],
     [{ type: "open", options }, /^schema: options is not allowed on this question type/],
     [{ type: "open", highlight: "blue" }, /^highlight-not-found/],
+    [{ type: "mc", options, correct: "B", explanation: "b is red, so option A is wrong." }, /^option-place/],
+    [{ type: "multi", options, correct: ["A"], explanation: "The first option is red." }, /^option-place/],
     [{ type: "open", image: { src: "nope.png", alt: "A" } }, /^missing-image/],
   ];
   for (const [question, expected] of cases) {
