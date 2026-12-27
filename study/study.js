@@ -121,12 +121,17 @@ function partHTML(p) { return `<div class="part"><div class="label">${esc(p.labe
 
 /* ---------- slide blocks: the lecturer's words with their slide number, and everything else in a labeled box ---------- */
 const slideTags = ns => ns.map(n => slideTag(`#${c.id}-sl${n}`, n)).join(" ");
+// one line of code alone wraps on a small screen; a block of code scrolls, so its lines stay lines
+const S = html => T(html).replace(/<pre>(?=[^\n]*?<\/pre>)/g, '<pre class="one">');
+// a slide's picture stands above its closing callout, as on the slide
+const CALLOUT = /<div class="note">(?:(?!<\/?div\b).)*<\/div>$/s;
 function blocksHTML(blocks, seen = null) {
   return blocks.map(b => {
     if (b.extra) return `<div class="xt">${NOT_SLIDES}${T(b.extra)}</div>`;
     const id = seen && !seen.has(b.slide) ? ` id="${c.id}-sl${b.slide}"` : ""; if (seen) seen.add(b.slide);
-    return `<div class="sl"${id}>${slideTags([b.slide])}${b.title ? `<h3>${esc(b.title)}</h3>` : ""}${b.html ? T(b.html) : ""}
-    ${b.picture ? `<div class="part-l">The words in the slide's picture</div>${T(b.picture)}` : ""}
+    const html = b.html ?? "", foot = b.picture ? html.match(CALLOUT)?.[0] ?? "" : "", top = html.slice(0, html.length - foot.length);
+    return `<div class="sl"${id}>${slideTags([b.slide])}${b.title ? `<h3>${esc(b.title)}</h3>` : ""}${S(top)}
+    ${b.picture ? `<div class="part-l">The words in the slide's picture</div>${S(b.picture)}${S(foot)}` : ""}
     ${b.notes ? `<div class="part-l">The doctor's note under slide ${b.slide}</div>${T(b.notes)}` : ""}
     ${b.fix ? `<div class="fix"><span class="fixl">Correction</span>${T(b.fix)}</div>` : ""}</div>`; }).join("");
 }

@@ -123,9 +123,13 @@ labeled "Not from the slides". So a reader always knows whose words they are rea
 `npm run slides -- lecture.pptx sec3205 6` reads the deck on your computer and writes `data/slides/sec3205/ch06.json`: one short
 hash for every line, table row and note. Add `21-25` at the end when a chapter is only part of the file. The build
 compares the chapter with those hashes, so it fails when a word was changed, added, lost or moved to another slide.
-Spacing, bullets and arrows around a line don't count. A line that is on most slides of the deck is a footer, and it
-isn't needed. No program can read the words inside a picture, so `picture` is typed by hand, and the script locks what
-the chapter says at that moment: run it after you have written the chapter.
+Spacing, and the bullets, arrows and check marks around a line, don't count. A line that is on most slides of the deck
+is a footer, and so is a line at the foot of the slide that ends with the page number: neither is needed. No program can
+read the words inside a picture, so `picture` is typed by hand, and the script locks what the chapter says at that
+moment: run it after you have written the chapter.
+
+**Keep the slides' own order.** Readers follow the lesson with the lecture open next to it, so the slides of a chapter
+stand in the order of the deck.
 
 **Never commit the slides.** This repository is public. The hashes are enough for the check.
 
