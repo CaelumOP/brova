@@ -6,7 +6,7 @@
 (() => {
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/, CH_RE = /^[0-9]{1,2}$/;
 const root = document.documentElement, main = document.getElementById("main");
-const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter } = window.BrovaStudy;
+const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter, slideTag, NOT_SLIDES } = window.BrovaStudy;
 const chapterLink = (course, n) => `chapter?${new URLSearchParams({ course, ch: String(n) })}`;
 
 function fail(title, detail) {
@@ -28,9 +28,10 @@ async function start() {
 
 function run(D, INDEX, course) {
 const G = {};
-for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, g.what, g.plain, g.background, (g.related || []).join(" ")];
+for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, [g.what].flat().join(" "), g.plain, g.background, (g.related || []).join(" "), [g.what].flat(), [g.slide ?? []].flat()];
+const EXACT = D.sections.some(s => s.blocks); // the lesson quotes its slides word for word (slide blocks)
 const c = { id: "ch" + D.chapter, n: D.chapter, name: D.title, short: D.short, min: D.minutes, big: D.big, map: D.map, sec: {}, parts: {}, quiz: {} };
-for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, x: s.extras || [], cue: [s.cue.q, s.cue.a], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
+for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, b: s.blocks, x: s.extras || [], cue: [s.cue.q, [s.cue.a].flat(), [s.cue.slide ?? []].flat()], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
 const RULES = D.rules || [];
 for (const q of D.quiz) c.quiz[q.id] = toQ(q);
 const CH = [c];
@@ -71,6 +72,7 @@ for (const id of Object.keys(st.a)) if (!Q[id.replace(/^r-/, "")]) { delete st.a
 const { ensureOrders, qHTML, revealOpts } = makeQuiz({
   st, Q: id => Q[id], save,
   isRecall: () => Boolean(st.recall),
+  slideHref: (id, n) => `#${c.id}-sl${n}`,
 });
 
 /* questions new to a quiz already under way go after the ones it has */
@@ -117,6 +119,19 @@ function crumb() {
 function progHTML(c) { const s = quizStats(c); return `<div class="prog"><i data-prog="${c.id}" style="width:${s.done / s.n * 100}%"></i></div><p class="score" data-score="${c.id}">${s.ok} of ${s.done} correct · ${s.n - s.done} left</p>`; }
 function partHTML(p) { return `<div class="part"><div class="label">${esc(p.label)}</div><h2>${esc(p.title)}</h2>${p.intro ? `<p>${esc(p.intro)}</p>` : ""}</div>`; }
 
+/* ---------- slide blocks: the lecturer's words with their slide number, and everything else in a labeled box ---------- */
+const slideTags = ns => ns.map(n => slideTag(`#${c.id}-sl${n}`, n)).join(" ");
+function blocksHTML(blocks, seen = null) {
+  return blocks.map(b => {
+    if (b.extra) return `<div class="xt">${NOT_SLIDES}${T(b.extra)}</div>`;
+    const id = seen && !seen.has(b.slide) ? ` id="${c.id}-sl${b.slide}"` : ""; if (seen) seen.add(b.slide);
+    return `<div class="sl"${id}>${slideTags([b.slide])}${b.title ? `<h3>${esc(b.title)}</h3>` : ""}${b.html ? T(b.html) : ""}
+    ${b.picture ? `<div class="part-l">The words in the slide's picture</div>${T(b.picture)}` : ""}
+    ${b.notes ? `<div class="part-l">The doctor's note under slide ${b.slide}</div>${T(b.notes)}` : ""}
+    ${b.fix ? `<div class="fix"><span class="fixl">Correction</span>${T(b.fix)}</div>` : ""}</div>`; }).join("");
+}
+const keyHTML = () => `<div class="key"><p><span class="sl-n">Slide 14</span> The doctor's words, exactly as they are on that slide.</p><p>${NOT_SLIDES} A simple explanation to help you understand.</p>${D.sections.some(s => s.blocks.some(b => b.fix)) ? `<p><span class="fixl">Correction</span> The slide has a mistake. The doctor's words stay, and the right version is next to them.</p>` : ""}</div>`;
+
 function tocLinksHTML(secs) {
   return [
     `<a class="toc-link" href="#${c.id}-big">Big picture</a>`,
@@ -141,38 +156,43 @@ function marginIndexHTML() {
   const rest = keys.length - shown.length;
   return `<div class="margin-index"><div class="margin-index-head"><span class="k2">Key terms</span><span class="cnt">${keys.length}</span></div><div class="margin-chips">${shown.map(k => `<button type="button" class="term" data-t="${esc(k)}">${esc(G[k][0])}</button>`).join("")}</div>${rest > 0 ? `<button type="button" class="margin-more" data-go="glossary">+ ${rest} more in Glossary →</button>` : ""}</div>`;
 }
+/* what a term is: in the words of a slide when there is one that says it */
+function whatHTML(k) { const g = G[k];
+  if (!EXACT) return `<span class="k2">What it is</span><p>${fmtGlossMath(g[2])}</p>`;
+  return `${g[7].length ? slideTags(g[7]) : `<span class="k2">What it is</span>${NOT_SLIDES}`}${g[6].map(t => `<p>${esc(t)}</p>`).join("")}`; }
+const meaningHTML = k => `<div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(G[k][3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(G[k][4])}</p></div>${EXACT ? `<p class="nfs-l">Plain words and background are not from the slides.</p>` : ""}`;
 function termCardInner(k, showPin) {
   const g = G[k], pin = pmode === "pin";
   const rel = relHTML(k);
   return `${showPin ? `<div class="ctl"><button type="button" class="pin" data-pin aria-pressed="${pin}">${pin ? "Pinned" : "Pin"}</button><button type="button" data-close aria-label="Close">✕</button></div>` : `<button type="button" class="margin-back" data-margin-close aria-label="Back to all key terms">← All terms</button>`}
   ${showPin ? `<h4 id="poph" tabindex="-1">${esc(g[0])}</h4>` : `<h3 id="mrailh" tabindex="-1">${esc(g[0])}</h3>`}
   ${g[1] && g[1] !== g[0] ? `<p class="full">${esc(g[1])}</p>` : ""}
-  <div class="tfield"><span class="k2">What it is</span><p>${fmtGlossMath(g[2])}</p></div>
-  <div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div>
-  <div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(g[4])}</p></div>
+  <div class="tfield">${whatHTML(k)}</div>
+  ${meaningHTML(k)}
   ${rel.length ? `<div class="rel">${rel.join("")}</div>` : ""}`;
 }
 
 function chapterView(c) {
   ensureOrders(c.secIds); const qids = quizOrder(c); ensureOrders(qids);
   const open = st.quiz[c.id], secs = Object.entries(c.sec), nx = nextOf(c.id);
-  const links = tocLinksHTML(secs);
+  const links = tocLinksHTML(secs), seen = new Set();
   const body = `${crumb()}<h1>${D.label ? esc(c.name) : `${esc(full)}: ${esc(c.name)}`}</h1>
   <p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for its note</p>
   <details class="toc-mobile"><summary>Jump to section (${secs.length})</summary><nav class="toc-list" aria-label="Chapter sections">${links}</nav></details>
-  <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${T(c.big)}</div>
-  <div class="cmap"><h2>How the key ideas connect</h2>${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
+  ${EXACT ? keyHTML() : ""}
+  <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${EXACT ? NOT_SLIDES : ""}${T(c.big)}</div>
+  <div class="cmap"><h2>How the key ideas connect</h2>${EXACT ? NOT_SLIDES : ""}${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>
   <div class="study-opts"><label class="tog-sm"><input type="checkbox" id="show-all-checks"${st.showAllChecks ? " checked" : ""}> Always expand quick checks</label></div>
-  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
+  ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${s.b ? blocksHTML(s.b, seen) : T(s.h)}${s.x.map((x, j) => extraHTML(`${c.id}-${k}-x${j}`, x)).join("")}
     ${checkBlockHTML(c.id + "-" + k)}
-    <div class="cue"><button type="button" data-cue aria-expanded="false"><b>Recall:</b> ${esc(s.cue[0])}</button><div class="ans">${esc(s.cue[1])}</div></div></section>`).join("")}
+    <div class="cue"><button type="button" data-cue aria-expanded="false"><b>Recall:</b> ${esc(s.cue[0])}</button><div class="ans">${s.cue[2].length ? slideTags(s.cue[2]) : ""}${s.cue[1].map(t => `<p>${esc(t)}</p>`).join("")}</div></div></section>`).join("")}
   <section class="quiz" id="${c.id}-quiz">
     <div class="quiz-head"><h2>End-of-chapter quiz</h2><label class="tog-sm"><input type="checkbox" id="recall-toggle"${st.recall ? " checked" : ""}> Hide choices first (active recall)</label></div>
     ${open ? `${progHTML(c)}${qids.map(id => qHTML(id)).join("")}<div class="result" data-res="${c.id}">${resultHTML(c)}</div>`
     : `<p>${qids.length} multiple-choice questions, shuffled on restart. Every wrong answer explains why it is wrong.</p><button class="btn fill" type="button" data-start="${c.id}">Start the quiz</button>`}
   </section>
   <div class="foot row"><button class="btn ghost" type="button" data-clear="${c.id}">Clear my answers for this chapter</button>${nx ? `<button class="btn" type="button" data-go="${nx.id}">Next: ${nx.l} →</button>` : ""}</div>
-  ${D.source ? `<p class="src">Based on: ${esc(D.source)}</p>` : ""}${pagerHTML()}`;
+  ${D.source ? `<p class="src">Based on: ${esc(D.source)}</p>` : ""}${D.leftOut ? `<p class="src">Every other slide is in this lesson word for word. Left out: ${D.leftOut.map(x => `slide ${x.slide} (${esc(x.why)})`).join(", ")}.</p>` : ""}${pagerHTML()}`;
 
   const railNote = activeTerm && G[activeTerm]
     ? `<div class="margin-card">${termCardInner(activeTerm, false)}</div>`
@@ -197,10 +217,12 @@ function resultHTML(c) { const s = quizStats(c); if (s.done < s.n) return `<span
 /* ---------- worked examples, traces and tools ---------- */
 const EXTRA = {};
 function extraHTML(id, x) { EXTRA[id] = x; return XRENDER[x.kind](id); }
-function head(label, title) { return `<div class="xhead"><span class="label">${esc(label)}</span><b>${esc(title)}</b></div>`; }
+/* a drill that names its slides uses their words; any other piece is ours */
+const origin = x => !EXACT || !x ? "" : x.slide ? `<span class="org">Words from ${slideTags([x.slide].flat())}</span>` : NOT_SLIDES;
+function head(label, title, x) { return `<div class="xhead"><span class="label">${esc(label)}</span><b>${esc(title)}</b>${origin(x)}</div>`; }
 function exampleHTML(id) {
   const x = EXTRA[id], steps = x.steps, n = Math.min(+st.ex[id] || 0, steps.length), done = n >= steps.length, nx = steps[n];
-  return `<div class="ex" id="${id}">${head(x.label || "Worked example", x.title)}<div class="exq">${T(x.problem)}</div>
+  return `<div class="ex" id="${id}">${head(x.label || "Worked example", x.title, x)}<div class="exq">${T(x.problem)}</div>
   ${n ? `<ol class="steps">${steps.slice(0, n).map(s => `<li><div class="do">${T(s.do)}</div>${s.why ? `<p class="why"><span class="k2">Why</span>${esc(s.why)}</p>` : ""}</li>`).join("")}</ol>` : ""}
   ${done ? `${x.answer ? `<div class="exa"><span class="k2">Answer</span>${T(x.answer)}</div>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-exreset="${id}">Hide the steps and try again</button></div>`
   : `<div class="nextstep">${nx.ask ? `<p class="ask"><b>Your turn first.</b> ${esc(nx.ask)}</p>` : n ? "" : `<p class="ask">Try it on paper first, then open one step at a time and compare.</p>`}<div class="row"><button class="btn fill sm" type="button" data-exnext="${id}">Show step ${n + 1} of ${steps.length}</button>${n < steps.length - 1 ? `<button class="btn ghost sm" type="button" data-exall="${id}">Show all steps</button>` : ""}</div></div>`}</div>`;
@@ -219,7 +241,7 @@ function traceHTML(id) {
   const body = n === 0
     ? `<p class="trace-ready">${x.rows.length} steps · click Start to reveal the trace one row at a time</p>`
     : `<div class="tscroll"><table class="trace"><thead><tr>${x.cols.map(h => `<th>${T(h)}</th>`).join("")}</tr></thead><tbody>${x.rows.slice(0, n).map(rowHTML).join("")}</tbody></table></div>`;
-  return `<div class="tr" id="${id}">${head("Step through it", x.title)}${x.intro ? T(x.intro) : ""}${body}${foot}</div>`;
+  return `<div class="tr" id="${id}">${head("Step through it", x.title, x)}${x.intro ? T(x.intro) : ""}${body}${foot}</div>`;
 }
 const pw = d => d === 0 ? "1" : d === 1 ? "n" : `n<sup>${esc(fmtN(d))}</sup>`;
 function fmtN(v) { return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(+v.toFixed(2)); }
@@ -282,7 +304,7 @@ function sortHTML(id) {
     ? `<p class="score">Finished: ${ok} of ${x.items.length} right</p><div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-sreset="${id}">Shuffle and try again</button></div>`
     : `<p class="score">Item ${Math.min(done.length + (waitingItem !== null ? 0 : 1), x.items.length)} of ${x.items.length} · ${ok} right so far</p>`;
 
-  return `<div class="srt" id="${id}">${head("Sort it", x.title)}${x.intro ? T(x.intro) : `<p class="meta">Classify one item at a time. Feedback appears immediately.</p>`}
+  return `<div class="srt" id="${id}">${head("Sort it", x.title, x)}${x.intro ? T(x.intro) : `<p class="meta">Classify one item at a time. Feedback appears immediately.</p>`}
   <div class="prog"><i style="width:${Math.round(100 * completed.length / x.items.length)}%"></i></div>
   ${stage}${foot}${log}</div>`;
 }
@@ -292,7 +314,7 @@ function orderHTML(id) {
   const x = EXTRA[id], t = odState(id, x.steps.length), n = Math.min(+t.n || 0, x.steps.length), done = n >= x.steps.length;
   const placed = `<ol class="oplaced">${x.steps.slice(0, n).map((s, i) => `<li${i === n - 1 ? ` class="new"` : ""}>${T(s)}</li>`).join("")}</ol>`;
   const wrong = !done && t.w !== null && t.w !== undefined && x.steps[t.w] ? `<p class="ofb"><span class="k">Not yet.</span> “${esc(strip(x.steps[t.w]))}” comes later. ${n ? `What comes right after “${esc(strip(x.steps[n - 1]))}”?` : "Which step comes first?"}</p>` : "";
-  return `<div class="ord" id="${id}">${head("Put it in order", x.title)}${x.intro ? T(x.intro) : `<p class="meta">Tap the step that comes ${n ? "next" : "first"}.</p>`}${n ? placed : ""}
+  return `<div class="ord" id="${id}">${head("Put it in order", x.title, x)}${x.intro ? T(x.intro) : `<p class="meta">Tap the step that comes ${n ? "next" : "first"}.</p>`}${n ? placed : ""}
   ${done ? `${x.result ? `<div class="exa">${T(x.result)}</div>` : ""}<p class="score">${t.m ? `Done with ${t.m} wrong tap${t.m === 1 ? "" : "s"}.` : "Perfect order, no wrong taps."}</p><div class="row"><button class="btn ghost sm" type="button" data-oreset="${id}">Shuffle and try again</button></div>`
   : `${wrong}<div class="opool">${t.o.filter(i => i >= n).map(i => `<button class="btn sm" type="button" data-opick="${id}" data-i="${i}">${T(x.steps[i])}</button>`).join("")}</div><p class="score">Step ${n + 1} of ${x.steps.length}${t.m ? ` · ${t.m} wrong tap${t.m === 1 ? "" : "s"}` : ""}</p>`}</div>`;
 }
@@ -313,7 +335,7 @@ function bugHTML(id) {
   const line = (s, i) => { const cls = found && i === x.bug ? " hit" : w.includes(i) ? " miss" : "";
     return found || w.includes(i) ? `<div class="cl${cls}">${codeLine(s, i)}</div>` : `<button type="button" class="cl" data-bpick="${id}" data-i="${i}" aria-label="Line ${i + 1}: ${esc(s.trim() || "blank")}">${codeLine(s, i)}</button>`; };
   const miss = w.length ? `${w.length} wrong tap${w.length === 1 ? "" : "s"}` : "";
-  return `<div class="bug" id="${id}">${head("Find the bug", x.title)}${x.intro ? T(x.intro) : ""}<p class="meta">${found ? "" : "Tap the line that creates the weakness."}${x.lang ? ` <span class="clang">${esc(x.lang)}</span>` : ""}</p>
+  return `<div class="bug" id="${id}">${head("Find the bug", x.title, x)}${x.intro ? T(x.intro) : ""}<p class="meta">${found ? "" : "Tap the line that creates the weakness."}${x.lang ? ` <span class="clang">${esc(x.lang)}</span>` : ""}</p>
   <div class="code">${x.lines.map(line).join("")}</div>
   ${found ? `<div class="bfb bad"><p><span class="k">Line ${x.bug + 1}.</span> ${t.s ? "Here is the line." : miss ? `Found after ${miss}.` : "Found first time."}</p>${T(x.why)}</div>
   <div class="label">${x.fix ? "Safer version" : "How to fix it"}</div>${x.fix ? `<div class="code good">${x.fix.map((s, i) => `<div class="cl">${codeLine(s, i)}</div>`).join("")}</div>` : ""}<div class="bfb good">${T(x.fixWhy)}</div>
@@ -342,7 +364,7 @@ function figShape(o) {
   }
 }
 function figureHTML(id) { const x = EXTRA[id];
-  return `<div class="fig" id="${id}">${head("Diagram", x.title)}<div class="tscroll" tabindex="0" role="group" aria-label="${esc(x.title)}"><svg role="img" aria-label="${esc(x.alt)}" width="${x.w}" height="${x.h}" viewBox="0 0 ${x.w} ${x.h}">${x.items.map(figShape).join("")}</svg></div>${x.caption ? T(x.caption) : ""}</div>`; }
+  return `<div class="fig" id="${id}">${head("Diagram", x.title, x)}<div class="tscroll" tabindex="0" role="group" aria-label="${esc(x.title)}"><svg role="img" aria-label="${esc(x.alt)}" width="${x.w}" height="${x.h}" viewBox="0 0 ${x.w} ${x.h}">${x.items.map(figShape).join("")}</svg></div>${x.caption ? T(x.caption) : ""}</div>`; }
 const XRENDER = { bug: bugHTML, figure: figureHTML, example: exampleHTML, trace: traceHTML, tool: id => EXTRA[id].tool === "matrix" ? matrixHTML(id) : toolHTML(id), sort: sortHTML, order: orderHTML };
 const MASTER_PRESETS = [[2, 2, 1], [5, 2, 2], [2, 2, 2], [8, 2, 2], [7, 2, 2], [1, 2, 0]];
 function toolHTML(id) {
@@ -355,7 +377,7 @@ function toolHTML(id) {
     <div class="sizes" role="group" aria-label="Input size n">${[10, 20, 100, 1000].map(v => `<button type="button" data-gn="${id}" data-v="${v}" aria-pressed="${v === 10}">n = ${v}</button>`).join("")}</div><div class="gout">${growthOut(10)}</div></div>`;
 }
 function rulesView() { return `${crumb()}<h1>${D.sheet ? esc(D.sheet) : "Rules and formulas"}</h1><p class="meta">${D.sheet ? `${D.label ? "This page" : esc(full)} on one page: the lists, comparisons and steps worth memorising. Keep it open while you practise, or print it.` : `Everything from ${lower} worth memorising, on one page. Keep it open while you practise, or print it.`}</p>
-  ${RULES.map(r => `<div class="rule"><h3>${esc(r.t)}</h3>${T(r.h)}</div>`).join("")}`; }
+  ${RULES.map(r => `<div class="rule"><h3>${esc(r.t)}</h3>${r.blocks ? blocksHTML(r.blocks) : T(r.h)}</div>`).join("")}`; }
 
 function missSummary() { const m = missed(), q = m.filter(id => QKIND[id] === "quiz").length;
   return m.length ? `You have <b>${m.length}</b> missed question${m.length === 1 ? "" : "s"} to redo (${m.length - q} quick check${m.length - q === 1 ? "" : "s"}, ${q} from the quiz). Get one right here and it leaves the list.` : `No missed questions right now. A round still mixes in random questions from the whole chapter.`; }
@@ -382,7 +404,7 @@ function relHTML(k) { return G[k][5].split(" ").filter(r => G[r]).map(r => `<spa
 const sample = Object.values(G).map(g => g[0]).filter(n => n.length <= 12).slice(0, 2);
 function drawGloss() { const ks = gfind(gq), l = document.getElementById("glist"), cn = document.getElementById("gcount"); if (!l) return;
   cn.textContent = gq.trim() ? `${ks.length} match${ks.length === 1 ? "" : "es"}` : "";
-  l.innerHTML = ks.length ? ks.map(k => { const g = G[k]; return `<div class="gitem"><h3>${esc(g[0])}${g[1] !== g[0] ? `<small>${esc(g[1])}</small>` : ""}</h3><p>${fmtGlossMath(g[2])}</p><div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(g[4])}</p></div>${relHTML(k).length ? `<div class="tfield"><span class="k2">Related</span><div class="rel">${relHTML(k).join("")}</div></div>` : ""}</div>`; }).join("") : `<p class="meta">No term matches that. Try an abbreviation or a single word.</p>`; }
+  l.innerHTML = ks.length ? ks.map(k => { const g = G[k]; return `<div class="gitem"><h3>${esc(g[0])}${g[1] !== g[0] ? `<small>${esc(g[1])}</small>` : ""}</h3>${EXACT ? `<div class="tfield">${whatHTML(k)}</div>` : `<p>${fmtGlossMath(g[2])}</p>`}${meaningHTML(k)}${relHTML(k).length ? `<div class="tfield"><span class="k2">Related</span><div class="rel">${relHTML(k).join("")}</div></div>` : ""}</div>`; }).join("") : `<p class="meta">No term matches that. Try an abbreviation or a single word.</p>`; }
 function glossView() { return `${crumb()}<h1>Glossary</h1><p class="meta">${Object.keys(G).length} terms from ${lower}. Search by name, abbreviation or meaning; related terms open their own card.</p><input class="gsearch" id="gs" type="search" placeholder="Search a term${sample.length ? `, e.g. ${esc(sample.join(" or "))}` : ""}" value="${esc(gq)}" aria-label="Search glossary" autocomplete="off" spellcheck="false"><p class="score" id="gcount" aria-live="polite"></p><div id="glist"></div>`; }
 
 function setupTocObserver() {

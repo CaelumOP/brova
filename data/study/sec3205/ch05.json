@@ -3,9 +3,14 @@
   "chapter": 5,
   "title": "Server-Side Controls & PHP",
   "short": "PHP & server",
-  "minutes": 50,
+  "minutes": 55,
   "source": "Lecture 5 (Dr. Ahmed Bukhari, 49 slides) · Connolly & Hoar Ch 12 · WAHH Ch 2",
-  "big": "The browser is the {frontend|front end}—great for layout and speed, but never trustworthy for security. Real control lives on the {backend|back end}, where server code like {php|PHP} runs inside <code>&lt;?php ?&gt;</code> tags, reads user data from {superglobal|superglobals} like <code>$_GET</code> and <code>$_POST</code>, and sends back only plain HTML. Because every value arriving from the browser can be edited, the server must validate at every {boundary|trust boundary}, hide internal errors behind generic messages, keep {auditlog|audit logs}, and guard admin pages tightly.",
+  "leftOut": [
+    { "slide": 1, "why": "title slide" },
+    { "slide": 9, "why": "only the words PHP Language Fundamentals, which slide 10 repeats" },
+    { "slide": 49, "why": "references" }
+  ],
+  "big": "The browser is the {frontend|front end}: good for the look of the page, but never safe to trust. Real control is on the {backend|back end}. There, {php|PHP} code inside <code>&lt;?php ?&gt;</code> tags runs, reads the user's data from {superglobal|superglobals} like <code>$_GET</code> and <code>$_POST</code>, and sends back only HTML. A user can change every value that the browser sends. So the server must check it at every {boundary|trust boundary}, show only general error messages, keep {auditlog|audit logs}, and protect the admin pages well.",
   "map": [
     ["frontend", "sends HTTP requests to", "backend"],
     ["php", "reads form data via", "superglobal"],
@@ -23,67 +28,233 @@
         "intro": "How client and server split the work, how a request flows through PHP, and how PHP tags, variables, and output work."
       },
       "title": "Front End vs Back End & How a Server Request Works",
-      "html": "<p>Every website splits its work across two halves of the client-server model. Even modern apps packed with JavaScript still rely on the server for anything that must stay secret or safe.</p><table><thead><tr><th>Side</th><th>Also called</th><th>Main technologies</th><th>Core job</th></tr></thead><tbody><tr><td><b>{frontend|Front end}</b></td><td>Client-side</td><td>HTML, CSS, JavaScript</td><td>Presentation, layout, and smooth UI controls</td></tr><tr><td><b>{backend|Back end}</b></td><td>Server-side</td><td>{php|PHP}, ASP.NET, Ruby on Rails, Node.js</td><td>Data sources, security, payments/external services, generating HTML or APIs</td></tr></tbody></table><p>Follow one click through a traditional server-side request:</p><ol><li>The browser makes an HTTP request.</li><li>The web server sees it must run a program (such as a <code>.php</code> file).</li><li>That program talks to other resources (a database or external service).</li><li>The program generates HTML and sends it back.</li><li>The browser renders the response.</li></ol><div class=\"note\"><b>Steps 1 &amp; 5</b> are the front end. <b>Steps 2–4</b> are the back end.</div><p><b>Traditional vs contemporary back ends:</b> In traditional sites, PHP builds the entire HTML page on the server. In contemporary apps, JavaScript handles most of the UI, so the back end gets &quot;thinner&quot;—mostly supplying APIs for data, security, and external services.</p><p><b>Running PHP locally:</b> When you test on your own PC, your machine runs both the browser and the web server as separate processes. You start the local server first, request a local <code>.php</code> file, the server hands it to its PHP module, and the generated output returns to the browser.</p>",
+      "blocks": [
+        {
+          "slide": 2,
+          "title": "Chapter Objectives",
+          "html": "<p>In this chapter you will learn…</p><ul><li>What {backend|server-side} development is</li><li>PHP language fundamentals</li><li>PHP arrays, objects, and functions</li><li>Using PHP superglobal arrays to access HTTP content</li></ul>"
+        },
+        {
+          "slide": 3,
+          "title": "What Is Server-Side Development?",
+          "html": "<ul><li>The web is built on the client-server model (introduced in Chapters 1 and 8)</li><li>So far we focused on the {frontend|client side}: HTML, CSS, and JavaScript</li><li>Modern web development is heavily client-focused…</li><li>…but the server side of the model is still essential</li></ul><div class=\"flow\"><span><b>Client</b></span><em>⇅</em><span><b>Server</b></span></div>"
+        },
+        {
+          "slide": 4,
+          "title": "Front End versus Back End",
+          "html": "<p>“Front end” = client-side<br>“Back end” = server-side</p><ul><li><b>Front End</b><ul><li>Technologies: HTML, CSS, JavaScript</li><li>Focus: presentation and control of the user interface</li></ul></li><li><b>Back End</b><ul><li>Provides access to data sources</li><li>Handles security</li><li>Connects to external services (e.g., payment systems)</li><li>Traditionally generates the HTML sent to the browser</li></ul></li></ul>"
+        },
+        {
+          "extra": "<p>Think of a restaurant. The front end is the table and the menu: what the user sees and touches. The back end is the kitchen: the user never sees it, but the food comes from there.</p>"
+        },
+        {
+          "slide": 5,
+          "title": "How a Server-Side Request Works",
+          "html": "<p>Figure 12.1 – the traditional division of responsibilities</p><ol><li>Browser makes a request</li><li>Server sees it must run a program (e.g., PHP)</li><li>Program uses other resources (database, services)</li><li>Program generates HTML and sends it back</li><li>Browser displays the page</li></ol><div class=\"note\"><b>Front End: steps 1 &amp; 5<br>Back End: steps 2 – 4</b></div>"
+        },
+        {
+          "extra": "<p>The first and the last step happen in the browser. Everything between them happens on the server.</p>"
+        },
+        {
+          "slide": 6,
+          "title": "Back Ends Are Getting “Thinner”",
+          "html": "<ul><li><b>Traditional</b><ul><li>Server programs build the whole HTML page</li><li>Server does most of the work</li><li>Still widely used today</li></ul></li><li><b>Contemporary</b><ul><li>JavaScript-focused front ends do most of the work</li><li>Back end used mainly for:</li><li>APIs that supply data, security, and external services</li></ul></li></ul><p>Many websites today are mainly front ends.</p>"
+        },
+        {
+          "extra": "<p><b>Why “thinner”?</b> JavaScript now builds the page inside the browser, so the server no longer has to. The server mostly answers with data.</p>"
+        },
+        {
+          "slide": 8,
+          "title": "Tools Insight: Hosting a Web Server Locally",
+          "html": "<p>Your PC runs both the browser and the web server – the browser still treats it as an external server (a different process).</p><ol><li>Start the web server environment first</li><li>Browser requests a local PHP file; the local web server handles it</li><li>Web server delegates execution to its PHP module</li><li>PHP output is returned to the browser</li><li>Browser displays the response</li></ol><div class=\"note\"><b>Browser + Web Server + PHP</b><br>all on one machine</div>"
+        },
+        {
+          "extra": "<p>With a real website, two computers work together: yours and the server. When you test at home, both programs run on your own PC. They still talk to each other like two separate computers.</p>"
+        }
+      ],
       "cue": {
-        "q": "In the 5-step server-side request flow, which steps belong to the front end and which to the back end?",
-        "a": "Steps 1 and 5 (making the request and displaying the page) are front end. Steps 2–4 (running the server program, accessing resources, and generating the response) are back end."
+        "q": "In the 5 steps of a server-side request, which steps belong to the front end and which to the back end?",
+        "a": [
+          "Front End: steps 1 & 5",
+          "Back End: steps 2 – 4"
+        ],
+        "slide": 5
       },
       "extras": [
         {
           "kind": "order",
+          "slide": 5,
           "title": "Put the server-side request in order",
-          "intro": "Arrange the five steps of a traditional PHP page request from start to finish.",
-          "result": "Front end handles steps 1 and 5; back end handles steps 2, 3, and 4.",
+          "intro": "Tap the five steps from start to finish.",
+          "result": "Front End: steps 1 &amp; 5. Back End: steps 2 – 4.",
           "steps": [
-            "Browser sends an HTTP request for the page",
-            "Web server sees it must run a server program (e.g., PHP)",
-            "Server program uses other resources like a database or payment service",
-            "Server program generates HTML and sends it back in the response",
-            "Browser receives and displays the page"
+            "Browser makes a request",
+            "Server sees it must run a program (e.g., PHP)",
+            "Program uses other resources (database, services)",
+            "Program generates HTML and sends it back",
+            "Browser displays the page"
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "Why are modern back ends often described as getting \"thinner\"?",
-        "answer": "JavaScript front ends do most of the work, and the back end mainly supplies APIs",
+        "question": "Why are back ends getting “thinner” in contemporary websites?",
+        "answer": "JavaScript-focused front ends do most of the work",
         "wrong": [
-          { "text": "Server programs now build the whole HTML page, and the browser only displays it", "why": "That is the traditional model, where the server does most of the work." },
-          { "text": "The front end now supplies the APIs, and the back end only sends finished pages", "why": "It is the other way round: the back end supplies the APIs, and JavaScript front ends do most of the work." },
-          { "text": "Security moved to the front end, so the back end only connects to the database", "why": "Security stays a back-end job, together with the APIs and external services." }
+          { "text": "Server programs build the whole HTML page", "why": "The slide says this about traditional websites, where the server does most of the work." },
+          { "text": "APIs moved from the back end to the front end", "why": "The back end still has the APIs. They supply data, security, and external services." },
+          { "text": "Security is now a job of the front end only", "why": "Security is still a job of the back end." }
         ],
-        "hints": ["Compare who builds the HTML page in a traditional site and in a contemporary one."],
-        "explanation": "In contemporary sites, JavaScript-focused front ends do most of the work. The back end is used mainly for APIs that supply data, security, and external services."
+        "hints": ["Who does most of the work today, the browser or the server?"],
+        "slide": 6,
+        "quote": "JavaScript-focused front ends do most of the work",
+        "explanation": "The browser does more, so the server does less. That is all “thinner” means."
       }
     },
     {
       "id": "s2",
       "title": "PHP Tags, Variables, Data Types & Constants",
-      "html": "<p>{php|PHP} was originally &quot;Personal Home Pages&quot;. The name is now &quot;PHP: Hypertext Preprocessor&quot;, a recursive acronym. It is dynamically typed, supports object-oriented features (classes and inheritance), and can be embedded directly within HTML.</p><p>Loops, conditionals, and assignment look just like JavaScript. Classes and functions work like C++, C#, and Java. <b>What is different?</b> Functions, classes, and how variables are defined.</p><p><b>PHP tags:</b> The file must end in <code>.php</code>, not <code>.html</code>. Code between <code>&lt;?php</code> and <code>?&gt;</code> is executed on the server. Anything outside the tags is echoed straight to the client. Here are the tags in action:</p><pre>&lt;?php\n$user = &quot;Randy&quot;;\n?&gt;\n&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;body&gt;\n&lt;h1&gt;Welcome &lt;?php echo $user; ?&gt;&lt;/h1&gt;\n&lt;p&gt;\nThe server time is\n&lt;?php\necho &quot;&lt;strong&gt;&quot;;\necho date(&quot;H:i:s&quot;);\necho &quot;&lt;/strong&gt;&quot;;\n?&gt;\n&lt;/p&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre><p><code>$user</code> is set to <code>&quot;Randy&quot;</code>, <code>echo</code> writes the value into the <code>&lt;h1&gt;</code>, and <code>date(&quot;H:i:s&quot;)</code> outputs the current server time. This is <b>what the browser receives</b>:</p><pre>&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;body&gt;\n&lt;h1&gt;Welcome Randy&lt;/h1&gt;\n&lt;p&gt;\nThe server time is &lt;strong&gt;02:59:09&lt;/strong&gt;\n&lt;/p&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre><div class=\"note\"><b>No PHP is sent to the browser</b>, only the HTML it generated. If you &quot;View Source&quot; in the browser, zero PHP code is visible.</div><p>Comments are ignored at run time, as in JavaScript: <code>/* block */</code> and <code>// line</code>. Mixing HTML and PHP is fine while learning, but large mixed files become very hard to read and maintain.</p><p><b>Variables:</b> Every name starts with <code>$</code>. PHP is dynamically typed, so you never declare a type: it guesses from the value. It is also loosely typed, so a variable can hold different types over time. Names are <b>case-sensitive</b> and may include the underscore (<code>_</code>):</p><pre>$count = 42;\n$Count = 7;\n// different variable!</pre><div class=\"note\"><b>Pro tip:</b> An unassigned variable is undefined. Check with <code>isset()</code>. PHP has no &quot;useful&quot; defaults, so always initialize your variables.</div><table><thead><tr><th>Data Type</th><th>What it stores</th></tr></thead><tbody><tr><td><b>Boolean</b></td><td>A logical <code>true</code> or <code>false</code> value</td></tr><tr><td><b>Integer</b></td><td>Whole numbers</td></tr><tr><td><b>Float</b></td><td>Decimal numbers</td></tr><tr><td><b>String</b></td><td>Letters (text)</td></tr><tr><td><b>Array</b></td><td>A collection of data of any type</td></tr><tr><td><b>Object</b></td><td>Instances of classes</td></tr></tbody></table><p><b>Constants:</b> A constant's value never changes. Define it with <code>define(name, value)</code>, usually near the top of the file. Names are uppercase by convention and are used <b>without</b> the <code>$</code>:</p><pre>// uppercase for constants\ndefine(&quot;DATABASE_LOCAL&quot;, &quot;localhost&quot;);\ndefine(&quot;DATABASE_NAME&quot;, &quot;ArtStore&quot;);\ndefine(&quot;DATABASE_USER&quot;, &quot;Fred&quot;);\ndefine(&quot;DATABASE_PASSWD&quot;, &quot;F5^7%ad&quot;);\n\n// no $ before constant names\n$db = new mysqli(DATABASE_LOCAL,\n  DATABASE_NAME, DATABASE_USER,\n  DATABASE_PASSWD);</pre>",
+      "blocks": [
+        {
+          "slide": 7,
+          "title": "Spotlight: PHP",
+          "html": "<ul><li>Dynamically typed language</li><li>Can be embedded directly within HTML (like ASP)</li><li>Supports object-oriented features: classes and inheritance</li><li>Originally “Personal Home Pages”; now “{php|PHP: Hypertext Preprocessor}” (a recursive acronym)</li></ul><p>Most popular: PHP, ASP.NET, Ruby on Rails, and Node.js — this chapter focuses on PHP.</p>"
+        },
+        {
+          "slide": 10,
+          "title": "PHP Language Fundamentals",
+          "html": "<ul><li><b>Dynamically typed</b><br>Like JavaScript: a variable can hold a number, then a string, then an object. Optional static typing exists for function return and parameter types.</li><li><b>Object-oriented</b><br>Classes and functions work like C++, C#, and Java.</li><li><b>Familiar syntax</b><br>Loops, conditionals, and assignment look just like JavaScript.</li><li><b>What is different?</b><br>Functions, classes, and how variables are defined.</li></ul>"
+        },
+        {
+          "extra": "<p><b>Dynamically typed</b> means that you never write the type. PHP looks at the value and decides.</p><p><b>Recursive acronym</b> means that the name contains itself: the first letter of PHP stands for the word PHP.</p>"
+        },
+        {
+          "slide": 11,
+          "title": "PHP Tags",
+          "html": "<ul><li>PHP code can be embedded directly in an HTML file</li><li>PHP files use the .php extension (not .html)</li><li>Code must be inside an opening &lt;?php tag and a closing ?&gt; tag</li><li>Code inside the tags is interpreted and executed</li><li>Anything outside the tags is echoed straight to the client</li></ul><pre>&lt;p&gt;This is HTML&lt;/p&gt;\n&lt;?php\n  // PHP code runs here\n?&gt;\n&lt;p&gt;More HTML&lt;/p&gt;</pre><ul><li><b>Inside tags<br>→ executed on the server</b></li><li><b>Outside tags<br>→ sent as-is</b></li></ul>"
+        },
+        {
+          "slide": 12,
+          "title": "PHP Tags in Action",
+          "html": "<pre>&lt;?php\n$user = \"Randy\";\n?&gt;\n&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;body&gt;\n&lt;h1&gt;Welcome &lt;?php echo $user; ?&gt;&lt;/h1&gt;\n&lt;p&gt;\nThe server time is\n&lt;?php\necho \"&lt;strong&gt;\";\necho date(\"H:i:s\");\necho \"&lt;/strong&gt;\";\n?&gt;\n&lt;/p&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre><div class=\"note\"><b>What happens?</b><ul><li>A variable $user is set to \"Randy\"</li><li>echo writes the value into the &lt;h1&gt;</li><li>date(\"H:i:s\") outputs the current server time</li><li>Gold = PHP (runs on the server); blue = HTML</li></ul></div>"
+        },
+        {
+          "slide": 13,
+          "title": "What the Browser Receives",
+          "html": "<pre>&lt;!DOCTYPE html&gt;\n&lt;html&gt;\n&lt;body&gt;\n&lt;h1&gt;Welcome Randy&lt;/h1&gt;\n&lt;p&gt;\nThe server time is &lt;strong&gt;02:59:09&lt;/strong&gt;\n&lt;/p&gt;\n&lt;/body&gt;\n&lt;/html&gt;</pre><p><b>No PHP is sent to the browser</b> – only the HTML it generated.</p><div class=\"note\"><b>Mixing HTML + PHP</b><br>Fine while learning, but large mixed files become very hard to read and maintain.</div><div class=\"note\"><b>PHP Comments</b><ul><li>Ignored at run time (like JavaScript)</li><li>Block: /* … */<br>Line: //</li></ul></div>"
+        },
+        {
+          "extra": "<p>The server runs the code first and sends only the result. That is why “View Source” in your browser never shows PHP.</p>"
+        },
+        {
+          "slide": 14,
+          "title": "Variables and Data Types",
+          "html": "<ul><li>Dynamically typed: no need to declare a type – PHP guesses from the value</li><li>Loosely typed: a variable can hold different types over time</li><li>Every variable name starts with $ – always use the $</li><li>Names are case sensitive: $count ≠ $Count</li><li>Names may include the underscore ( _ ) for readability</li></ul><pre>$count = 42;\n$Count = 7;\n// different variable!</pre><div class=\"note\"><b>Pro Tip</b><br>An unassigned variable is undefined. Check with isset(). PHP has no “useful” defaults – always initialize your variables.</div>"
+        },
+        {
+          "slide": 15,
+          "title": "PHP Data Types",
+          "html": "<table><thead><tr><th>Data Type</th><th>Description</th></tr></thead><tbody><tr><td><b>Boolean</b></td><td>A logical true or false value</td></tr><tr><td><b>Integer</b></td><td>Whole numbers</td></tr><tr><td><b>Float</b></td><td>Decimal numbers</td></tr><tr><td><b>String</b></td><td>Letters</td></tr><tr><td><b>Array</b></td><td>A collection of data of any type</td></tr><tr><td><b>Object</b></td><td>Instances of classes</td></tr></tbody></table><div class=\"note\"><b>Remember</b><br>You never declare the type – PHP decides it when the variable is assigned a value.</div>"
+        },
+        {
+          "extra": "<p>A variable is a box with a name on it. <code>$count</code> and <code>$Count</code> are two different boxes, because a capital letter makes a new name. <code>isset()</code> asks: “does this box have something in it?”</p>"
+        },
+        {
+          "slide": 16,
+          "title": "Constants",
+          "html": "<ul><li>A constant’s value never changes</li><li>Defined with define(name, value) – usually near the top of the file</li><li>Uppercase names by convention</li><li>Used without the $ symbol</li></ul><pre>// uppercase for constants\ndefine(\"DATABASE_LOCAL\", \"localhost\");\ndefine(\"DATABASE_NAME\", \"ArtStore\");\ndefine(\"DATABASE_USER\", \"Fred\");\ndefine(\"DATABASE_PASSWD\", \"F5^7%ad\");\n\n// no $ before constant names\n$db = new mysqli(DATABASE_LOCAL,\n  DATABASE_NAME, DATABASE_USER,\n  DATABASE_PASSWD);</pre><p>Listing 12.3 – PHP constants</p>",
+          "fix": "<p>The values in <code>new mysqli(...)</code> are in the wrong order on the slide. PHP expects host, user, password, database: <code>new mysqli(DATABASE_LOCAL, DATABASE_USER, DATABASE_PASSWD, DATABASE_NAME)</code>.</p>"
+        },
+        {
+          "extra": "<p>A variable is a box that you can fill again. A constant is a box that you fill once and lock.</p>"
+        }
+      ],
       "cue": {
-        "q": "If you view page source in the browser on a .php page, what do you see—and how do constants differ from variables?",
-        "a": "You see only the generated HTML, never the PHP source code. Constants use define(\"NAME\", value), are uppercase by convention, never change, and do not use a $ sign."
+        "q": "What does the browser receive from a .php page? And how do you define and use a constant?",
+        "a": [
+          "No PHP is sent to the browser – only the HTML it generated.",
+          "Defined with define(name, value) – usually near the top of the file",
+          "Used without the $ symbol"
+        ],
+        "slide": [13, 16]
       },
       "check": {
         "type": "mc",
-        "question": "Which statement about PHP variables and constants is TRUE?",
-        "answer": "$count and $Count are two distinct variables, while constants made with define() omit the $",
+        "question": "How do you use a PHP constant after you have defined it?",
+        "answer": "Used without the $ symbol",
         "wrong": [
-          { "text": "$count and $Count are the same variable, while constants made with define() omit the $", "why": "Variable names are case-sensitive, so these are two different variables." },
-          { "text": "$count and $Count are two distinct variables, while constants made with define() need the $", "why": "The first half is right, but constants are used without the $ symbol." },
-          { "text": "A variable needs a declared type before it gets a value, while constants never need one", "why": "PHP is dynamically typed. It decides the type when the variable is assigned a value, so you never declare it." }
+          { "text": "Used with the $ symbol, like a variable", "why": "Variables always need the $. Constants never have it." },
+          { "text": "Used only inside double quotes", "why": "Inside quotes PHP reads the name as normal text. A constant stands alone, as in new mysqli(DATABASE_LOCAL, …)." },
+          { "text": "Used with a new value every time", "why": "A constant’s value never changes." }
         ],
-        "hints": ["Remember the two rules for $: variables always need it, constants never do."],
-        "explanation": "Every variable name starts with $ and is case-sensitive, so $count and $Count are different. Constants are created with define(name, value) and used without the $ symbol."
+        "hints": ["Look at DATABASE_LOCAL in the example. What is missing in front of it?"],
+        "slide": 16,
+        "quote": "Used without the $ symbol",
+        "explanation": "The $ is the sign of a variable. DATABASE_LOCAL has no $, so you know that it is a constant."
       }
     },
     {
       "id": "s3",
       "title": "Strings, Output, Shorthand & printf()",
-      "html": "<p>PHP gives you two ways to quote strings, and the difference matters immediately:</p><table><thead><tr><th>Quote style</th><th>Escape sequences &amp; variables?</th><th>Example</th></tr></thead><tbody><tr><td><code>'Single quotes'</code></td><td><b>No</b> — text is used literally as typed</td><td><code>'Hello $user\\n'</code> prints literally</td></tr><tr><td><code>&quot;Double quotes&quot;</code></td><td><b>Yes</b> — parses escapes and expands variables</td><td><code>&quot;Hello $user&quot;</code> prints <code>Hello Randy</code></td></tr></tbody></table><p>Common escape sequences inside double quotes: <code>\\n</code> (line feed), <code>\\t</code> (tab), <code>\\\\</code> (backslash), <code>\\$</code> (literal dollar sign), and <code>\\&quot;</code> (double quote).</p><p><b>Output and concatenation:</b> Send output with <code>echo(&quot;hello&quot;)</code> or the shortcut <code>echo &quot;hello&quot;</code>. Join strings using the <b>dot operator (<code>.</code>)</b>, not <code>+</code>! For example, with <code>$username = &quot;Ricardo&quot;;</code> the line <code>echo &quot;Hello &quot; . $username;</code> outputs <code>Hello Ricardo</code>. You can also append with <code>.=</code>. The shorthand <code>&lt;?= $x ?&gt;</code> means <code>&lt;?php echo $x ?&gt;</code>.</p><p><b>Injecting values into HTML attributes</b> with the shorthand:</p><pre>&lt;?php\n$url = &quot;http://www.funwebdev.com&quot;;\n$file = &quot;images/logo.gif&quot;;\n?&gt;\n...\n&lt;a href='&lt;?= $url ?&gt;'&gt;\n&lt;img src='&lt;?= $file ?&gt;'\nalt='logo'&gt;\n&lt;/a&gt;</pre><p><b>Quotes and approaches:</b> This is a common stumbling block for new PHP students. With <code>$firstName = &quot;Pablo&quot;;</code> and <code>$lastName = &quot;Picasso&quot;;</code> the lecture shows three pairs. In each pair, both lines give the same output.</p><ol><li><b>Variables work inside double quotes.</b> The output is <code>&lt;em&gt;Pablo Picasso&lt;/em&gt;</code> (the extra spaces in the second line do not show in the browser):<pre>echo &quot;&lt;em&gt;&quot; . $firstName . &quot; &quot;\n  . $lastName . &quot;&lt;/em&gt;&quot;;\necho &quot;&lt;em&gt; $firstName $lastName &lt;/em&gt;&quot;;</pre></li><li><b>Use single or double quotes for literals:</b><pre>echo &quot;&lt;h1&gt;&quot;;\necho '&lt;h1&gt;';</pre></li><li><b><code>\\&quot;</code> embeds a double quote inside double quotes:</b><pre>echo '&lt;img src=&quot;23.jpg&quot; &gt;';\necho &quot;&lt;img src=\\&quot;23.jpg\\&quot; &gt;&quot;;</pre></li></ol><p><b>Variable variables:</b> PHP lets you build a variable's name at run time. The name inside <code>$&#123; &#125;</code> is built in the loop: artist1, artist2, … artist5.</p><pre>$artist1 = &quot;picasso&quot;;\n$artist2 = &quot;raphael&quot;;\n$artist3 = &quot;cezanne&quot;;\n$artist4 = &quot;rembrandt&quot;;\n$artist5 = &quot;giotto&quot;;\nfor ($i = 1; $i &lt;= 5; $i++) &#123;\n  echo $&#123;&quot;artist&quot; . $i&#125;;\n  echo &quot;&lt;br&gt;&quot;;\n&#125;</pre><div class=\"note\"><b>What it prints:</b> the <b>values</b>, one per line: picasso, raphael, cezanne, rembrandt, giotto. It does not print the names.</div><p><b>Formatted output with <code>printf()</code>:</b> Use <code>echo</code> for simple output and <code>printf()</code> for complex formatting. Its placeholders are filled by the parameters in order (like <code>printf(&quot;The %s is %.2f pounds&quot;, $product, $weight)</code> → <code>The box is 1.57 pounds</code>). The <code>.2</code> is the precision: 2 digits after the decimal point. Variants: <code>sprintf()</code> returns the string, <code>fprintf()</code> writes to a file.</p><table><thead><tr><th>Specifier</th><th>Meaning</th></tr></thead><tbody><tr><td><code>%b</code></td><td>Binary</td></tr><tr><td><code>%d</code></td><td>Signed integer</td></tr><tr><td><code>%f</code></td><td>Float (e.g., <code>%.2f</code> = 2 decimals)</td></tr><tr><td><code>%o</code></td><td>Octal</td></tr><tr><td><code>%s</code></td><td>String</td></tr><tr><td><code>%x</code></td><td>Hexadecimal</td></tr></tbody></table>",
+      "blocks": [
+        {
+          "slide": 17,
+          "title": "String Literals: Single vs. Double Quotes",
+          "html": "<ul><li><b>'Single quotes'</b><br>Text is used exactly as is – no escape sequences.</li><li><b>\"Double quotes\"</b><br>Backslash escapes work: \"Good\\nMorning\" gives a new line.</li></ul><p>String escape sequences</p><table><thead><tr><th>Sequence</th><th>Description</th></tr></thead><tbody><tr><td><code>\\n</code></td><td>Line feed</td></tr><tr><td><code>\\t</code></td><td>Horizontal tab</td></tr><tr><td><code>\\\\</code></td><td>Backslash</td></tr><tr><td><code>\\$</code></td><td>Dollar sign</td></tr><tr><td><code>\\\"</code></td><td>Double quote</td></tr></tbody></table>"
+        },
+        {
+          "extra": "<p>With <code>$user = \"Randy\"</code>, the line <code>echo 'Hello $user\\n';</code> prints exactly <code>Hello $user\\n</code>. The line <code>echo \"Hello $user\";</code> prints <code>Hello Randy</code>. Double quotes put the value in. Single quotes copy the text as you typed it.</p>"
+        },
+        {
+          "slide": 18,
+          "title": "Writing to Output: echo and Concatenation",
+          "html": "<p>PHP pages are programs that output HTML. Use echo to send text to the browser:</p><pre>echo(\"hello\");\necho \"hello\";  // no ( )</pre><p>Both forms do the same thing – the second is a shortcut.</p><p>Join strings with the concatenate operator – the period ( . ):</p><pre>$username = \"Ricardo\";\necho \"Hello \" . $username;</pre><div class=\"note\"><b>Output:</b> <code>Hello Ricardo</code></div><p>Real PHP programs often use much more complex concatenation.</p>"
+        },
+        {
+          "extra": "<p>PHP joins text with a period, not with +. The period adds no space, so the space must be inside the quotes: <code>\"Hello \"</code>.</p>"
+        },
+        {
+          "slide": 19,
+          "title": "Variable Variables",
+          "html": "<p>PHP lets you build a variable’s name at run time – a “variable variable.”</p><pre>$artist1 = \"picasso\";\n$artist2 = \"raphael\";\n$artist3 = \"cezanne\";\n$artist4 = \"rembrandt\";\n$artist5 = \"giotto\";</pre><pre>for ($i = 1; $i &lt;= 5; $i++) &#123;\n  echo $&#123;\"artist\" . $i&#125;;\n  echo \"&lt;br&gt;\";\n&#125;</pre><p>The name inside $&#123; &#125; is built in the loop: artist1, artist2, … artist5.</p>"
+        },
+        {
+          "extra": "<p>The loop prints the <b>values</b>, one per line: picasso, raphael, cezanne, rembrandt, giotto. It does not print the names. In the first round the name is artist1, so PHP prints what is inside <code>$artist1</code>.</p>"
+        },
+        {
+          "slide": 20,
+          "title": "Variables Inside Strings and the <?= ?> Shorthand",
+          "html": "<div class=\"note\"><b>Two handy features</b><ul><li>Variables can appear inside string literals – but only with double quotes (unlike Java)</li><li>Shorthand: &lt;?= $x ?&gt; means &lt;?php echo $x ?&gt;</li><li>Great for “injecting” PHP values into HTML attributes</li></ul></div><pre>&lt;?php\n$url = \"http://www.funwebdev.com\";\n$file = \"images/logo.gif\";\n?&gt;\n...\n&lt;a href='&lt;?= $url ?&gt;'&gt;\n  &lt;img src='&lt;?= $file ?&gt;'\n   alt='logo'&gt;\n&lt;/a&gt;</pre><p>Listing 12.5 – Using &lt;?= ?&gt;</p>"
+        },
+        {
+          "extra": "<p>Read <code>&lt;?=</code> as “print this here”. The browser gets a normal link and a normal picture, with the values already inside.</p>"
+        },
+        {
+          "slide": 21,
+          "title": "Concatenation: Quotes and Approaches",
+          "html": "<p>A key skill – and a common stumbling block for new PHP students.</p><p>Listing 12.4 – $firstName = \"Pablo\"; $lastName = \"Picasso\";</p><pre>echo \"&lt;em&gt;\" . $firstName . \" \"\n  . $lastName . \"&lt;/em&gt;\";\necho \"&lt;em&gt; $firstName $lastName &lt;/em&gt;\";</pre><div class=\"note\"><b>Example 1:</b> Same output: &lt;em&gt;Pablo Picasso&lt;/em&gt; – variables work inside double quotes</div><pre>echo \"&lt;h1&gt;\";\necho '&lt;h1&gt;';</pre><div class=\"note\"><b>Example 2:</b> Same output – use single or double quotes for literals</div><pre>echo '&lt;img src=\"23.jpg\" &gt;';\necho \"&lt;img src=\\\"23.jpg\\\" &gt;\";</pre><div class=\"note\"><b>Example 3:</b> Same output – \\\" embeds a double quote inside double quotes</div>",
+          "fix": "<p>In Example 1 the second line also prints a space after <code>&lt;em&gt;</code> and a space before <code>&lt;/em&gt;</code>. The page looks the same, but the output is <code>&lt;em&gt; Pablo Picasso &lt;/em&gt;</code>.</p>"
+        },
+        {
+          "extra": "<p>When the text itself has double quotes in it, the easy way is to put single quotes around the text. The other way is to write <code>\\\"</code> for every double quote inside.</p>"
+        },
+        {
+          "slide": 22,
+          "title": "printf(): Formatted Output",
+          "html": "<pre>$product = \"box\";\n$weight = 1.56789;\nprintf(\"The %s is %.2f pounds\",\n       $product, $weight);</pre><div class=\"note\"><b>Output:</b> <code>The box is 1.57 pounds.</code></div><ul><li>%s, %.2f are placeholders filled by the parameters in order</li><li>.2 is the precision: 2 digits after the decimal point</li></ul><table><thead><tr><th>Specifier</th><th>Type</th></tr></thead><tbody><tr><td><code>%b</code></td><td>Binary</td></tr><tr><td><code>%d</code></td><td>Signed integer</td></tr><tr><td><code>%f</code></td><td>Float</td></tr><tr><td><code>%o</code></td><td>Octal</td></tr><tr><td><code>%s</code></td><td>String</td></tr><tr><td><code>%x</code></td><td>Hexadecimal</td></tr></tbody></table><p>Use echo for simple output and printf() for complex formatting. Variants: sprintf, fprintf.</p>",
+          "fix": "<p>The text inside this <code>printf</code> has no period at the end, so the exact output is <code>The box is 1.57 pounds</code> without a period.</p>"
+        },
+        {
+          "extra": "<p>Read <code>%.2f</code> in two parts. <code>f</code> means a decimal number. <code>.2</code> means keep 2 digits, so 1.56789 becomes 1.57. <code>sprintf</code> gives you the text back and prints nothing, and <code>fprintf</code> writes it to a file.</p>"
+        }
+      ],
       "cue": {
-        "q": "How do you join two strings in PHP, and what does <?= $x ?> mean?",
-        "a": "Use the period (.) operator (or .= to append). <?= $x ?> is shorthand for <?php echo $x ?>."
+        "q": "How do you join strings in PHP, and what does <?= $x ?> mean?",
+        "a": [
+          "Join strings with the concatenate operator – the period ( . )",
+          "Shorthand: <?= $x ?> means <?php echo $x ?>"
+        ],
+        "slide": [18, 20]
       },
       "extras": [
         {
@@ -102,15 +273,23 @@
       ],
       "check": {
         "type": "mc",
-        "question": "Which PHP snippet outputs \"The box is 1.57 pounds.\" given $product = \"box\" and $weight = 1.56789?",
-        "answer": "printf(\"The %s is %.2f pounds.\", $product, $weight);",
-        "wrong": [
-          { "text": "printf('The %d is %.2s pounds.', $product, $weight);", "why": "%d expects an integer, not a string, and %.2s truncates a string rather than rounding a float." },
-          { "text": "echo 'The $product is ' + $weight + ' pounds.';", "why": "Single quotes will not expand $product, and PHP uses dot (.) not plus (+) for string concatenation." },
-          { "text": "printf(\"The %x is %b pounds.\", $product, $weight);", "why": "%x prints hexadecimal and %b prints binary rather than a string and decimal float." }
+        "question": "What does this PHP code print?",
+        "code": [
+          "$product = \"box\";",
+          "$weight = 1.56789;",
+          "printf(\"The %s is %.2f pounds\",",
+          "       $product, $weight);"
         ],
-        "hints": ["Pick the specifier for string and the specifier for float rounded to two decimal places."],
-        "explanation": "Use %s for the string $product and %.2f for the float $weight formatted to two decimal places (1.57)."
+        "answer": "The box is 1.57 pounds",
+        "wrong": [
+          { "text": "The box is 1.56 pounds", "why": "printf rounds the number, it does not cut it. 1.56789 becomes 1.57." },
+          { "text": "The box is 1.56789 pounds", "why": ".2 is the precision, so only 2 digits stay after the decimal point." },
+          { "text": "The %s is %.2f pounds", "why": "%s and %.2f are placeholders. PHP fills them with the parameters." }
+        ],
+        "hints": ["%s takes the first parameter and %.2f takes the second one.", "How many digits does .2 keep?"],
+        "slide": 22,
+        "quote": "Output: The box is 1.57 pounds.",
+        "explanation": "%s takes box. %.2f takes 1.56789 and rounds it to 2 digits: 1.57."
       }
     },
     {
@@ -121,10 +300,34 @@
         "intro": "Reading conditions and loops, reusing code with include files, then functions, ordered maps, and classes."
       },
       "title": "Conditions and Loops: Read the Code",
-      "html": "<p>Control flow works like JavaScript. Remember three things: <code>==</code> compares and <code>=</code> assigns, <code>else if</code> and <code>else</code> are optional, and you should not mix types in <code>switch</code>.</p><p><b><code>if … else</code></b></p><pre>if ($hourOfDay &gt; 6 &amp;&amp; $hourOfDay &lt; 12) &#123;\n  $greeting = &quot;Good Morning&quot;;\n&#125; else if ($hourOfDay == 12) &#123;\n  $greeting = &quot;Good Noon Time&quot;;\n&#125; else &#123;\n  $greeting = &quot;Good Afternoon or Evening&quot;;\n&#125;</pre><p><b><code>switch</code></b> is like a series of <code>if … else</code>. Avoid mixing types: the doctor's note warns that <code>0</code> matches <code>&quot;PT&quot;</code>.</p><pre>switch ($artType) &#123;\n  case &quot;PT&quot;: $output = &quot;Painting&quot;; break;\n  case &quot;SC&quot;: $output = &quot;Sculpture&quot;; break;\n  default: $output = &quot;Other&quot;;\n&#125;</pre><p><b><code>while</code></b> tests the condition at the <b>start</b>.</p><pre>$count = 0;\nwhile ($count &lt; 10) &#123;\n  echo $count; $count++;\n&#125;</pre><p><b><code>do … while</code></b> tests it at the <b>end</b>, so it always runs at least once.</p><pre>$count = 0;\ndo &#123;\n  echo $count; $count = $count + 2;\n&#125; while ($count &lt; 10);</pre><p><b><code>for</code></b> works exactly like JavaScript: start value, condition, step.</p><pre>for ($count=0; $count &lt; 10; $count++) &#123;\n  echo $count;\n&#125;</pre><p><b>Alternate syntax:</b> a colon replaces <code>&#123;</code>, and <code>endif;</code>, <code>endwhile;</code>, <code>endfor;</code>, <code>endforeach;</code>, or <code>endswitch;</code> replaces <code>&#125;</code>. It is easier to read when you mix PHP and HTML.</p><pre>&lt;?php if ($userStatus == &quot;loggedin&quot;) : ?&gt;\n  &lt;a href=&quot;account.php&quot;&gt;Account&lt;/a&gt;\n&lt;?php endif; ?&gt;</pre>",
+      "blocks": [
+        {
+          "slide": 23,
+          "title": "Program Control (1): if … else and switch",
+          "html": "<p><b>Syntax</b></p><pre>if (condition) &#123;\n  statements;\n&#125; else if (condition) &#123;\n  statements;\n&#125; else &#123;\n  statements;\n&#125;</pre><p><b>Example</b></p><pre>if ($hourOfDay &gt; 6 &amp;&amp; $hourOfDay &lt; 12) &#123;\n  $greeting = \"Good Morning\";\n&#125; else if ($hourOfDay == 12) &#123;\n  $greeting = \"Good Noon Time\";\n&#125; else &#123;\n  $greeting = \"Good Afternoon or Evening\";\n&#125;</pre><p><b>Syntax</b></p><pre>switch (expression) &#123;\n  case value1: ...; break;\n  case value2: ...; break;\n  default: ...;\n&#125;</pre><p><b>Example</b></p><pre>switch ($artType) &#123;\n  case \"PT\": $output = \"Painting\"; break;\n  case \"SC\": $output = \"Sculpture\"; break;\n  default: $output = \"Other\";\n&#125;</pre><div class=\"note\"><b>Remember:</b> == compares, = assigns • else if / else are optional • don’t mix types in switch</div>",
+          "notes": "<p>else if and else are optional. == compares; a single = assigns. switch is like a series of if…else – avoid mixing types (0 matches \"PT\").</p>",
+          "fix": "<p>“0 matches \"PT\"” was true only before PHP 8. Since PHP 8, <code>0 == \"PT\"</code> is false. The advice is still good: don’t mix types in <code>switch</code>.</p>"
+        },
+        {
+          "extra": "<p><code>break</code> ends a case. Without it, PHP continues into the next case. <code>default</code> runs when no case matches.</p>"
+        },
+        {
+          "slide": 24,
+          "title": "Program Control (2): Loops and Alternate Syntax",
+          "html": "<p><b>Syntax</b></p><pre>while (condition) &#123;\n  statements;\n&#125;</pre><p><b>Example</b></p><pre>$count = 0;\nwhile ($count &lt; 10) &#123;\n  echo $count; $count++;\n&#125;</pre><p><b>Syntax</b></p><pre>do &#123;\n  statements;\n&#125; while (condition);</pre><p><b>Example</b></p><pre>$count = 0;\ndo &#123;\n  echo $count; $count = $count + 2;\n&#125; while ($count &lt; 10);</pre><p><b>Syntax</b></p><pre>for (init; cond; step) &#123;\n  statements;\n&#125;</pre><p><b>Example</b></p><pre>for ($count=0; $count &lt; 10; $count++) &#123;\n  echo $count;\n&#125;</pre><p><b>Syntax</b></p><pre>if (condition):\n  markup\nendif;</pre><p><b>Example</b></p><pre>&lt;?php if ($userStatus == \"loggedin\") : ?&gt;\n  &lt;a href=\"account.php\"&gt;Account&lt;/a&gt;\n&lt;?php endif; ?&gt;</pre>",
+          "notes": "<p>while tests the condition at the start; do…while tests it at the end, so it always runs at least once. for works exactly like JavaScript. foreach is covered later with arrays. Alternate syntax: the colon replaces &#123; and endif; endwhile; endfor; endforeach; endswitch; replace &#125; – easier to read when mixing PHP and HTML (Listing 12.12).</p>"
+        },
+        {
+          "extra": "<p><code>while</code> asks first and works after. <code>do … while</code> works first and asks after. So if <code>$count</code> starts at 10, <code>while</code> prints nothing, but <code>do … while</code> prints 10 once.</p>"
+        }
+      ],
       "cue": {
         "q": "What is the difference between while and do … while, and what does the alternate syntax replace?",
-        "a": "while tests the condition at the start. do … while tests it at the end, so it always runs at least once. In the alternate syntax a colon replaces { and endif; (or endwhile;, endfor;, endforeach;, endswitch;) replaces }."
+        "a": [
+          "while tests the condition at the start; do…while tests it at the end, so it always runs at least once.",
+          "Alternate syntax: the colon replaces { and endif; endwhile; endfor; endforeach; endswitch; replace }"
+        ],
+        "slide": 24
       },
       "extras": [
         {
@@ -156,51 +359,109 @@
           { "text": "0123456789", "why": "$count grows by 2 each round, not by 1." }
         ],
         "hints": ["Follow the order inside the body: echo first, then + 2."],
-        "explanation": "The body prints $count, then adds 2. It prints 0, 2, 4, 6 and 8. Then $count is 10, the test at the end fails, and the loop stops."
+        "slide": 24,
+        "quote": ["$count = 0;", "echo $count; $count = $count + 2;", "} while ($count < 10);"],
+        "applied": true,
+        "explanation": "It prints first and adds 2 after: 0, 2, 4, 6, 8. Then $count is 10, the test at the end is false, and the loop stops."
       }
     },
     {
       "id": "s4",
       "title": "Include Files & the Four Include Statements",
-      "html": "<p>An <b>include file</b> inserts one file into another, so you can reuse markup and PHP code. Almost every real PHP page uses them. Older technologies called them {ssi|server-side includes (SSI)}.</p><ul><li><b>Reuse PHP code:</b> <code>database.inc.php</code> holds a <code>DatabaseHelper</code> class used by every page.</li><li><b>Reuse markup:</b> <code>footer.inc.php</code> holds the footer links. Change it once, and every page updates.</li></ul><pre>require_once &quot;database.inc.php&quot;;\ninclude &quot;footer.inc.php&quot;;</pre><p>There are four versions. Know the exact difference when the file is missing and when it was already included:</p><table><thead><tr><th>Statement</th><th>If file is missing</th><th>If already included</th></tr></thead><tbody><tr><td><code>include</code></td><td>Warning — script continues</td><td>Included again</td></tr><tr><td><code>include_once</code></td><td>Warning — script continues</td><td>Skipped</td></tr><tr><td><code>require</code></td><td>Fatal Error — script stops</td><td>Included again</td></tr><tr><td><code>require_once</code></td><td>Fatal Error — script stops</td><td>Skipped</td></tr></tbody></table><div class=\"note\"><b>Tip:</b> In large team projects, files often include other files. Use the <code>_once</code> versions to avoid re-declarations and wasted memory.</div><p><b>Scope inside include files:</b> Think of an include as a <b>server-side copy-and-paste</b> right at that line. Any variable already defined before the include is visible inside the included file. If you include inside a function, the code acts as if it were written inside that function.</p><pre>// greeting.inc.php\necho &quot;Hello &quot; . $user;\n\n// index.php\n$user = &quot;Randy&quot;;\ninclude &quot;greeting.inc.php&quot;;\n// Hello Randy</pre><p><code>$user</code> is defined <b>before</b> the include line, so <code>greeting.inc.php</code> can use it. For true encapsulation, use functions and classes.</p>",
+      "blocks": [
+        {
+          "slide": 25,
+          "title": "Include Files",
+          "html": "<p>Insert one file into another to reuse markup and PHP code (Figure 12.9).</p><div class=\"flow\"><span><code>database.inc.php</code></span><em>←</em><span><code>index.php</code><br><code>product.php</code><br><code>about.php</code></span><em>→</em><span><code>footer.inc.php</code></span></div><div class=\"note\"><b>Reuse PHP code:</b> database.inc.php holds a DatabaseHelper class used by every page.</div><div class=\"note\"><b>Reuse markup:</b> footer.inc.php holds the footer links – change it once, every page updates.</div>",
+          "notes": "<p>Almost every real PHP page uses include files. Older technologies called them {ssi|server-side includes (SSI)}. In a noncompiled environment like PHP, include files are essentially the only way to reuse code and markup.</p>"
+        },
+        {
+          "slide": 26,
+          "title": "The Four Include Statements",
+          "html": "<p><b>Syntax</b></p><pre>include \"file.php\";\ninclude_once \"file.php\";\nrequire \"file.php\";\nrequire_once \"file.php\";</pre><p><b>Example</b></p><pre>require_once \"database.inc.php\";\ninclude \"footer.inc.php\";</pre><table><thead><tr><th>Statement</th><th>If the file can’t be included</th><th>Already included?</th></tr></thead><tbody><tr><td><b><code>include</code></b></td><td>Warning – execution continues</td><td>Included again</td></tr><tr><td><b><code>include_once</code></b></td><td>Warning – execution continues</td><td>Skipped</td></tr><tr><td><b><code>require</code></b></td><td>Error – execution stops</td><td>Included again</td></tr><tr><td><b><code>require_once</code></b></td><td>Error – execution stops</td><td>Skipped</td></tr></tbody></table><div class=\"note\"><b>Tip:</b> in large team projects, files often include other files – use the _once versions to avoid re-declarations and wasted memory.</div>"
+        },
+        {
+          "extra": "<p>Two questions give you all four rows. <b>Which word is it?</b> <code>require</code> stops the page when the file is missing, and <code>include</code> only warns. <b>Is <code>_once</code> there?</b> Then PHP never loads the same file twice.</p>"
+        },
+        {
+          "slide": 27,
+          "title": "Scope within Include Files",
+          "html": "<ul><li>An include is really a copy-and-paste done by the server</li><li>Included code gets the scope of the line where the include happens</li><li>Variables available at that line are available in the included file</li><li>Include inside a function → the code acts as if written inside that function</li><li>For true encapsulation use functions (next) and classes (next chapter)</li></ul><p><b>Example</b></p><pre>// greeting.inc.php\necho \"Hello \" . $user;</pre><pre>// index.php\n$user = \"Randy\";\ninclude \"greeting.inc.php\";\n// Hello Randy</pre><div class=\"note\">$user is defined before the include line, so greeting.inc.php can use it. (Illustrative example)</div>"
+        },
+        {
+          "extra": "<p>Imagine that PHP pastes the text of the file exactly at that line. Every variable from above the line also exists inside the pasted text.</p>"
+        }
+      ],
       "cue": {
-        "q": "What is the difference between include, require, and their _once versions?",
-        "a": "include warns and continues if a file is missing; require stops with an error. The _once versions skip files already included so definitions aren't loaded twice."
+        "q": "What happens with include, include_once, require and require_once if the file can’t be included, and if it was already included?",
+        "a": [
+          "include | Warning – execution continues | Included again",
+          "include_once | Warning – execution continues | Skipped",
+          "require | Error – execution stops | Included again",
+          "require_once | Error – execution stops | Skipped"
+        ],
+        "slide": 26
       },
       "extras": [
         {
           "kind": "sort",
-          "title": "Pick the right include behavior",
-          "intro": "Sort each behavior into the correct include/require category.",
+          "slide": 26,
+          "title": "Which include statement is it?",
+          "intro": "Each line has two parts: what happens if the file can’t be included, and what happens if it was already included.",
           "bins": ["include", "include_once", "require", "require_once"],
           "items": [
-            { "t": "Emits a warning and continues; loads the file every time it is called", "bin": 0, "why": "Plain include warns on failure and does not skip repeat inclusions." },
-            { "t": "Emits a warning and continues; skips if already loaded", "bin": 1, "why": "include_once prevents duplicate loads while still only warning if missing." },
-            { "t": "Stops execution with an error; loads the file every time it is called", "bin": 2, "why": "Plain require halts on failure and does not track prior loads." },
-            { "t": "Stops execution with an error; skips if already loaded", "bin": 3, "why": "require_once is best for critical class or database files." }
+            { "t": "Warning – execution continues | Included again", "bin": 0, "why": "No “require”, so it only warns. No “_once”, so it includes the file again." },
+            { "t": "Warning – execution continues | Skipped", "bin": 1, "why": "It only warns, and “_once” skips a file that was already included." },
+            { "t": "Error – execution stops | Included again", "bin": 2, "why": "“Require” stops the page. No “_once”, so it includes the file again." },
+            { "t": "Error – execution stops | Skipped", "bin": 3, "why": "“Require” stops the page, and “_once” skips a file that was already included." }
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "Which statement should you use to load a critical database helper class file (database.inc.php) in a large project?",
+        "question": "Which statement stops the page with an error if the file can’t be included, and skips the file if it was already included?",
         "answer": "require_once",
         "wrong": [
-          { "text": "include", "why": "If the database file is missing, include only prints a warning and keeps running broken code, and may redeclare classes." },
-          { "text": "include_once", "why": "include_once skips duplicates, but it still continues running if the critical database file cannot be loaded." },
-          { "text": "require", "why": "Plain require stops on a missing file, but it can include the same class file twice and trigger re-declaration errors." }
+          { "text": "include", "why": "include gives only a warning, and it includes the file again." },
+          { "text": "include_once", "why": "It skips a file that was already included, but it gives only a warning and execution continues." },
+          { "text": "require", "why": "It stops with an error, but it includes the same file again." }
         ],
-        "hints": ["You want the script to stop if the file is missing AND avoid loading the class twice."],
-        "explanation": "require_once halts execution if the essential file is missing and skips loading it again if another included file already loaded it."
+        "hints": ["First pick the word that stops. Then decide if you need _once."],
+        "slide": 26,
+        "quote": "require_once | Error – execution stops | Skipped",
+        "explanation": "“Require” means that the page can’t work without the file. “Once” means that it is loaded one time only."
       }
     },
     {
       "id": "s10",
       "title": "Functions & Arrays",
-      "html": "<p><b>Functions:</b> The <code>function</code> keyword is required, and <code>return</code> is optional. PHP also has a huge built-in function library.</p><pre>function getNiceTime() &#123;\n  return date(&quot;H:i:s&quot;);\n&#125;\necho getNiceTime();</pre><p>PHP 7 adds optional parameter and return types. A wrong type gives a <code>TypeError</code> with strict typing.</p><pre>function mustReturnString(string $name)\n    : string &#123;\n  return &quot;hello &quot; . $name;\n&#125;</pre><p><b>Arrays:</b> A PHP array is an {orderedmap|ordered map}: every value has a key.</p><ul><li><b>Keys:</b> integers or strings, not necessarily sequential. Arrays cannot be used as keys.</li><li><b>Values:</b> any type, even objects.</li><li><b>Size:</b> no size needed, because arrays grow automatically.</li></ul><p>Create one with <code>array(v1, v2, ...)</code> or the short form <code>[v1, v2, ...]</code>. When you give no keys, PHP uses 0, 1, 2 … n-1:</p><pre>$days = [&quot;Mon&quot;,&quot;Tue&quot;,&quot;Wed&quot;,&quot;Thu&quot;,&quot;Fri&quot;];\necho $days[0];  // Mon</pre><table><thead><tr><th>keys</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr></thead><tbody><tr><th>values</th><td>&quot;Mon&quot;</td><td>&quot;Tue&quot;</td><td>&quot;Wed&quot;</td><td>&quot;Thu&quot;</td><td>&quot;Fri&quot;</td></tr></tbody></table><p>PHP arrays also act like vectors, hash tables, dictionaries, and lists.</p>",
+      "blocks": [
+        {
+          "slide": 28,
+          "title": "Functions",
+          "html": "<p><b>Syntax</b></p><pre>function name($param) &#123;\n  return value;\n&#125;\nname($arg);  // call</pre><p><b>Example</b></p><pre>function getNiceTime() &#123;\n  return date(\"H:i:s\");\n&#125;\necho getNiceTime();</pre><p><b>Syntax</b></p><pre>function name(type $p)\n  : type &#123; ... &#125;</pre><p><b>Example</b></p><pre>function mustReturnString(string $name) : string &#123;\n  return \"hello \" . $name;\n&#125;</pre><div class=\"note\"><b>PHP specifics:</b> the function keyword is required • return is optional • huge built-in function library • PHP 7 adds optional parameter and return types (wrong type → TypeError with strict typing)</div>"
+        },
+        {
+          "extra": "<p><code>string $name</code> is the type of the value that goes in. <code>: string</code> is the type of the value that comes out. PHP works without both.</p>"
+        },
+        {
+          "slide": 29,
+          "title": "Arrays: Ordered Key-Value Maps",
+          "html": "<ul><li>A PHP array is an {orderedmap|ordered map}: every value has a key</li><li>Keys: integers or strings – not necessarily sequential</li><li>Values: any type (even objects)</li><li>No size needed – arrays grow automatically</li></ul><p><b>Syntax</b></p><pre>$a = array(v1, v2, ...);\n$a = [v1, v2, ...];  // short</pre><p><b>Example</b></p><pre>$days = [\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"];\necho $days[0];  // Mon</pre><table><tbody><tr><td><b>keys</b></td><td><b><code>0</code></b></td><td><b><code>1</code></b></td><td><b><code>2</code></b></td><td><b><code>3</code></b></td><td><b><code>4</code></b></td></tr><tr><td><b>values</b></td><td><b><code>\"Mon\"</code></b></td><td><b><code>\"Tue\"</code></b></td><td><b><code>\"Wed\"</code></b></td><td><b><code>\"Thu\"</code></b></td><td><b><code>\"Fri\"</code></b></td></tr></tbody></table>",
+          "notes": "<p>Figure 12.12: when no keys are given, PHP uses 0, 1, 2 … n-1. Arrays cannot be used as keys. PHP arrays also act like vectors, hash tables, dictionaries, and lists.</p>"
+        },
+        {
+          "extra": "<p>A key is the label on a box, and the value is what is inside. When you write no labels, PHP counts from 0. So Monday is <code>$days[0]</code>, and Friday is <code>$days[4]</code>.</p>"
+        }
+      ],
       "cue": {
-        "q": "Which keys does PHP give $days = [\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"], and what may array keys and values be?",
-        "a": "0, 1, 2, 3 and 4. Keys may be integers or strings, not necessarily sequential. Values may be any type, even objects."
+        "q": "Which keys does PHP use when you give none, and what may the keys and values of an array be?",
+        "a": [
+          "when no keys are given, PHP uses 0, 1, 2 … n-1",
+          "Keys: integers or strings – not necessarily sequential",
+          "Values: any type (even objects)"
+        ],
+        "slide": 29
       },
       "check": {
         "type": "mc",
@@ -216,16 +477,63 @@
           { "text": "An error, because the array was made without keys", "why": "When no keys are given, PHP uses 0, 1, 2 and so on, so key 1 exists." }
         ],
         "hints": ["Count the keys from 0."],
-        "explanation": "With no keys given, PHP uses 0, 1, 2 … n-1. Key 0 holds Mon, so key 1 holds Tue."
+        "slide": 29,
+        "quote": ["$days = [\"Mon\",\"Tue\",\"Wed\",\"Thu\",\"Fri\"];", "when no keys are given, PHP uses 0, 1, 2 … n-1"],
+        "applied": true,
+        "explanation": "Count from 0: Mon is 0 and Tue is 1."
       }
     },
     {
       "id": "s5",
       "title": "Classes, Objects & $this vs self::",
-      "html": "<p><b>Classes and objects:</b> Use <code>new</code> to create an object and <code>-&gt;</code> (a dash and a greater-than sign) to reach its properties and methods. Put one class in each file, for example <code>artist.class.php</code>, and load it with <code>require_once</code>.</p><pre>class Artist &#123;\n  public $firstName;\n  public $lastName;\n&#125;\n$picasso = new Artist();\n$picasso-&gt;firstName = &quot;Pablo&quot;;</pre><ul><li><code>public (+)</code>: accessible from any code</li><li><code>private (−)</code>: only inside the class</li><li><code>protected (#)</code>: the class and its subclasses (inheritance)</li></ul><p>Before PHP 5 the keyword <code>var</code> declared properties. It is now treated as <code>public</code>.</p><p><b>{constructor|Constructors} and methods:</b> <code>__construct</code> has <b>two</b> underscores. <code>new Artist(&quot;Pablo&quot;, &quot;Picasso&quot;)</code> calls it. <code>.=</code> appends to a string.</p><pre>function __construct($firstName, $lastName,\n                     $death=null) &#123;\n  $this-&gt;firstName = $firstName;\n  $this-&gt;lastName = $lastName;\n&#125;\npublic function outputAsTable() &#123;\n  $table = &quot;&lt;table&gt;&quot;;\n  $table .= $this-&gt;firstName;\n  ...\n&#125;</pre><p><b>What is <code>$this</code>?</b> It is the current object, the one the method is running on. In the constructor above, <code>$this-&gt;firstName</code> is the <b>property</b> and stays with the object. <code>$firstName</code> is the <b>parameter</b> and is gone after the call.</p><pre>$picasso = new Artist(&quot;Pablo&quot;);\n// here $this is $picasso\n$dali = new Artist(&quot;Salvador&quot;);\n// here $this is $dali</pre><table><thead><tr><th>Syntax</th><th>Meaning</th></tr></thead><tbody><tr><td><code>{thisptr|$this-&gt;prop}</code></td><td><b>This object</b>, the one being created or used right now. Each object has its own values. It is always required in PHP to reach the object's properties and methods. In Java and C# <code>this</code> is often optional. Without it, PHP makes a local variable and the property is never set (<b>no error!</b>).</td></tr><tr><td><code>{selfstatic|self::$count}</code></td><td><b>This class</b>, shared by all objects. Used only for static members (one shared value). Outside the class, use the class name: <code>Artist::$count</code>.</td></tr></tbody></table><div class=\"note\"><b>Think of a classroom:</b> each student writes their own name (<code>$this</code>), but there is one attendance counter on the wall for everyone (<code>self::</code>).</div><p><b>Static members:</b> one shared value for all objects of the class, not one per object.</p><pre>class Artist &#123;\n  public static $artistCount = 0;\n  function __construct(...) &#123;\n    self::$artistCount++;\n  &#125;\n&#125;\necho Artist::$artistCount;</pre><p><code>$picasso</code> and <code>$dali</code> both point to the same <code>artistCount</code>. <code>Artist::$artistCount</code> works without any object. Static methods cannot use instance members. By convention, variable names start lowercase and functions use camelCase.</p>",
+      "blocks": [
+        {
+          "slide": 30,
+          "title": "Classes and Objects",
+          "html": "<p><b>Syntax</b></p><pre>class Name &#123;\n  public $prop;\n&#125;</pre><p><b>Example</b></p><pre>class Artist &#123;\n  public $firstName;\n  public $lastName;\n&#125;</pre><p><b>Syntax</b></p><pre>$obj = new Name();\n$obj-&gt;prop = value;</pre><p><b>Example</b></p><pre>$picasso = new Artist();\n$picasso-&gt;firstName = \"Pablo\";</pre><table><tbody><tr><td><b><code>public (+)</code></b></td><td>Accessible from any code</td></tr><tr><td><b><code>private (−)</code></b></td><td>Only inside the class</td></tr><tr><td><b><code>protected (#)</code></b></td><td>Class + subclasses (inheritance)</td></tr></tbody></table><div class=\"note\"><b>Tip:</b> one class per file, e.g. artist.class.php + require_once</div>",
+          "notes": "<p>Use -&gt; (dash + greater than) to access properties and methods. Before PHP 5 the keyword var declared properties; it is now treated as public.</p>"
+        },
+        {
+          "extra": "<p>A class is the plan of a house. An object is a house that was built from the plan. <code>new</code> builds one, and <code>-&gt;</code> lets you reach the things inside it.</p>"
+        },
+        {
+          "slide": 31,
+          "title": "Constructors and Methods",
+          "html": "<p><b>Syntax</b></p><pre>function __construct($p) &#123;\n  $this-&gt;prop = $p;\n&#125;</pre><p><b>Example</b></p><pre>function __construct($firstName, $lastName,\n                     $death=null) &#123;\n  $this-&gt;firstName = $firstName;\n  $this-&gt;lastName = $lastName;\n&#125;</pre><p><b>Syntax</b></p><pre>public function name() &#123;\n  return $this-&gt;prop;\n&#125;</pre><p><b>Example</b></p><pre>public function outputAsTable() &#123;\n  $table = \"&lt;table&gt;\";\n  $table .= $this-&gt;firstName;\n  ...\n&#125;</pre><div class=\"note\"><b>PHP specifics:</b> __construct has TWO underscores • new Artist(\"Pablo\", \"Picasso\") calls the {constructor|constructor} • .= appends to a string</div>"
+        },
+        {
+          "extra": "<p>The constructor runs by itself when you write <code>new</code>. It gives the object its first values. <code>$death=null</code> means: if you don’t give this value, PHP uses null.</p>"
+        },
+        {
+          "slide": 32,
+          "title": "What Is $this?",
+          "html": "<p>$this = the current object – the one the method is running on.</p><pre>function __construct($firstName) &#123;\n  $this-&gt;firstName = $firstName;\n&#125;</pre><ul><li><b><code>$this-&gt;firstName</code></b><br>Property – stays with the object</li><li><b><code>$firstName</code></b><br>Parameter – gone after the call</li></ul><div class=\"note\"><b>PHP vs. Java / C#</b><br>In Java, this is often optional. In PHP, $this-&gt; is always required – without it PHP makes a local variable and the property is never set (no error!).</div><pre>$picasso = new Artist(\"Pablo\");     // here $this is $picasso\n$dali    = new Artist(\"Salvador\");  // here $this is $dali</pre><div class=\"note\"><b><code>$this-&gt;</code></b> = one specific object<br><b><code>self::</code></b> = the class itself (static members)</div>"
+        },
+        {
+          "extra": "<p>The two names look the same, but they are two things. <code>$this-&gt;firstName</code> is inside the object and stays there. <code>$firstName</code> is only the value that came in.</p>"
+        },
+        {
+          "slide": 33,
+          "title": "$this vs. self:: in Plain Words",
+          "html": "<ul><li><b><code>$this</code></b><ul><li>Means “this object” – the one being created or used right now</li><li>Each object has its own values (e.g., its own name)</li><li>Always required inside a class to reach the object’s properties and methods</li><li>Written as $this-&gt;property</li></ul></li><li><b><code>self::</code></b><ul><li>Means “this class” – shared by all objects</li><li>Used only for static members (one shared value)</li><li>Written as {selfstatic|self::}$property inside the class</li><li>Outside the class, use the class name, e.g. Artist::$count</li></ul></li></ul><div class=\"note\"><b>Think of a classroom:</b> each student writes their own name ($this), but there is one attendance counter on the wall for everyone (self::).</div>"
+        },
+        {
+          "slide": 34,
+          "title": "Static Members",
+          "html": "<p><b>Syntax</b></p><pre>public static $name = value;\nself::$name  // inside\nName::$name  // outside</pre><p><b>Example</b></p><pre>class Artist &#123;\n  public static $artistCount = 0;\n  function __construct(...) &#123;\n    self::$artistCount++;\n  &#125;\n&#125;\necho Artist::$artistCount;</pre><ul><li>One shared value for all objects of the class (not one per object)</li><li>Access with self:: (inside) or ClassName:: (outside) • static methods cannot use instance members</li></ul>",
+          "notes": "<p>Figure 12.20: $picasso and $dali both point to the same artistCount; Artist::$artistCount works without any instance. Naming conventions: variables start lowercase; functions use camelCase.</p>"
+        },
+        {
+          "extra": "<p>Every <code>new Artist(...)</code> runs the constructor, and the constructor adds 1 to the one shared counter. After <code>$picasso</code> and <code>$dali</code>, <code>Artist::$artistCount</code> is 2.</p>"
+        }
+      ],
       "cue": {
-        "q": "What happens in PHP if you forget $this-> inside a constructor, and how is self:: different?",
-        "a": "Without $this->, PHP silently creates a temporary local variable instead of setting the object's property (no error!). self:: accesses static members shared by the entire class."
+        "q": "What happens in PHP without $this->, and what does self:: mean?",
+        "a": [
+          "In PHP, $this-> is always required – without it PHP makes a local variable and the property is never set (no error!).",
+          "Means “this class” – shared by all objects"
+        ],
+        "slide": [32, 33]
       },
       "extras": [
         {
@@ -257,15 +565,17 @@
       ],
       "check": {
         "type": "mc",
-        "question": "Inside class Artist, how do you increment a public static property named $artistCount?",
+        "question": "Inside class Artist, which line adds 1 to the static member $artistCount?",
         "answer": "self::$artistCount++;",
         "wrong": [
-          { "text": "$this->artistCount++;", "why": "$this-> refers to one object instance, not a static member shared by the whole class." },
-          { "text": "artistCount++;", "why": "Static properties still require the $ prefix and class/self scope operator (::)." },
-          { "text": "Artist->artistCount++;", "why": "The -> arrow works on an object, not on a class name. A class name needs :: and the $ prefix, as in Artist::$artistCount." }
+          { "text": "$this->artistCount++;", "why": "$this means one object. A static member belongs to the class." },
+          { "text": "artistCount++;", "why": "The name still needs self:: and the $." },
+          { "text": "Artist->artistCount++;", "why": "The arrow works on an object, not on a class name. Outside the class you write Artist::$artistCount." }
         ],
-        "hints": ["Think of the shared attendance counter on the classroom wall."],
-        "explanation": "Use self::$property inside the class (and ClassName::$property outside it) to reach static members."
+        "hints": ["Think of the attendance counter on the classroom wall."],
+        "slide": 34,
+        "quote": "self::$artistCount++;",
+        "explanation": "self means “this class”. The counter is shared, so you reach it through the class and not through one object."
       }
     },
     {
@@ -276,10 +586,43 @@
         "intro": "How HTTP requests arrive in PHP, how response headers work, and how to validate, log, and lock down server code."
       },
       "title": "Superglobals & $_GET vs $_POST",
-      "html": "<p>PHP exposes incoming HTTP request details through predefined associative arrays called {superglobal|superglobals}—always in scope without needing <code>global</code>:</p><table><thead><tr><th>Superglobal</th><th>Contains</th></tr></thead><tbody><tr><td><code>$_GET</code></td><td>Query-string data sent in the URL (visible)</td></tr><tr><td><code>$_POST</code></td><td>Form data sent in the HTTP request body (hidden from URL)</td></tr><tr><td><code>$_REQUEST</code></td><td>Combined contents of GET, POST, and cookies</td></tr><tr><td><code>$_SERVER</code></td><td>Request/server info (e.g., <code>REQUEST_METHOD</code>)</td></tr><tr><td><code>$_FILES</code></td><td>Uploaded files</td></tr><tr><td><code>$_COOKIES</code> / <code>$_COOKIE</code></td><td>Cookie data (PHP's runtime name is <code>$_COOKIE</code>)</td></tr><tr><td><code>$_SESSION</code></td><td>Server-side session data</td></tr><tr><td><code>$_ENV</code></td><td>Server environment variables</td></tr><tr><td><code>$GLOBALS</code></td><td>Global-scope variables</td></tr></tbody></table><p><b>Focus on <code>$_GET</code> and <code>$_POST</code>.</b> They are the most important, because they hold data sent by the client. Here is the same login form sent both ways.</p><p><b>1. <code>method=&quot;GET&quot;</code>: the data is in the URL (visible)</b></p><pre>&lt;!-- HTML form (client) --&gt;\n&lt;form action=&quot;processLogin.php&quot;\n      method=&quot;GET&quot;&gt;\n&lt;input name=&quot;uname&quot;&gt;\n&lt;input name=&quot;pass&quot;&gt;\n\nHTTP request:\nGET processLogin.php\n  ?uname=ricardo&amp;pass=pw01\n\n// PHP (server)\necho $_GET[&quot;uname&quot;];   // ricardo</pre><p><b>2. <code>method=&quot;POST&quot;</code>: the data is in the request body (hidden)</b></p><pre>&lt;!-- HTML form (client) --&gt;\n&lt;form action=&quot;processLogin.php&quot;\n      method=&quot;POST&quot;&gt;\n&lt;input name=&quot;uname&quot;&gt;\n&lt;input name=&quot;pass&quot;&gt;\n\nHTTP request:\nPOST processLogin.php\nbody: uname=ricardo&amp;pass=pw01\n\n// PHP (server)\necho $_POST[&quot;uname&quot;];  // ricardo</pre><p>In both cases the input's <code>name</code> becomes the array key.</p><div class=\"note\"><b>Security:</b> Send logins with <b>POST over HTTPS</b> and use a password field.</div><p><b>{urlencoding|URL encoding}:</b> The browser encodes special characters, and PHP decodes them automatically. This is different from HTML entities (<code>&amp;lt;</code> and <code>&amp;gt;</code>), which use <code>htmlentities()</code>.</p>",
+      "blocks": [
+        {
+          "slide": 35,
+          "title": "Superglobal Arrays",
+          "html": "<p>{superglobal|Predefined associative arrays} – always in scope, no global keyword needed.</p><table><thead><tr><th>Name</th><th>Contains</th></tr></thead><tbody><tr><td><b><code>$_GET</code></b></td><td>Query string data sent in the URL</td></tr><tr><td><b><code>$_POST</code></b></td><td>Form data sent in the HTTP request body</td></tr><tr><td><b><code>$_REQUEST</code></b></td><td>Contents of $_GET, $_POST, and $_COOKIES</td></tr><tr><td><b><code>$_SERVER</code></b></td><td>Information about the request and the server</td></tr><tr><td><b><code>$_FILES</code></b></td><td>Files uploaded to the server</td></tr><tr><td><b><code>$_COOKIES</code></b></td><td>Cookie data sent with the request</td></tr><tr><td><b><code>$_SESSION</code></b></td><td>Session data</td></tr><tr><td><b><code>$_ENV</code></b></td><td>Server environment data</td></tr><tr><td><b><code>$GLOBALS</code></b></td><td>Data that needs superglobal scope</td></tr></tbody></table><div class=\"note\"><b>Focus</b><ul><li>$_GET and $_POST are the most important: they hold data sent by the client</li><li>$_COOKIES and $_SESSION come in the State chapter</li></ul></div>",
+          "fix": "<p>The real name in PHP is <code>$_COOKIE</code>, without an S. If you see <code>$_COOKIES</code> in the exam, it means the same array.</p>"
+        },
+        {
+          "extra": "<p>PHP fills these arrays for you before your code starts. You can use them everywhere, also inside a function.</p>"
+        },
+        {
+          "slide": 36,
+          "title": "From Form to PHP: $_GET vs. $_POST",
+          "html": "<p><b>HTML form (client)</b></p><pre>&lt;form action=\"processLogin.php\"\n      method=\"GET\"&gt;\n  &lt;input name=\"uname\"&gt;\n  &lt;input name=\"pass\"&gt;</pre><p><b>↓ HTTP request – data in the URL (visible)</b></p><pre>GET processLogin.php\n?uname=ricardo&amp;pass=pw01</pre><p><b>↓ PHP (server)</b></p><pre>echo $_GET[\"uname\"];  // ricardo</pre><p><b>HTML form (client)</b></p><pre>&lt;form action=\"processLogin.php\"\n      method=\"POST\"&gt;\n  &lt;input name=\"uname\"&gt;\n  &lt;input name=\"pass\"&gt;</pre><p><b>↓ HTTP request – data in the request body (hidden)</b></p><pre>POST processLogin.php\nbody: uname=ricardo&amp;pass=pw01</pre><p><b>↓ PHP (server)</b></p><pre>echo $_POST[\"uname\"]; // ricardo</pre><div class=\"note\"><b>Security:</b> send logins with POST over HTTPS and use a password field.</div><div class=\"note\"><b>{urlencoding|URL encoding}:</b> the browser encodes special characters; PHP decodes them automatically.</div>",
+          "notes": "<p>Figures 12.22 and 12.23. The input name attribute becomes the array key. URL encoding is different from HTML entities (&lt; &gt;), which use htmlentities().</p>"
+        },
+        {
+          "extra": "<p>GET writes the data on the outside of the envelope. POST puts it inside. But only HTTPS closes the envelope, so a login needs POST <b>and</b> HTTPS.</p>"
+        },
+        {
+          "slide": 37,
+          "title": "Figure 12.23: How $_POST Gets Its Data",
+          "html": "<div class=\"note\"><b>Notice</b><ul><li>Values travel in the request body, not the URL</li><li>Input name = array key</li></ul></div>",
+          "picture": "<ul><li>HTML (client)<pre>&lt;form action=&quot;processLogin.php&quot; method=&quot;POST&quot;&gt;\n  Name &lt;input type=&quot;text&quot; name=&quot;uname&quot; /&gt;\n  Pass &lt;input type=&quot;text&quot; name=&quot;pass&quot; /&gt;\n  &lt;input type=&quot;submit&quot;&gt;\n&lt;/form&gt;</pre></li><li>Browser (client)<br>Name: ricardo<br>Pass: pw01<br>Submit Query</li><li>HTTP request<pre>POST processLogin.php</pre>HTTP POST request body:<pre>uname=ricardo&amp;pass=pw01</pre></li><li>PHP (server)<pre>//File processLogin.php\necho $_POST[&quot;uname&quot;]; //outputs &quot;ricardo&quot;;\necho $_POST[&quot;pass&quot;];  //outputs &quot;pw01&quot;;</pre></li></ul>"
+        },
+        {
+          "extra": "<p>Follow the name: <code>name=\"uname\"</code> in the form becomes <code>uname=ricardo</code> in the request, and then <code>$_POST[\"uname\"]</code> in PHP.</p>"
+        }
+      ],
       "cue": {
-        "q": "Where does the form data travel with GET and with POST, and which array key does PHP use?",
-        "a": "With GET it travels in the URL (visible). With POST it travels in the request body (hidden). The input's name attribute becomes the array key, as in $_POST[\"uname\"]."
+        "q": "What do $_GET and $_POST contain, and what becomes the array key?",
+        "a": [
+          "$_GET | Query string data sent in the URL",
+          "$_POST | Form data sent in the HTTP request body",
+          "The input name attribute becomes the array key."
+        ],
+        "slide": [35, 36]
       },
       "check": {
         "type": "mc",
@@ -297,111 +640,389 @@
           { "text": "GET processLogin.php?ricardo=uname&pw01=pass", "why": "The input's name comes first, then the value that the user typed." }
         ],
         "hints": ["Look at the method, then decide: URL or body?"],
-        "explanation": "With method=\"GET\" the browser adds the data to the URL after a question mark, as name=value pairs. Everyone who sees the URL can read it."
+        "slide": 36,
+        "quote": ["HTTP request – data in the URL (visible)", "GET processLogin.php", "?uname=ricardo&pass=pw01"],
+        "applied": true,
+        "explanation": "GET puts the data in the URL after a question mark, as name=value. Everyone who sees the URL can read it."
       }
     },
     {
       "id": "s6",
       "title": "Was Any Data Sent? Form Arrays & header()",
-      "html": "<p><b>Was any data sent?</b> Often one page shows the form <b>and</b> processes it. <code>$_SERVER[&quot;REQUEST_METHOD&quot;]</code> holds <code>&quot;GET&quot;</code>, <code>&quot;POST&quot;</code>, and so on. <code>isset()</code> answers the question &quot;does the field have a value?&quot;</p><pre>if ($_SERVER[&quot;REQUEST_METHOD&quot;]==&quot;POST&quot;) &#123;\n  if (isset($_POST[&quot;uname&quot;])) &#123;\n    // process the login\n  &#125;\n&#125;</pre><p><b>Form array data:</b> Checkboxes that belong together need <code>[]</code> in their name.</p><pre>&lt;input type=&quot;checkbox&quot;\n       name=&quot;day[]&quot; value=&quot;Monday&quot;&gt;\n&lt;input type=&quot;checkbox&quot;\n       name=&quot;day[]&quot; value=&quot;Tuesday&quot;&gt;\n\necho count($_GET[&quot;day&quot;]) . &quot; values&quot;;\nforeach ($_GET[&quot;day&quot;] as $d) &#123;\n  echo $d . &quot;&lt;br&gt;&quot;;\n&#125;</pre><div class=\"note\"><b>Why <code>[]</code>?</b> With <code>name=&quot;day&quot;</code>, <code>$_GET[&quot;day&quot;]</code> keeps only the <b>last</b> checked value. With <code>name=&quot;day[]&quot;</code>, PHP builds an array of all checked values.</div><p><b>Working with the HTTP header:</b> <code>header()</code> changes the response header, so call it <b>before any output</b> (<code>echo</code> or HTML). <code>echo</code> adds content after the response header, so <code>header()</code> must run first.</p><p>{redirect|Redirect} with the <code>Location</code> header:</p><pre>&lt;?php\nif (!isset($_GET[&quot;id&quot;])) &#123;\n  header(&quot;Location: error.php&quot;);\n&#125;\n?&gt;</pre><ol><li>Browser → server: <code>GET somepage.php</code></li><li>Server → browser: <code>Location: error.php</code> (a redirect status, e.g. 308 Permanent Redirect)</li><li>Browser → server: <code>GET error.php</code></li></ol><p>So a redirect costs one extra round trip. Add <code>exit();</code> after a redirect so the rest of the script does not run.</p><p>The <b><code>Content-Type</code> header</b> tells the browser what kind of data it receives (a {mime|MIME type}). PHP sends <code>text/html</code> by default. Change it with <code>header()</code> to return JSON or images.</p>",
+      "blocks": [
+        {
+          "slide": 38,
+          "title": "Was Any Data Sent?",
+          "html": "<p>One page shows the form AND processes it (Figure 12.25).</p><p><b>Example</b></p><pre>if ($_SERVER[\"REQUEST_METHOD\"]==\"POST\") &#123;\n  if (isset($_POST[\"uname\"])) &#123;\n    // process the login\n  &#125;\n&#125;</pre><ul><li>$_SERVER[\"REQUEST_METHOD\"]: \"GET\", \"POST\", …</li><li>isset(): does the field have a value?</li></ul><p>Illustrative example</p>",
+          "picture": "<p>login.php</p><ol><li>Request for login.php</li><li>Checks whether any form data has been submitted (answer is no).</li><li>Request for login.php</li><li>Checks whether any form data has been submitted (answer is yes this time).</li><li>Performs some type of processing on form data (such as checking credentials in database and displaying error message).</li></ol><p>User and password don't exist</p>"
+        },
+        {
+          "extra": "<p>When you open the page, the method is GET, so PHP only shows the form. When you press Submit, the method is POST, so the same page now works on the data.</p>"
+        },
+        {
+          "slide": 39,
+          "title": "Accessing Form Array Data",
+          "html": "<p><b>Syntax</b></p><pre>name=\"day[]\"</pre><p><b>Example</b></p><pre>&lt;input type=\"checkbox\"\n  name=\"day[]\" value=\"Monday\"&gt;\n&lt;input type=\"checkbox\"\n  name=\"day[]\" value=\"Tuesday\"&gt;</pre><p><b>Syntax</b></p><pre>count($arr)\nforeach ($arr as $x)</pre><p><b>Example</b></p><pre>echo count($_GET[\"day\"]) . \" values\";\nforeach ($_GET[\"day\"] as $d) &#123;\n  echo $d . \"&lt;br&gt;\";\n&#125;</pre><div class=\"note\"><b>Why [ ]?</b> With name=\"day\", $_GET[\"day\"] keeps only the LAST checked value. With name=\"day[]\", PHP builds an array of all checked values.</div>"
+        },
+        {
+          "extra": "<p>Without <code>[]</code>, all the checked values go into one box, and each new value replaces the last one. With <code>[]</code>, every value gets its own box.</p>"
+        },
+        {
+          "slide": 47,
+          "title": "Working with the HTTP Header",
+          "html": "<div class=\"note\"><b>Key rule:</b> header() changes the response header, so call it BEFORE any output (echo or HTML).</div><p><b>{redirect|Redirect} with the Location header</b></p><pre>&lt;?php\nif (!isset($_GET[\"id\"])) &#123;\n  header(\"Location: error.php\");\n&#125;\n?&gt;</pre><table><thead><tr><th>Browser</th><th></th><th>Server</th></tr></thead><tbody><tr><td></td><td>1 GET somepage.php →</td><td></td></tr><tr><td></td><td>← 2 Location: error.php</td><td></td></tr><tr><td></td><td>3 GET error.php →</td><td></td></tr></tbody></table><p>A redirect = one extra round trip (Figure 12.28)</p><div class=\"note\"><b>Content-Type header:</b> tells the browser what kind of data it receives (a {mime|MIME type}). PHP sends text/html by default – change it with header() to return JSON or images.</div>",
+          "notes": "<p>echo adds content after the HTTP response header, so header() must run first. Location forces the browser to make a new request (step 2 is the server answering with a redirect status, e.g. 308 Permanent Redirect). Add exit(); after a redirect so the rest of the script does not run.</p>",
+          "fix": "<p>308 is only one example. When you write only <code>header(\"Location: ...\")</code>, PHP sends status 302, which is a temporary redirect.</p>"
+        },
+        {
+          "extra": "<p>The server never opens <code>error.php</code> by itself. It only answers “go there”, and the browser asks again. That second question is the extra round trip.</p>"
+        }
+      ],
       "cue": {
-        "q": "Why must checkboxes use name=\"day[]\" instead of name=\"day\", and what rule governs PHP's header() function?",
-        "a": "Without [], PHP keeps only the last checked value; with [], it collects all checked values into an array. header() modifies HTTP response headers, so it must be called before any echo or HTML output."
+        "q": "Why name=\"day[]\" and not name=\"day\"? And what is the key rule for header()?",
+        "a": [
+          "With name=\"day\", $_GET[\"day\"] keeps only the LAST checked value. With name=\"day[]\", PHP builds an array of all checked values.",
+          "header() changes the response header, so call it BEFORE any output (echo or HTML)."
+        ],
+        "slide": [39, 47]
       },
       "check": {
         "type": "mc",
-        "question": "A user checks both Monday and Tuesday in a form using <input type=\"checkbox\" name=\"day\"> (without brackets). What does $_GET[\"day\"] hold in PHP?",
-        "answer": "Only the last checked value (\"Tuesday\")",
+        "question": "A form has two checkboxes with name=\"day\", without [ ]. A user checks both of them. What does $_GET[\"day\"] keep?",
+        "answer": "Only the LAST checked value",
         "wrong": [
-          { "text": "An array with both values, so count($_GET[\"day\"]) is 2", "why": "PHP builds an array only when the name ends with brackets, as in name=\"day[]\"." },
-          { "text": "Only the first checked value (\"Monday\")", "why": "PHP keeps the last checked value, not the first." },
-          { "text": "Nothing, so isset($_GET[\"day\"]) is false", "why": "The key is still sent. It just holds one value, the last one checked." }
+          { "text": "An array of all checked values", "why": "You get an array only with name=\"day[]\"." },
+          { "text": "Only the FIRST checked value", "why": "The first value is replaced when the next one arrives." },
+          { "text": "The number of checked values", "why": "count() gives you the number of values. $_GET[\"day\"] holds a value." }
         ],
-        "hints": ["Recall why the slide highlights the [] brackets on checkbox input names."],
-        "explanation": "With name=\"day\", $_GET[\"day\"] keeps only the last checked value. With name=\"day[]\", PHP builds an array of all checked values."
+        "hints": ["Two values want to go into one box. Which one stays?"],
+        "slide": 39,
+        "quote": "With name=\"day\", $_GET[\"day\"] keeps only the LAST checked value.",
+        "explanation": "Both checkboxes have the same name, so the second value replaces the first one."
       }
     },
     {
       "id": "s7",
       "title": "Sanitizing Inputs, Varieties of Input & Boundary Validation",
-      "html": "<p><b>Rule #1: distrust ALL user input</b>, including query strings, form values, hidden fields, and cookies. A user can edit the query string, which leads to errors, empty pages, or SQL injection attacks. Checking input is called {sanitize|sanitizing user inputs}. Always handle a value that:</p><ol><li>doesn't exist</li><li>has no value</li><li>is the wrong type or out of range</li><li>isn't found in the database</li></ol><p>The lecture's example (Listing 12.35):</p><pre>$pid = mysqli_real_escape_string(\n  $link, $_GET[&quot;id&quot;]);\nif (is_int($pid)) &#123;\n  // continue processing as normal\n&#125; else &#123;\n  // error: possibly a malicious user\n  header(&quot;Location: error.php&quot;); exit();\n&#125;</pre><div class=\"note\"><b>The doctor's note on this code:</b> Values from <code>$_GET</code> are always strings, so <code>is_int($pid)</code> is <b>never true</b> here. In practice use <code>is_numeric()</code> or <code>filter_var($_GET[&quot;id&quot;], FILTER_VALIDATE_INT)</code>, and prefer prepared statements for SQL.</div><p><code>mysqli_real_escape_string</code> escapes special characters for SQL. The last line redirects to an error page and stops the script.</p><p><b>Varieties of input:</b></p><ul><li><b>Strict (e.g., Username):</b> Max 8 characters, letters only → easy to validate tightly.</li><li><b>Flexible (e.g., Address):</b> Letters, numbers, spaces, <code>-</code>, <code>'</code> → still limit the length (≈50) and block HTML.</li><li><b>Anything (e.g., Blog post):</b> May legitimately contain attack strings → store and display it safely; you can't just reject it.</li><li><b>Hidden fields &amp; cookies:</b> Created by the server, but attackers can view and change them → validate strictly. If one was changed in a way a normal browser can't, reject the request and log it.</li></ul><p><b>Five approaches to handling input:</b></p><table><thead><tr><th>Approach</th><th>Core idea</th><th>Strength / Example</th></tr></thead><tbody><tr><td><b>Reject known bad</b> ({blacklist|blacklist})</td><td>Block known attack strings</td><td><b>Weakest</b> — easy to bypass: <code>SELECT</code> → <code>SeLeCt</code>, <code>or 1=1--</code> → <code>or 2=2--</code>, <code>alert()</code> → <code>prompt()</code></td></tr><tr><td><b>Accept known good</b> ({whitelist|whitelist})</td><td>Allow only valid patterns</td><td><b>Strongest</b> — e.g., 6 letters/digits only</td></tr><tr><td><b>Sanitization</b></td><td>Remove or encode dangerous characters</td><td>HTML-encode output to stop XSS</td></tr><tr><td><b>Safe data handling</b></td><td>Pass data to safe APIs</td><td>Parameterized SQL queries</td></tr><tr><td><b>Semantic checks</b></td><td>Check business meaning</td><td>&quot;Does this account belong to this user?&quot;</td></tr></tbody></table><p>Whitelisting is best when possible, but some valid data (names with apostrophes) cannot be whitelisted. Blacklists also fail against comments (<code>SELECT/*foo*/username</code>) and NULL bytes (<code>%00</code>). So use a combination of approaches.</p><p><b>{boundary|Boundary validation}:</b></p><div class=\"flow\"><span>Browser (untrusted)</span><em>check →</em><span>Web app (server)</span><em>check →</em><span>Database (SQL)</span><em>check →</em><span>OS/other commands</span></div><p>Client-side checks improve speed and user experience, but give <b>NO security</b>. Validate where data first reaches the server (the trust boundary), and again before each component, because data changes as it flows through the app. Each component needs different checks: against XSS, encode <code>&gt;</code> as <code>&amp;gt;</code>; against command injection, block <code>&amp;</code> and <code>;</code>.</p>",
+      "blocks": [
+        {
+          "slide": 40,
+          "title": "Sanitizing Query Strings",
+          "html": "<p>Rule #1: distrust ALL user input – query strings, form values, and cookies.</p><p><b>Always handle a value that:</b></p><ol><li>doesn't exist</li><li>has no value</li><li>is the wrong type or out of range</li><li>isn't found in the database</li></ol><p><b>Example (Listing 12.35)</b></p><pre>$pid = mysqli_real_escape_string(\n         $link, $_GET[\"id\"]);\nif (is_int($pid)) &#123;\n  // continue processing as normal\n&#125; else &#123;\n  // error: possibly a malicious user\n  header(\"Location: error.php\"); exit();\n&#125;</pre><div class=\"note\"><b>Why?</b> A user can edit the query string → errors, empty pages, or SQL injection attacks (Chapter 16). Checking input = {sanitize|sanitizing user inputs}.</div>",
+          "notes": "<p>mysqli_real_escape_string escapes special characters for SQL (database API, Chapter 14). header(\"Location: error.php\"); exit(); redirects to an error page and stops the script. Teaching note: values from $_GET are always strings, so is_int($pid) is never true here; in practice use is_numeric() or filter_var($_GET[\"id\"], FILTER_VALIDATE_INT), and prefer prepared statements for SQL.</p>",
+          "fix": "<p>In this code <code>is_int($pid)</code> is never true, because every value from <code>$_GET</code> is a string. The doctor says the same in the note under the slide. Use <code>is_numeric()</code> or <code>filter_var($_GET[\"id\"], FILTER_VALIDATE_INT)</code>.</p>"
+        },
+        {
+          "extra": "<p>The query string is the part of the URL after the question mark, such as <code>?id=5</code>. Anyone can change the 5 before pressing Enter.</p>"
+        },
+        {
+          "slide": 41,
+          "title": "Varieties of Input",
+          "html": "<p>All user input is untrusted – but not all input can be checked the same way.</p><ul><li><b>Strict</b><ul><li><b>e.g. Username</b></li><li>Max 8 characters, letters only → easy to validate tightly</li></ul></li><li><b>Flexible</b><ul><li><b>e.g. Address</b></li><li>Letters, numbers, spaces, - and ' → still limit length (≈50) and block HTML</li></ul></li><li><b>Anything</b><ul><li><b>e.g. Blog post</b></li><li>May legitimately contain attack strings → store and display it safely; can’t just reject</li></ul></li></ul><div class=\"note\"><b>Hidden fields &amp; cookies:</b> created by the server, but attackers can view and change them. Validate them strictly – if one was changed in a way a normal browser can’t, reject the request and log it.</div>"
+        },
+        {
+          "extra": "<p>The difference is how tight the rule can be. A username can have a tight rule. An address needs more characters. A blog post can say anything, even show an attack as an example, so you can’t refuse it. You make it safe when you store it and when you show it.</p>"
+        },
+        {
+          "slide": 42,
+          "title": "Approaches to Handling Input",
+          "html": "<table><thead><tr><th>Approach</th><th>Idea</th><th>Example</th></tr></thead><tbody><tr><td><b>Reject known bad</b></td><td>{blacklist|Blacklist} attack strings</td><td>Weakest – easy to bypass</td></tr><tr><td><b>Accept known good</b></td><td>{whitelist|Whitelist} valid input only</td><td>Strongest – code = 6 letters/digits</td></tr><tr><td><b>Sanitization</b></td><td>Remove or encode bad chars</td><td>HTML-encode to stop XSS</td></tr><tr><td><b>Safe data handling</b></td><td>Process data safely</td><td>Parameterized SQL queries</td></tr><tr><td><b>Semantic checks</b></td><td>Check the context</td><td>Is this account the user’s?</td></tr></tbody></table><div class=\"note\"><b>Blacklist bypass:</b> <code>SELECT</code> → <code>SeLeCt<br>or 1=1--</code> → <code>or 2=2--<br>alert()</code> → <code>prompt()</code></div>",
+          "notes": "<p>Whitelisting is best when possible, but some valid data (names with apostrophes) cannot be whitelisted. Blacklists also fail against comments (SELECT/*foo*/username) and NULL bytes (%00). Use a combination of approaches.</p>"
+        },
+        {
+          "extra": "<p>A blacklist is a guard with photos of known thieves: a thief with a new hat walks in. A whitelist is a guest list: a name that is not on it stays outside.</p>"
+        },
+        {
+          "slide": 43,
+          "title": "Boundary Validation",
+          "html": "<div class=\"flow\"><span><b>Browser</b><br>(untrusted)</span><em>✔ check →</em><span><b>Web app</b><br>server</span><em>✔ check →</em><span><b>Database</b><br>SQL</span><em>✔ check →</em><span><b>OS / other</b><br>commands</span></div><ul><li>{frontend|Client-side} checks improve speed and user experience – but give NO security</li><li>Validate where data first reaches the server (the {boundary|trust boundary})…</li><li>…and again before each component: data changes as it flows through the app</li><li>Each component needs different checks – e.g., XSS: encode &gt; as &amp;gt;; command injection: block &amp; and ;</li></ul>"
+        },
+        {
+          "extra": "<p>It is like checking the bags at every border, not only at the first one. Text that is safe in a web page can still be dangerous in a command, so each stop has its own check.</p>"
+        }
+      ],
       "cue": {
-        "q": "Why is blacklisting (\"reject known bad\") weaker than whitelisting (\"accept known good\")?",
-        "a": "Attackers easily bypass blacklists with variations like mixed case (SeLeCt), alternative logic (or 2=2--), or different functions (prompt()). Whitelisting accepts only strictly valid shapes."
+        "q": "Which four kinds of value must you always handle, and which approach is the weakest and which is the strongest?",
+        "a": [
+          "doesn't exist",
+          "has no value",
+          "is the wrong type or out of range",
+          "isn't found in the database",
+          "Reject known bad | Blacklist attack strings | Weakest – easy to bypass",
+          "Accept known good | Whitelist valid input only | Strongest – code = 6 letters/digits"
+        ],
+        "slide": [40, 42]
       },
       "check": {
         "type": "mc",
-        "question": "Input was already checked when it reached the server. Why does boundary validation check it again before SQL or an OS command?",
-        "answer": "Data changes as it flows through the app, and each component needs different checks",
+        "question": "You validated the data where it first reaches the server. Why do you validate it again before each component?",
+        "answer": "data changes as it flows through the app",
         "wrong": [
-          { "text": "The check at the server only improves speed and user experience, without any security", "why": "That describes client-side checks. The check where data first reaches the server is a real security check." },
-          { "text": "The database and the OS need exactly the same check, so running it twice is safer", "why": "Each component needs different checks: encode > against XSS, but block & and ; against command injection." },
-          { "text": "The trust boundary is between the web app and the database, not at the server's entry", "why": "The trust boundary is where data first reaches the server. The later checks come on top of it." }
+          { "text": "data gets lost when the browser sends it", "why": "The reason is not lost data. The value itself can become a different one inside the app." },
+          { "text": "each component needs the same check twice", "why": "Each component needs different checks, not the same check again." },
+          { "text": "client-side checks can’t see hidden fields", "why": "Client-side checks give no security at all, so they are not the reason." }
         ],
-        "hints": ["Compare what is dangerous in HTML with what is dangerous in an OS command."],
-        "explanation": "Validate where data first reaches the server, and again before each component: data changes as it flows through the app, and each component needs different checks."
+        "hints": ["Is the value still the same when it arrives at the database?"],
+        "slide": 43,
+        "quote": "…and again before each component: data changes as it flows through the app",
+        "explanation": "A value that was safe at the entrance can be decoded or joined with other text later. So check it again just before you use it."
       }
     },
     {
       "id": "s8",
       "title": "Error Handling, Audit Logs, Alerting & Admin Security",
-      "html": "<p>Assume skilled attackers will probe your server—handle failures quietly and watch closely:</p><ul><li><b>Safe error handling:</b> Turn <code>display_errors</code> <b>off</b> in production. Never show stack traces or database errors to users (they leak table names and paths). Catch errors with {trycatch|<code>try / catch</code>}, log details via <code>error_log($e-&gt;getMessage())</code>, and show a generic message like <code>&quot;Something went wrong.&quot;</code>.<pre>try &#123;\n  // risky code\n&#125; catch (Exception $e) &#123;\n  error_log($e-&gt;getMessage());\n  echo &quot;Something went wrong.&quot;;\n&#125;</pre></li><li><b>{auditlog|Audit logs}:</b> Record logins (success and failure), password changes, payments/transfers, blocked access attempts, and requests containing attack strings. Include time, IP address, and user account—and store logs on a <b>separate protected system</b> (exposed logs are a gold mine for attackers). Banks often log every request, and logs can be written to write-once media to protect their integrity.</li><li><b>Alerting &amp; reacting:</b> Watch for floods from one IP, unusual transfers, known attack strings, and tampered hidden fields. Firewalls (WAF/IDS) catch obvious signatures but miss logic attacks (like changing an account number); <b>app-level alerts</b> hooked into your validation know normal behavior and produce fewer false alarms. Group related events into one alert. React by blocking the IP or account, slowing responses, or ending the session. This deters casual attackers and gives admins time to act, but reacting never replaces fixing the vulnerabilities.</li></ul><p><b>Managing the application (admin pages):</b> Features for accounts/roles, monitoring, diagnostics, and configuration often share the same web interface—making them prime privilege-escalation targets because of four risks:</p><ol><li><b>Weak authentication</b> → full app compromise.</li><li><b>Weak access control</b> → attacker creates a new admin account.</li><li><b>XSS in admin pages</b> → hijacks a privileged admin session when viewing user data.</li><li><b>Less testing + risky operations</b> → admin tools often touch files and OS commands, risking full server takeover.</li></ol><p>Admin pages are often tested less because admins are &quot;trusted&quot;, or because testers only get low-privileged accounts. Protect them with strong authentication and access control, and encode all user data shown on admin screens.</p>",
+      "blocks": [
+        {
+          "slide": 44,
+          "title": "Handling Errors and Audit Logs",
+          "html": "<p>Assume skilled attackers will target your app – handle them in a controlled way.</p><p><b>Handling Errors</b></p><ul><li>Show a generic message – NEVER system or debug errors (they leak data)</li><li>PHP: turn display_errors off, {trycatch|catch errors}, log the details</li></ul><pre>try &#123;\n  // risky code\n&#125; catch (Exception $e) &#123;\n  error_log($e-&gt;getMessage());\n  echo \"Something went wrong.\";\n&#125;</pre><p><b>{auditlog|Audit Logs}</b></p><ul><li>Log logins (success and failure) and password changes</li><li>Log payments, transfers, and blocked access attempts</li><li>Log requests containing attack strings</li><li>Record time, IP address, and user account</li><li>Protect the logs: store them on a separate system – exposed logs are a gold mine for attackers</li></ul>",
+          "notes": "<p>Unexpected errors will happen, especially under attack. Verbose error messages help attackers and can leak data. Logs let owners investigate what happened, which weakness was used, and who did it. Banks often log every request. Logs can be written to write-once media to protect their integrity.</p>"
+        },
+        {
+          "extra": "<p>The user sees only “Something went wrong.” The real message goes to the log, where the team can read it. An error message with a file path or a table name helps an attacker.</p>"
+        },
+        {
+          "slide": 45,
+          "title": "Alerting and Reacting to Attacks",
+          "html": "<p><b>Warning signs to alert on:</b></p><ul><li>Many requests from one IP or user</li><li>Unusual transfers on one account</li><li>Known attack strings</li><li>Modified hidden data</li></ul><div class=\"note\"><b>Firewalls (WAF/IDS):</b> catch obvious attacks, but miss logic attacks like a changed account number.</div><div class=\"note\"><b>Built into the app:</b> hook alerts into your own validation – it knows normal behavior, so fewer false alarms.</div><p><b>React by:</b></p><ul><li>Blocking IP / account</li><li>Slowing responses</li><li>Ending the session</li></ul><div class=\"note\"><b>Defense in depth:</b> reacting buys time – it never replaces fixing the vulnerabilities.</div>",
+          "notes": "<p>Alerts must balance catching real attacks against too many false alarms; group related events into one alert. Attackers probe systematically, so slowing them down or forcing re-login deters casual attackers and gives admins time to act.</p>"
+        },
+        {
+          "extra": "<p><b>Why does a firewall miss a changed account number?</b> The request looks normal. Only the app knows that this account belongs to another person.</p>"
+        },
+        {
+          "slide": 46,
+          "title": "Managing the Application",
+          "html": "<p>Admin features: a key security tool – and a prime target.</p><ul><li><b>Accounts &amp; roles</b></li><li><b>Monitoring &amp; audit</b></li><li><b>Diagnostics</b></li><li><b>Configuration</b></li></ul><div class=\"note\"><b>Risk:</b> admin pages often share the same web interface → attackers use them for privilege escalation.</div><ul><li><b>Weak authentication</b><br>Attacker gains admin access → whole app compromised</li><li><b>Weak access control</b><br>Attacker creates a new account with admin privileges</li><li><b>XSS in admin pages</b><br>Admin views user data → attacker hijacks a privileged session</li><li><b>Less testing + risky operations</b><br>Admin tools touch files and OS commands → full server takeover</li></ul>",
+          "notes": "<p>Admin functionality is often tested less because admins are \"trusted\" or testers only get low-privileged accounts. Protect admin pages with strong authentication and access control, and encode all user data shown in admin screens.</p>"
+        },
+        {
+          "extra": "<p><b>Privilege escalation</b> means getting more rights than you should have, for example when a normal user becomes an admin.</p>"
+        },
+        {
+          "slide": 48,
+          "title": "Key Takeaways",
+          "html": "<ul><li>{frontend|Front end} = presentation; {backend|back end} = data, security, and external services</li><li>PHP code goes inside &lt;?php ?&gt; in a .php file; only HTML reaches the browser</li><li>Variables start with $, are loosely typed, and case sensitive; constants use define()</li><li>Output with echo or &lt;?= ?&gt;, join strings with ( . ), and format with printf()</li><li>Control flow works like JavaScript; include / require reuse code across pages</li><li>Functions use the function keyword; arrays are ordered key-value maps</li><li>Classes: new, -&gt;, __construct(), $this-&gt; (current object), and {selfstatic|self::} (static)</li><li>$_GET / $_POST hold form data; check with isset() and always {sanitize|sanitize user input}</li></ul>"
+        }
+      ],
       "cue": {
-        "q": "Name two things an app-level alert catches that a WAF/IDS often misses, and why admin pages carry extra risk.",
-        "a": "App-level alerts understand normal business behavior, so they catch logic abuse (like a tampered account number) with fewer false alarms. Admin pages carry extra risk because they often share the web interface, handle privileged accounts/files/OS commands, and receive less security testing."
+        "q": "What may the user see when an error happens, and how do you protect the audit logs?",
+        "a": [
+          "Show a generic message – NEVER system or debug errors (they leak data)",
+          "Protect the logs: store them on a separate system – exposed logs are a gold mine for attackers"
+        ],
+        "slide": 44
       },
       "check": {
         "type": "mc",
-        "question": "Why should PHP set display_errors to off and use error_log() in production?",
-        "answer": "System errors leak data, so users get a generic message and the details go to a log",
+        "question": "An error happens in your PHP app. What do you show the user?",
+        "answer": "A generic message – NEVER system or debug errors",
         "wrong": [
-          { "text": "Turning display_errors off stops the errors, so there is nothing left to catch", "why": "Unexpected errors still happen, especially under attack. You still catch them and log the details." },
-          { "text": "error_log() shows the user the full message, while display_errors only saves it", "why": "It is the other way round: error_log() writes to the log, and display_errors would show errors on the page." },
-          { "text": "Users need the system details to report a problem, and error_log() sends them safely", "why": "Users should see only a generic message. System and debug errors leak data." }
+          { "text": "The debug error – but ONLY to users who log in", "why": "A logged-in user can be an attacker too. System and debug errors leak data." },
+          { "text": "The system error – so the user can REPORT it", "why": "The details belong in the log. On the page they help attackers." },
+          { "text": "Nothing – STOP the page and turn errors on", "why": "display_errors must be off, and the user still gets a generic message." }
         ],
-        "hints": ["Think about who benefits from seeing exact file paths, line numbers, and SQL error text."],
-        "explanation": "Show a generic message, never system or debug errors, because they leak data. In PHP, turn display_errors off, catch errors, and log the details."
+        "hints": ["Who else could be reading the message?"],
+        "slide": 44,
+        "quote": "Show a generic message – NEVER system or debug errors (they leak data)",
+        "explanation": "A detailed error can show file paths, table names or code. Users don’t need it, and attackers love it."
       }
     }
   ],
-  "sheet": "Everything from Lecture 5 on one page: PHP syntax, include rules, superglobals, and server-side defense.",
+  "sheet": "Everything from Lecture 5 on one page, in the words of the slides.",
   "rules": [
-    { "t": "Client vs Server", "h": "<div class=\"note\">Front end = steps 1 &amp; 5 (HTML/CSS/JS, untrusted). Back end = steps 2–4 (PHP/API/DB/security). Only generated HTML reaches the browser.</div>" },
-    { "t": "Variables & Constants", "h": "<div class=\"eq\">$count ≠ $Count &nbsp;·&nbsp; define(&quot;NAME&quot;, val) (no $)</div>" },
-    { "t": "Quotes & Joining", "h": "<div class=\"note\"><code>'single'</code> = literal. <code>&quot;double&quot;</code> = escapes + expands <code>$var</code>. Join with <code>.</code> (append <code>.=</code>). Shorthand: <code>&lt;?= $x ?&gt;</code>.</div>" },
-    { "t": "Loops", "h": "<div class=\"note\"><code>while</code> tests at the start · <code>do … while</code> tests at the end, so it runs at least once · <code>for</code> works like JavaScript · alternate syntax: <code>:</code> and <code>endif;</code> replace <code>&#123;</code> and <code>&#125;</code>.</div>" },
-    { "t": "Include Statements", "h": "<div class=\"note\"><code>include</code> = warn &amp; repeat · <code>include_once</code> = warn &amp; skip · <code>require</code> = stop &amp; repeat · <code>require_once</code> = stop &amp; skip.</div>" },
-    { "t": "$this-> vs self::", "h": "<div class=\"eq\">$this-&gt;prop (one object) &nbsp;·&nbsp; self::$count (shared class)</div>" },
-    { "t": "GET vs POST", "h": "<div class=\"note\">GET = data in the URL (visible) → <code>$_GET[&quot;uname&quot;]</code>. POST = data in the request body (hidden) → <code>$_POST[&quot;uname&quot;]</code>. Logins: POST over HTTPS.</div>" },
-    { "t": "Form & Header Rules", "h": "<div class=\"note\">Checkboxes need <code>name=&quot;day[]&quot;</code> for an array. Check <code>REQUEST_METHOD</code> + <code>isset()</code>. Call <code>header()</code> <b>before</b> any output, and add <code>exit();</code> after a redirect.</div>" },
-    { "t": "Server-Side Defense", "h": "<div class=\"note\">Whitelist &gt; Blacklist · Validate at every boundary · <code>$_GET</code> values are strings, so use <code>is_numeric()</code> or <code>filter_var()</code>, not <code>is_int()</code> · <code>display_errors</code> off + <code>error_log()</code> · Protect separate audit logs · Lock down admin pages.</div>" }
+    {
+      "t": "Key Takeaways",
+      "blocks": [
+        {
+          "slide": 48,
+          "html": "<ul><li>Front end = presentation; back end = data, security, and external services</li><li>PHP code goes inside &lt;?php ?&gt; in a .php file; only HTML reaches the browser</li><li>Variables start with $, are loosely typed, and case sensitive; constants use define()</li><li>Output with echo or &lt;?= ?&gt;, join strings with ( . ), and format with printf()</li><li>Control flow works like JavaScript; include / require reuse code across pages</li><li>Functions use the function keyword; arrays are ordered key-value maps</li><li>Classes: new, -&gt;, __construct(), $this-&gt; (current object), and self:: (static)</li><li>$_GET / $_POST hold form data; check with isset() and always sanitize user input</li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "Front end and back end",
+      "blocks": [
+        {
+          "slide": 4,
+          "html": "<p>“Front end” = client-side<br>“Back end” = server-side</p><ul><li><b>Front End</b><ul><li>Technologies: HTML, CSS, JavaScript</li><li>Focus: presentation and control of the user interface</li></ul></li><li><b>Back End</b><ul><li>Provides access to data sources</li><li>Handles security</li><li>Connects to external services (e.g., payment systems)</li><li>Traditionally generates the HTML sent to the browser</li></ul></li></ul>"
+        },
+        {
+          "slide": 5,
+          "html": "<ol><li>Browser makes a request</li><li>Server sees it must run a program (e.g., PHP)</li><li>Program uses other resources (database, services)</li><li>Program generates HTML and sends it back</li><li>Browser displays the page</li></ol><div class=\"note\"><b>Front End: steps 1 &amp; 5<br>Back End: steps 2 – 4</b></div>"
+        }
+      ]
+    },
+    {
+      "t": "Variables and constants",
+      "blocks": [
+        {
+          "slide": 14,
+          "html": "<ul><li>Dynamically typed: no need to declare a type – PHP guesses from the value</li><li>Loosely typed: a variable can hold different types over time</li><li>Every variable name starts with $ – always use the $</li><li>Names are case sensitive: $count ≠ $Count</li><li>Names may include the underscore ( _ ) for readability</li></ul>"
+        },
+        {
+          "slide": 16,
+          "html": "<ul><li>A constant’s value never changes</li><li>Defined with define(name, value) – usually near the top of the file</li><li>Uppercase names by convention</li><li>Used without the $ symbol</li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "Quotes, joining and printf",
+      "blocks": [
+        {
+          "slide": 17,
+          "html": "<ul><li><b>'Single quotes'</b><br>Text is used exactly as is – no escape sequences.</li><li><b>\"Double quotes\"</b><br>Backslash escapes work: \"Good\\nMorning\" gives a new line.</li></ul>"
+        },
+        {
+          "slide": 18,
+          "html": "<p>Join strings with the concatenate operator – the period ( . ):</p><pre>$username = \"Ricardo\";\necho \"Hello \" . $username;</pre>"
+        },
+        {
+          "slide": 20,
+          "html": "<ul><li>Variables can appear inside string literals – but only with double quotes (unlike Java)</li><li>Shorthand: &lt;?= $x ?&gt; means &lt;?php echo $x ?&gt;</li><li>Great for “injecting” PHP values into HTML attributes</li></ul>"
+        },
+        {
+          "slide": 22,
+          "html": "<table><thead><tr><th>Specifier</th><th>Type</th></tr></thead><tbody><tr><td><code>%b</code></td><td>Binary</td></tr><tr><td><code>%d</code></td><td>Signed integer</td></tr><tr><td><code>%f</code></td><td>Float</td></tr><tr><td><code>%o</code></td><td>Octal</td></tr><tr><td><code>%s</code></td><td>String</td></tr><tr><td><code>%x</code></td><td>Hexadecimal</td></tr></tbody></table>"
+        }
+      ]
+    },
+    {
+      "t": "Loops",
+      "blocks": [
+        {
+          "slide": 24,
+          "html": "<p><b>Syntax</b></p><pre>while (condition) &#123;\n  statements;\n&#125;</pre><pre>do &#123;\n  statements;\n&#125; while (condition);</pre><pre>for (init; cond; step) &#123;\n  statements;\n&#125;</pre>",
+          "notes": "<p>while tests the condition at the start; do…while tests it at the end, so it always runs at least once. for works exactly like JavaScript. foreach is covered later with arrays. Alternate syntax: the colon replaces &#123; and endif; endwhile; endfor; endforeach; endswitch; replace &#125; – easier to read when mixing PHP and HTML (Listing 12.12).</p>"
+        }
+      ]
+    },
+    {
+      "t": "The four include statements",
+      "blocks": [
+        {
+          "slide": 26,
+          "html": "<table><thead><tr><th>Statement</th><th>If the file can’t be included</th><th>Already included?</th></tr></thead><tbody><tr><td><b><code>include</code></b></td><td>Warning – execution continues</td><td>Included again</td></tr><tr><td><b><code>include_once</code></b></td><td>Warning – execution continues</td><td>Skipped</td></tr><tr><td><b><code>require</code></b></td><td>Error – execution stops</td><td>Included again</td></tr><tr><td><b><code>require_once</code></b></td><td>Error – execution stops</td><td>Skipped</td></tr></tbody></table><div class=\"note\"><b>Tip:</b> in large team projects, files often include other files – use the _once versions to avoid re-declarations and wasted memory.</div>"
+        }
+      ]
+    },
+    {
+      "t": "Classes, $this and self::",
+      "blocks": [
+        {
+          "slide": 30,
+          "html": "<table><tbody><tr><td><b><code>public (+)</code></b></td><td>Accessible from any code</td></tr><tr><td><b><code>private (−)</code></b></td><td>Only inside the class</td></tr><tr><td><b><code>protected (#)</code></b></td><td>Class + subclasses (inheritance)</td></tr></tbody></table><div class=\"note\"><b>Tip:</b> one class per file, e.g. artist.class.php + require_once</div>"
+        },
+        {
+          "slide": 33,
+          "html": "<ul><li><b><code>$this</code></b><ul><li>Means “this object” – the one being created or used right now</li><li>Each object has its own values (e.g., its own name)</li><li>Always required inside a class to reach the object’s properties and methods</li><li>Written as $this-&gt;property</li></ul></li><li><b><code>self::</code></b><ul><li>Means “this class” – shared by all objects</li><li>Used only for static members (one shared value)</li><li>Written as self::$property inside the class</li><li>Outside the class, use the class name, e.g. Artist::$count</li></ul></li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "Superglobal arrays, GET and POST",
+      "blocks": [
+        {
+          "slide": 35,
+          "html": "<table><thead><tr><th>Name</th><th>Contains</th></tr></thead><tbody><tr><td><b><code>$_GET</code></b></td><td>Query string data sent in the URL</td></tr><tr><td><b><code>$_POST</code></b></td><td>Form data sent in the HTTP request body</td></tr><tr><td><b><code>$_REQUEST</code></b></td><td>Contents of $_GET, $_POST, and $_COOKIES</td></tr><tr><td><b><code>$_SERVER</code></b></td><td>Information about the request and the server</td></tr><tr><td><b><code>$_FILES</code></b></td><td>Files uploaded to the server</td></tr><tr><td><b><code>$_COOKIES</code></b></td><td>Cookie data sent with the request</td></tr><tr><td><b><code>$_SESSION</code></b></td><td>Session data</td></tr><tr><td><b><code>$_ENV</code></b></td><td>Server environment data</td></tr><tr><td><b><code>$GLOBALS</code></b></td><td>Data that needs superglobal scope</td></tr></tbody></table><div class=\"note\"><b>Focus</b><ul><li>$_GET and $_POST are the most important: they hold data sent by the client</li><li>$_COOKIES and $_SESSION come in the State chapter</li></ul></div>"
+        },
+        {
+          "slide": 36,
+          "html": "<div class=\"note\"><b>Security:</b> send logins with POST over HTTPS and use a password field.</div><div class=\"note\"><b>URL encoding:</b> the browser encodes special characters; PHP decodes them automatically.</div>"
+        }
+      ]
+    },
+    {
+      "t": "Forms and header()",
+      "blocks": [
+        {
+          "slide": 38,
+          "html": "<ul><li>$_SERVER[\"REQUEST_METHOD\"]: \"GET\", \"POST\", …</li><li>isset(): does the field have a value?</li></ul>"
+        },
+        {
+          "slide": 39,
+          "html": "<div class=\"note\"><b>Why [ ]?</b> With name=\"day\", $_GET[\"day\"] keeps only the LAST checked value. With name=\"day[]\", PHP builds an array of all checked values.</div>"
+        },
+        {
+          "slide": 47,
+          "html": "<div class=\"note\"><b>Key rule:</b> header() changes the response header, so call it BEFORE any output (echo or HTML).</div><div class=\"note\"><b>Content-Type header:</b> tells the browser what kind of data it receives (a MIME type). PHP sends text/html by default – change it with header() to return JSON or images.</div>"
+        }
+      ]
+    },
+    {
+      "t": "User input",
+      "blocks": [
+        {
+          "slide": 40,
+          "html": "<p>Rule #1: distrust ALL user input – query strings, form values, and cookies.</p><p><b>Always handle a value that:</b></p><ol><li>doesn't exist</li><li>has no value</li><li>is the wrong type or out of range</li><li>isn't found in the database</li></ol>"
+        },
+        {
+          "slide": 41,
+          "html": "<ul><li><b>Strict</b><ul><li><b>e.g. Username</b></li><li>Max 8 characters, letters only → easy to validate tightly</li></ul></li><li><b>Flexible</b><ul><li><b>e.g. Address</b></li><li>Letters, numbers, spaces, - and ' → still limit length (≈50) and block HTML</li></ul></li><li><b>Anything</b><ul><li><b>e.g. Blog post</b></li><li>May legitimately contain attack strings → store and display it safely; can’t just reject</li></ul></li></ul><div class=\"note\"><b>Hidden fields &amp; cookies:</b> created by the server, but attackers can view and change them. Validate them strictly – if one was changed in a way a normal browser can’t, reject the request and log it.</div>"
+        },
+        {
+          "slide": 42,
+          "html": "<table><thead><tr><th>Approach</th><th>Idea</th><th>Example</th></tr></thead><tbody><tr><td><b>Reject known bad</b></td><td>Blacklist attack strings</td><td>Weakest – easy to bypass</td></tr><tr><td><b>Accept known good</b></td><td>Whitelist valid input only</td><td>Strongest – code = 6 letters/digits</td></tr><tr><td><b>Sanitization</b></td><td>Remove or encode bad chars</td><td>HTML-encode to stop XSS</td></tr><tr><td><b>Safe data handling</b></td><td>Process data safely</td><td>Parameterized SQL queries</td></tr><tr><td><b>Semantic checks</b></td><td>Check the context</td><td>Is this account the user’s?</td></tr></tbody></table><div class=\"note\"><b>Blacklist bypass:</b> <code>SELECT</code> → <code>SeLeCt<br>or 1=1--</code> → <code>or 2=2--<br>alert()</code> → <code>prompt()</code></div>"
+        },
+        {
+          "slide": 43,
+          "html": "<ul><li>Client-side checks improve speed and user experience – but give NO security</li><li>Validate where data first reaches the server (the trust boundary)…</li><li>…and again before each component: data changes as it flows through the app</li><li>Each component needs different checks – e.g., XSS: encode &gt; as &amp;gt;; command injection: block &amp; and ;</li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "Errors, logs and alerts",
+      "blocks": [
+        {
+          "slide": 44,
+          "html": "<p><b>Handling Errors</b></p><ul><li>Show a generic message – NEVER system or debug errors (they leak data)</li><li>PHP: turn display_errors off, catch errors, log the details</li></ul><p><b>Audit Logs</b></p><ul><li>Log logins (success and failure) and password changes</li><li>Log payments, transfers, and blocked access attempts</li><li>Log requests containing attack strings</li><li>Record time, IP address, and user account</li><li>Protect the logs: store them on a separate system – exposed logs are a gold mine for attackers</li></ul>"
+        },
+        {
+          "slide": 45,
+          "html": "<p><b>Warning signs to alert on:</b></p><ul><li>Many requests from one IP or user</li><li>Unusual transfers on one account</li><li>Known attack strings</li><li>Modified hidden data</li></ul><p><b>React by:</b></p><ul><li>Blocking IP / account</li><li>Slowing responses</li><li>Ending the session</li></ul><div class=\"note\"><b>Defense in depth:</b> reacting buys time – it never replaces fixing the vulnerabilities.</div>"
+        }
+      ]
+    },
+    {
+      "t": "Admin pages",
+      "blocks": [
+        {
+          "slide": 46,
+          "html": "<p>Admin features: a key security tool – and a prime target.</p><ul><li><b>Accounts &amp; roles</b></li><li><b>Monitoring &amp; audit</b></li><li><b>Diagnostics</b></li><li><b>Configuration</b></li></ul><div class=\"note\"><b>Risk:</b> admin pages often share the same web interface → attackers use them for privilege escalation.</div><ul><li><b>Weak authentication</b><br>Attacker gains admin access → whole app compromised</li><li><b>Weak access control</b><br>Attacker creates a new account with admin privileges</li><li><b>XSS in admin pages</b><br>Admin views user data → attacker hijacks a privileged session</li><li><b>Less testing + risky operations</b><br>Admin tools touch files and OS commands → full server takeover</li></ul>"
+        }
+      ]
+    }
   ],
   "quiz": [
     {
       "id": "q1",
       "type": "mc",
-      "question": "Which statement correctly describes what happens when a user opens a .php page in a web browser?",
-      "answer": "The server runs the code inside <?php ?> and sends only the generated HTML",
+      "question": "A user opens a .php page. What does the browser receive?",
+      "answer": "Only the HTML it generated",
       "wrong": [
-        { "text": "The server sends the .php file, and the browser runs the code inside <?php ?>", "why": "Code inside the tags runs on the server. No PHP is sent to the browser." },
-        { "text": "The server runs the PHP code, then sends the PHP source and the HTML together", "why": "Only the HTML it generated reaches the browser." },
-        { "text": "The server runs the PHP code and removes everything that is outside <?php ?>", "why": "Anything outside the tags is echoed straight to the client." }
+        { "text": "The PHP code and the HTML it generated", "why": "No PHP is sent to the browser." },
+        { "text": "The PHP code, which the browser then runs", "why": "The code inside the tags runs on the server, not in the browser." },
+        { "text": "Only the HTML that is outside the tags", "why": "The HTML that the code inside the tags prints is sent too." }
       ],
-      "hints": ["Think about what happens if you click View Page Source on a PHP page."],
-      "explanation": "The server processes everything inside <?php ?> and echoes anything outside; only the generated response reaches the client."
+      "hints": ["What do you see when you click “View Source” on a PHP page?"],
+      "slide": 13,
+      "quote": "No PHP is sent to the browser – only the HTML it generated.",
+      "explanation": "“It” is the PHP code. The server runs the code and sends the result, so the user never sees the code."
     },
     {
       "id": "q2",
       "type": "mc",
-      "question": "Why does PHP still matter in a modern web application with a heavy JavaScript front end?",
-      "answer": "The back end is still essential for data access, security, and external services",
+      "question": "What is the back end used mainly for in a contemporary website?",
+      "answer": "APIs that supply data, security, and external services",
       "wrong": [
-        { "text": "The back end still builds the whole HTML page in every contemporary website", "why": "That is the traditional model. In contemporary sites the back end mainly supplies APIs." },
-        { "text": "The front end cannot control the user interface without help from the back end", "why": "Presentation and control of the user interface are the front end's own job." },
-        { "text": "PHP checks the user's input inside the browser before the request is sent", "why": "PHP runs on the server. Checks inside the browser are client-side, and they give no security." }
+        { "text": "Server programs that build the whole HTML page", "why": "The slide says this about traditional websites." },
+        { "text": "Presentation and control of the user interface", "why": "This is the focus of the front end." },
+        { "text": "Technologies such as HTML, CSS, and JavaScript", "why": "These are the technologies of the front end." }
       ],
-      "hints": ["Ask which responsibilities can never be trusted to the user's browser."],
-      "explanation": "Even when JavaScript front ends do most of the work, the back end still provides access to data, handles security, and connects to external services such as payment systems."
+      "hints": ["Which jobs should never be left to the user’s browser?"],
+      "slide": 6,
+      "quote": "APIs that supply data, security, and external services",
+      "explanation": "JavaScript builds the page, and the back end answers with the data and keeps it safe."
     },
     {
       "id": "q3",
@@ -413,12 +1034,15 @@
       ],
       "answer": "Hello $user\\n",
       "wrong": [
-        { "text": "Hello Sara, then a new line", "why": "That is what double quotes would print: they put in the value of $user and turn \\n into a line feed." },
-        { "text": "Hello Sara\\n", "why": "Single quotes do not put in variables either, so $user stays exactly as typed." },
-        { "text": "Hello $user, then a new line", "why": "Single quotes have no escape sequences like \\n, so the backslash and the n are printed as they are." }
+        { "text": "Hello Sara, then a new line", "why": "Double quotes would print this. They put in the value of $user and turn \\n into a new line." },
+        { "text": "Hello Sara\\n", "why": "Single quotes do not put in variables, so $user stays as you typed it." },
+        { "text": "Hello $user, then a new line", "why": "In single quotes the backslash and the n are printed as they are." }
       ],
       "hints": ["Look at the kind of quotes first."],
-      "explanation": "Text in single quotes is used exactly as is. Neither $user nor \\n is interpreted."
+      "slide": 17,
+      "quote": "Text is used exactly as is – no escape sequences.",
+      "applied": true,
+      "explanation": "Single quotes copy the text as you typed it. Neither $user nor \\n changes."
     },
     {
       "id": "q4",
@@ -431,12 +1055,15 @@
         { "text": "An error, because PHP joins strings with +", "why": "PHP joins strings with the period, not with +." }
       ],
       "hints": ["Remember which single punctuation mark PHP uses to glue strings."],
-      "explanation": "The period ( . ) is the concatenate operator. It joins the two strings directly."
+      "slide": 18,
+      "quote": "Join strings with the concatenate operator – the period ( . ):",
+      "applied": true,
+      "explanation": "The period joins the two strings. It adds nothing between them, not even a space."
     },
     {
       "id": "q5",
       "type": "mc",
-      "question": "Which PHP shorthand is exactly equivalent to <?php echo $url; ?> inside an HTML attribute?",
+      "question": "Which shorthand does the same as <?php echo $url ?>?",
       "answer": "<?= $url ?>",
       "wrong": [
         { "text": "<?+ $url ?>", "why": "<?+ is not valid PHP syntax." },
@@ -444,176 +1071,204 @@
         { "text": "<?$ $url ?>", "why": "<?$ is not valid PHP syntax." }
       ],
       "hints": ["Look for the equals-sign short echo tag."],
-      "explanation": "<?= $x ?> is PHP's built-in shorthand for <?php echo $x ?>, useful when injecting values into HTML."
+      "slide": 20,
+      "quote": "Shorthand: <?= $x ?> means <?php echo $x ?>",
+      "explanation": "Read <?= as “print this here”. It is useful inside HTML attributes, as in href='<?= $url ?>'."
     },
     {
       "id": "q6",
       "type": "mc",
-      "question": "Which printf() format specifier outputs an integer in hexadecimal?",
+      "question": "Which printf() specifier is for Hexadecimal?",
       "answer": "%x",
       "wrong": [
-        { "text": "%b", "why": "%b outputs binary." },
-        { "text": "%o", "why": "%o outputs octal." },
-        { "text": "%d", "why": "%d outputs a signed decimal integer." }
+        { "text": "%b", "why": "%b is for Binary." },
+        { "text": "%o", "why": "%o is for Octal." },
+        { "text": "%d", "why": "%d is for Signed integer." }
       ],
       "hints": ["Match the letter to the word heXadecimal."],
-      "explanation": "In printf(): %b = binary, %d = signed integer, %f = float, %o = octal, %s = string, and %x = hexadecimal."
+      "slide": 22,
+      "quote": "%x | Hexadecimal",
+      "explanation": "Remember the x in heXadecimal, the b in Binary and the o in Octal."
     },
     {
       "id": "q7",
       "type": "mc",
-      "question": "How does a PHP include behave with respect to variable scope?",
-      "answer": "The included code gets the scope of the line where the include happens",
+      "question": "Which scope does the code of an included file get?",
+      "answer": "The scope of the line where the include happens",
       "wrong": [
-        { "text": "The included code gets its own scope, so variables defined before it are not available", "why": "Variables available at that line are available in the included file." },
-        { "text": "The included code always gets the global scope, even when the include is inside a function", "why": "Inside a function, the code acts as if it were written inside that function." },
-        { "text": "The included code can see constants made with define(), but not the $ variables of the page", "why": "Any variable available at that line is available in the included file too." }
+        { "text": "A new scope that no other code can use", "why": "Variables available at that line are available in the included file." },
+        { "text": "The global scope, even inside a function", "why": "Inside a function the code acts as if written inside that function." },
+        { "text": "The scope of the first line of the page", "why": "The place of the include decides, not the start of the page." }
       ],
-      "hints": ["Use the copy-and-paste mental model for PHP include."],
-      "explanation": "An include is really a copy-and-paste done by the server, so the included code gets the scope of the line where the include happens."
+      "hints": ["Think of an include as a copy-and-paste."],
+      "slide": 27,
+      "quote": "Included code gets the scope of the line where the include happens",
+      "explanation": "PHP pastes the code at that line, so it sees everything that the line can see."
     },
     {
       "id": "q8",
       "type": "mc",
-      "question": "Which statement stops script execution if the file is missing but allows the same file to be loaded twice?",
+      "question": "Which statement stops with an error if the file can’t be included, but includes a file again if it was already included?",
       "answer": "require",
       "wrong": [
-        { "text": "include", "why": "include only emits a warning when the file is missing and keeps executing." },
-        { "text": "include_once", "why": "include_once warns on missing files and skips duplicate loads." },
-        { "text": "require_once", "why": "require_once skips a file if it has already been included once." }
+        { "text": "include", "why": "include gives only a warning, and execution continues." },
+        { "text": "include_once", "why": "It gives only a warning, and it skips a file that was already included." },
+        { "text": "require_once", "why": "It stops with an error, but it skips a file that was already included." }
       ],
-      "hints": ["Split the behavior into two flags: missing=stop (require vs include) and duplicate=repeat (plain vs _once)."],
-      "explanation": "require stops with an error on missing files, while omitting _once allows repeat inclusion."
+      "hints": ["First pick the word that stops. Then decide if _once fits."],
+      "slide": 26,
+      "quote": "require | Error – execution stops | Included again",
+      "explanation": "“Require” stops the page. Without “_once”, PHP does not check if the file was already loaded."
     },
     {
       "id": "q9",
       "type": "mc",
-      "question": "How is a PHP array fundamentally structured?",
-      "answer": "An ordered key-value map that grows automatically",
+      "question": "What is a PHP array?",
+      "answer": "An ordered map: every value has a key",
       "wrong": [
-        { "text": "A list with a fixed size, where every value has the same type", "why": "No size is needed, because arrays grow automatically, and values can be any type." },
-        { "text": "A map whose keys must be integers that follow each other", "why": "Keys can be integers or strings, and they are not necessarily sequential." },
-        { "text": "A list of values that has keys only if you write them yourself", "why": "Every value has a key. When you give none, PHP uses 0, 1, 2 and so on." }
+        { "text": "A fixed list: every value has the same type", "why": "No size is needed, and the values can be any type." },
+        { "text": "A sorted list: every key follows the last one", "why": "Keys are not necessarily sequential." },
+        { "text": "An ordered map: every key must be a number", "why": "Keys can be integers or strings." }
       ],
       "hints": ["Think of the $days table: keys 0 to 4 and values Mon to Fri."],
-      "explanation": "PHP arrays are ordered maps linking integer or string keys to values of any type, resizing automatically."
+      "slide": 29,
+      "quote": "A PHP array is an ordered map: every value has a key",
+      "explanation": "“Map” means that you find a value with its key. “Ordered” means that the values keep their place."
     },
     {
       "id": "q10",
       "type": "mc",
-      "question": "Which PHP visibility modifier allows access inside the class and its subclasses, but not from outside code?",
+      "question": "Which visibility means Class + subclasses (inheritance)?",
       "answer": "protected (#)",
       "wrong": [
-        { "text": "public (+)", "why": "public allows access from any code, including outside the class." },
-        { "text": "private (-)", "why": "private restricts access strictly to the declaring class itself, excluding subclasses." },
-        { "text": "static", "why": "static controls class-level sharing, not subclass-only visibility." }
+        { "text": "public (+)", "why": "public is accessible from any code." },
+        { "text": "private (−)", "why": "private works only inside the class, not in its subclasses." },
+        { "text": "static", "why": "static is about one shared value, not about who may use a member." }
       ],
       "hints": ["It sits right between public (+) and private (-)."],
-      "explanation": "public (+) is open everywhere, private (-) is class-only, and protected (#) allows the class plus subclasses."
+      "slide": 30,
+      "quote": "protected (#) | Class + subclasses (inheritance)",
+      "explanation": "protected is in the middle: more open than private, but closed to outside code."
     },
     {
       "id": "q11",
       "type": "mc",
-      "question": "How many leading underscores are in PHP's class constructor name __construct()?",
-      "answer": "Two underscores before construct",
+      "question": "How is the name of the PHP constructor written?",
+      "answer": "__construct has TWO underscores",
       "wrong": [
-        { "text": "One underscore before construct", "why": "A single underscore creates an ordinary method, not the constructor." },
-        { "text": "Three underscores before construct", "why": "PHP magic methods like __construct use exactly two underscores." },
-        { "text": "Zero underscores; it must match the class name", "why": "Modern PHP constructors use __construct() with two leading underscores." }
+        { "text": "_construct has ONE underscore", "why": "With one underscore it is a normal method, and new does not call it." },
+        { "text": "construct has NO underscores", "why": "Without the underscores it is a normal method." },
+        { "text": "___construct has THREE underscores", "why": "Three is one too many." }
       ],
       "hints": ["Look at the first line of the constructor in the Artist example."],
-      "explanation": "PHP constructors are always named __construct() with two leading underscores."
+      "slide": 31,
+      "quote": "PHP specifics: __construct has TWO underscores",
+      "explanation": "PHP calls this method by itself when you write new, but only if the name is exactly __construct."
     },
     {
       "id": "q12",
       "type": "mc",
-      "question": "Which PHP superglobal stores form values sent inside the HTTP request body rather than the URL?",
+      "question": "Which superglobal contains the form data sent in the HTTP request body?",
       "answer": "$_POST",
       "wrong": [
-        { "text": "$_GET", "why": "$_GET reads query-string parameters from the visible URL." },
-        { "text": "$_ENV", "why": "$_ENV holds server environment variables, not form body values." },
-        { "text": "$_FILES", "why": "$_FILES holds uploaded file metadata rather than standard form fields." }
+        { "text": "$_GET", "why": "$_GET contains the query string data sent in the URL." },
+        { "text": "$_SERVER", "why": "$_SERVER contains information about the request and the server." },
+        { "text": "$_FILES", "why": "$_FILES contains the files uploaded to the server." }
       ],
       "hints": ["Compare GET (URL query string) vs POST (request body)."],
-      "explanation": "$_POST contains form data transmitted in the HTTP request body, keeping credentials out of URLs and browser history."
+      "slide": 35,
+      "quote": "$_POST | Form data sent in the HTTP request body",
+      "explanation": "A form with method=\"POST\" sends its data in the body, so PHP puts it in $_POST."
     },
     {
       "id": "q13",
       "type": "mc",
-      "question": "What happens if you call header(\"Location: error.php\") after echo \"Hi\" has already run?",
-      "answer": "It fails, because header() must be called before any output is sent",
+      "question": "What is the key rule for header()?",
+      "answer": "Call it BEFORE any output (echo or HTML)",
       "wrong": [
-        { "text": "It works, because the Location header replaces the text that was already sent", "why": "echo has already added content after the response header, so it is too late to change that header." },
-        { "text": "It works, and the user sees Hi for a moment before the redirect", "why": "The redirect never happens, because header() ran after the output." },
-        { "text": "It fails, because header() can only change Content-Type, not Location", "why": "header() can do both. Location redirects, and Content-Type names the kind of data." }
+        { "text": "Call it AFTER the first output (echo or HTML)", "why": "echo adds content after the response header, so then it is too late to change the header." },
+        { "text": "Call it ONLY inside the <head> of the page", "why": "header() changes the HTTP response header, not the <head> of the HTML." },
+        { "text": "Call it ONLY when the page has no HTML", "why": "The page may have HTML, but it must come after header()." }
       ],
       "hints": ["HTTP sends headers before the HTML body."],
-      "explanation": "header() changes the response header, so call it before any output (echo or HTML). echo adds content after the header."
+      "slide": 47,
+      "quote": "Key rule: header() changes the response header, so call it BEFORE any output (echo or HTML).",
+      "explanation": "The header travels first. When the first text is out, the header has already left."
     },
     {
       "id": "q14",
       "type": "mc",
-      "question": "Which kind of input may legitimately contain attack strings, so you store and display it safely instead of rejecting it?",
-      "answer": "Anything input, such as a blog post",
+      "question": "Which input may legitimately contain attack strings, so you store and display it safely and can’t just reject it?",
+      "answer": "Blog post",
       "wrong": [
-        { "text": "Flexible input, such as an address", "why": "Flexible input allows letters, numbers, spaces, - and ', but you still limit the length and block HTML." },
-        { "text": "Strict input, such as a username", "why": "Strict input (max 8 characters, letters only) is easy to validate tightly." },
-        { "text": "Hidden fields and cookies", "why": "The server creates them, so validate them strictly. If one was changed, reject the request and log it." }
+        { "text": "Username", "why": "This input is strict: max 8 characters, letters only." },
+        { "text": "Address", "why": "This input is flexible, but you still limit the length and block HTML." },
+        { "text": "Cookie", "why": "Validate cookies strictly. If one was changed, reject the request and log it." }
       ],
       "hints": ["Think about a programming blog post explaining HTML or SQL syntax."],
-      "explanation": "The lecture sorts input into strict (username), flexible (address) and anything (blog post). A blog post may legitimately contain attack strings, so you can't just reject it."
+      "slide": 41,
+      "quote": ["e.g. Blog post", "May legitimately contain attack strings → store and display it safely; can’t just reject"],
+      "explanation": "A post about web security can show an attack as an example. The text is fine, so you make it safe and do not refuse it."
     },
     {
       "id": "q15",
       "type": "mc",
-      "question": "Why is a blacklist (reject known bad) the weakest approach to handling input?",
-      "answer": "The same attack can be written another way, such as SeLeCt instead of SELECT",
+      "question": "A blacklist blocks the word SELECT. Which change bypasses it?",
+      "answer": "SELECT → SeLeCt",
       "wrong": [
-        { "text": "It cannot accept some valid data, such as names with apostrophes", "why": "That is the limit of whitelisting: some valid data cannot be whitelisted." },
-        { "text": "It removes or encodes characters, so the stored text is no longer the same", "why": "That describes sanitization. A blacklist rejects the input." },
-        { "text": "It checks only the context, such as whether the account is the user's", "why": "That is a semantic check, which is a different approach." }
+        { "text": "SELECT → \"SELECT\"", "why": "The word is still there, so the blacklist finds it." },
+        { "text": "GET → POST", "why": "This only moves the data to the request body. The word is still SELECT." },
+        { "text": "http → https", "why": "This hides the data on its way. When it arrives, the word is still SELECT." }
       ],
-      "hints": ["The list only knows the exact strings that are written on it."],
-      "explanation": "A blacklist blocks only the attack strings it lists, so it is easy to bypass: SELECT becomes SeLeCt, or 1=1-- becomes or 2=2--, and alert() becomes prompt()."
+      "hints": ["The list knows only the exact words that are written on it."],
+      "slide": 42,
+      "quote": "Blacklist bypass: SELECT → SeLeCt",
+      "explanation": "SQL does not care about capital letters, but a simple blacklist does. That is why the slide calls it the weakest approach."
     },
     {
       "id": "q16",
       "type": "mc",
-      "question": "How much real security does client-side input validation provide on its own?",
-      "answer": "None. It improves speed and user experience, but gives no security",
+      "question": "What do client-side checks do?",
+      "answer": "Improve speed and user experience – but give NO security",
       "wrong": [
-        { "text": "Enough for strict input such as a username, but not for a blog post", "why": "Client-side checks give no security for any kind of input." },
-        { "text": "Full security, as long as the form is sent with POST over HTTPS", "why": "POST over HTTPS protects the data on its way. The user can still change it before it is sent." },
-        { "text": "The same security as the server's check, but with a faster answer", "why": "It is faster, but it gives no security. The server must validate the data itself." }
+        { "text": "Give full security – but make the page a little slower", "why": "They give no security, because the user controls the browser." },
+        { "text": "Give security for strict input – but NOT for blog posts", "why": "They give no security for any kind of input." },
+        { "text": "Improve security and speed – but ONLY with POST over HTTPS", "why": "HTTPS protects the data on its way. The user can still change it before it is sent." }
       ],
       "hints": ["Remember who controls the browser and every HTTP request leaving it."],
-      "explanation": "Client-side checks improve speed and user experience, but give NO security. Validate where data first reaches the server."
+      "slide": 43,
+      "quote": "Client-side checks improve speed and user experience – but give NO security",
+      "explanation": "The user controls the browser, so a check there can be skipped. The real check is on the server."
     },
     {
       "id": "q17",
       "type": "mc",
-      "question": "Where should security audit logs be stored to prevent attackers from tampering with or reading them?",
-      "answer": "On a separate system, away from the web server",
+      "question": "How do you protect the audit logs?",
+      "answer": "Store them on a separate system",
       "wrong": [
-        { "text": "On the web server, where the app can write to them quickly", "why": "If attackers get into the web server, they reach the logs too. Store them on a separate system." },
-        { "text": "In the app's own database, next to the user accounts", "why": "Exposed logs are a gold mine for attackers, so they must not sit beside the data they describe." },
-        { "text": "On an admin page, where only admins can open them", "why": "Admin pages often share the same web interface and are a prime target, so this exposes the logs." }
+        { "text": "Store them on the same web server", "why": "An attacker who takes the web server gets the logs too." },
+        { "text": "Show them on an admin page only", "why": "Admin pages are a prime target." },
+        { "text": "Delete them after every login", "why": "Then the owners can’t investigate what happened." }
       ],
       "hints": ["Logs are a gold mine for attackers if compromised along with the web server."],
-      "explanation": "Exposed logs are a gold mine for attackers, so store them on a separate system. They can also be written to write-once media to protect their integrity."
+      "slide": 44,
+      "quote": "Protect the logs: store them on a separate system – exposed logs are a gold mine for attackers",
+      "explanation": "If the web server is attacked, the logs on the other system are still safe and still tell you what happened."
     },
     {
       "id": "q18",
       "type": "mc",
-      "question": "Why are web application admin pages especially high-risk targets?",
-      "answer": "They share the web interface, get less testing, and touch files and OS commands",
+      "question": "Why can attackers use admin pages for privilege escalation?",
+      "answer": "Admin pages often share the same web interface",
       "wrong": [
-        { "text": "They run on a separate system, so attacks on them never appear in the audit logs", "why": "Admin pages often share the same web interface as the rest of the app." },
-        { "text": "They are open to every user, so anyone can create a new account with admin rights", "why": "They are meant for admins only. The risk is weak authentication or weak access control." },
-        { "text": "They show no user data, so an XSS attack there would go unnoticed for longer", "why": "Admins do view user data. That is how XSS in admin pages hijacks a privileged session." }
+        { "text": "Admin pages often run on a separate system", "why": "The risk is the opposite: they are often in the same interface as the rest of the app." },
+        { "text": "Admin pages often get more testing than others", "why": "Admin functionality is often tested less." },
+        { "text": "Admin pages often show no user data at all", "why": "Admins view user data. That is how XSS in admin pages works." }
       ],
-      "hints": ["Think of the four risks of admin pages."],
-      "explanation": "Admin panels often share the public web interface, receive less testing, and expose risky operations (accounts, files, OS commands) that lead to full server takeover if compromised."
+      "hints": ["Where can a normal user find the admin pages?"],
+      "slide": 46,
+      "quote": "Risk: admin pages often share the same web interface → attackers use them for privilege escalation.",
+      "explanation": "If the admin pages are in the same website, an attacker can reach them and try to get admin rights."
     },
     {
       "id": "q19",
@@ -637,7 +1292,10 @@
         { "text": "picasso five times, one per line", "why": "$i changes in every round, so the name changes too: artist1, artist2, and so on." }
       ],
       "hints": ["A variable variable builds a name. What does echo print, the name or the value?"],
-      "explanation": "The name inside ${ } is built in the loop: artist1, artist2, … artist5. PHP then prints the value of each variable."
+      "slide": 19,
+      "quote": "The name inside ${ } is built in the loop: artist1, artist2, … artist5.",
+      "applied": true,
+      "explanation": "The loop builds the name. Then echo prints the value that is stored under that name."
     },
     {
       "id": "q20",
@@ -656,7 +1314,10 @@
         { "text": "10 again and again, without end", "why": "$count becomes 12 in the first round, so the test at the end is false." }
       ],
       "hints": ["When does do … while test its condition?"],
-      "explanation": "do … while tests the condition at the end, so it always runs at least once. It prints 10, then $count becomes 12 and the test fails."
+      "slide": 24,
+      "quote": "do…while tests it at the end, so it always runs at least once",
+      "applied": true,
+      "explanation": "The first round runs without any test and prints 10. Then $count is 12, so the test is false and the loop stops."
     },
     {
       "id": "q21",
@@ -678,12 +1339,15 @@
         { "text": "Nothing, because no condition is true", "why": "When no condition is true, the else part runs." }
       ],
       "hints": ["Check > against >= carefully."],
+      "slide": 23,
+      "quote": "if ($hourOfDay > 6 && $hourOfDay < 12) {",
+      "applied": true,
       "explanation": "6 > 6 is false and 6 == 12 is false, so the else part runs."
     },
     {
       "id": "q22",
       "type": "mc",
-      "question": "With $firstName = \"Pablo\" and $lastName = \"Picasso\", which line sends an em tag that contains Pablo Picasso?",
+      "question": "With $firstName = \"Pablo\" and $lastName = \"Picasso\", which line prints both names inside an em tag?",
       "answer": "echo \"<em> $firstName $lastName </em>\";",
       "wrong": [
         { "text": "echo '<em> $firstName $lastName </em>';", "why": "Single quotes use the text exactly as is, so this prints $firstName and $lastName." },
@@ -691,12 +1355,14 @@
         { "text": "echo \"<em> firstName lastName </em>\";", "why": "Without the $, these are just words, not variables." }
       ],
       "hints": ["Which quotes let variables work?"],
-      "explanation": "Variables work inside double quotes, so PHP puts in both values."
+      "slide": 21,
+      "quote": ["echo \"<em> $firstName $lastName </em>\";", "variables work inside double quotes"],
+      "explanation": "Double quotes put the values in. Single quotes print the names $firstName and $lastName."
     },
     {
       "id": "q23",
       "type": "mc",
-      "question": "What does echo \"<img src=\\\"23.jpg\\\" >\"; send to the browser?",
+      "question": "What does echo \"<img src=\\\"23.jpg\\\" >\"; print?",
       "answer": "<img src=\"23.jpg\" >",
       "wrong": [
         { "text": "<img src=\\\"23.jpg\\\" >", "why": "Inside double quotes, \\\" is an escape sequence. PHP prints only the double quote." },
@@ -704,12 +1370,14 @@
         { "text": "Nothing, because a double quote ends the string", "why": "A plain \" would end it. \\\" embeds a double quote inside double quotes." }
       ],
       "hints": ["Look up \\\" in the escape sequences table."],
-      "explanation": "\\\" embeds a double quote inside double quotes, so the browser gets the same tag as from echo '<img src=\"23.jpg\" >';"
+      "slide": 21,
+      "quote": ["echo '<img src=\"23.jpg\" >';", "\\\" embeds a double quote inside double quotes"],
+      "explanation": "The backslash tells PHP that this double quote is part of the text. The backslash itself is not printed."
     },
     {
       "id": "q24",
       "type": "mc",
-      "question": "A form with method=\"POST\" has <input name=\"uname\">, and the user types ricardo. Which line prints ricardo on the server?",
+      "question": "A form with method=\"POST\" has <input name=\"uname\">, and the user types ricardo. Which line prints ricardo?",
       "answer": "echo $_POST[\"uname\"];",
       "wrong": [
         { "text": "echo $_GET[\"uname\"];", "why": "$_GET holds the data in the URL. With method=\"POST\" the data is in the request body." },
@@ -717,20 +1385,24 @@
         { "text": "echo $_SERVER[\"uname\"];", "why": "$_SERVER holds information about the request and the server, not the form fields." }
       ],
       "hints": ["Two choices: which array, and which key?"],
-      "explanation": "With POST the data travels in the request body, and the input's name attribute becomes the array key."
+      "slide": 36,
+      "quote": ["echo $_POST[\"uname\"]; // ricardo", "The input name attribute becomes the array key."],
+      "explanation": "The method tells you the array: $_POST. The input’s name tells you the key: uname."
     },
     {
       "id": "q25",
       "type": "mc",
-      "question": "One page shows a form and also processes it. Which test tells you that the form was sent with POST?",
-      "answer": "$_SERVER[\"REQUEST_METHOD\"] == \"POST\"",
+      "question": "One page shows the form and processes it. Which test tells you that the form was sent with POST?",
+      "answer": "$_SERVER[\"REQUEST_METHOD\"]==\"POST\"",
       "wrong": [
-        { "text": "$_SERVER[\"REQUEST_METHOD\"] = \"POST\"", "why": "A single = assigns a value. You need == to compare." },
-        { "text": "$_POST[\"REQUEST_METHOD\"] == \"POST\"", "why": "The request method is information about the request, so it is in $_SERVER." },
-        { "text": "isset($_SERVER[\"POST\"])", "why": "The key is REQUEST_METHOD, and its value is \"GET\", \"POST\", and so on." }
+        { "text": "$_SERVER[\"REQUEST_METHOD\"]=\"POST\"", "why": "One = assigns a value. You need == to compare." },
+        { "text": "$_POST[\"REQUEST_METHOD\"]==\"POST\"", "why": "The method is information about the request, so it is in $_SERVER." },
+        { "text": "isset($_SERVER[\"POST\"])", "why": "The key is REQUEST_METHOD. POST is its value." }
       ],
       "hints": ["Remember: == compares, = assigns."],
-      "explanation": "$_SERVER[\"REQUEST_METHOD\"] holds \"GET\", \"POST\", and so on. After this test, isset($_POST[\"uname\"]) checks that the field has a value."
+      "slide": 38,
+      "quote": "if ($_SERVER[\"REQUEST_METHOD\"]==\"POST\") {",
+      "explanation": "$_SERVER knows how the page was requested. After this test, isset() checks that the field has a value."
     },
     {
       "id": "q26",
@@ -754,7 +1426,10 @@
         { "text": "Nothing, because a static member needs an object", "why": "Artist::$artistCount works without any object." }
       ],
       "hints": ["Count how many times the constructor runs."],
-      "explanation": "A static member is one shared value for all objects. Two objects were created, so the constructor ran twice."
+      "slide": 34,
+      "quote": "One shared value for all objects of the class (not one per object)",
+      "applied": true,
+      "explanation": "Two artists were created, so the constructor ran two times and the shared counter is 2."
     },
     {
       "id": "q27",
@@ -767,40 +1442,46 @@
         "  // continue processing as normal",
         "}"
       ],
-      "answer": "Values from $_GET are always strings, even when they look like numbers",
+      "answer": "values from $_GET are always strings",
       "wrong": [
-        { "text": "$_GET[\"id\"] stays empty until isset() has been called", "why": "isset() only checks that a value exists. It does not fill it." },
-        { "text": "A query string can hold letters, but it cannot hold numbers", "why": "A query string can hold digits. PHP receives them as a string." },
-        { "text": "is_int() accepts only values that come from $_POST", "why": "The problem is the type of the value: it is a string." }
+        { "text": "values from $_GET are always empty", "why": "$_GET[\"id\"] has the value from the URL, for example \"5\"." },
+        { "text": "values from $_GET are always arrays", "why": "$_GET itself is an array. One value in it is a string." },
+        { "text": "values from $_GET are always hidden", "why": "The data in the URL is visible. The problem is the type." }
       ],
       "hints": ["Which PHP data type does every value from the URL have?"],
-      "explanation": "Values from $_GET are always strings. In practice use is_numeric() or filter_var($_GET[\"id\"], FILTER_VALIDATE_INT), and prefer prepared statements for SQL."
+      "slide": 40,
+      "quote": "values from $_GET are always strings, so is_int($pid) is never true here",
+      "explanation": "Even ?id=5 gives you the text \"5\", not the number 5. Use is_numeric() or filter_var() for this check."
     },
     {
       "id": "q28",
       "type": "mc",
-      "question": "somepage.php answers with header(\"Location: error.php\"). What happens next?",
-      "answer": "The browser sends a second request, for error.php",
+      "question": "somepage.php answers with header(\"Location: error.php\"). What does Location do?",
+      "answer": "Forces the browser to make a new request",
       "wrong": [
-        { "text": "The server puts error.php into the same response", "why": "That is what an include does. A redirect only tells the browser where to go." },
-        { "text": "The server sends the request for error.php to itself", "why": "The Location header forces the browser to make the new request." },
-        { "text": "The browser shows somepage.php and then error.php below it", "why": "The browser leaves somepage.php and asks for error.php instead." }
+        { "text": "Puts error.php into the same response", "why": "That is what an include does." },
+        { "text": "Makes the server open error.php by itself", "why": "The server only answers. The browser makes the next request." },
+        { "text": "Shows somepage.php and error.php together", "why": "The browser leaves somepage.php and asks for error.php." }
       ],
       "hints": ["Who makes the new request, the server or the browser?"],
-      "explanation": "The Location header forces the browser to make a new request, so a redirect costs one extra round trip."
+      "slide": 47,
+      "quote": "Location forces the browser to make a new request",
+      "explanation": "The server says “go there”, and the browser asks again. That is the one extra round trip."
     },
     {
       "id": "q29",
       "type": "mc",
-      "question": "A PHP page never calls header(). What does its Content-Type header say?",
+      "question": "Which Content-Type does PHP send by default?",
       "answer": "text/html",
       "wrong": [
-        { "text": "text/php", "why": "The browser never receives PHP. It receives the HTML that PHP generated." },
+        { "text": "text/php", "why": "The browser never receives PHP." },
         { "text": "application/json", "why": "To return JSON you must change the type yourself with header()." },
-        { "text": "Nothing, because PHP sends no Content-Type", "why": "PHP sends one by default, so the browser knows what kind of data it receives." }
+        { "text": "image/gif", "why": "To return images you must change the type yourself with header()." }
       ],
       "hints": ["What does a normal PHP page produce for the browser?"],
-      "explanation": "PHP sends text/html by default. Change it with header() to return JSON or images."
+      "slide": 47,
+      "quote": "PHP sends text/html by default – change it with header() to return JSON or images.",
+      "explanation": "A normal PHP page prints HTML, so text/html is the default."
     },
     {
       "id": "q30",
@@ -822,27 +1503,45 @@
         { "text": "Nothing, because no case matches", "why": "When no case matches, the default part runs." }
       ],
       "hints": ["What is default for?"],
-      "explanation": "switch compares $artType with each case. \"DR\" matches none of them, so default runs."
+      "slide": 23,
+      "quote": "default: $output = \"Other\";",
+      "applied": true,
+      "explanation": "\"DR\" is not \"PT\" and not \"SC\", so default runs."
+    },
+    {
+      "id": "q31",
+      "type": "mc",
+      "question": "Which rule about PHP variable names is right?",
+      "answer": "Names are case sensitive: $count ≠ $Count",
+      "wrong": [
+        { "text": "Names are not case sensitive: $count = $Count", "why": "A capital letter makes a different name, so these are two variables." },
+        { "text": "Names may not include the underscore ( _ )", "why": "Names may include the underscore for readability." },
+        { "text": "Names need a type first: int $count", "why": "No type is declared. PHP guesses it from the value." }
+      ],
+      "hints": ["Look at the capital letter."],
+      "slide": 14,
+      "quote": "Names are case sensitive: $count ≠ $Count",
+      "explanation": "If you write $Count = 7, then $count still has its old value."
     }
   ],
   "glossary": {
-    "frontend": { "name": "Front end", "full": "Client-side layer", "what": "The part of a web app that runs in the browser using HTML, CSS, and JavaScript.", "plain": "What the user sees and clicks.", "background": "Handles presentation and UX speed (steps 1 and 5), but provides zero security boundary.", "related": ["backend", "boundary"] },
-    "backend": { "name": "Back end", "full": "Server-side layer", "what": "The server programs that handle data sources, security, payments, and HTML/API generation.", "plain": "The locked kitchen behind the counter.", "background": "Runs steps 2–4 of every request. Even modern JS apps still depend on a back end for trust.", "related": ["frontend", "php"] },
-    "php": { "name": "PHP", "full": "PHP: Hypertext Preprocessor", "what": "A dynamically typed, server-side scripting language embeddable inside HTML files (.php).", "plain": "Code inside <?php ?> that builds HTML before sending it.", "background": "Supports OOP, runs only on the server, and is never visible when viewing page source.", "related": ["backend", "superglobal", "thisptr"] },
-    "superglobal": { "name": "Superglobal", "full": "Predefined global associative array", "what": "Built-in PHP arrays ($_GET, $_POST, $_SERVER, $_COOKIE, $_SESSION, etc.) always in scope.", "plain": "Ready-made mailbags holding HTTP request info.", "background": "Every incoming value inside them is untrusted user input.", "related": ["php", "whitelist"] },
-    "thisptr": { "name": "$this->", "full": "Current object reference", "what": "Inside a PHP class method, points to the specific object instance being used or constructed.", "plain": "Each student's own name written on their desk.", "background": "Always mandatory in PHP—forgetting it silently creates a local variable instead.", "related": ["selfstatic", "php"] },
-    "selfstatic": { "name": "self::", "full": "Static class scope operator", "what": "References static properties or methods shared by every instance of a class.", "plain": "One shared attendance counter on the classroom wall.", "background": "Outside the class, access static members with ClassName::$prop.", "related": ["thisptr"] },
-    "blacklist": { "name": "Blacklist", "full": "Reject known bad", "what": "Blocking a list of known dangerous strings or characters.", "plain": "A bouncer with a short list of banned faces.", "background": "Weakest input defense—easily bypassed with SeLeCt, or 2=2--, or prompt().", "related": ["whitelist", "boundary"] },
-    "whitelist": { "name": "Whitelist", "full": "Accept known good", "what": "Allowing only inputs that strictly match expected valid patterns.", "plain": "A guest list: if you aren't on it, you don't get in.", "background": "Strongest validation approach (e.g., code must be exactly 6 letters or digits).", "related": ["blacklist", "boundary"] },
-    "boundary": { "name": "Boundary validation", "full": "Trust-boundary checking", "what": "Validating data when it crosses from untrusted browser to server, and again before DB or OS components.", "plain": "Checking luggage at every border, not just once.", "background": "Needed because data transforms and every component interprets different special characters.", "related": ["frontend", "whitelist"] },
-    "trycatch": { "name": "try / catch", "full": "Exception handling block", "what": "Catches runtime errors so PHP can log them safely and show a generic message instead of crashing.", "plain": "A safety net that keeps internal errors off the screen.", "background": "Pair with display_errors off and error_log() in production.", "related": ["auditlog"] },
-    "auditlog": { "name": "Audit log", "full": "Security event log", "what": "A protected record of logins, password changes, transfers, blocked access, and attack strings.", "plain": "The building's tamper-resistant CCTV tape.", "background": "Store on a separate protected system with timestamp, IP, and user account.", "related": ["trycatch"] },
-    "ssi": { "name": "SSI", "full": "Server-side includes", "what": "The name that older technologies used for include files.", "plain": "One file pasted into another by the server.", "background": "Almost every real PHP page uses include files. In PHP they are essentially the only way to reuse code and markup.", "related": ["php"] },
-    "orderedmap": { "name": "Ordered map", "full": "Ordered key-value map", "what": "A list of values kept in order, where every value has a key.", "plain": "A row of labeled boxes: ask for the label and you get what is inside.", "background": "In PHP, keys are integers or strings and values can be any type. When no keys are given, PHP uses 0, 1, 2 and so on.", "related": ["php", "superglobal"] },
-    "constructor": { "name": "Constructor", "full": "__construct()", "what": "The method that runs when you create an object with new. It usually sets the object's properties.", "plain": "The setup step for a new object.", "background": "In PHP its name is __construct, with two underscores. new Artist(\"Pablo\", \"Picasso\") calls it.", "related": ["thisptr", "selfstatic"] },
-    "urlencoding": { "name": "URL encoding", "full": "Encoding of special characters in a URL", "what": "The browser changes special characters into a safe form before it sends form data.", "plain": "Packing characters so that they survive the trip in a URL.", "background": "PHP decodes them automatically. HTML entities are something different and use htmlentities().", "related": ["superglobal"] },
-    "redirect": { "name": "Redirect", "full": "The Location response header", "what": "An answer that tells the browser to request another page.", "plain": "\"Not here. Go and ask for that page instead.\"", "background": "In PHP: header(\"Location: error.php\"); before any output, then exit(); so the rest of the script does not run. It costs one extra round trip.", "related": ["php"] },
-    "mime": { "name": "MIME type", "full": "The value of the Content-Type header", "what": "A name for the kind of data in a response, for example text/html.", "plain": "A label on the package that says what is inside.", "background": "PHP sends text/html by default. Change it with header() to return JSON or images.", "related": ["redirect"] },
-    "sanitize": { "name": "Sanitizing", "full": "Checking user input", "what": "Checking input before the app uses it, and removing or encoding bad characters.", "plain": "Washing the vegetables before you cook.", "background": "Rule #1 is to distrust all user input: query strings, form values, and cookies.", "related": ["whitelist", "boundary"] }
+    "frontend": { "name": "Front end", "full": "Front end", "what": ["“Front end” = client-side", "Focus: presentation and control of the user interface"], "slide": 4, "plain": "What the user sees and clicks.", "background": "It runs in the browser, so the user can change it. That is why its checks give no security.", "related": ["backend", "boundary"] },
+    "backend": { "name": "Back end", "full": "Back end", "what": ["“Back end” = server-side", "Provides access to data sources", "Handles security"], "slide": 4, "plain": "The kitchen of the restaurant: you never see it, but the food comes from there.", "background": "The slide on thinner back ends says that it is now used mainly for APIs.", "related": ["frontend", "php"] },
+    "php": { "name": "PHP", "full": "PHP: Hypertext Preprocessor", "what": ["Dynamically typed language", "Can be embedded directly within HTML (like ASP)"], "slide": 7, "plain": "Code that runs on the server and builds HTML.", "background": "The browser gets only the HTML. Nobody can read your PHP with “View Source”.", "related": ["backend", "superglobal", "thisptr"] },
+    "superglobal": { "name": "Superglobal", "full": "Superglobal", "what": "Predefined associative arrays – always in scope, no global keyword needed.", "slide": 35, "plain": "Arrays that PHP fills for you, ready in every part of your code.", "background": "Everything in $_GET and $_POST comes from the user, so check it first.", "related": ["php", "whitelist"] },
+    "thisptr": { "name": "$this->", "full": "$this->", "what": ["Means “this object” – the one being created or used right now", "Always required inside a class to reach the object’s properties and methods"], "slide": 33, "plain": "Each student writes their own name.", "background": "In Java you can often leave it out. In PHP you can’t: without it the property is never set, and you get no error.", "related": ["selfstatic", "php"] },
+    "selfstatic": { "name": "self::", "full": "self::", "what": ["Means “this class” – shared by all objects", "Used only for static members (one shared value)"], "slide": 33, "plain": "One counter on the classroom wall for everyone.", "background": "Outside the class you write the class name: Artist::$count.", "related": ["thisptr"] },
+    "blacklist": { "name": "Blacklist", "full": "Reject known bad", "what": "Reject known bad | Blacklist attack strings | Weakest – easy to bypass", "slide": 42, "plain": "A guard with photos of known thieves.", "background": "The attacker writes the same attack in another way, such as SeLeCt for SELECT.", "related": ["whitelist", "boundary"] },
+    "whitelist": { "name": "Whitelist", "full": "Accept known good", "what": "Accept known good | Whitelist valid input only | Strongest – code = 6 letters/digits", "slide": 42, "plain": "A guest list: a name that is not on it stays outside.", "background": "It is best when it is possible. Some valid data, such as names with apostrophes, can’t be whitelisted.", "related": ["blacklist", "boundary"] },
+    "boundary": { "name": "Trust boundary", "full": "Trust boundary", "what": ["Validate where data first reaches the server (the trust boundary)…", "…and again before each component: data changes as it flows through the app"], "slide": 43, "plain": "The border between a side that you don’t trust and a side that you trust.", "background": "This idea is also called boundary validation: check at every border, not only at the first one.", "related": ["frontend", "whitelist"] },
+    "trycatch": { "name": "try / catch", "full": "try / catch", "what": "PHP: turn display_errors off, catch errors, log the details", "slide": 44, "plain": "A net under the risky code: if it falls, your own code decides what happens next.", "background": "In the example, catch writes the details to the log and shows “Something went wrong.”", "related": ["auditlog"] },
+    "auditlog": { "name": "Audit log", "full": "Audit log", "what": ["Log logins (success and failure) and password changes", "Record time, IP address, and user account"], "slide": 44, "plain": "The security camera of the app.", "background": "Keep it on a separate system, so that an attacker can’t read it or change it.", "related": ["trycatch"] },
+    "ssi": { "name": "SSI", "full": "Server-side includes", "what": "Older technologies called them server-side includes (SSI).", "slide": 25, "plain": "An old name for include files.", "background": "“Them” means include files: files that the server puts into another file.", "related": ["php"] },
+    "orderedmap": { "name": "Ordered map", "full": "Ordered map", "what": ["A PHP array is an ordered map: every value has a key", "Keys: integers or strings – not necessarily sequential"], "slide": 29, "plain": "A row of boxes with labels. Ask for the label and you get what is inside.", "background": "When you give no keys, PHP uses 0, 1, 2 and so on.", "related": ["php", "superglobal"] },
+    "constructor": { "name": "Constructor", "full": "__construct()", "what": "new Artist(\"Pablo\", \"Picasso\") calls the constructor", "slide": 31, "plain": "The method that runs by itself when you create an object. It gives the object its first values.", "background": "Its name in PHP is __construct, with two underscores.", "related": ["thisptr", "selfstatic"] },
+    "urlencoding": { "name": "URL encoding", "full": "URL encoding", "what": "URL encoding: the browser encodes special characters; PHP decodes them automatically.", "slide": 36, "plain": "Packing special characters so that they travel safely in a URL.", "background": "HTML entities are something else. They use htmlentities().", "related": ["superglobal"] },
+    "redirect": { "name": "Redirect", "full": "Redirect", "what": "A redirect = one extra round trip (Figure 12.28)", "slide": 47, "plain": "“Not here. Go and ask for that page.”", "background": "In PHP: header(\"Location: error.php\"); before any output, then exit(); so that the rest of the script does not run.", "related": ["php"] },
+    "mime": { "name": "MIME type", "full": "MIME type", "what": "Content-Type header: tells the browser what kind of data it receives (a MIME type).", "slide": 47, "plain": "A label on a package that says what is inside.", "background": "Examples are text/html, application/json and image/gif.", "related": ["redirect"] },
+    "sanitize": { "name": "Sanitizing", "full": "Sanitizing", "what": ["Checking input = sanitizing user inputs.", "Rule #1: distrust ALL user input – query strings, form values, and cookies."], "slide": 40, "plain": "Washing the vegetables before you cook.", "background": "The table of approaches uses the word in a narrower way: remove or encode bad characters.", "related": ["whitelist", "boundary"] }
   }
 }

@@ -107,6 +107,9 @@ function buildSearchIndex(config, exams, study) {
           sub: `${chTag}: ${d.short || d.title}`,
           url: `${base}#ch${d.chapter}-${s.id}`,
         });
+        for (const b of s.blocks ?? []) {
+          if (b.title) items.push({ t: "section", c: d.course, title: b.title, sub: `${chTag} · slide ${b.slide}`, url: `${base}#ch${d.chapter}-sl${b.slide}` });
+        }
         if (s.check?.question) {
           items.push({
             t: "question",
