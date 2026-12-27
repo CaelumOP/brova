@@ -118,7 +118,7 @@ term onto a line of its own on a phone.
 
 `npm run check:mobile` (after `npm run build`) opens every page at 320, 360 and 414px and fails if a
 page scrolls sideways, anything is cut off at the screen edge, or a concept-map row leaves its last
-term alone on a line. The deploy workflow runs it before publishing.
+term alone on a line. It runs on every pull request and again before publishing.
 
 ## Maths and procedure chapters (CS3019 Design and Analysis of Algorithms)
 

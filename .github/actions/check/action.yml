@@ -1,0 +1,30 @@
+# Every check the site must pass. checks.yml runs it on pull requests and deploy.yml runs it
+# before publishing, so the two can never drift apart. It leaves the built site in _site/.
+name: Check the site
+description: Tests, source checks, build and phone layout
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - name: Install
+      shell: bash
+      run: npm ci
+    - name: Unit tests
+      shell: bash
+      run: npm test
+    - name: Source checks
+      shell: bash
+      run: npm run check
+    - name: Validate and build
+      shell: bash
+      run: npm run build
+    - name: Install the browser for the phone layout check
+      shell: bash
+      run: npx playwright install --with-deps --only-shell chromium
+    - name: Phone layout check
+      shell: bash
+      run: npm run check:mobile
