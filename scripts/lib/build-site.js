@@ -25,6 +25,7 @@ function buildManifest(config, exams) {
     title: data.title,
     course: data.course,
     semester: data.semester,
+    ...(data.group ? { group: data.group } : {}),
     description: data.description,
     date: data.date,
     questionCount: data.questions.length,
@@ -35,6 +36,8 @@ function buildManifest(config, exams) {
     (a, b) =>
       semesterOrder.get(a.semester) - semesterOrder.get(b.semester) ||
       courseOrder.get(a.course) - courseOrder.get(b.course) ||
+      // A lecturer's sets follow their file names, so chapters stay in order.
+      (a.group && b.group ? a.id.localeCompare(b.id, "en") : 0) ||
       (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) ||
       a.title.localeCompare(b.title, "en"),
   );

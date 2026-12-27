@@ -1,0 +1,201 @@
+{
+  "title": "Chapter 9: Static and Dynamic Analysis",
+  "group": "doctor",
+  "course": "SEC3204",
+  "semester": "first-2026-27",
+  "description": "The lecture and lab questions, then the discussion questions.",
+  "date": "2026-12-27",
+  "questions": [
+    {
+      "type": "mc",
+      "topic": "Check your understanding",
+      "question": "You open BookingController.java and read book() without starting the app.",
+      "options": [
+        "Static + source",
+        "Dynamic + source",
+        "Static + binary",
+        "Dynamic + binary"
+      ],
+      "correct": "A",
+      "explanation": "You only read text. Nothing was executed, and the artifact is a .java file."
+    },
+    {
+      "type": "mc",
+      "topic": "Check your understanding",
+      "question": "You run javap -c on BookingController.class.",
+      "options": [
+        "Static + source",
+        "Dynamic + source",
+        "Static + binary",
+        "Dynamic + binary"
+      ],
+      "correct": "C",
+      "explanation": "A .class file is compiled bytecode, and javap prints it without launching the program."
+    },
+    {
+      "type": "mc",
+      "topic": "Check your understanding",
+      "question": "You start the app with java -jar and submit two overlapping bookings.",
+      "options": [
+        "Static + source",
+        "Dynamic + source",
+        "Static + binary",
+        "Dynamic + binary"
+      ],
+      "correct": "D",
+      "explanation": "The program is running, and what runs is the packaged JAR, not the source."
+    },
+    {
+      "type": "mc",
+      "topic": "Check your understanding",
+      "question": "Five test bookings all behaved correctly. What can you conclude?",
+      "options": [
+        "The application has no bugs",
+        "It behaves correctly for those five inputs",
+        "The source code does not need review"
+      ],
+      "correct": "B",
+      "explanation": "Testing shows behavior only for the inputs you tried. Other inputs may still fail."
+    },
+    {
+      "type": "mc",
+      "topic": "Set up the project",
+      "question": "Which file holds the booking logic you will analyze?",
+      "options": [
+        "HotelBookingApplication.java",
+        "BookingController.java",
+        "data.sql"
+      ],
+      "correct": "B",
+      "explanation": "BookingController.java holds the validation, the SQL and the database writes."
+    },
+    {
+      "type": "mc",
+      "topic": "Read before running",
+      "question": "Why is this static source analysis?",
+      "code": "if (request.guestName() == null || request.guestName().isBlank()\n        || request.guestName().length() > 80)\n    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Enter a guest name (up to 80 characters).\");\n\nif (request.checkIn() == null || request.checkOut() == null\n        || !request.checkOut().isAfter(request.checkIn()))\n    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Check-out must be after check-in.\");\n\nif (request.checkIn().isBefore(LocalDate.now()))\n    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, \"Check-in cannot be in the past.\");",
+      "codeLanguage": "java",
+      "options": [
+        "We read Java source without executing the application",
+        "We inspected saved database rows",
+        "We ran the JAR"
+      ],
+      "correct": "A",
+      "explanation": "You read the Java text and executed nothing."
+    },
+    {
+      "type": "mc",
+      "topic": "Check how input reaches SQL",
+      "question": "Why is this query parameterized?",
+      "code": "Integer conflicts = db.queryForObject(\n    \"SELECT COUNT(*) FROM bookings WHERE room_id = ? AND check_in < ? AND check_out > ?\",\n    Integer.class,\n    request.roomId(), request.checkOut(), request.checkIn());",
+      "codeLanguage": "java",
+      "options": [
+        "User input is pasted into the SQL string",
+        "The SQL has ? placeholders and values are passed separately",
+        "The SQL is stored in the database file"
+      ],
+      "correct": "B",
+      "explanation": "User input never becomes part of the SQL string, so it cannot change the query's structure."
+    },
+    {
+      "type": "mc",
+      "topic": "Compare your review with a scanner",
+      "question": "What does “0 findings” mean?",
+      "options": [
+        "The app has no vulnerabilities",
+        "No rule that ran matched; this does not prove the app is secure",
+        "There are no bookings in the database"
+      ],
+      "correct": "B",
+      "explanation": "A scanner only checks the rules it has. Logic errors and missing rules stay invisible."
+    },
+    {
+      "type": "mc",
+      "topic": "Run the project from source",
+      "question": "What makes this dynamic + source?",
+      "options": [
+        "Only reading the Java file",
+        "Following a live request through book() and comparing it with the source",
+        "Listing the files inside the JAR"
+      ],
+      "correct": "B",
+      "explanation": "The app is running and you follow the request line by line in the source."
+    },
+    {
+      "type": "mc",
+      "topic": "Watch the HTTP request",
+      "question": "Which request contains the booking Payload?",
+      "options": [
+        "GET /api/bookings",
+        "POST /api/bookings",
+        "GET /api/rooms"
+      ],
+      "correct": "B",
+      "explanation": "POST carries the new booking in its body. GET only retrieves data."
+    },
+    {
+      "type": "mc",
+      "topic": "Build, then inspect without running",
+      "question": "What does javap -c do here?",
+      "code": "mvn package\n\n# 1. What is inside the JAR?\njar tf target/hotel-booking-lab-1.0.0.jar | grep BOOT-INF/classes\n\n# 2. Print the bytecode of the controller\njavap -classpath target/classes -c -p edu.uqu.hotel.BookingController",
+      "codeLanguage": "shell",
+      "options": [
+        "Starts the web server",
+        "Shows bytecode instructions without launching the application",
+        "Queries the H2 database"
+      ],
+      "correct": "B",
+      "explanation": "javap prints the compiled instructions. The web server never starts."
+    },
+    {
+      "type": "mc",
+      "topic": "Test the packaged application",
+      "question": "What is dynamic + binary here?",
+      "code": "java -jar target/hotel-booking-lab-1.0.0.jar\n# Wait for: Started HotelBookingApplication, then open http://localhost:8080",
+      "codeLanguage": "shell",
+      "options": [
+        "Reading the Java source only",
+        "Running the compiled JAR and observing its behavior",
+        "Reading schema.sql only"
+      ],
+      "correct": "B",
+      "explanation": "The compiled package is executing and you observe it from outside."
+    },
+    {
+      "type": "open",
+      "topic": "Discussion questions",
+      "question": "What name validation exists, and what is missing?",
+      "explanation": "The doctor’s file gives no answer for this one, so check it against the chapter."
+    },
+    {
+      "type": "open",
+      "topic": "Discussion questions",
+      "question": "How are overlapping dates detected?",
+      "explanation": "The doctor’s file gives no answer for this one, so check it against the chapter."
+    },
+    {
+      "type": "open",
+      "topic": "Discussion questions",
+      "question": "Which SQL values use placeholders?",
+      "explanation": "The doctor’s file gives no answer for this one, so check it against the chapter."
+    },
+    {
+      "type": "open",
+      "topic": "Discussion questions",
+      "question": "What evidence shows the server rejected a request?",
+      "explanation": "The doctor’s file gives no answer for this one, so check it against the chapter."
+    },
+    {
+      "type": "open",
+      "topic": "Discussion questions",
+      "question": "Why does 0 Semgrep findings not prove the app is secure?",
+      "explanation": "The doctor’s file gives no answer for this one, so check it against the chapter."
+    },
+    {
+      "type": "open",
+      "topic": "Discussion questions",
+      "question": "What changes when we inspect .class instead of .java?",
+      "explanation": "The doctor’s file gives no answer for this one, so check it against the chapter."
+    }
+  ]
+}

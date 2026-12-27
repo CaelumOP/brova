@@ -1,0 +1,526 @@
+{
+  "title": "Chapter 5: Secure Design and Implementation",
+  "group": "doctor",
+  "course": "SEC3204",
+  "semester": "first-2026-27",
+  "description": "Every “Check yourself” question and the discussion question.",
+  "date": "2026-12-27",
+  "questions": [
+    {
+      "type": "mc",
+      "topic": "Secure SDLC: security in every phase",
+      "question": "Where does the term “shift left” for security come from?",
+      "options": [
+        "From the left-hand column of the OWASP Top 10, where the worst risks are listed first.",
+        "From network diagrams, where security devices are drawn to the left of the servers.",
+        "From the SDLC drawn in time order, left to right, so earlier work sits further left.",
+        "From the STRIDE letters, because spoofing is the first threat on the left."
+      ],
+      "correct": "C",
+      "explanation": "Draw the SDLC as a timeline from left to right. Testing sits near the right edge, just before release. Shifting left means moving security activities earlier on that timeline, into requirements and design, where fixes are cheapest."
+    },
+    {
+      "type": "mc",
+      "topic": "Secure SDLC: security in every phase",
+      "question": "A user gets past the login page. What should still prevent unauthorized access to other users’ data?",
+      "options": [
+        "A stronger login page, because login is the only gate that matters.",
+        "More independent layers, such as an authorization check on every request.",
+        "A hidden link, because the user will not find the other pages.",
+        "Trust in the session, because login already proved who the user is."
+      ],
+      "correct": "B",
+      "explanation": "This is defense in depth: stack independent layers so one failure is not a breach. Login proves who the user is, not what they may access. The server must still check authorization on every request, and encryption, validation and monitoring add further layers."
+    },
+    {
+      "type": "order",
+      "topic": "Secure SDLC: security in every phase",
+      "question": "Put the five SDLC phases in the correct order. Tap the phases one by one, starting with the first.",
+      "options": [
+        "Requirements",
+        "Design",
+        "Implementation",
+        "Testing",
+        "Release"
+      ],
+      "explanation": "Security work starts at the first phase, not the fourth. Maintenance then continues after release."
+    },
+    {
+      "type": "mc",
+      "topic": "Secure SDLC: security in every phase",
+      "question": "Who is responsible for security in a secure SDLC?",
+      "options": [
+        "Only the security team, which reviews the product at the end.",
+        "Only the developers, because they write the code.",
+        "Only the operators, because they run the live system.",
+        "Developers, testers and operators, each in their own phase."
+      ],
+      "correct": "D",
+      "explanation": "Developers, testers and operators each carry security tasks in their own phase. A security team can advise and audit, but it cannot add security to a finished product on its own."
+    },
+    {
+      "type": "mc",
+      "topic": "Secure SDLC: security in every phase",
+      "question": "What is SAST?",
+      "options": [
+        "Testing the running application from outside, like an attacker would.",
+        "Analyzing the source code for weaknesses without running the program.",
+        "Scanning third-party libraries for versions with known CVEs.",
+        "Sending random, malformed input to the program to make it crash."
+      ],
+      "correct": "B",
+      "explanation": "SAST is Static Application Security Testing. It reads the code without running the application, so it can start as soon as code exists. The first option describes DAST, the third is software composition analysis and the fourth is fuzzing."
+    },
+    {
+      "type": "mc",
+      "topic": "Secure SDLC: security in every phase",
+      "question": "What is DAST?",
+      "options": [
+        "Analyzing the source code for weaknesses without running the program.",
+        "Scanning third-party libraries for versions with known CVEs.",
+        "Testing the running application from outside, like an attacker would.",
+        "Reviewing the design diagram to list the threats on paper."
+      ],
+      "correct": "C",
+      "explanation": "DAST is Dynamic Application Security Testing. It attacks the running application from the outside, so it finds problems such as misconfiguration and reflected XSS. The first option describes SAST, the second is software composition analysis and the fourth is threat modeling."
+    },
+    {
+      "type": "match",
+      "topic": "Secure SDLC: security in every phase",
+      "question": "Match each example to the SDLC phase where it belongs.",
+      "rows": [
+        {
+          "text": "Run SAST to check the code for security weaknesses.",
+          "correct": "D"
+        },
+        {
+          "text": "Use parameterized queries to prevent SQL injection.",
+          "correct": "C"
+        },
+        {
+          "text": "The system must temporarily lock login after five consecutive failed attempts.",
+          "correct": "A"
+        },
+        {
+          "text": "Update dependencies to fix known vulnerabilities.",
+          "correct": "F"
+        },
+        {
+          "text": "Configure HTTPS to protect data in transit.",
+          "correct": "E"
+        },
+        {
+          "text": "Plan a login flow using a password and a second verification factor.",
+          "correct": "B"
+        },
+        {
+          "text": "Draw a data flow diagram and list the threats with STRIDE.",
+          "correct": "B"
+        },
+        {
+          "text": "Alert the team when the logs show repeated failed logins.",
+          "correct": "F"
+        }
+      ],
+      "options": [
+        "Requirements",
+        "Design",
+        "Implementation",
+        "Testing",
+        "Release",
+        "Maintenance"
+      ],
+      "explanation": "Run SAST to check the code for security weaknesses. Testing. SAST is a verification activity. It checks code that already exists.\nUse parameterized queries to prevent SQL injection. Implementation. This is a coding technique applied while writing the data-access code.\nThe system must temporarily lock login after five consecutive failed attempts. Requirements. It states what the system must do, before any design exists.\nUpdate dependencies to fix known vulnerabilities. Maintenance. Libraries age after release, so patching known vulnerabilities is ongoing work.\nConfigure HTTPS to protect data in transit. Release. Hardening and secure configuration happen when the system goes live.\nPlan a login flow using a password and a second verification factor. Design. Choosing the authentication flow is a design decision.\nDraw a data flow diagram and list the threats with STRIDE. Design. Threat modeling is design-time work.\nAlert the team when the logs show repeated failed logins. Maintenance. Monitoring and incident response continue after release."
+    },
+    {
+      "type": "mc",
+      "topic": "Design principles",
+      "question": "What does this code do when policyService.check throws an exception?",
+      "code": "boolean isAllowed(User user, Resource res) {\n    try {\n        return policyService.check(user, res);\n    } catch (Exception e) {\n        return true;\n    }\n}",
+      "codeLanguage": "java",
+      "options": [
+        "When the check throws, the method returns false and denies access.",
+        "When the check throws, the method stops and shows an error page.",
+        "When the check throws, the method returns true and allows access.",
+        "When the check throws, the method retries the check until it works."
+      ],
+      "correct": "C",
+      "explanation": "The catch block answers true, so any failure of the policy service lets everyone in. That is failing open. A secure version logs the error and returns false."
+    },
+    {
+      "type": "mc",
+      "topic": "Design principles",
+      "question": "Why does this code use try/catch and not an if statement?",
+      "code": "boolean isAllowed(User user, Resource res) {\n    try {\n        return policyService.check(user, res);\n    } catch (Exception e) {\n        return true;\n    }\n}",
+      "codeLanguage": "java",
+      "options": [
+        "A try block runs faster than an if, so every request finishes sooner.",
+        "An if only tests values; it cannot handle an error thrown by the call.",
+        "A try block is required in Java whenever a method returns a boolean.",
+        "An if only tests values; it cannot call methods on another object."
+      ],
+      "correct": "B",
+      "explanation": "An if checks a value you already have. Here the failure happens inside policyService.check, before any value exists, so only try/catch can intercept it. The catch block is where you decide what a failure means, and for access control it must mean deny."
+    },
+    {
+      "type": "mc",
+      "topic": "Design principles",
+      "question": "A policy service crashes and the app lets every user in. Which principle was broken?",
+      "options": [
+        "Open design",
+        "Economy of mechanism",
+        "Fail securely",
+        "Psychological acceptability"
+      ],
+      "correct": "C",
+      "explanation": "On error the system must deny access. This is fail-safe defaults, also called failing securely."
+    },
+    {
+      "type": "mc",
+      "topic": "Design principles",
+      "question": "A page hides the Delete button from non-admins, but the server never checks the user’s role. Which principle is missing?",
+      "options": [
+        "Security through obscurity",
+        "Complete mediation",
+        "Least common mechanism",
+        "Open design"
+      ],
+      "correct": "B",
+      "explanation": "Complete mediation means every access is checked by the component that enforces it, here the server."
+    },
+    {
+      "type": "match",
+      "topic": "Threat modeling",
+      "question": "Match each threat to its meaning and to its example in a hotel booking app.",
+      "rows": [
+        {
+          "text": "Denying that you did an action",
+          "correct": "C"
+        },
+        {
+          "text": "Changing data without permission",
+          "correct": "B"
+        },
+        {
+          "text": "Pretending to be someone else",
+          "correct": "A"
+        },
+        {
+          "text": "Gaining rights you should not have",
+          "correct": "F"
+        },
+        {
+          "text": "Making a service unavailable",
+          "correct": "E"
+        },
+        {
+          "text": "Exposing information to the wrong person",
+          "correct": "D"
+        },
+        {
+          "text": "Sending so many requests that the site stops working",
+          "correct": "E"
+        },
+        {
+          "text": "Booking or card details shown to another customer",
+          "correct": "D"
+        },
+        {
+          "text": "A user denies that they cancelled the booking",
+          "correct": "C"
+        },
+        {
+          "text": "Changing the room price or the booking number",
+          "correct": "B"
+        },
+        {
+          "text": "Someone uses another customer’s account",
+          "correct": "A"
+        },
+        {
+          "text": "A regular customer opens the admin page and changes prices",
+          "correct": "F"
+        }
+      ],
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information Disclosure",
+        "Denial of Service",
+        "Elevation of Privilege"
+      ],
+      "explanation": "Spoofing: Pretending to be someone else. Someone uses another customer’s account.\nTampering: Changing data without permission. Changing the room price or the booking number.\nRepudiation: Denying that you did an action. A user denies that they cancelled the booking.\nInformation Disclosure: Exposing information to the wrong person. Booking or card details shown to another customer.\nDenial of Service: Making a service unavailable. Sending so many requests that the site stops working.\nElevation of Privilege: Gaining rights you should not have. A regular customer opens the admin page and changes prices."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling",
+      "question": "An audit log has no user or source address, so an admin can deny deleting records. Which STRIDE category is this?",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Denial of service",
+        "Repudiation"
+      ],
+      "correct": "D",
+      "explanation": "Repudiation is the ability to deny an action because nothing proves it happened. Reliable audit logs are the mitigation."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling",
+      "question": "Which STRIDE category is a threat to integrity?",
+      "options": [
+        "Information disclosure",
+        "Tampering",
+        "Spoofing",
+        "Denial of service"
+      ],
+      "correct": "B",
+      "explanation": "Tampering changes data or code without permission. Spoofing attacks authentication, disclosure attacks confidentiality, and DoS attacks availability."
+    },
+    {
+      "type": "mc",
+      "topic": "Input validation, injection and XSS",
+      "question": "Which defence removes the root cause of SQL injection?",
+      "options": [
+        "Replacing every ' with '' in the input",
+        "Validating the form in JavaScript only",
+        "Hashing the password with SHA-256",
+        "Parameterized queries (PreparedStatement)"
+      ],
+      "correct": "D",
+      "explanation": "A parameterized query sends SQL and data separately, so input can never change the structure of the query. Escaping is fragile and client-side checks are easy to bypass."
+    },
+    {
+      "type": "mc",
+      "topic": "Input validation, injection and XSS",
+      "question": "Which is the safest way to put user text into a page element?",
+      "options": [
+        "element.innerHTML = text",
+        "element.textContent = text",
+        "document.write(text)",
+        "element.outerHTML = text"
+      ],
+      "correct": "B",
+      "explanation": "textContent treats the value as text. The other three parse it as HTML."
+    },
+    {
+      "type": "mc",
+      "topic": "Input validation, injection and XSS",
+      "question": "Find the line that makes this search injectable.",
+      "options": [
+        "String term = searchField.getText();",
+        "String sql = String.format(\"SELECT * FROM books WHERE title LIKE '%%%s%%'\", term);",
+        "PreparedStatement ps = conn.prepareStatement(\"SELECT * FROM books WHERE author = ?\");",
+        "ps.setString(1, authorField.getText());",
+        "ResultSet rs = conn.createStatement().executeQuery(sql);"
+      ],
+      "correct": "B",
+      "explanation": "Line 2 pastes the search text into the SQL string. Line 5 runs it, but the flaw is created on line 2. Lines 3 and 4 do it correctly with a bound parameter."
+    },
+    {
+      "type": "mc",
+      "topic": "Authentication and sessions",
+      "question": "Why does every password get its own random salt?",
+      "options": [
+        "So the password can be decrypted later",
+        "So identical passwords produce different hashes and precomputed tables fail",
+        "So the hash is shorter",
+        "So users can reset the password from the hash"
+      ],
+      "correct": "B",
+      "explanation": "A unique salt means an attacker must attack each hash separately and cannot reuse a precomputed table."
+    },
+    {
+      "type": "mc",
+      "topic": "Authentication and sessions",
+      "question": "Which cookie attribute stops page JavaScript from reading the session cookie?",
+      "options": [
+        "Secure",
+        "SameSite",
+        "Path",
+        "HttpOnly"
+      ],
+      "correct": "D",
+      "explanation": "HttpOnly hides the cookie from document.cookie. Secure limits it to HTTPS and SameSite limits cross-site sending."
+    },
+    {
+      "type": "mc",
+      "topic": "Authentication and sessions",
+      "question": "Which login error message is best?",
+      "options": [
+        "Wrong password for admin",
+        "User not found",
+        "Invalid username or password",
+        "Account locked after 5 tries for alice"
+      ],
+      "correct": "C",
+      "explanation": "One message for both cases hides which usernames exist. The other messages help an attacker enumerate accounts."
+    },
+    {
+      "type": "mc",
+      "topic": "Access control",
+      "question": "A user changes /invoices/1002 to /invoices/2001 and sees another customer’s invoice. What is the fix?",
+      "options": [
+        "Encode the output as HTML",
+        "Check on the server, on every request, that the signed-in user owns the invoice",
+        "Hide the invoice number in the page",
+        "Make the invoice numbers longer"
+      ],
+      "correct": "B",
+      "explanation": "This is an IDOR. Only a server-side ownership check fixes it. Hiding or lengthening numbers only makes guessing harder."
+    },
+    {
+      "type": "mc",
+      "topic": "Access control",
+      "question": "No rule says whether a user may open a resource. What should the app do?",
+      "options": [
+        "Allow it and log it",
+        "Ask the browser to decide",
+        "Deny it",
+        "Allow it for signed-in users"
+      ],
+      "correct": "C",
+      "explanation": "Deny by default: access is granted only when a rule says so."
+    },
+    {
+      "type": "mc",
+      "topic": "Access control",
+      "question": "Find the line that lets a user write outside the exports folder.",
+      "options": [
+        "String name = exportNameField.getText();",
+        "File dir = new File(System.getProperty(\"user.home\"), \"exports\");",
+        "File target = new File(dir, name);",
+        "try (FileWriter w = new FileWriter(target)) {",
+        "    w.write(report.toCsv());",
+        "}"
+      ],
+      "correct": "C",
+      "explanation": "Line 3 accepts names such as ../../.bashrc. Resolve and normalize the path, then confirm it still starts with the exports folder before writing."
+    },
+    {
+      "type": "mc",
+      "topic": "Cryptography and secrets",
+      "question": "Which transformation should you pass to Cipher.getInstance for encrypting data?",
+      "options": [
+        "AES (the default)",
+        "DES/ECB/PKCS5Padding",
+        "AES/GCM/NoPadding",
+        "RSA/ECB/NoPadding"
+      ],
+      "correct": "C",
+      "explanation": "AES/GCM/NoPadding gives confidentiality and integrity. Plain “AES” means ECB, and DES is broken."
+    },
+    {
+      "type": "mc",
+      "topic": "Cryptography and secrets",
+      "question": "A payment API secret sits in app.js, which the browser downloads. Who can read it?",
+      "options": [
+        "Only the server administrator",
+        "Anyone who opens the page source or DevTools",
+        "Nobody, because the file is minified",
+        "Only signed-in users"
+      ],
+      "correct": "B",
+      "explanation": "Client-side code is public. Minifying does not hide anything. Keep secrets on the server."
+    },
+    {
+      "type": "mc",
+      "topic": "Unsafe data, errors and logging",
+      "question": "A desktop app opens project files with ObjectInputStream.readObject(). What is the main risk?",
+      "options": [
+        "A crafted file can trigger attacker-chosen code paths (insecure deserialization)",
+        "Cross-site scripting",
+        "SQL injection",
+        "A buffer overflow inside the JVM"
+      ],
+      "correct": "A",
+      "explanation": "Java deserialization builds objects chosen by the file. Use an ObjectInputFilter, or better a data-only format such as JSON."
+    },
+    {
+      "type": "mc",
+      "topic": "Unsafe data, errors and logging",
+      "question": "A database exception occurs. What should the user see?",
+      "options": [
+        "The full stack trace",
+        "The SQL statement that failed",
+        "A generic message with a reference ID",
+        "The exception message from the driver"
+      ],
+      "correct": "C",
+      "explanation": "Details help attackers. Log them with a reference ID that support can search for."
+    },
+    {
+      "type": "mc",
+      "topic": "Unsafe data, errors and logging",
+      "question": "Which value must never be written to application logs?",
+      "options": [
+        "Request timestamps",
+        "Event names",
+        "Request IDs",
+        "Passwords and session tokens"
+      ],
+      "correct": "D",
+      "explanation": "Logs are widely readable and long-lived. Secrets and personal data do not belong in them."
+    },
+    {
+      "type": "mc",
+      "topic": "Verification and testing",
+      "question": "Which technique tests a running application from the outside, without its source code?",
+      "options": [
+        "SAST",
+        "DAST",
+        "Manual code review",
+        "Threat modeling"
+      ],
+      "correct": "B",
+      "explanation": "DAST attacks the live application like a scanner or outsider would. SAST reads source code."
+    },
+    {
+      "type": "mc",
+      "topic": "Verification and testing",
+      "question": "Your project depends on a library with a known CVE. Which kind of tool finds it?",
+      "options": [
+        "Software composition analysis, such as Dependency-Check or npm audit",
+        "A fuzzer",
+        "A load tester",
+        "A code formatter"
+      ],
+      "correct": "A",
+      "explanation": "SCA tools match your dependency list against databases of known vulnerabilities."
+    },
+    {
+      "type": "mc",
+      "topic": "Verification and testing",
+      "question": "Which approach is best at finding business-logic flaws that automated tools often miss?",
+      "options": [
+        "A faster scanner",
+        "Manual security code review",
+        "More tests for syntax",
+        "Minifying the code"
+      ],
+      "correct": "B",
+      "explanation": "A human reader understands what the code is supposed to allow, which tools cannot know."
+    },
+    {
+      "type": "mc",
+      "topic": "The OWASP Top 10, mapped to this lecture",
+      "question": "What is OWASP’s primary focus?",
+      "options": [
+        "Network security",
+        "Application security",
+        "Hardware security",
+        "All of the above equally"
+      ],
+      "correct": "B",
+      "explanation": "OWASP, the Open Worldwide Application Security Project (formerly the Open Web Application Security Project), is a nonprofit community that publishes free tools and guidance for application security, such as the Top 10, the cheat sheets and ASVS."
+    },
+    {
+      "type": "open",
+      "topic": "Final check · Discussion question",
+      "intro": "Discussion question",
+      "question": "Take a login page for your own project. Apply STRIDE to it and write one threat and one mitigation for each of the six categories. Then find the OWASP Top 10 category and CWE number for each threat.",
+      "explanation": "The doctor’s file gives no answer for this one, so check it against the chapter."
+    }
+  ]
+}

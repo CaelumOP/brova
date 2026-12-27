@@ -65,7 +65,7 @@ Semester IDs:
    of: `shell`, `python`, `c`, `java`, `javascript`, `html`, `sql`. Leave it out
    otherwise.
 8. Use only `mc` and `tf`. The schema also has `multi`, `match`, `order`, and
-   `open`, and the fields `intro`, `highlight`, and `image`; those are only for
+   `open`, and the fields `group`, `intro`, `highlight`, and `image`; those are only for
    copying an existing question bank that already has such questions.
 9. Write original questions from the material. Do not copy questions from real
    past exams.
@@ -100,6 +100,7 @@ Semester IDs:
     "title": { "$ref": "#/$defs/text" },
     "course": { "type": "string" },
     "semester": { "type": "string" },
+    "group": { "enum": ["doctor"] },
     "description": { "type": "string" },
     "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "questions": {

@@ -1,0 +1,82 @@
+{
+  "title": "Chapter 7: Attack Vectors",
+  "group": "doctor",
+  "course": "SEC3204",
+  "semester": "first-2026-27",
+  "description": "The three examples to analyze and the four review questions.",
+  "date": "2026-12-27",
+  "questions": [
+    {
+      "type": "open",
+      "topic": "Find the missing check",
+      "question": "EXAMPLE A · SQL INJECTION · Search box → database\nA search term is joined directly into a database query. The query may treat user input as part of its instructions.\nIdentify where the data flows and which protection is missing.",
+      "code": "query = \"SELECT * FROM users WHERE name='\" + input + \"'\"",
+      "codeLanguage": "javascript",
+      "explanation": "Flow: search box → query-building code → database.\nMissing check: the input is mixed with query syntax.\nProtection: parameterized queries keep data separate from SQL instructions.\nSafer: use a parameterized query"
+    },
+    {
+      "type": "open",
+      "topic": "Find the missing check",
+      "question": "EXAMPLE B · CROSS-SITE SCRIPTING · URL → web page\nA page takes a visitor’s name from the URL and inserts it as HTML. The browser may interpret the value as page code.\nIdentify where the data flows and which protection is missing.",
+      "code": "welcome.innerHTML = nameFromUrl;",
+      "codeLanguage": "javascript",
+      "explanation": "Flow: URL → page code → browser display.\nMissing check: untrusted data is rendered as HTML.\nProtection: use a text-only output method or context-appropriate encoding.\nSafer: welcome.textContent = nameFromUrl;"
+    },
+    {
+      "type": "open",
+      "topic": "Find the missing check",
+      "question": "EXAMPLE C · IDOR · Account ID → private record\nA signed-in user requests an invoice by number. The server finds the invoice but never checks who owns it.\nIdentify where the data flows and which protection is missing.",
+      "code": "invoice = findInvoice(request.id)\nreturn invoice",
+      "codeLanguage": "javascript",
+      "explanation": "Flow: request ID → server lookup → invoice response.\nMissing check: object-level authorization.\nProtection: confirm that the current user is allowed to access that specific record.\nSafer: verify invoice.ownerId == currentUser.id"
+    },
+    {
+      "type": "mc",
+      "topic": "Can you trace the attack path?",
+      "question": "An invoice endpoint returns any invoice number in the request without checking its owner. What check is missing?",
+      "options": [
+        "Array bounds check",
+        "Object-level authorization",
+        "Password hashing"
+      ],
+      "correct": "B",
+      "explanation": "Missing check: object-level authorization. Protection: confirm that the current user is allowed to access that specific record."
+    },
+    {
+      "type": "mc",
+      "topic": "Can you trace the attack path?",
+      "question": "A page inserts a URL value using innerHTML. What is the main concern?",
+      "options": [
+        "Untrusted input may be interpreted as HTML or script",
+        "The URL value is automatically encrypted",
+        "The database may lose its indexes"
+      ],
+      "correct": "A",
+      "explanation": "Missing check: untrusted data is rendered as HTML. Protection: use a text-only output method or context-appropriate encoding."
+    },
+    {
+      "type": "mc",
+      "topic": "Can you trace the attack path?",
+      "question": "Which practice helps prevent SQL injection?",
+      "options": [
+        "Hide the search box",
+        "Store the query in a longer variable",
+        "Use parameterized queries"
+      ],
+      "correct": "C",
+      "explanation": "Protection: parameterized queries keep data separate from SQL instructions."
+    },
+    {
+      "type": "mc",
+      "topic": "Can you trace the attack path?",
+      "question": "Which order best describes tracing an attack vector?",
+      "options": [
+        "Impact → input → source → protection",
+        "Source → data flow → sensitive operation → possible impact",
+        "Database → password → browser → source code"
+      ],
+      "correct": "B",
+      "explanation": "Trace a piece of data from where it enters, through the program, to the place where it is used."
+    }
+  ]
+}
