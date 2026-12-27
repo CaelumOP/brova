@@ -79,7 +79,7 @@ async function getJson(url, { cache = "no-cache" } = {}) {
   let r;
   try { r = await fetch(url, { cache }); } catch (e) {
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
-      throw new Error("You are offline and this page hasn't been cached on this device yet. Open chapters once while online to read them offline.");
+      throw new Error("You are offline and this page is not saved on this device yet. Open Brova once while online and keep it open for a minute. Then every lesson works offline.");
     }
     throw new Error("Could not reach the site. Check your connection.");
   }

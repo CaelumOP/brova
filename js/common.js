@@ -335,6 +335,18 @@ export async function fetchJson(url, { cache = "no-cache" } = {}) {
   }
 }
 
+// ---- Exam timer ----
+
+// Where the exam timer stands. It reads the clock instead of counting ticks, because a phone that
+// sleeps stops the ticks but not the time. All values are in seconds, except startedAt and now
+// (milliseconds). limit <= 0 means a stopwatch. The time never runs back if the clock is changed.
+export function readTimer({ startedAt, now, last, limit }) {
+  const passed = Math.max(last, Math.floor((now - startedAt) / 1000));
+  const elapsed = limit > 0 ? Math.min(passed, limit) : passed;
+  const isUp = limit > 0 && elapsed >= limit;
+  return { elapsed, isUp, fiveLeft: limit > 0 && !isUp && limit - last > 300 && limit - elapsed <= 300 };
+}
+
 // ---- Saved state (localStorage key "brova") ----
 
 const STATE_KEY = "brova";

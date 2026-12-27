@@ -3,7 +3,7 @@
 // and option shuffling, flag-for-review filtering, retry missed, and keyboard shortcuts.
 import {
   EXAM_ID_PATTERN, LoadError, bilingualName, el, fetchJson, icon, initSearch, initTheme,
-  installErrorHandlers, questionReportUrl, recordVisit, registerSw, showBanner, tidyUrl, updateState,
+  installErrorHandlers, questionReportUrl, readTimer, recordVisit, registerSw, showBanner, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
 import { gradeExam, gradeQuestion, isAnswered, keepsOptionOrder } from "./grading.js?v=__BUILD__";
 import { tokenize } from "./syntax.js?v=__BUILD__";
@@ -262,8 +262,6 @@ function updateTimerUI() {
   }
 }
 
-let warnedFiveMin = false;
-
 function announce(msg) {
   if (!ui.liveRegion) return;
   ui.liveRegion.textContent = "";
@@ -272,24 +270,38 @@ function announce(msg) {
 
 function startTimer() {
   stopTimer();
-  warnedFiveMin = false;
   updateTimerUI();
   if (state.timerLimit === 0 || state.result) return;
+  const startedAt = Date.now() - state.elapsedSec * 1000;
+  let savedSec = state.elapsedSec;
   timerHandle = setInterval(() => {
-    state.elapsedSec += 1;
+    const now = readTimer({ startedAt, now: Date.now(), last: state.elapsedSec, limit: state.timerLimit });
+    if (now.elapsed === state.elapsedSec && !now.isUp) return;
+    state.elapsedSec = now.elapsed;
     updateTimerUI();
-    if (state.timerLimit > 0 && state.timerLimit - state.elapsedSec === 300 && !warnedFiveMin) {
-      warnedFiveMin = true;
-      announce("5 minutes remaining.");
+    if (now.fiveLeft) announce("5 minutes remaining.");
+    if (now.elapsed - savedSec >= 5) {
+      savedSec = now.elapsed;
+      saveProgress();
     }
-    if (state.elapsedSec % 5 === 0) saveProgress();
-    if (state.timerLimit > 0 && state.elapsedSec >= state.timerLimit) {
+    if (now.isUp) {
       stopTimer();
       showBanner("Time is up. Your exam has been graded.", { kind: "notice" });
       finish();
     }
-  }, 1000);
+  }, 250);
 }
+
+// Leaving the page pauses the timer, also when the browser keeps the page for the Back button.
+// A sleeping phone or another app does not leave the page, so the time goes on.
+window.addEventListener("pagehide", () => {
+  if (!timerHandle) return;
+  stopTimer();
+  saveProgress();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && state.exam && !state.result && state.timerLimit !== 0) startTimer();
+});
 
 function computeResult() {
   const qs = state.qOrder.map((i) => state.exam.questions[i]);

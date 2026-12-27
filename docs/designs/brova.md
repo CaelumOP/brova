@@ -33,14 +33,13 @@ Students preparing for exams want practice material in the format of the real te
 ## Non-Goals
 
 * **No user accounts.** Scores live only in each student's browser.
-* **No timer.** This is practice, not pressure simulation.
+* **No timer by default.** A student can turn on a time limit or a stopwatch. It reads the clock, so the time goes on while a phone sleeps, and it pauses when the student leaves the page.
 * **No server-side code.** Everything runs in the browser or in the GitHub Action at deploy time.
 * **No Arabic interface in v1.** The interface is English. Only the site name and course names show Arabic beside the English. An Arabic interface is in the v2 backlog.
 * **No author review of every answer key.** The author does not check each AI-generated answer before publishing. Students can report wrong keys with the per-question Report control; keys nobody reports stay live. See [Risks & Mitigations](#risks--mitigations).
 * **No light mode and no theme switcher.** The site is dark only, whatever the system setting is (author's decision, 2026-11-02).
 * **No score history.** Only the last score per exam is stored.
 * **No option shuffling by default.** Since 2026-12-22 a student can turn on "Shuffle options". A question keeps the order in the file when its explanation names an option by letter or place, or when an option says "All of the above" or "Both A and B" (`keepsOptionOrder` in `js/grading.js`).
-* **No offline/PWA support.**
 * **No private site.** The site, the answer keys inside the JSON files, and filed reports are public. Accepted by the author.
 
 ## Decisions Log
@@ -339,6 +338,7 @@ Every failure shows a visible plain-text message. The one silent case is unavail
 
 * **Build stamp.** Source files reference local JS and CSS as `js/app.js?v=__BUILD__`, including module imports such as `./common.js?v=__BUILD__`. `build.js` replaces `__BUILD__` in the copied `.html` and `.js` files with the first 7 characters of `GITHUB_SHA`, or `local-<milliseconds since 1970>` when `GITHUB_SHA` is unset. `check-source.js` fails the build if a relative `.js` import, or an HTML `src`/`href` to a local `.js` or `.css` file, lacks `?v=__BUILD__`, because a missed suffix would load the same module twice. Favicons, fonts (referenced from `css/fonts.css`), and JSON are not stamped.
 * **Revalidated data.** JSON is fetched with `cache: "no-cache"`.
+* **Offline copy.** `sw.js` saves every page, lesson, exam and exam picture on the first visit, in a cache named after the build stamp. Pages still come from the network first. If there is a saved copy and the network takes longer than 3 seconds, the saved copy is shown and the new one is saved for next time. An update that cannot save the pages and scripts is not used. The old copy is deleted only when the new one is complete, and the next page that opens saves whatever is still missing. `tests/sw.test.js` runs these cases.
 * **Remaining window.** GitHub Pages lets browsers cache HTML for up to 10 minutes (`max-age=600`), so a browser can show a cached page with the previous stamps for up to 10 minutes after a deploy. Accepted (see [Risks & Mitigations](#risks--mitigations)).
 
 ---
@@ -812,7 +812,6 @@ All values come from [brova-ui.md](brova-ui.md).
 * Arabic interface: right-to-left layout and translated interface text. The stylesheet already uses logical properties.
 * Score history: attempts, best score, per-topic best.
 * Theme switcher and more themes.
-* Offline/PWA support.
 * Content-Security-Policy.
 * Error tracking service. This would mean revisiting the no-third-party and no-tracking rules.
 
