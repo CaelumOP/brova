@@ -2,7 +2,7 @@
 // has the pieces to open one, so this needs no package.
 import { inflateRawSync } from "node:zlib";
 import path from "node:path";
-import { textLines } from "./slides.js";
+import { onMost, textLines } from "./slides.js";
 
 function unzip(buffer) {
   const end = buffer.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
@@ -40,20 +40,28 @@ export function readPptx(buffer) {
   const files = unzip(buffer);
   const main = "ppt/presentation.xml", deck = files.get(main)(), targets = links(files, main);
   const height = Number(attr(/<p:sldSz[^>]*>/.exec(deck)[0], "cy"));
-  return [...deck.matchAll(/<p:sldId\s[^>]*>/g)].map(([entry], i) => {
-    const file = targets.find((t) => t.id === attr(entry, "r:id")).file, xml = files.get(file)(), related = links(files, file);
-    const slide = { n: i + 1, text: [], rows: [], notes: [] };
-    for (const shape of xml.match(/<p:(sp|graphicFrame)\b[\s\S]*?<\/p:\1>/g) ?? []) {
-      const lines = paragraphs(shape);
-      // A number alone at the foot of the slide is the page number.
-      if (lines.length === 1 && /^\d+$/.test(lines[0]) && Number(attr(/<a:off\b[^>]*>/.exec(shape)?.[0] ?? "", "y")) > height * 0.85) continue;
+  const slides = [...deck.matchAll(/<p:sldId\s[^>]*>/g)].map(([entry], i) => {
+    const file = targets.find((t) => t.id === attr(entry, "r:id")).file;
+    const shapes = (files.get(file)().match(/<p:(sp|graphicFrame)\b[\s\S]*?<\/p:\1>/g) ?? []).map((xml) => ({
+      xml, lines: paragraphs(xml), foot: Number(attr(/<a:off\b[^>]*>/.exec(xml)?.[0] ?? "", "y")) > height * 0.85,
+    }));
+    return { n: i + 1, file, shapes };
+  });
+  // The running footer, such as "Course • Lecture • 7", is not part of the slide: it stands at the foot,
+  // and it ends with the page number or has a line that is at the foot of most slides.
+  const atFoot = slides.flatMap((s) => [...new Set(s.shapes.filter((x) => x.foot).flatMap((x) => x.lines))]);
+  const repeated = onMost(atFoot, slides.length);
+  const isFooter = ({ foot, lines }) => foot && (/^\d+$/.test(lines.at(-1) ?? "") || lines.some((line) => repeated.has(line)));
+  return slides.map(({ n, file, shapes }) => {
+    const slide = { n, text: [], rows: [], notes: [] };
+    for (const { xml, lines } of shapes.filter((x) => !isFooter(x))) {
       slide.text.push(...lines);
-      for (const row of all(shape, "a:tr")) {
+      for (const row of all(xml, "a:tr")) {
         const cells = all(row, "a:tc").map((cell) => paragraphs(cell).join(" "));
         if (cells.some(Boolean)) slide.rows.push(cells);
       }
     }
-    for (const { type, file: part } of related) {
+    for (const { type, file: part } of links(files, file)) {
       if (type === "chart") slide.text.push(...[...files.get(part)().matchAll(/<c:v>([\s\S]*?)<\/c:v>/g)].flatMap((m) => textLines(decode(m[1]))));
       if (type === "notesSlide") slide.notes.push(...(files.get(part)().match(/<p:sp\b[\s\S]*?<\/p:sp>/g) ?? []).filter((s) => /<p:ph\b[^>]*type="body"/.test(s)).flatMap(paragraphs));
     }

@@ -13,6 +13,7 @@ const repo = fileURLToPath(new URL("../", import.meta.url));
 test("a line is compared by its words, not by its spacing, bullets or arrows", () => {
   assert.deepEqual(textLines("  Salt:  a random\u00a0value • Pepper\nSteps 1 & 5     Steps 2 – 4\n→\n→ sent as-is"), ["Salt: a random value", "Pepper", "Steps 1 & 5", "Steps 2 – 4", "sent as-is"]);
   assert.deepEqual(textLines("SELECT → SeLeCt"), ["SELECT → SeLeCt"]);
+  assert.deepEqual(textLines("✓  Fix:  one token → one session"), ["Fix: one token → one session"]);
 });
 
 test("lesson HTML gives the lines and table rows that a reader sees", () => {
@@ -111,14 +112,25 @@ test("reads the text, tables and notes of a .pptx, in the order of the show", ()
     "ppt/presentation.xml": `<p:sldId id="1" r:id="r2"/><p:sldId id="2" r:id="r1"/><p:sldSz cx="100" cy="100"/>`,
     "ppt/_rels/presentation.xml.rels": rel("r1", "slide", "slides/slide1.xml") + rel("r2", "slide", "slides/slide2.xml"),
     "ppt/slides/slide1.xml": `<p:graphicFrame><a:tr h="1"><a:tc><a:p><a:r><a:t>x</a:t></a:r></a:p></a:tc><a:tc><a:p><a:r><a:t>a &lt; b</a:t></a:r></a:p></a:tc></a:tr></p:graphicFrame>`,
-    "ppt/slides/slide2.xml": shape(5, "First") + shape(20, "One", "Two") + shape(95, "7"),
+    "ppt/slides/slide2.xml": shape(5, "First") + shape(20, "One", "Two") + shape(90, "Remember this") + shape(95, "Course • Lecture 1 • 7"),
     "ppt/slides/_rels/slide2.xml.rels": rel("r1", "notesSlide", "../notesSlides/notesSlide1.xml"),
     "ppt/notesSlides/notesSlide1.xml": `<p:sp><p:ph type="body"/><a:p><a:r><a:t>A note</a:t></a:r></a:p></p:sp><p:sp><p:ph type="sldNum"/><a:p><a:r><a:t>1</a:t></a:r></a:p></p:sp>`,
   });
   assert.deepEqual(readPptx(deck), [
-    { n: 1, text: ["First", "One", "Two"], rows: [], notes: ["A note"] },
+    { n: 1, text: ["First", "One", "Two", "Remember this"], rows: [], notes: ["A note"] },
     { n: 2, text: ["x", "a < b"], rows: [["x", "a < b"]], notes: [] },
   ]);
+});
+
+test("a footer on most slides is not part of any slide", () => {
+  const shape = (y, line) => `<p:sp><a:off x="0" y="${y}"/><a:p><a:r><a:t>${line}</a:t></a:r></a:p></p:sp>`;
+  const pages = [1, 2, 3, 4];
+  const deck = zip({
+    "ppt/presentation.xml": pages.map((n) => `<p:sldId id="${n}" r:id="r${n}"/>`).join("") + `<p:sldSz cx="100" cy="100"/>`,
+    "ppt/_rels/presentation.xml.rels": pages.map((n) => `<Relationship Id="r${n}" Type="http://x/slide" Target="slides/slide${n}.xml"/>`).join(""),
+    ...Object.fromEntries(pages.map((n) => [`ppt/slides/slide${n}.xml`, shape(20, `Text ${n}`) + shape(95, n === 4 ? "Exercise • Course" : "Lecture 1 • Course")])),
+  });
+  assert.deepEqual(readPptx(deck).map((s) => s.text), [["Text 1"], ["Text 2"], ["Text 3"], ["Text 4"]]);
 });
 
 test("the build compares a lesson made of slide blocks with its fingerprints", async (t) => {

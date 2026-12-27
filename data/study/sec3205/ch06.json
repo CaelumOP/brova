@@ -3,9 +3,16 @@
   "chapter": 6,
   "title": "Working with Databases & Core Defenses",
   "short": "Databases",
-  "minutes": 45,
+  "minutes": 50,
   "source": "Lecture 6 (Dr. Ahmed Bukhari, 40 slides) · Connolly & Hoar Ch 14 · WAHH Ch 2",
-  "big": "Web apps need databases so data survives refreshes, stays consistent across many users, and follows strict rules—modeled cleanly with {pk|primary keys}, {fk|foreign keys}, and {normalization|normalization}. Every request travels from the untrusted browser through your server to the database, so real protection pairs {paramq|parameterized queries} with {leastpriv|least privilege}, {authz|server-side authorization}, {transaction|transactions}, generic errors, {defenseindepth|defense in depth}, and restore-tested backups.",
+  "leftOut": [
+    { "slide": 1, "why": "title slide" },
+    { "slide": 4, "why": "section title, used as the heading of Part 1" },
+    { "slide": 13, "why": "section title, used as the heading of Part 2" },
+    { "slide": 23, "why": "section title, used as the heading of Part 3" },
+    { "slide": 29, "why": "section title, used as the heading of Part 4" }
+  ],
+  "big": "A web app keeps its data in a database, so the data stays after the browser closes, many users can share it, and rules keep it clean. {pk|Primary keys}, {fk|foreign keys} and {normalization|normalization} give the tables a good shape. Every request travels from the browser, which you can’t trust, through your server to the database. So protect it in layers: {paramq|parameterized queries}, {leastpriv|least privilege}, {authz|authorization} on the server, {transaction|transactions}, general error messages, {defenseindepth|defense in depth}, and backups that you have tested.",
   "map": [
     ["dbms", "stores tables linked by", "fk"],
     ["normalization", "splits repeated data using", "pk"],
@@ -19,56 +26,154 @@
       "id": "s1",
       "part": {
         "label": "Part 1",
-        "title": "Foundations & Data Modeling",
-        "intro": "Why web applications use databases instead of spreadsheets, and how to turn a real-world story into clean, safe tables."
+        "title": "Database foundations",
+        "intro": "What databases do, how they are structured, and why web apps rely on them."
       },
       "title": "The Bookstore Scenario & Database vs DBMS vs App",
-      "html": "<p>Suppose a customer clicks <b>&quot;Buy now&quot;</b> in an online bookstore. Behind that single button, five things must happen reliably:</p><ol><li>Validate order</li><li>Check stock</li><li>Save order</li><li>Charge safely</li><li>Confirm</li></ol><div class=\"note\"><b>Two ways that flow goes wrong:</b> <b>Failure mode</b> — the process crashes midway and creates an order without reducing stock. <b>Security mode</b> — the server trusts a tampered price simply because it came from the browser.</div><p>A database is far more than a spreadsheet. Keep the three layers distinct:</p><table><thead><tr><th>Layer</th><th>What it is</th><th>Examples</th></tr></thead><tbody><tr><td><b>Database</b></td><td>An organized collection of related data managed for reliable access</td><td>Tables of customers, orders, products</td></tr><tr><td><b>{dbms|DBMS}</b></td><td>Software that defines, stores, queries, secures, and manages the data</td><td>PostgreSQL, MySQL, SQL Server, Oracle, SQLite</td></tr><tr><td><b>Application</b></td><td>Business logic that asks the DBMS to perform meaningful operations</td><td>Your Flask, PHP, or Java web app</td></tr></tbody></table><p>A database stores facts. The application interprets those facts for a user or a business process.</p><p>Why web apps rely on databases (5 core reasons): <b>Persistence</b> (data survives after the browser closes), <b>Shared access</b> (many users at once), <b>Consistency</b> (constraints stop invalid records), <b>Query power</b> (find patterns without scanning everything manually), and <b>Control</b> (permissions and auditing protect sensitive records).</p><div class=\"note\"><b>Design goal:</b> make correct operations easy and unsafe operations difficult. Database features and database defenses must be designed together.</div>",
+      "blocks": [
+        {
+          "slide": 2,
+          "title": "Learning outcomes: what you should be able to do",
+          "html": "<ul><li><b>MODEL</b><br>Translate a real-world scenario into tables, keys, and relationships.</li><li><b>QUERY</b><br>Use {sql|SQL} to create, read, update, and delete records safely.</li><li><b>CONNECT</b><br>Explain how a web application communicates with a database.</li><li><b>DEFEND</b><br>Apply validation, {leastpriv|least privilege}, {paramq|parameterized queries}, and safe errors.</li></ul><p><b>Big idea: database features and database defenses must be designed together.</b></p>"
+        },
+        {
+          "slide": 3,
+          "title": "Opening scenario: the online bookstore",
+          "html": "<p><b>A customer clicks “Buy now.” What must happen behind the screen?</b></p><div class=\"flow\"><span><b>1</b><br><b>Validate order</b></span><em>→</em><span><b>2</b><br><b>Check stock</b></span><em>→</em><span><b>3</b><br><b>Save order</b></span><em>→</em><span><b>4</b><br><b>Charge safely</b></span><em>→</em><span><b>5</b><br><b>Confirm</b></span></div><ul><li><b>Failure mode</b><br>An interrupted process may create an order without reducing stock.</li><li><b>Security mode</b><br>A tampered price must not be trusted just because it came from the browser.</li></ul>"
+        },
+        {
+          "extra": "<p><b>Failure mode</b> is an accident: the process stops in the middle. <b>Security mode</b> is an attack: someone changes the price before it reaches the server.</p>"
+        },
+        {
+          "slide": 5,
+          "title": "A database is more than a spreadsheet",
+          "html": "<ul><li><b>DATABASE</b><br>An organized collection of related data, managed for reliable access.</li><li><b>{dbms|DBMS}</b><br>Software that defines, stores, queries, secures, and manages the data.</li><li><b>APPLICATION</b><br>Business logic that asks the DBMS to perform meaningful operations.</li></ul><p>Examples of DBMSs: PostgreSQL, MySQL, SQL Server, Oracle Database, SQLite.</p><p><b>A database stores facts; the application interprets those facts for a user or business process.</b></p>"
+        },
+        {
+          "extra": "<p>Think of a library. The database is the books. The DBMS is the librarian who finds, keeps and protects them. The application is the person who asks the librarian for something.</p>"
+        },
+        {
+          "slide": 6,
+          "title": "Why web applications use databases",
+          "html": "<ul><li><b>PERSISTENCE</b><br>Data remains after a browser session ends.</li><li><b>SHARED ACCESS</b><br>Many users can work with the same data.</li><li><b>CONSISTENCY</b><br>{constraint|Constraints} reduce invalid or contradictory records.</li><li><b>QUERY POWER</b><br>Retrieve patterns without scanning every record manually.</li><li><b>CONTROL</b><br>Permissions and auditing help protect sensitive data.</li></ul><p><b>Design goal: make correct operations easy—and unsafe operations difficult.</b></p>"
+        },
+        {
+          "extra": "<p><b>Persistence</b> in one example: you close the browser, come back tomorrow, and your order is still there.</p>"
+        }
+      ],
       "cue": {
-        "q": "What is the difference between a database, a DBMS, and the application?",
-        "a": "The database is the organized data itself; the DBMS (PostgreSQL, MySQL, SQLite, etc.) is the software that manages and secures it; the application is the business logic that uses the DBMS."
+        "q": "What is a database, what is a DBMS, and what is the application?",
+        "a": [
+          "An organized collection of related data, managed for reliable access.",
+          "Software that defines, stores, queries, secures, and manages the data.",
+          "Business logic that asks the DBMS to perform meaningful operations."
+        ],
+        "slide": 5
       },
       "check": {
         "type": "mc",
-        "question": "In the online bookstore \"Buy now\" scenario, what describes the \"security mode\" failure?",
-        "answer": "Trusting a tampered price because it came from the browser",
+        "question": "What is the security mode in the online bookstore?",
+        "answer": "A tampered price must not be trusted just because it came from the browser",
         "wrong": [
-          { "text": "Creating an order without reducing stock after an interrupted process", "why": "That is the failure mode. It comes from an interrupted process, not from an attacker." },
-          { "text": "Charging the customer before the stock has been checked", "why": "That breaks the order of the steps. The security mode is about trusting data from the browser." },
-          { "text": "Letting many users read the same stock data at the same time", "why": "Shared access is one of the reasons to use a database. It is not a failure." }
+          { "text": "An interrupted process may create an order without reducing stock", "why": "This is the failure mode. It is an accident, not an attack." },
+          { "text": "Many users can work with the same data at the same time", "why": "This is shared access, one of the reasons to use a database." },
+          { "text": "Constraints reduce invalid or contradictory records in the data", "why": "This is consistency, one of the reasons to use a database." }
         ],
-        "hints": ["Compare a crash mid-checkout against an attacker editing a field."],
-        "explanation": "Failure mode: an interrupted process may create an order without reducing stock. Security mode: a tampered price must not be trusted just because it came from the browser."
+        "hints": ["Which one needs an attacker?"],
+        "slide": 3,
+        "quote": "A tampered price must not be trusted just because it came from the browser.",
+        "explanation": "Tampered means changed on purpose. The user can change the price in the browser, so the server must look up the real one."
       }
     },
     {
       "id": "s2",
       "title": "Tables, Keys & Deliberate Data Types",
-      "html": "<p>In the relational model, data lives in structured grids:</p><ul><li><b>Table / Relation:</b> A structured set of records (e.g., <code>CUSTOMER</code>).</li><li><b>Row / Record:</b> One single instance (e.g., customer <code>101, Maya Ali, maya@example.com</code>).</li><li><b>Column / Attribute:</b> One shared property across all rows (e.g., <code>email</code>).</li></ul><table><thead><tr><th>customer_id</th><th>name</th><th>email</th></tr></thead><tbody><tr><td>101</td><td>Maya Ali</td><td>maya@example.com</td></tr><tr><td>102</td><td>Omar Khan</td><td>omar@example.com</td></tr><tr><td>103</td><td>Lina Noor</td><td>lina@example.com</td></tr></tbody></table><p>Relational databases use keys and {constraint|constraints} to express meaning and protect integrity. Keys give every row identity and link tables cleanly:</p><ul><li><b>{pk|Primary Key (PK)}:</b> Uniquely identifies each row (e.g., <code>customer_id</code>).</li><li><b>{fk|Foreign Key (FK)}:</b> References a key in another table to link records (e.g., <code>ORDERS.customer_id</code> → <code>CUSTOMER.customer_id</code>). One customer can place many orders; each order belongs to one customer.</li><li><b>UNIQUE / NOT NULL:</b> Extra rules that block duplicate or missing values.</li></ul><p><b>Choose data types deliberately.</b> Avoid storing every value as text: type choices support validation, comparison, and efficient storage.</p><table><thead><tr><th>Type</th><th>Use it for</th></tr></thead><tbody><tr><td><code>INTEGER</code></td><td>Counts, IDs, quantities</td></tr><tr><td><code>VARCHAR / TEXT</code></td><td>Names, emails, descriptions</td></tr><tr><td><code>DATE / TIMESTAMP</code></td><td>Dates and event times</td></tr><tr><td><code>DECIMAL</code></td><td>Money and exact decimal values</td></tr><tr><td><code>BOOLEAN</code></td><td>True/false states</td></tr></tbody></table>",
+      "blocks": [
+        {
+          "slide": 7,
+          "title": "The relational model: rows, columns, and tables",
+          "html": "<p><b>CUSTOMER</b></p><table><thead><tr><th>customer_id</th><th>name</th><th>email</th></tr></thead><tbody><tr><td>101</td><td>Maya Ali</td><td>maya@example.com</td></tr><tr><td>102</td><td>Omar Khan</td><td>omar@example.com</td></tr><tr><td>103</td><td>Lina Noor</td><td>lina@example.com</td></tr></tbody></table><ul><li><b>ROW / RECORD</b><br>One customer instance.</li><li><b>COLUMN / ATTRIBUTE</b><br>One property shared by all rows.</li><li><b>TABLE / RELATION</b><br>A structured set of records.</li></ul><p>Relational databases use keys and {constraint|constraints} to express meaning and protect integrity.</p>"
+        },
+        {
+          "extra": "<p>Read the table like a list of contacts. Each row is one person. Each column is one kind of information about everyone.</p>"
+        },
+        {
+          "slide": 8,
+          "title": "Keys: identity and relationships",
+          "html": "<ul><li><b>{pk|PRIMARY KEY}</b><br>Uniquely identifies each row. Example: customer_id.</li><li><b>{fk|FOREIGN KEY}</b><br>References a key in another table to link records.</li><li><b>UNIQUE / NOT NULL</b><br>Enforces additional rules about allowed values.</li></ul><div class=\"flow\"><span><b>CUSTOMER</b><br><b>customer_id (PK)</b></span><em>↔</em><span><b>ORDERS</b><br><b>customer_id (FK)</b></span></div><p><b>One customer can place many orders; each order belongs to a customer.</b></p>"
+        },
+        {
+          "extra": "<p>An order keeps only the number of its customer. With this number the database finds the name and the email. The same number can be in many orders, because one customer can order many times.</p>"
+        },
+        {
+          "slide": 9,
+          "title": "Choose data types deliberately",
+          "html": "<ul><li><b>INTEGER</b><br>Counts, IDs, quantities</li><li><b>VARCHAR / TEXT</b><br>Names, email, descriptions</li><li><b>DATE / TIMESTAMP</b><br>Dates and event times</li><li><b>DECIMAL</b><br>Money and exact decimal values</li><li><b>BOOLEAN</b><br>True/false states</li></ul><p><b>Avoid storing every value as text: type choices support validation, comparison, and efficient storage.</b></p>"
+        },
+        {
+          "extra": "<p>Why not store a price as text? As text, 100 comes before 20, because the character 1 comes before 2. As <code>DECIMAL</code>, 20 is smaller than 100, as it should be.</p>"
+        }
+      ],
       "cue": {
-        "q": "Why should money be stored as DECIMAL instead of text, and how do PK and FK differ?",
-        "a": "Deliberate types support validation, accurate comparisons, and efficient storage. A Primary Key uniquely identifies each row in its own table; a Foreign Key references a key in another table to connect them."
+        "q": "What do a primary key and a foreign key do, and which data type is for money?",
+        "a": [
+          "Uniquely identifies each row. Example: customer_id.",
+          "References a key in another table to link records.",
+          "Money and exact decimal values"
+        ],
+        "slide": [8, 9]
       },
       "check": {
         "type": "mc",
-        "question": "If one customer can place many orders, where does the foreign key customer_id live?",
-        "answer": "In the ORDERS table, referencing customer_id in CUSTOMER",
+        "question": "One customer can place many orders. Which table has customer_id as a foreign key (FK)?",
+        "answer": "ORDERS",
         "wrong": [
-          { "text": "In the CUSTOMER table, referencing order_id in ORDERS", "why": "One customer can place many orders, so a customer row cannot point to just one order. Each order points to its customer." },
-          { "text": "In the PRODUCT table, referencing customer_id in CUSTOMER", "why": "A product does not belong to one customer. The slide links orders to customers." },
-          { "text": "In the ORDERS table, as the primary key of each order", "why": "The primary key of ORDERS is order_id. customer_id repeats when one customer places many orders." }
+          { "text": "CUSTOMER", "why": "In CUSTOMER, customer_id is the primary key (PK)." },
+          { "text": "PRODUCT", "why": "PRODUCT has product_id, name and price. It has no customer_id." },
+          { "text": "ORDER_ITEM", "why": "ORDER_ITEM has order_id and product_id as foreign keys." }
         ],
-        "hints": ["Each order belongs to one customer—so the link goes on the 'many' side."],
-        "explanation": "In a one-to-many relationship, ORDERS carries customer_id as a foreign key pointing back to CUSTOMER.customer_id (PK)."
+        "hints": ["Each order belongs to a customer. So who must remember the customer?"],
+        "slide": [8, 10],
+        "quote": ["ORDERS", "customer_id (FK)"],
+        "explanation": "The “many” side keeps the key. Every order writes down the number of its one customer."
       }
     },
     {
       "id": "s3",
       "title": "Schema, Normalization & ER Modeling",
-      "html": "<p>A <b>{schema|schema}</b> is the blueprint before the building. It defines tables, columns, types, keys, constraints, and relationships. The bookstore's schema:</p><table><thead><tr><th>Table</th><th>Columns</th></tr></thead><tbody><tr><td><b>CUSTOMER</b></td><td><code>customer_id</code> PK, <code>name</code>, <code>email</code></td></tr><tr><td><b>PRODUCT</b></td><td><code>product_id</code> PK, <code>name</code>, <code>price</code></td></tr><tr><td><b>ORDERS</b></td><td><code>order_id</code> PK, <code>customer_id</code> FK, <code>created_at</code></td></tr><tr><td><b>ORDER_ITEM</b></td><td><code>order_id</code> FK, <code>product_id</code> FK, <code>quantity</code></td></tr></tbody></table><p>Think of the schema as a <b>contract</b>: application code should not assume fields that the schema does not guarantee.</p><p><b>{normalization|Normalization}:</b> Instead of jamming customer, order, and product details into one giant messy row, split them into clean entities: <code>CUSTOMER</code>, <code>ORDERS</code>, <code>PRODUCT</code>, and <code>ORDER_ITEM</code>. Less duplication means fewer <b>insertion, update, and deletion anomalies</b>—for example, renaming a product happens in <b>one row</b> instead of hundreds of order rows.</p><div class=\"note\"><b>Balance:</b> Normalization is a modeling tool. It is not a substitute for understanding actual query and performance needs.</div><p><b>ER modeling (many-to-many):</b> Consider: <i>students enroll in courses; each course has an instructor.</i> A student can take many courses, and a course has many students. In relational databases, turn that many-to-many link into <b>two one-to-many relationships</b> through an <b>{assocentity|associative entity}</b>:</p><div class=\"flow\"><span><b>STUDENT</b> (<code>student_id, name</code>)</span><em>↔</em><span><b>ENROLLMENT</b> (<code>student_id, course_id</code>)</span><em>↔</em><span><b>COURSE</b> (<code>course_id, title</code>)</span><em>↔</em><span><b>INSTRUCTOR</b> (<code>instructor_id, name</code>)</span></div>",
+      "blocks": [
+        {
+          "slide": 10,
+          "title": "Schema: the blueprint before the building",
+          "html": "<p>A {schema|schema} defines tables, columns, types, keys, {constraint|constraints}, and relationships.</p><ul><li><b>CUSTOMER</b><ul><li>customer_id PK</li><li>name</li><li>email</li></ul></li><li><b>PRODUCT</b><ul><li>product_id PK</li><li>name</li><li>price</li></ul></li><li><b>ORDERS</b><ul><li>order_id PK</li><li>customer_id FK</li><li>created_at</li></ul></li><li><b>ORDER_ITEM</b><ul><li>order_id FK</li><li>product_id FK</li><li>quantity</li></ul></li></ul><p>Think of the schema as a contract: application code should not assume fields that the schema does not guarantee.</p>"
+        },
+        {
+          "extra": "<p>The schema is a promise. PRODUCT has a price, so the code may read it. PRODUCT has no color, so the code can’t ask for one.</p>"
+        },
+        {
+          "slide": 11,
+          "title": "Normalization: reduce duplication, protect meaning",
+          "html": "<ul><li><b>UNNORMALIZED</b><br>One row stores customer, order, and product details together. Updates become risky.</li><li><b>{normalization|NORMALIZED}</b><br>Separate CUSTOMER, ORDERS, PRODUCT, and ORDER_ITEM entities.</li><li><b>RESULT</b><br>Less duplication; fewer insertion, update, and deletion anomalies.</li></ul><p><b>Example: changing a product name should not require editing hundreds of order rows.</b></p><p>Normalization is a modeling tool—not a substitute for understanding actual query and performance needs.</p>"
+        },
+        {
+          "extra": "<p>An <b>anomaly</b> is a problem that comes from repeated data.</p><ul><li><b>Insertion:</b> you can’t add a product until someone orders it.</li><li><b>Update:</b> you change the name in one row and forget the other rows.</li><li><b>Deletion:</b> you delete the last order, and the product is gone too.</li></ul>"
+        },
+        {
+          "slide": 12,
+          "title": "ER modeling: translate a story into a structure",
+          "html": "<p>Scenario: students enroll in courses; each course has an instructor.</p><div class=\"flow\"><span><b>STUDENT</b><br>student_id, name</span><em>↔</em><span><b>ENROLLMENT</b><br>student_id, course_id</span><em>↔</em><span><b>COURSE</b><br>course_id, title</span><em>↔</em><span><b>INSTRUCTOR</b><br>instructor_id, name</span></div><p><b>Many-to-many becomes two one-to-many relationships through an {assocentity|associative entity}.</b></p>"
+        },
+        {
+          "extra": "<p>One student takes many courses, and one course has many students. A row can’t hold a list. So every sign-up gets its own row in ENROLLMENT: student 5 with course 2, student 5 with course 7, and so on.</p>"
+        }
+      ],
       "cue": {
-        "q": "How do you model a many-to-many relationship like students enrolling in courses?",
-        "a": "Split it into two one-to-many relationships through an associative (junction) entity such as ENROLLMENT containing both student_id and course_id."
+        "q": "What does a schema define, and what does a many-to-many relationship become?",
+        "a": [
+          "A schema defines tables, columns, types, keys, constraints, and relationships.",
+          "Many-to-many becomes two one-to-many relationships through an associative entity."
+        ],
+        "slide": [10, 12]
       },
       "extras": [
         {
@@ -86,207 +191,513 @@
       ],
       "check": {
         "type": "mc",
-        "question": "Why does ER modeling introduce an ENROLLMENT table between STUDENT and COURSE?",
-        "answer": "It turns one many-to-many link into two one-to-many table links",
+        "question": "Students enroll in many courses, and courses have many students. What does this many-to-many relationship become?",
+        "answer": "Two one-to-many relationships through an associative entity",
         "wrong": [
-          { "text": "It lets one student row hold a list of all the course_id values", "why": "A row does not hold a list. ENROLLMENT has one row for each student in each course." },
-          { "text": "It joins STUDENT and COURSE into one table, so no keys are needed", "why": "The two tables stay separate, and ENROLLMENT needs both keys: student_id and course_id." },
-          { "text": "It makes each course belong to one student through a foreign key", "why": "A course has many students. That is why the link needs its own table." }
+          { "text": "One many-to-many relationship through a foreign key", "why": "One key can’t do it, because one row can’t point to many rows." },
+          { "text": "Two many-to-many relationships through a primary key", "why": "The new relationships are one-to-many, not many-to-many." },
+          { "text": "One table for students and courses without any keys", "why": "The two tables stay separate, and ENROLLMENT holds both keys." }
         ],
-        "hints": ["Think about what an associative entity connects."],
-        "explanation": "Relational databases represent many-to-many relationships cleanly using an associative entity (ENROLLMENT) holding foreign keys to both tables."
+        "hints": ["What is the job of ENROLLMENT between STUDENT and COURSE?"],
+        "slide": 12,
+        "quote": "Many-to-many becomes two one-to-many relationships through an associative entity.",
+        "explanation": "ENROLLMENT is the associative entity. One student has many enrollments, and one course has many enrollments."
       }
     },
     {
       "id": "s4",
       "part": {
         "label": "Part 2",
-        "title": "SQL & Data Integrity",
-        "intro": "The four everyday CRUD commands, combining and grouping rows, transactions, and database-enforced rules."
+        "title": "SQL and data operations",
+        "intro": "Create tables, retrieve records, and update data with precision."
       },
       "title": "CRUD: SELECT, INSERT, UPDATE & DELETE",
-      "html": "<p>{sql|SQL} powers the four everyday operations known as <b>CRUD</b>:</p><ul><li><b>C</b>reate → <code>INSERT</code> (add a new record)</li><li><b>R</b>ead → <code>SELECT</code> (retrieve matching records)</li><li><b>U</b>pdate → <code>UPDATE</code> (change existing values)</li><li><b>D</b>elete → <code>DELETE</code> (remove records)</li></ul><p>CRUD is the bridge between user actions and persistent state.</p><pre>SELECT name, price\nFROM Product\nWHERE price &lt; 50\nORDER BY price ASC;</pre><p><b>SELECT:</b> Asks a precise question—<code>SELECT</code> picks columns, <code>WHERE</code> filters rows, <code>ORDER BY</code> sorts results. Retrieve only the data the task actually needs.</p><p><b>INSERT:</b> Creates a valid row:</p><pre>INSERT INTO Customer (name, email)\nVALUES ('Maya Ali', 'maya@example.com');</pre><p>Validate required fields beforehand; afterward, a PK identifies the row, <code>UNIQUE</code> rejects duplicate emails, and a transaction may be needed if the insert is part of a larger workflow. <b>Never concatenate untrusted input into SQL text. Use parameters.</b></p><p><b>UPDATE and DELETE:</b> powerful, and potentially destructive:</p><pre>UPDATE Product\nSET price = 39.99\nWHERE product_id = 17;\n\nDELETE FROM Session\nWHERE expires_at &lt; CURRENT_DATE;</pre><div class=\"note\"><b>Danger:</b> A missing <code>WHERE</code> clause in <code>UPDATE</code> or <code>DELETE</code> modifies or deletes <b>every row in the table</b>! Always preview target rows with <code>SELECT</code> first, and rely on transactions, backups, and restricted permissions.</div>",
+      "blocks": [
+        {
+          "slide": 14,
+          "title": "CRUD: the four everyday database operations",
+          "html": "<ul><li><b>CREATE</b><br>Add a new record</li><li><b>READ</b><br>Retrieve matching records</li><li><b>UPDATE</b><br>Change existing values</li><li><b>DELETE</b><br>Remove records</li></ul><p><b>CRUD is the bridge between user actions and persistent state.</b></p>"
+        },
+        {
+          "extra": "<p>The {sql|SQL} words for the four letters are <code>INSERT</code> (create), <code>SELECT</code> (read), <code>UPDATE</code> and <code>DELETE</code>.</p>"
+        },
+        {
+          "slide": 15,
+          "title": "SELECT: ask a precise question",
+          "html": "<pre>SELECT name, price\nFROM Product\nWHERE price &lt; 50\nORDER BY price ASC;</pre><ul><li><b>SELECT</b><br>Which columns do we need?</li><li><b>WHERE</b><br>Which rows match the condition?</li><li><b>ORDER BY</b><br>How should results be sorted?</li></ul><p><b>Good queries retrieve only the data the task requires.</b></p>"
+        },
+        {
+          "extra": "<p>Read the query like a sentence: give me the name and the price, from Product, where the price is under 50, and put the lowest price first. <code>ASC</code> means from small to big.</p>"
+        },
+        {
+          "slide": 16,
+          "title": "INSERT: create valid records",
+          "html": "<pre>INSERT INTO Customer (name, email)\nVALUES ('Maya Ali', 'maya@example.com');</pre><ul><li><b>Before insert</b><br>Validate required fields and business rules.</li></ul><p><b>After insert</b></p><ul><li>A {pk|primary key} identifies the new row.</li><li>A unique {constraint|constraint} can reject duplicate email addresses.</li><li>A {transaction|transaction} may be needed if this insert is part of a larger workflow.</li></ul><p><b>Never concatenate untrusted input into SQL text—use parameters.</b></p>"
+        },
+        {
+          "extra": "<p><b>Concatenate</b> means to glue text together. If you glue the user’s text into the SQL text, the user can write SQL for you.</p>"
+        },
+        {
+          "slide": 17,
+          "title": "UPDATE and DELETE: powerful, potentially destructive",
+          "html": "<pre>UPDATE Product\nSET price = 39.99\nWHERE product_id = 17;</pre><pre>DELETE FROM Session\nWHERE expires_at &lt; CURRENT_DATE;</pre><ul><li><b>Safety check</b><br>Preview the target rows with SELECT first.</li><li><b>Operational check</b><br>Use transactions, backups, and restricted permissions.</li></ul><p><b>A missing WHERE clause can affect every row in a table.</b></p>"
+        },
+        {
+          "extra": "<p><code>UPDATE Product SET price = 39.99;</code> without <code>WHERE</code> gives every product the price 39.99.</p>"
+        }
+      ],
       "cue": {
-        "q": "What does CRUD stand for, and what safety habit should you follow before running UPDATE or DELETE?",
-        "a": "Create (INSERT), Read (SELECT), Update (UPDATE), Delete (DELETE). Always preview the target rows with a matching SELECT first so a missing or wrong WHERE doesn't wipe the whole table."
+        "q": "What are the four CRUD operations, and what is the safety check before UPDATE or DELETE?",
+        "a": [
+          "Add a new record",
+          "Retrieve matching records",
+          "Change existing values",
+          "Remove records",
+          "Preview the target rows with SELECT first."
+        ],
+        "slide": [14, 17]
       },
       "check": {
         "type": "mc",
-        "question": "What happens if you accidentally run DELETE FROM Session; with no WHERE clause?",
-        "answer": "Every row in the Session table is deleted",
+        "question": "What does the slide say about a missing WHERE clause in UPDATE or DELETE?",
+        "answer": "Can affect every row in a table",
         "wrong": [
-          { "text": "Only the rows with expires_at before today are deleted", "why": "That needs the clause from the slide: WHERE expires_at < CURRENT_DATE." },
-          { "text": "No row is deleted, because the WHERE clause is required", "why": "WHERE is not required. Without it, the statement affects every row." },
-          { "text": "The Session table is removed, together with its columns", "why": "DELETE removes records. The empty table and its columns stay." }
+          { "text": "Can affect only the first row in a table", "why": "Nothing limits the statement to one row." },
+          { "text": "Can remove the table and its columns", "why": "DELETE removes records. The empty table stays." },
+          { "text": "Can stop the statement with an error", "why": "WHERE is not required, so there is no error. That is the danger." }
         ],
-        "hints": ["Think about what filters which rows an UPDATE or DELETE affects."],
-        "explanation": "A missing WHERE clause causes UPDATE or DELETE to affect every row in the entire table. Always preview with SELECT first."
+        "hints": ["WHERE chooses the rows. What happens when nothing chooses?"],
+        "slide": 17,
+        "quote": "A missing WHERE clause can affect every row in a table.",
+        "explanation": "WHERE is the filter. Without a filter, all rows go through."
       }
     },
     {
       "id": "s5",
       "title": "JOIN & Aggregate Queries (GROUP BY vs HAVING)",
-      "html": "<p>Because normalized data spans multiple tables, <code>JOIN</code> reunites related rows using a matching key:</p><pre>SELECT c.name, o.order_id, o.created_at\nFROM Customer AS c\nJOIN Orders AS o\n  ON o.customer_id = c.customer_id;</pre><p>Watch out: a wrong or missing join condition can silently <b>multiply results</b> (pairing every row with every other row).</p><p><b>Aggregate queries</b> turn raw rows into summaries:</p><pre>SELECT category, COUNT(*) AS products,\n       AVG(price) AS avg_price\nFROM Product\nGROUP BY category\nHAVING COUNT(*) &gt;= 3;</pre><ul><li><b><code>GROUP BY</code>:</b> Forms one result group per category.</li><li><b><code>COUNT / AVG</code>:</b> Summarizes each group.</li><li><b><code>WHERE</code> vs <code>HAVING</code>:</b> Ask yourself—am I filtering <b>individual rows</b> (<code>WHERE</code>, before grouping) or <b>grouped results</b> (<code>HAVING</code>, after aggregation)?</li></ul>",
+      "blocks": [
+        {
+          "slide": 18,
+          "title": "JOIN: combine related information",
+          "html": "<pre>SELECT c.name, o.order_id, o.created_at\nFROM Customer AS c\nJOIN Orders AS o\n  ON o.customer_id = c.customer_id;</pre><div class=\"flow\"><span><b>CUSTOMER</b></span><em>matching key ↔</em><span><b>ORDERS</b></span></div><p><b>The JOIN condition expresses how rows relate; an incorrect join can silently multiply results.</b></p>"
+        },
+        {
+          "extra": "<p>Every order has the number of its customer. <code>JOIN</code> puts the order next to the customer with the same number. If the condition is wrong, one row can match many rows, and you get more results than you should.</p>"
+        },
+        {
+          "slide": 19,
+          "title": "Aggregate queries: turn rows into insight",
+          "html": "<pre>SELECT category, COUNT(*) AS products,\n       AVG(price) AS avg_price\nFROM Product\nGROUP BY category\nHAVING COUNT(*) &gt;= 3;</pre><ul><li><b>GROUP BY</b><br>Creates one result group per category.</li><li><b>COUNT / AVG</b><br>Summarize each group.</li><li><b>HAVING</b><br>Filters groups after aggregation.</li></ul><p><b>Ask: are we filtering individual rows (WHERE) or grouped results (HAVING)?</b></p>"
+        },
+        {
+          "extra": "<p>The query works in this order: take the products, make one group for each category, count every group, and keep only the groups with 3 products or more.</p>"
+        }
+      ],
       "cue": {
-        "q": "When should you use HAVING instead of WHERE in a SQL query?",
-        "a": "Use WHERE to filter individual rows before grouping; use HAVING to filter grouped/aggregated results after GROUP BY (like HAVING COUNT(*) >= 3)."
+        "q": "What do GROUP BY, COUNT / AVG and HAVING do, and which clause filters individual rows?",
+        "a": [
+          "Creates one result group per category.",
+          "Summarize each group.",
+          "Filters groups after aggregation.",
+          "are we filtering individual rows (WHERE) or grouped results (HAVING)?"
+        ],
+        "slide": 19
       },
       "check": {
         "type": "mc",
-        "question": "Which clause filters out categories that have fewer than 3 products AFTER GROUP BY category runs?",
-        "answer": "HAVING COUNT(*) >= 3",
+        "question": "Which clause filters groups after aggregation?",
+        "answer": "HAVING",
         "wrong": [
-          { "text": "WHERE COUNT(*) >= 3", "why": "WHERE runs on individual rows before grouping and cannot filter aggregate results." },
-          { "text": "ORDER BY COUNT(*) >= 3", "why": "ORDER BY sorts results; it does not filter groups out." },
-          { "text": "JOIN ON COUNT(*) >= 3", "why": "JOIN ON matches keys between two tables, not post-aggregation group filters." }
+          { "text": "WHERE", "why": "WHERE filters individual rows, before the groups are made." },
+          { "text": "GROUP BY", "why": "GROUP BY creates the groups. It does not filter them." },
+          { "text": "ORDER BY", "why": "ORDER BY sorts the results." }
         ],
-        "hints": ["Individual rows = WHERE; grouped results = ..."],
-        "explanation": "HAVING filters groups after GROUP BY and aggregation complete, whereas WHERE filters individual rows beforehand."
+        "hints": ["Look at the last line of the query in the slide."],
+        "slide": 19,
+        "quote": ["HAVING", "Filters groups after aggregation."],
+        "explanation": "WHERE works on rows, and HAVING works on groups. HAVING COUNT(*) >= 3 keeps only the groups with 3 products or more."
       }
     },
     {
       "id": "s6",
-      "title": "Transactions (ACID) & Database Constraints",
-      "html": "<p>A {transaction|<b>transaction</b>} wraps multi-step work so it either completely succeeds or leaves zero trace—protecting business meaning, not just syntax:</p><div class=\"flow\"><span><b>BEGIN</b></span><em>→</em><span><b>UPDATE A</b> (debit)</span><em>→</em><span><b>UPDATE B</b> (credit)</span><em>→</em><span><b>COMMIT</b> (or <b>ROLLBACK</b> if any step fails)</span></div><p>Transactions uphold the four {acid|<b>ACID</b>} properties: <b>Atomicity</b> (all or nothing), <b>Consistency</b> (rules stay valid), <b>Isolation</b> (concurrent transactions don't corrupt each other), and <b>Durability</b> (committed changes survive crashes).</p><p><b>Database constraints</b> encode rules right where the data lives—so every client (not just one web form) obeys them:</p><table><thead><tr><th>Constraint</th><th>Rule enforced</th></tr></thead><tbody><tr><td><code>PRIMARY KEY</code></td><td>No duplicate (or missing) row identity</td></tr><tr><td><code>FOREIGN KEY</code></td><td>No orphan relationship pointing to nothing</td></tr><tr><td><code>NOT NULL</code></td><td>Required value must exist</td></tr><tr><td><code>UNIQUE</code></td><td>Value must not repeat across rows</td></tr><tr><td><code>CHECK</code></td><td>Value must satisfy a rule, e.g. <code>CHECK (quantity &gt; 0)</code></td></tr></tbody></table><div class=\"note\"><b>Key line:</b> Client-side validation improves usability; <b>database constraints</b> protect integrity for every client.</div>",
+      "title": "Transactions (ACID), Constraints & Parameterized Queries",
+      "blocks": [
+        {
+          "slide": 20,
+          "title": "Transactions: make multi-step changes behave as one",
+          "html": "<div class=\"flow\"><span><b>BEGIN</b><br>Start unit of work</span><em>→</em><span><b>UPDATE A</b><br>Debit account</span><em>→</em><span><b>UPDATE B</b><br>Credit account</span><em>→</em><span><b>COMMIT</b><br>Save all changes</span></div><ul><li><b>If any step fails</b><br>ROLLBACK prevents a partial transfer.</li><li><b>{acid|ACID} properties</b><br>Atomicity, Consistency, Isolation, Durability.</li></ul><p><b>{transaction|Transactions} protect business meaning—not just database syntax.</b></p>"
+        },
+        {
+          "extra": "<p>Money leaves account A, and then the power goes out before it reaches account B. <code>ROLLBACK</code> puts the money back in A.</p><ul><li><b>Atomicity:</b> all the steps happen, or none of them.</li><li><b>Consistency:</b> the rules of the data stay true.</li><li><b>Isolation:</b> two transactions at the same time don’t disturb each other.</li><li><b>Durability:</b> after <code>COMMIT</code> the data stays, even after a crash.</li></ul>"
+        },
+        {
+          "slide": 21,
+          "title": "Constraints: encode rules where data lives",
+          "html": "<ul><li><b>{pk|PRIMARY KEY}</b><br>No duplicate identity</li><li><b>{fk|FOREIGN KEY}</b><br>No orphan relationship</li><li><b>NOT NULL</b><br>Required value exists</li><li><b>UNIQUE</b><br>Value must not repeat</li><li><b>CHECK</b><br>Value must satisfy a rule</li></ul><p><b>Example: CHECK (quantity &gt; 0) prevents zero or negative order quantities.</b></p><p>Client-side validation improves usability; database {constraint|constraints} protect integrity for every client.</p>"
+        },
+        {
+          "extra": "<p>An <b>orphan</b> is a row that points to nothing, such as an order whose customer does not exist.</p>"
+        },
+        {
+          "slide": 22,
+          "title": "Parameterized queries: separate code from data",
+          "html": "<p><b>UNSAFE STRING BUILDING</b></p><pre>sql = \"SELECT * FROM users WHERE name = '\" + user_input + \"'\"</pre><p><b>{paramq|SAFER PARAMETERIZATION}</b></p><pre>cursor.execute(\n  \"SELECT * FROM users WHERE name = ?\",\n  (user_input,)\n)</pre><p><b>The database treats the parameter as a value—not as executable {sql|SQL} syntax.</b></p><p>Parameter placeholders vary by database driver (e.g., ?, %s, or named parameters).</p>"
+        },
+        {
+          "extra": "<p>The <code>?</code> is an empty box. The database reads the command first and then puts the user’s text in the box. The text can’t change the command any more.</p>"
+        }
+      ],
       "cue": {
-        "q": "What happens if the credit step fails inside a bank-transfer transaction, and what does CHECK (quantity > 0) prevent?",
-        "a": "ROLLBACK undoes the debit so money never disappears (Atomicity). CHECK (quantity > 0) stops zero or negative order quantities regardless of which client sends them."
+        "q": "What are the ACID properties, what do the five constraints mean, and why is a parameter safe?",
+        "a": [
+          "Atomicity, Consistency, Isolation, Durability.",
+          "No duplicate identity",
+          "No orphan relationship",
+          "Required value exists",
+          "Value must not repeat",
+          "Value must satisfy a rule",
+          "The database treats the parameter as a value—not as executable SQL syntax."
+        ],
+        "slide": [20, 21, 22]
       },
       "extras": [
         {
           "kind": "sort",
-          "title": "Match each rule to its database constraint",
-          "intro": "Assign each integrity guarantee to the right SQL constraint.",
-          "bins": ["PRIMARY KEY", "FOREIGN KEY", "UNIQUE", "CHECK"],
+          "slide": 21,
+          "title": "Which constraint is it?",
+          "intro": "Put each rule with its constraint.",
+          "bins": ["PRIMARY KEY", "FOREIGN KEY", "NOT NULL", "UNIQUE", "CHECK"],
           "items": [
-            { "t": "Every customer row must have its own distinct non-null customer_id", "bin": 0, "why": "PRIMARY KEY guarantees unique row identity." },
-            { "t": "An order cannot reference a customer_id that does not exist", "bin": 1, "why": "FOREIGN KEY enforces referential integrity and prevents orphan rows." },
-            { "t": "Two customers cannot register the exact same email address", "bin": 2, "why": "UNIQUE prevents duplicate values in a column." },
-            { "t": "Order quantity must always be strictly greater than zero", "bin": 3, "why": "CHECK enforces a custom boolean rule on column values." }
+            { "t": "No duplicate identity", "bin": 0, "why": "The primary key is the identity of the row." },
+            { "t": "No orphan relationship", "bin": 1, "why": "A foreign key must point to a row that exists." },
+            { "t": "Required value exists", "bin": 2, "why": "NOT NULL means that the field can’t be empty." },
+            { "t": "Value must not repeat", "bin": 3, "why": "UNIQUE stops two rows from having the same value, such as the same email." },
+            { "t": "Value must satisfy a rule", "bin": 4, "why": "CHECK tests a condition, such as <code>quantity &gt; 0</code>." }
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "Which ACID property means that all steps of a transaction happen, or none of them?",
+        "question": "Which of the ACID properties means that all the steps of a transaction happen, or none of them?",
         "answer": "Atomicity",
         "wrong": [
-          { "text": "Consistency", "why": "Consistency means that the rules of the data stay valid." },
-          { "text": "Isolation", "why": "Isolation means that transactions running at the same time do not corrupt each other." },
-          { "text": "Durability", "why": "Durability means that committed changes survive a crash." }
+          { "text": "Consistency", "why": "Consistency means that the rules of the data stay true." },
+          { "text": "Isolation", "why": "Isolation means that two transactions at the same time don’t disturb each other." },
+          { "text": "Durability", "why": "Durability means that saved changes stay, even after a crash." }
         ],
-        "hints": ["Think 'all or nothing' as one indivisible unit of work."],
-        "explanation": "Atomicity guarantees all steps in a transaction commit together or roll back completely if any step fails."
+        "hints": ["An atom was thought to be something that you can’t split."],
+        "slide": 20,
+        "quote": "Atomicity, Consistency, Isolation, Durability.",
+        "explanation": "Atomic means “can’t be split”. The debit and the credit are one unit: both, or nothing."
       }
     },
     {
       "id": "s9",
       "part": {
         "label": "Part 3",
-        "title": "Web–Database Architecture & Core Defenses",
-        "intro": "Where trust boundaries sit, how to execute parameterized queries, validate in layers, and defend the whole stack."
+        "title": "The web app–database connection",
+        "intro": "Follow a request through the application stack, and understand where trust boundaries sit."
       },
-      "title": "Trust Boundaries & the Request Lifecycle",
-      "html": "<p>A typical web architecture has four parts:</p><div class=\"flow\"><span><b>Browser</b> (UI + client checks)</span><em>→</em><span><b>Web server</b> (routes + sessions)</span><em>→</em><span><b>App logic</b> (authorization + rules)</span><em>→</em><span><b>Database</b> (queries + constraints)</span></div><p>Everything received from the browser can be changed by the user, so enforce critical rules on the server. The database should <b>not</b> be directly exposed to public clients.</p><p>That line between the browser and the server is a <b>{trustboundary|trust boundary}</b>. Identify what cannot be trusted:</p><table><thead><tr><th>Untrusted input</th><th>Server gate</th><th>Protected data</th></tr></thead><tbody><tr><td>URL parameters</td><td>Parse</td><td>Parameterized query</td></tr><tr><td>Form fields</td><td>Validate</td><td>Constraints</td></tr><tr><td>Cookies / headers</td><td>Authorize</td><td>Scoped permissions</td></tr></tbody></table><div class=\"note\"><b>Never trust a value</b> merely because it was hidden in the UI, generated by JavaScript, or sent over HTTPS.</div><p>The <b>6-step request lifecycle</b>, from click to result:</p><div class=\"flow\"><span><b>01 HTTP request</b></span><em>→</em><span><b>02 Authenticate</b></span><em>→</em><span><b>03 Authorize</b></span><em>→</em><span><b>04 Validate</b></span><em>→</em><span><b>05 Parameterized query</b></span><em>→</em><span><b>06 Response</b></span></div><p><b>Order matters:</b> authenticate the identity, authorize the action, validate the input, then execute safely. Return only the fields the user is allowed to see.</p>",
+      "title": "Web Architecture, the Request Lifecycle & a Flask Example",
+      "blocks": [
+        {
+          "slide": 24,
+          "title": "Typical web architecture: browser → server → database",
+          "html": "<div class=\"flow\"><span><b>BROWSER</b><br>UI + client checks</span><em>→</em><span><b>WEB SERVER</b><br>Routes + sessions</span><em>→</em><span><b>APP LOGIC</b><br>{authz|Authorization} + rules</span><em>→</em><span><b>DATABASE</b><br>Queries + {constraint|constraints}</span></div><div class=\"note\"><b>{trustboundary|Trust boundary}</b><br><b>Everything received from the browser can be changed by the user. Enforce critical rules on the server.</b></div><p><b>The database should not be directly exposed to public clients.</b></p>"
+        },
+        {
+          "extra": "<p>The browser is on the user’s own computer. So the user is the boss there, and can change every value before it is sent.</p>"
+        },
+        {
+          "slide": 25,
+          "title": "Request lifecycle: from click to result",
+          "html": "<div class=\"flow\"><span><b>01</b><br><b>HTTP request</b></span><em>→</em><span><b>02</b><br><b>{authn|Authenticate}</b></span><em>→</em><span><b>03</b><br><b>Authorize</b></span><em>→</em><span><b>04</b><br><b>Validate</b></span><em>→</em><span><b>05</b><br><b>{paramq|Parameterized query}</b></span><em>→</em><span><b>06</b><br><b>Response</b></span></div><div class=\"note\"><b>Order matters: authenticate the identity, authorize the action, validate the input, then execute safely.</b></div><p><b>Return only the fields the user is allowed to see.</b></p>"
+        },
+        {
+          "extra": "<p><b>Authenticate:</b> who are you? <b>Authorize:</b> may you do this? <b>Validate:</b> is the input right? First the person, then the permission, then the data.</p>"
+        },
+        {
+          "slide": 26,
+          "title": "Example: Flask + SQLite with a parameterized query",
+          "html": "<pre># Simplified route logic\n@app.get(\"/products\")\ndef products():\n    q = request.args.get(\"q\", \"\")\n    con = sqlite3.connect(\"shop.db\")\n    con.row_factory = sqlite3.Row\n    rows = con.execute(\n        \"SELECT id, name, price FROM product WHERE name LIKE ?\",\n        (f\"%&#123;q&#125;%\",)\n    ).fetchall()\n    con.close()\n    return jsonify([dict(r) for r in rows])</pre><ul><li><b>Why parameterize?</b><br>User input stays data.</li><li><b>What to improve?</b><br>Use a context manager, handle errors, and close resources reliably.</li><li><b>Production note</b><br>Add authorization, pagination, and safe logging.</li></ul>"
+        },
+        {
+          "extra": "<p><code>%</code> means “any text”. If <code>q</code> is pen, the search finds every product with pen in its name. The user’s text goes into the <code>?</code>, so it stays data.</p>"
+        }
+      ],
       "cue": {
-        "q": "Put the 6-step request lifecycle in order, and name three kinds of untrusted input.",
-        "a": "HTTP request, Authenticate, Authorize, Validate, Parameterized query, Response. Untrusted input: URL parameters, form fields, and cookies or headers."
+        "q": "Say the six steps of the request lifecycle in order. Why does the order matter?",
+        "a": [
+          "HTTP request",
+          "Authenticate",
+          "Authorize",
+          "Validate",
+          "Parameterized query",
+          "Response",
+          "Order matters: authenticate the identity, authorize the action, validate the input, then execute safely."
+        ],
+        "slide": 25
       },
       "extras": [
         {
           "kind": "order",
-          "title": "Order the secure request lifecycle",
-          "intro": "Place the six steps from incoming click to returned response in the right security order.",
-          "result": "Authenticate identity, authorize the action, validate input, then execute a parameterized query.",
+          "slide": 25,
+          "title": "Order the request lifecycle",
+          "intro": "Tap the six steps, from click to result.",
+          "result": "Order matters: authenticate the identity, authorize the action, validate the input, then execute safely.",
           "steps": [
-            "Receive the HTTP request",
-            "Authenticate the user's identity",
-            "Authorize whether this user may perform the action",
-            "Validate the incoming input",
-            "Run the parameterized database query",
-            "Return a response containing only allowed fields"
+            "HTTP request",
+            "Authenticate",
+            "Authorize",
+            "Validate",
+            "Parameterized query",
+            "Response"
           ]
+        }
+      ],
+      "check": {
+        "type": "mc",
+        "question": "In the request lifecycle, which step comes right before Validate?",
+        "answer": "Authorize",
+        "wrong": [
+          { "text": "Authenticate", "why": "Authenticate is step 02. Authorize comes between them." },
+          { "text": "Parameterized query", "why": "The query is step 05, right after Validate." },
+          { "text": "HTTP request", "why": "The HTTP request is step 01." }
+        ],
+        "hints": ["Who are you, what may you do, and then: is the input right?"],
+        "slide": 25,
+        "quote": "Order matters: authenticate the identity, authorize the action, validate the input, then execute safely.",
+        "explanation": "First who you are, then what you may do, then the input."
+      }
+    },
+    {
+      "id": "s7",
+      "title": "Layered Validation & Safe Errors",
+      "blocks": [
+        {
+          "slide": 27,
+          "title": "Validation: use layers, not a single gate",
+          "html": "<ul><li><b>CLIENT</b><br>Immediate feedback; convenience</li><li><b>SERVER</b><br>Authoritative business rules</li><li><b>DATABASE</b><br>Types, {constraint|constraints}, {refint|referential integrity}</li></ul><p><b>Example: a browser blocks a negative quantity; the server checks stock; the database CHECK enforces quantity &gt; 0.</b></p>"
         },
         {
+          "extra": "<p>The client check is a sign on the door, the server check is the guard, and the database check is the lock on the safe.</p>"
+        },
+        {
+          "slide": 28,
+          "title": "Error handling: useful to users, restrained to attackers",
+          "html": "<ul><li><b>Too much detail</b><br>“SQL error near users.password_hash at line 1…” exposes internals.</li><li><b>Safer response</b><br>“We couldn’t complete that request. Try again or contact support.”</li></ul><p><b>Behind the scenes</b></p><ul><li>Log diagnostic details securely.</li><li>Attach a {corrid|correlation/request ID}.</li><li>Do not log passwords, tokens, or sensitive values.</li><li>Alert on repeated or suspicious failures.</li></ul><p><b>Detailed logs are for authorized operators; public errors should reveal only what is necessary.</b></p>"
+        },
+        {
+          "extra": "<p>The user gets a general message and a number, for example “Request 8241”. The team looks for this number in the log and finds the details.</p>"
+        }
+      ],
+      "cue": {
+        "q": "What does each validation layer do, and what do you do behind the scenes when an error happens?",
+        "a": [
+          "Immediate feedback; convenience",
+          "Authoritative business rules",
+          "Types, constraints, referential integrity",
+          "Log diagnostic details securely.",
+          "Attach a correlation/request ID.",
+          "Do not log passwords, tokens, or sensitive values.",
+          "Alert on repeated or suspicious failures."
+        ],
+        "slide": [27, 28]
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which message is the safer response when a query fails?",
+        "answer": "“We couldn’t complete that request. Try again or contact support.”",
+        "wrong": [
+          { "text": "“SQL error near users.password_hash at line 1. Contact support.”", "why": "It names a table and a column, so it exposes internals." },
+          { "text": "“The Customer table is locked. Try again or contact support.”", "why": "It gives away the name of a table." },
+          { "text": "“Your input broke WHERE name = ... Try again.”", "why": "It shows a part of the query text." }
+        ],
+        "hints": ["Which message tells an attacker nothing about the database?"],
+        "slide": 28,
+        "quote": "“We couldn’t complete that request. Try again or contact support.”",
+        "explanation": "It tells the user what to do next, and it tells an attacker nothing."
+      }
+    },
+    {
+      "id": "s8",
+      "part": {
+        "label": "Part 4",
+        "title": "Core defense mechanisms",
+        "intro": "Use the defense concepts from Stuttard & Pinto to reduce attack surface and limit impact."
+      },
+      "title": "Defense in Depth, Least Privilege, Trust Boundaries & SQL Injection",
+      "blocks": [
+        {
+          "slide": 30,
+          "title": "Defense in depth: assume one control can fail",
+          "html": "<ul><li><b>DATA</b><br>{constraint|Constraints} + {leastpriv|least privilege}</li><li><b>APPLICATION</b><br>{authz|Authorization} + parameterized {sql|SQL}</li><li><b>NETWORK</b><br>Segmentation + restricted access</li><li><b>OPERATIONS</b><br>Patching + monitoring + backups</li></ul><p><b>{defenseindepth|If one layer is bypassed}, other layers should still prevent or contain harm.</b></p>"
+        },
+        {
+          "extra": "<p>It is like a house with a fence, a door lock and a safe. A thief who gets past one of them must still get past the others.</p>"
+        },
+        {
+          "slide": 31,
+          "title": "Least privilege: give each component only what it needs",
+          "html": "<ul><li><b>PUBLIC WEB APP</b><br>Can read product catalog; can create an order through approved logic.</li><li><b>REPORTING JOB</b><br>Can read aggregated sales data; cannot change customer credentials.</li><li><b>DB ADMIN</b><br>Elevated privileges only for controlled administrative tasks.</li></ul><div class=\"note\"><b>Avoid</b><br>Using a database superuser account in normal application code.</div><p><b>Prefer separate accounts, scoped grants, secret rotation, and periodic permission reviews.</b></p>"
+        },
+        {
+          "extra": "<p>If the website is attacked, the attacker can do only what the website’s account may do. So give it a small key, not the master key.</p>"
+        },
+        {
+          "slide": 32,
+          "title": "Trust boundaries: identify what cannot be trusted",
+          "html": "<table><thead><tr><th>UNTRUSTED INPUT</th><th>SERVER GATE</th><th>PROTECTED DATA</th></tr></thead><tbody><tr><td>URL parameters</td><td>Parse</td><td>{paramq|Parameterized query}</td></tr><tr><td>Form fields</td><td>Validate</td><td>Constraints</td></tr><tr><td>Cookies / headers</td><td>Authorize</td><td>Scoped permissions</td></tr></tbody></table><p><b>Never trust a value merely because it was hidden in the UI, generated by JavaScript, or sent over HTTPS.</b></p>"
+        },
+        {
+          "extra": "<p>HTTPS protects the data on its way. It can’t tell you that the value is true, because the user can change it before it leaves.</p>"
+        },
+        {
+          "slide": 33,
+          "title": "SQL injection: what goes wrong when code and data mix",
+          "html": "<p>Conceptual example only: an unsafe query is built by concatenating raw input.</p><p><b>UNSAFE</b></p><pre>\"... WHERE username = '\" + input + \"'\"</pre><p><b>DEFENSE</b></p><pre>\"... WHERE username = ?\", (input,)</pre><ul><li><b>Parameterize</b><br>Keep values separate from SQL syntax.</li><li><b>Least privilege</b><br>Limit what a compromised query can access.</li><li><b>Safe errors</b><br>Do not disclose query text or {schema|schema} details.</li></ul><p><b>Input filtering alone is not a reliable replacement for parameterized queries.</b></p>"
+        },
+        {
+          "extra": "<p>If the user types <code>' OR '1'='1</code>, the unsafe query becomes <code>... WHERE username = '' OR '1'='1'</code>. The last part is always true, so the database returns every user.</p>"
+        }
+      ],
+      "cue": {
+        "q": "What is defense in depth, what is least privilege, and what is the untrusted input?",
+        "a": [
+          "If one layer is bypassed, other layers should still prevent or contain harm.",
+          "Least privilege: give each component only what it needs",
+          "URL parameters",
+          "Form fields",
+          "Cookies / headers"
+        ],
+        "slide": [30, 31, 32]
+      },
+      "extras": [
+        {
           "kind": "sort",
+          "slide": 32,
           "title": "Untrusted input, server gate or protected data?",
-          "intro": "Put each item in its column of the trust boundary slide.",
-          "bins": ["Untrusted input", "Server gate", "Protected data"],
+          "intro": "Put each item in its column of the slide.",
+          "bins": ["UNTRUSTED INPUT", "SERVER GATE", "PROTECTED DATA"],
           "items": [
             { "t": "URL parameters", "bin": 0, "why": "The user can change anything in the URL." },
             { "t": "Form fields", "bin": 0, "why": "They come from the browser, so the user can change them." },
             { "t": "Cookies / headers", "bin": 0, "why": "The browser sends them, so the user can change them too." },
             { "t": "Parse", "bin": 1, "why": "The server gate reads the input first." },
             { "t": "Validate", "bin": 1, "why": "The server gate checks the input." },
-            { "t": "Authorize", "bin": 1, "why": "The server gate checks whether this user may do this action." },
-            { "t": "Parameterized query", "bin": 2, "why": "The data is reached only through a query that keeps input as a value." },
-            { "t": "Constraints", "bin": 2, "why": "The database enforces its own rules on the data." },
-            { "t": "Scoped permissions", "bin": 2, "why": "The database account can reach only what it needs." }
+            { "t": "Authorize", "bin": 1, "why": "The server gate checks if this user may do this action." },
+            { "t": "Parameterized query", "bin": 2, "why": "The data is reached only through a query that keeps the input as a value." },
+            { "t": "Constraints", "bin": 2, "why": "The database has its own rules for the data." },
+            { "t": "Scoped permissions", "bin": 2, "why": "The account of the app can reach only what it needs." }
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "A price arrives from a hidden form field. The shop's own JavaScript filled it in, and it came over HTTPS. What should the server do?",
-        "answer": "Treat it as untrusted input and check it on the server",
+        "question": "A price arrives from a hidden form field, over HTTPS. What does the slide say about such a value?",
+        "answer": "Never trust a value merely because it was hidden in the UI",
         "wrong": [
-          { "text": "Trust it, because the user cannot see or change a hidden field", "why": "Hidden in the UI does not mean protected. Everything received from the browser can be changed by the user." },
-          { "text": "Trust it, because HTTPS shows that nobody changed the value", "why": "HTTPS does not make a value true. The user can change it in the browser before it is sent." },
-          { "text": "Trust it, because the shop's own JavaScript generated the value", "why": "That JavaScript runs in the user's browser, so the user can change what it sends." }
+          { "text": "Trust a hidden value if it was sent over HTTPS", "why": "HTTPS protects the trip, not the value." },
+          { "text": "Trust a hidden value if JavaScript generated it", "why": "The JavaScript runs in the user’s browser, so the user can change what it sends." },
+          { "text": "Trust a hidden value if the user has signed in", "why": "A signed-in user can change the value too." }
         ],
-        "hints": ["Which side of the trust boundary does the value come from?"],
-        "explanation": "Never trust a value merely because it was hidden in the UI, generated by JavaScript, or sent over HTTPS."
+        "hints": ["Hidden from whom? The user can open the page’s code."],
+        "slide": 32,
+        "quote": "Never trust a value merely because it was hidden in the UI, generated by JavaScript, or sent over HTTPS.",
+        "explanation": "Hidden only means that the page does not show it. The user can still see it and change it."
       }
     },
     {
-      "id": "s7",
-      "title": "Parameterized Queries, Layered Validation & Safe Errors",
-      "html": "<p>{sqli|SQL injection} happens when <b>code and data mix</b>: an unsafe query is built by concatenating raw input.</p><p><b>Unsafe string building</b></p><pre>sql = &quot;SELECT * FROM users WHERE name = '&quot;\n      + user_input + &quot;'&quot;</pre><p><b>Safer {paramq|parameterization}</b></p><pre>cursor.execute(\n  &quot;SELECT * FROM users WHERE name = ?&quot;,\n  (user_input,)\n)</pre><p>The database treats the parameter as a <b>value</b>, not as executable SQL syntax. Placeholders vary by database driver (<code>?</code>, <code>%s</code>, or named parameters).</p><ul><li><b>Parameterize:</b> keep values separate from SQL syntax.</li><li><b>Least privilege:</b> limit what a compromised query can access.</li><li><b>Safe errors:</b> do not disclose query text or schema details.</li></ul><div class=\"note\">Input filtering alone is <b>not</b> a reliable replacement for parameterized queries.</div><p><b>The lecture's example: Flask + SQLite</b></p><pre># Simplified route logic\n@app.get(&quot;/products&quot;)\ndef products():\n  q = request.args.get(&quot;q&quot;, &quot;&quot;)\n  con = sqlite3.connect(&quot;shop.db&quot;)\n  con.row_factory = sqlite3.Row\n  rows = con.execute(\n    &quot;SELECT id, name, price FROM product WHERE name LIKE ?&quot;,\n    (f&quot;%&#123;q&#125;%&quot;,)\n  ).fetchall()\n  con.close()\n  return jsonify([dict(r) for r in rows])</pre><ul><li><b>Why parameterize?</b> User input stays data.</li><li><b>What to improve?</b> Use a context manager, handle errors, and close resources reliably.</li><li><b>Production note:</b> add authorization, pagination, and safe logging.</li></ul><p><b>Validation: use layers, not a single gate</b></p><table><thead><tr><th>Layer</th><th>What it does</th><th>Example</th></tr></thead><tbody><tr><td><b>Client</b></td><td>Immediate feedback; convenience</td><td>The browser blocks a negative quantity</td></tr><tr><td><b>Server</b></td><td>Authoritative business rules</td><td>The server checks stock</td></tr><tr><td><b>Database</b></td><td>Types, constraints, {refint|referential integrity}</td><td><code>CHECK</code> enforces <code>quantity &gt; 0</code></td></tr></tbody></table><p><b>Error handling: useful to users, restrained to attackers</b></p><ul><li><b>Too much detail:</b> &quot;SQL error near users.password_hash at line 1…&quot; exposes internals.</li><li><b>Safer response:</b> &quot;We couldn't complete that request. Try again or contact support.&quot;</li><li><b>Behind the scenes:</b> log diagnostic details securely, attach a {corrid|correlation/request ID}, do <b>not</b> log passwords, tokens, or sensitive values, and alert on repeated or suspicious failures.</li></ul><p>Detailed logs are for authorized operators. Public errors should reveal only what is necessary.</p>",
+      "id": "s11",
+      "title": "Authentication vs Authorization, Secrets & Recovery",
+      "blocks": [
+        {
+          "slide": 34,
+          "title": "Authentication is not authorization",
+          "html": "<ul><li><b>{authn|AUTHENTICATION}</b><br>Who are you? Verify identity using a suitable mechanism.</li><li><b>{authz|AUTHORIZATION}</b><br>What may you do? Check permission for this specific resource/action.</li></ul><div class=\"note\"><b>Example</b><br><b>A signed-in student should not be able to change another student’s grades by editing an ID in the URL.</b></div><p><b>Enforce ownership and role checks on the server for every sensitive operation.</b></p>"
+        },
+        {
+          "extra": "<p>Authentication is the ID card at the gate. Authorization is the list of rooms that this person may enter.</p>"
+        },
+        {
+          "slide": 35,
+          "title": "Sessions and secrets: protect the keys to the system",
+          "html": "<ul><li><b>SESSION TOKENS</b><br>Generate unpredictably; use Secure, HttpOnly, and appropriate SameSite cookie settings.</li><li><b>PASSWORDS</b><br>Store salted password hashes using a suitable password-hashing function—not plaintext.</li><li><b>DB CREDENTIALS</b><br>Keep secrets out of source code and logs; use a {secretmanager|secret manager} where possible.</li></ul><p><b>Rotate credentials after exposure, and ensure logs do not capture session tokens or passwords.</b></p><p>Security is operational: configuration, monitoring, and incident response matter as much as code.</p>"
+        },
+        {
+          "extra": "<p><b>Salt</b> is random text that is added to each password before hashing. So two users with the same password get two different hashes. <b>Rotate</b> means to change the password or key for a new one.</p>"
+        },
+        {
+          "slide": 36,
+          "title": "Availability and recovery are part of database security",
+          "html": "<div class=\"flow\"><span><b>BACKUP</b></span><em>→</em><span><b>VERIFY</b></span><em>→</em><span><b>RESTORE TEST</b></span><em>→</em><span><b>MONITOR</b></span></div><p><b>A backup is not proven until restoration has been tested.</b></p><p>Include recovery objectives, retention, encryption, access restrictions, and {runbook|incident runbooks}.</p>"
+        },
+        {
+          "extra": "<p>A backup that you have never restored is only a hope. A <b>runbook</b> is a paper with the steps to follow when something goes wrong.</p>"
+        }
+      ],
       "cue": {
-        "q": "Why does a parameterized query stop SQL injection, and what should a public error message hide?",
-        "a": "It sends the input separately as a value, so the input is never executed as SQL syntax. A public error hides the query text and schema details. The diagnostic details go to a secure log with a request ID."
+        "q": "What is the difference between authentication and authorization, and when is a backup proven?",
+        "a": [
+          "Who are you? Verify identity using a suitable mechanism.",
+          "What may you do? Check permission for this specific resource/action.",
+          "A backup is not proven until restoration has been tested."
+        ],
+        "slide": [34, 36]
       },
       "check": {
         "type": "mc",
-        "question": "Why does cursor.execute(\"SELECT * FROM users WHERE name = ?\", (user_input,)) defeat SQL injection?",
-        "answer": "It treats bound input as data, never as executable SQL syntax",
+        "question": "A signed-in student changes another student’s grades by editing an ID in the URL. Which check was missing?",
+        "answer": "Authorization",
         "wrong": [
-          { "text": "It removes quotes and SQL keywords from the input before the query runs", "why": "That is input filtering, which is not a reliable replacement. A parameter keeps the input unchanged and treats it as a value." },
-          { "text": "It checks that the user is allowed to read the row before the query runs", "why": "That is authorization. It is a separate step of the request lifecycle." },
-          { "text": "It hides the SQL error from the user when the input breaks the query", "why": "That is safe error handling. With a parameter, the input never becomes part of the SQL syntax." }
+          { "text": "Authentication", "why": "The student was signed in, so the identity was already verified." },
+          { "text": "Parameterization", "why": "It stops SQL injection. Here the query works as written, but for the wrong student." },
+          { "text": "Restoration", "why": "It brings data back from a backup. It does not check permission." }
         ],
-        "hints": ["Separate the SQL code template from the supplied value."],
-        "explanation": "Parameterized queries bind user input strictly as data values, preventing input from altering the structure of the SQL statement."
-      }
-    },
-    {
-      "id": "s8",
-      "title": "Defense in Depth, Least Privilege, Auth vs Authz & Recovery",
-      "html": "<p><b>{defenseindepth|Defense in depth}:</b> Assume any single control can fail, and stack four layers so harm is contained: <b>Data</b> (constraints + least privilege) · <b>Application</b> (authorization + parameterized SQL) · <b>Network</b> (segmentation + restricted access) · <b>Operations</b> (patching + monitoring + backups).</p><p><b>{leastpriv|Least privilege}:</b> Give each component only what it needs—avoid using a database superuser account in normal application code. Split into scoped accounts: <b>Public web app</b> (can read the product catalog and create an order through approved logic), <b>Reporting job</b> (can read aggregated sales data, cannot change customer credentials), and <b>DB admin</b> (elevated privileges only for controlled administrative tasks). Prefer separate accounts, scoped grants, secret rotation, and periodic permission reviews.</p><p><b>{authn|Authentication} vs {authz|Authorization}:</b> Authentication asks <i>&quot;Who are you?&quot;</i>; Authorization asks <i>&quot;What may you do on this specific resource?&quot;</i> A signed-in student should not be able to change another student's grades by editing an ID in the URL. Enforce ownership and role checks on the server for every sensitive operation.</p><p><b>Sessions and secrets: protect the keys to the system</b></p><ul><li><b>Session tokens:</b> generate them unpredictably, and use <code>Secure</code>, <code>HttpOnly</code>, and appropriate <code>SameSite</code> cookie settings.</li><li><b>Passwords:</b> store salted password hashes using a suitable password-hashing function, not plaintext.</li><li><b>DB credentials:</b> keep secrets out of source code and logs. Use a {secretmanager|secret manager} where possible.</li></ul><p>Rotate credentials after exposure, and make sure logs do not capture session tokens or passwords. Security is operational: configuration, monitoring, and incident response matter as much as code.</p><p><b>Availability and recovery are part of database security</b></p><div class=\"flow\"><span><b>Backup</b></span><em>→</em><span><b>Verify</b></span><em>→</em><span><b>Restore test</b></span><em>→</em><span><b>Monitor</b></span></div><div class=\"note\"><b>A backup is not proven until restoration has been tested.</b> Include recovery objectives, retention, encryption, access restrictions, and {runbook|incident runbooks}.</div>",
-      "cue": {
-        "q": "Why should a web app never connect as a DB superuser, and when is a backup actually proven?",
-        "a": "Least privilege limits the blast radius if an app query or account is compromised. A backup is only proven once a real restore test succeeds."
-      },
-      "check": {
-        "type": "mc",
-        "question": "A logged-in student edits ?student_id=102 in the URL to view another student's grades. Which defense failed?",
-        "answer": "Authorization (server-side ownership check)",
-        "wrong": [
-          { "text": "Authentication (verifying who the student is)", "why": "The student had already signed in, so the identity was verified." },
-          { "text": "Input validation (checking that the ID has the right type)", "why": "102 is a valid ID. The problem is that it belongs to another student." },
-          { "text": "Parameterized query (keeping the ID separate from the SQL)", "why": "That stops SQL injection. Here the query works as written, but for the wrong student." }
-        ],
-        "hints": ["Compare 'Who are you?' vs 'Are you allowed to access this record?'"],
-        "explanation": "Authentication asks who you are. Authorization asks what you may do on this specific resource. The server must check ownership and role for every sensitive operation."
+        "hints": ["The app knows who the student is. What did it forget to ask?"],
+        "slide": 34,
+        "quote": ["What may you do? Check permission for this specific resource/action.", "A signed-in student should not be able to change another student’s grades by editing an ID in the URL."],
+        "explanation": "Signed in means that the app knows who you are. It must still ask if you may change this grade."
       }
     },
     {
       "id": "s10",
       "title": "Secure Database Checklist & the Over-Permissioned Shop",
-      "html": "<p>The lecture's <b>design review checklist</b> has eight points:</p><ol><li>Schema uses appropriate types, keys, and constraints.</li><li>Every query with external input is parameterized.</li><li>Authorization is checked server-side for each protected action.</li><li>Application DB account has only required permissions.</li><li>Errors shown to users are generic; detailed logs are protected.</li><li>Sensitive data and credentials are not exposed in logs.</li><li>Backups are access-controlled and restore-tested.</li><li>Database is not directly reachable from untrusted networks.</li></ol><div class=\"note\">Use this as a review prompt, not as a substitute for testing and threat modeling.</div><p><b>Mini case study: the over-permissioned shop.</b> A small online shop uses <b>one database account</b> for the website, reports, and administration. Four things go wrong, one after the other:</p><table><thead><tr><th>#</th><th>Step</th><th>What happens</th></tr></thead><tbody><tr><td>1</td><td><b>Search field</b></td><td>Concatenated into SQL</td></tr><tr><td>2</td><td><b>Query error</b></td><td>Detailed error shown</td></tr><tr><td>3</td><td><b>Broad account</b></td><td>Can read all tables</td></tr><tr><td>4</td><td><b>Impact</b></td><td>Customer data exposed</td></tr></tbody></table><p><b>Repair plan:</b> parameterize SQL • minimize DB grants • return generic errors • add monitoring • test the restore process.</p><p>The doctor's own quick check for this lecture (five questions and a challenge) is on the course page, under Doctor's questions.</p>",
+      "blocks": [
+        {
+          "slide": 37,
+          "title": "Secure database checklist: design review",
+          "html": "<ul><li>Schema uses appropriate types, keys, and {constraint|constraints}.</li><li>Every query with external input is parameterized.</li><li>{authz|Authorization} is checked server-side for each protected action.</li><li>Application DB account has only required permissions.</li><li>Errors shown to users are generic; detailed logs are protected.</li><li>Sensitive data and credentials are not exposed in logs.</li><li>Backups are access-controlled and restore-tested.</li><li>Database is not directly reachable from untrusted networks.</li></ul><p><b>Use this as a review prompt—not as a substitute for testing and threat modeling.</b></p>"
+        },
+        {
+          "slide": 38,
+          "title": "Mini case study: the over-permissioned shop",
+          "html": "<p><b>A small online shop uses one database account for the website, reports, and administration.</b></p><ol><li><b>Search field</b><br>Concatenated into {sql|SQL}</li><li><b>Query error</b><br>Detailed error shown</li><li><b>Broad account</b><br>Can read all tables</li><li><b>Impact</b><br>Customer data exposed</li></ol><div class=\"note\"><b>Repair plan</b><br><b>Parameterize SQL • minimize DB grants • return generic errors • add monitoring • test restore process</b></div><p><b>Discussion: which control prevents the initial flaw, and which controls reduce impact?</b></p>"
+        },
+        {
+          "slide": 39,
+          "title": "Quick check: test your mental model",
+          "html": "<ol><li><b>Which control most directly prevents {sqli|SQL injection}?</b><br>Answer: {paramq|Parameterized queries}</li><li><b>Where should access-control decisions be enforced?</b><br>Answer: On the server, for each protected action</li><li><b>What does a {fk|foreign key} help protect?</b><br>Answer: {refint|Referential integrity}</li><li><b>Why use a {transaction|transaction} for a multi-step update?</b><br>Answer: Avoid partial, inconsistent outcomes</li><li><b>Why should the app avoid DB superuser credentials?</b><br>Answer: Limit damage if the app is compromised</li></ol><p><b>Challenge: explain why client-side validation is helpful but not a security boundary.</b></p>"
+        },
+        {
+          "extra": "<p><b>One answer to the challenge:</b> client-side validation is helpful because it shows a mistake at once. It is not a security boundary, because the user controls the browser and can skip the check.</p>"
+        },
+        {
+          "slide": 40,
+          "title": "References and further reading",
+          "html": "<ul><li>Connolly, R., &amp; Hoar, R. (2022). Fundamentals of Web Development (3rd ed.). Pearson. Chapter 14: Working with Databases.</li><li>Stuttard, D., &amp; Pinto, M. (2011). The Web Application Hacker’s Handbook: Finding and Exploiting Security Flaws (2nd ed.). Wiley. Chapter 2: Core Defense Mechanisms.</li><li>Teaching note: SQL examples are illustrative and may require minor syntax changes for a specific {dbms|DBMS} or driver.</li><li>Security takeaway: combine safe query construction, authorization, {leastpriv|least privilege}, robust error handling, and operational recovery.</li></ul><div class=\"note\"><b>Next step: build a small Flask + SQLite application and apply the checklist to its CRUD routes.</b></div>"
+        }
+      ],
       "cue": {
         "q": "Name the five parts of the repair plan for the over-permissioned shop.",
-        "a": "Parameterize SQL, minimize DB grants, return generic errors, add monitoring, and test the restore process."
+        "a": [
+          "Parameterize SQL",
+          "minimize DB grants",
+          "return generic errors",
+          "add monitoring",
+          "test restore process"
+        ],
+        "slide": 38
       },
       "extras": [
         {
@@ -327,216 +738,425 @@
       ],
       "check": {
         "type": "mc",
-        "question": "In the over-permissioned shop, why could one bad search query expose all the customer data?",
-        "answer": "The website used a broad account that can read all tables",
+        "question": "The over-permissioned shop uses one broad account. What does this account allow?",
+        "answer": "Can read all tables",
         "wrong": [
-          { "text": "The website used a separate account for each kind of job", "why": "That would limit the damage. The shop used one account for the website, reports, and administration." },
-          { "text": "The backups were stored without testing the restore process", "why": "Restore tests help recovery. They do not decide which tables a query can read." },
-          { "text": "The search field accepted text that was longer than expected", "why": "Length was not the problem. The field was concatenated into SQL, and the account could read everything." }
+          { "text": "Can read product catalog only", "why": "This is the small account that a public web app should have." },
+          { "text": "Can read aggregated sales data only", "why": "This is the small account that a reporting job should have." },
+          { "text": "Can create an order only", "why": "A public web app may create an order through approved logic. The broad account can do much more." }
         ],
-        "hints": ["Which of the four steps decides how much can be read?"],
-        "explanation": "The search field was concatenated into SQL, and the single broad account could read all tables. Minimizing DB grants would have limited the damage."
+        "hints": ["Why was all the customer data exposed at the end?"],
+        "slide": 38,
+        "quote": ["Broad account", "Can read all tables"],
+        "explanation": "Broad means wide. The search field needed only the products, but its account could read everything."
       }
     }
   ],
-  "sheet": "Everything from Lecture 6 on one page: relational modeling, SQL, ACID, constraints, and database defense.",
+  "sheet": "Everything from Lecture 6 on one page, in the words of the slides.",
   "rules": [
-    { "t": "CRUD Operations", "h": "<div class=\"note\">Create = <code>INSERT</code> · Read = <code>SELECT</code> · Update = <code>UPDATE</code> · Delete = <code>DELETE</code>. Always preview target rows with <code>SELECT</code> before <code>UPDATE/DELETE</code>.</div>" },
-    { "t": "WHERE vs HAVING", "h": "<div class=\"note\"><code>WHERE</code> filters individual rows <b>before</b> grouping. <code>HAVING</code> filters grouped results <b>after</b> <code>GROUP BY</code>.</div>" },
-    { "t": "ACID Properties", "h": "<div class=\"note\"><b>A</b>tomicity (all-or-nothing) · <b>C</b>onsistency (rules hold) · <b>I</b>solation (safe concurrency) · <b>D</b>urability (survives crashes).</div>" },
-    { "t": "Many-to-Many ER", "h": "<div class=\"flow\"><span><b>Entity A</b></span><em>↔</em><span><b>Associative table</b> (FK A, FK B)</span><em>↔</em><span><b>Entity B</b></span></div>" },
-    { "t": "Request Lifecycle", "h": "<div class=\"flow\"><span>Request</span><em>→</em><span>Authenticate</span><em>→</em><span>Authorize</span><em>→</em><span>Validate</span><em>→</em><span>Parameterized query</span><em>→</em><span>Response</span></div>" },
-    { "t": "Validation Layers", "h": "<div class=\"note\">Client = UX convenience · Server = authoritative rules · Database = types, constraints &amp; referential integrity.</div>" },
-    { "t": "Core DB Defenses", "h": "<div class=\"note\">Parameterize SQL · Least privilege (no superuser account in app code) · Generic errors for users, details in secure logs with a request ID · Never log passwords or tokens · Rotate credentials after exposure · Test backup restores.</div>" },
-    { "t": "Trust Boundary", "h": "<div class=\"note\">Untrusted: URL parameters, form fields, cookies / headers → Server gate: parse, validate, authorize → Protected data: parameterized query, constraints, scoped permissions.</div>" }
+    {
+      "t": "Database, DBMS and application",
+      "blocks": [
+        {
+          "slide": 5,
+          "html": "<ul><li><b>DATABASE</b><br>An organized collection of related data, managed for reliable access.</li><li><b>DBMS</b><br>Software that defines, stores, queries, secures, and manages the data.</li><li><b>APPLICATION</b><br>Business logic that asks the DBMS to perform meaningful operations.</li></ul><p>Examples of DBMSs: PostgreSQL, MySQL, SQL Server, Oracle Database, SQLite.</p><p><b>A database stores facts; the application interprets those facts for a user or business process.</b></p>"
+        },
+        {
+          "slide": 6,
+          "html": "<ul><li><b>PERSISTENCE</b><br>Data remains after a browser session ends.</li><li><b>SHARED ACCESS</b><br>Many users can work with the same data.</li><li><b>CONSISTENCY</b><br>Constraints reduce invalid or contradictory records.</li><li><b>QUERY POWER</b><br>Retrieve patterns without scanning every record manually.</li><li><b>CONTROL</b><br>Permissions and auditing help protect sensitive data.</li></ul><p><b>Design goal: make correct operations easy—and unsafe operations difficult.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "Table words and keys",
+      "blocks": [
+        {
+          "slide": 7,
+          "html": "<ul><li><b>ROW / RECORD</b><br>One customer instance.</li><li><b>COLUMN / ATTRIBUTE</b><br>One property shared by all rows.</li><li><b>TABLE / RELATION</b><br>A structured set of records.</li></ul><p>Relational databases use keys and constraints to express meaning and protect integrity.</p>"
+        },
+        {
+          "slide": 8,
+          "html": "<ul><li><b>PRIMARY KEY</b><br>Uniquely identifies each row. Example: customer_id.</li><li><b>FOREIGN KEY</b><br>References a key in another table to link records.</li><li><b>UNIQUE / NOT NULL</b><br>Enforces additional rules about allowed values.</li></ul><p><b>One customer can place many orders; each order belongs to a customer.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "Data types",
+      "blocks": [
+        {
+          "slide": 9,
+          "html": "<ul><li><b>INTEGER</b><br>Counts, IDs, quantities</li><li><b>VARCHAR / TEXT</b><br>Names, email, descriptions</li><li><b>DATE / TIMESTAMP</b><br>Dates and event times</li><li><b>DECIMAL</b><br>Money and exact decimal values</li><li><b>BOOLEAN</b><br>True/false states</li></ul><p><b>Avoid storing every value as text: type choices support validation, comparison, and efficient storage.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "Schema, normalization and many-to-many",
+      "blocks": [
+        {
+          "slide": 10,
+          "html": "<p>A schema defines tables, columns, types, keys, constraints, and relationships.</p><p>Think of the schema as a contract: application code should not assume fields that the schema does not guarantee.</p>"
+        },
+        {
+          "slide": 11,
+          "html": "<ul><li><b>UNNORMALIZED</b><br>One row stores customer, order, and product details together. Updates become risky.</li><li><b>NORMALIZED</b><br>Separate CUSTOMER, ORDERS, PRODUCT, and ORDER_ITEM entities.</li><li><b>RESULT</b><br>Less duplication; fewer insertion, update, and deletion anomalies.</li></ul><p><b>Example: changing a product name should not require editing hundreds of order rows.</b></p><p>Normalization is a modeling tool—not a substitute for understanding actual query and performance needs.</p>"
+        },
+        {
+          "slide": 12,
+          "html": "<p><b>Many-to-many becomes two one-to-many relationships through an associative entity.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "CRUD and SELECT",
+      "blocks": [
+        {
+          "slide": 14,
+          "html": "<ul><li><b>CREATE</b><br>Add a new record</li><li><b>READ</b><br>Retrieve matching records</li><li><b>UPDATE</b><br>Change existing values</li><li><b>DELETE</b><br>Remove records</li></ul><p><b>CRUD is the bridge between user actions and persistent state.</b></p>"
+        },
+        {
+          "slide": 15,
+          "html": "<pre>SELECT name, price\nFROM Product\nWHERE price &lt; 50\nORDER BY price ASC;</pre><ul><li><b>SELECT</b><br>Which columns do we need?</li><li><b>WHERE</b><br>Which rows match the condition?</li><li><b>ORDER BY</b><br>How should results be sorted?</li></ul>"
+        },
+        {
+          "slide": 17,
+          "html": "<ul><li><b>Safety check</b><br>Preview the target rows with SELECT first.</li><li><b>Operational check</b><br>Use transactions, backups, and restricted permissions.</li></ul><p><b>A missing WHERE clause can affect every row in a table.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "JOIN, GROUP BY and HAVING",
+      "blocks": [
+        {
+          "slide": 18,
+          "html": "<p><b>The JOIN condition expresses how rows relate; an incorrect join can silently multiply results.</b></p>"
+        },
+        {
+          "slide": 19,
+          "html": "<ul><li><b>GROUP BY</b><br>Creates one result group per category.</li><li><b>COUNT / AVG</b><br>Summarize each group.</li><li><b>HAVING</b><br>Filters groups after aggregation.</li></ul><p><b>Ask: are we filtering individual rows (WHERE) or grouped results (HAVING)?</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "Transactions and ACID",
+      "blocks": [
+        {
+          "slide": 20,
+          "html": "<div class=\"flow\"><span><b>BEGIN</b><br>Start unit of work</span><em>→</em><span><b>UPDATE A</b><br>Debit account</span><em>→</em><span><b>UPDATE B</b><br>Credit account</span><em>→</em><span><b>COMMIT</b><br>Save all changes</span></div><ul><li><b>If any step fails</b><br>ROLLBACK prevents a partial transfer.</li><li><b>ACID properties</b><br>Atomicity, Consistency, Isolation, Durability.</li></ul><p><b>Transactions protect business meaning—not just database syntax.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "Constraints",
+      "blocks": [
+        {
+          "slide": 21,
+          "html": "<ul><li><b>PRIMARY KEY</b><br>No duplicate identity</li><li><b>FOREIGN KEY</b><br>No orphan relationship</li><li><b>NOT NULL</b><br>Required value exists</li><li><b>UNIQUE</b><br>Value must not repeat</li><li><b>CHECK</b><br>Value must satisfy a rule</li></ul><p><b>Example: CHECK (quantity &gt; 0) prevents zero or negative order quantities.</b></p><p>Client-side validation improves usability; database constraints protect integrity for every client.</p>"
+        }
+      ]
+    },
+    {
+      "t": "Request lifecycle and trust",
+      "blocks": [
+        {
+          "slide": 25,
+          "html": "<div class=\"flow\"><span><b>01</b><br><b>HTTP request</b></span><em>→</em><span><b>02</b><br><b>Authenticate</b></span><em>→</em><span><b>03</b><br><b>Authorize</b></span><em>→</em><span><b>04</b><br><b>Validate</b></span><em>→</em><span><b>05</b><br><b>Parameterized query</b></span><em>→</em><span><b>06</b><br><b>Response</b></span></div><div class=\"note\"><b>Order matters: authenticate the identity, authorize the action, validate the input, then execute safely.</b></div>"
+        },
+        {
+          "slide": 24,
+          "html": "<div class=\"note\"><b>Trust boundary</b><br><b>Everything received from the browser can be changed by the user. Enforce critical rules on the server.</b></div><p><b>The database should not be directly exposed to public clients.</b></p>"
+        },
+        {
+          "slide": 32,
+          "html": "<p><b>Never trust a value merely because it was hidden in the UI, generated by JavaScript, or sent over HTTPS.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "SQL injection and parameters",
+      "blocks": [
+        {
+          "slide": 22,
+          "html": "<p><b>The database treats the parameter as a value—not as executable SQL syntax.</b></p><p>Parameter placeholders vary by database driver (e.g., ?, %s, or named parameters).</p>"
+        },
+        {
+          "slide": 33,
+          "html": "<ul><li><b>Parameterize</b><br>Keep values separate from SQL syntax.</li><li><b>Least privilege</b><br>Limit what a compromised query can access.</li><li><b>Safe errors</b><br>Do not disclose query text or schema details.</li></ul><p><b>Input filtering alone is not a reliable replacement for parameterized queries.</b></p>"
+        },
+        {
+          "slide": 27,
+          "html": "<ul><li><b>CLIENT</b><br>Immediate feedback; convenience</li><li><b>SERVER</b><br>Authoritative business rules</li><li><b>DATABASE</b><br>Types, constraints, referential integrity</li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "Errors and logs",
+      "blocks": [
+        {
+          "slide": 28,
+          "html": "<ul><li><b>Too much detail</b><br>“SQL error near users.password_hash at line 1…” exposes internals.</li><li><b>Safer response</b><br>“We couldn’t complete that request. Try again or contact support.”</li></ul><p><b>Behind the scenes</b></p><ul><li>Log diagnostic details securely.</li><li>Attach a correlation/request ID.</li><li>Do not log passwords, tokens, or sensitive values.</li><li>Alert on repeated or suspicious failures.</li></ul><p><b>Detailed logs are for authorized operators; public errors should reveal only what is necessary.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "Defense in depth and least privilege",
+      "blocks": [
+        {
+          "slide": 30,
+          "html": "<ul><li><b>DATA</b><br>Constraints + least privilege</li><li><b>APPLICATION</b><br>Authorization + parameterized SQL</li><li><b>NETWORK</b><br>Segmentation + restricted access</li><li><b>OPERATIONS</b><br>Patching + monitoring + backups</li></ul><p><b>If one layer is bypassed, other layers should still prevent or contain harm.</b></p>"
+        },
+        {
+          "slide": 31,
+          "html": "<ul><li><b>PUBLIC WEB APP</b><br>Can read product catalog; can create an order through approved logic.</li><li><b>REPORTING JOB</b><br>Can read aggregated sales data; cannot change customer credentials.</li><li><b>DB ADMIN</b><br>Elevated privileges only for controlled administrative tasks.</li></ul><div class=\"note\"><b>Avoid</b><br>Using a database superuser account in normal application code.</div><p><b>Prefer separate accounts, scoped grants, secret rotation, and periodic permission reviews.</b></p>"
+        }
+      ]
+    },
+    {
+      "t": "Authentication, authorization, sessions and secrets",
+      "blocks": [
+        {
+          "slide": 34,
+          "html": "<ul><li><b>AUTHENTICATION</b><br>Who are you? Verify identity using a suitable mechanism.</li><li><b>AUTHORIZATION</b><br>What may you do? Check permission for this specific resource/action.</li></ul><p><b>Enforce ownership and role checks on the server for every sensitive operation.</b></p>"
+        },
+        {
+          "slide": 35,
+          "html": "<ul><li><b>SESSION TOKENS</b><br>Generate unpredictably; use Secure, HttpOnly, and appropriate SameSite cookie settings.</li><li><b>PASSWORDS</b><br>Store salted password hashes using a suitable password-hashing function—not plaintext.</li><li><b>DB CREDENTIALS</b><br>Keep secrets out of source code and logs; use a secret manager where possible.</li></ul><p><b>Rotate credentials after exposure, and ensure logs do not capture session tokens or passwords.</b></p><p>Security is operational: configuration, monitoring, and incident response matter as much as code.</p>"
+        }
+      ]
+    },
+    {
+      "t": "Backup and recovery",
+      "blocks": [
+        {
+          "slide": 36,
+          "html": "<div class=\"flow\"><span><b>BACKUP</b></span><em>→</em><span><b>VERIFY</b></span><em>→</em><span><b>RESTORE TEST</b></span><em>→</em><span><b>MONITOR</b></span></div><p><b>A backup is not proven until restoration has been tested.</b></p><p>Include recovery objectives, retention, encryption, access restrictions, and incident runbooks.</p>"
+        }
+      ]
+    },
+    {
+      "t": "Secure database checklist",
+      "blocks": [
+        {
+          "slide": 37,
+          "html": "<ul><li>Schema uses appropriate types, keys, and constraints.</li><li>Every query with external input is parameterized.</li><li>Authorization is checked server-side for each protected action.</li><li>Application DB account has only required permissions.</li><li>Errors shown to users are generic; detailed logs are protected.</li><li>Sensitive data and credentials are not exposed in logs.</li><li>Backups are access-controlled and restore-tested.</li><li>Database is not directly reachable from untrusted networks.</li></ul>"
+        }
+      ]
+    }
   ],
   "quiz": [
     {
       "id": "q1",
       "type": "mc",
-      "question": "Which statement correctly distinguishes a DBMS from a database?",
-      "answer": "The database is the collection of data; the DBMS is the software that manages it",
+      "question": "What is a DBMS?",
+      "answer": "Software that defines, stores, queries, secures, and manages the data",
       "wrong": [
-        { "text": "The DBMS is the collection of data; the database is the software that manages it", "why": "It is the other way round." },
-        { "text": "The database is the business logic; the DBMS is the table that stores the facts", "why": "Business logic belongs to the application. Tables are part of the database." },
-        { "text": "They are two names for the same software, such as PostgreSQL or MySQL", "why": "PostgreSQL and MySQL are DBMSs. The database is the related data that they manage." }
+        { "text": "An organized collection of related data, managed for reliable access", "why": "This is the database itself." },
+        { "text": "Business logic that performs meaningful operations for the user", "why": "This is the application." },
+        { "text": "A structured set of records, with rows and columns for each customer", "why": "This is a table, also called a relation." }
       ],
-      "hints": ["Think of the table data vs the engine software like PostgreSQL or SQLite."],
-      "explanation": "A database is the organized collection of related data; the DBMS is the software that defines, queries, manages, and secures it."
+      "hints": ["PostgreSQL, MySQL and SQLite are examples."],
+      "slide": 5,
+      "quote": "Software that defines, stores, queries, secures, and manages the data.",
+      "explanation": "The S in DBMS stands for system: it is the program, not the data."
     },
     {
       "id": "q2",
       "type": "mc",
-      "question": "Which SQL data type is most appropriate for storing exact monetary prices?",
+      "question": "Which data type is for money and exact decimal values?",
       "answer": "DECIMAL",
       "wrong": [
-        { "text": "INTEGER", "why": "INTEGER is for counts, IDs, and quantities." },
-        { "text": "VARCHAR / TEXT", "why": "Text is for names, email, and descriptions. Prices stored as text cannot be compared properly." },
-        { "text": "DATE / TIMESTAMP", "why": "That is for dates and event times." }
+        { "text": "INTEGER", "why": "INTEGER is for counts, IDs and quantities." },
+        { "text": "VARCHAR / TEXT", "why": "This is for names, email and descriptions." },
+        { "text": "BOOLEAN", "why": "BOOLEAN is for true/false states." }
       ],
-      "hints": ["Choose the type explicitly designed for money and exact decimals."],
-      "explanation": "DECIMAL is for money and exact decimal values."
+      "hints": ["A price such as 39.99 has two digits after the point."],
+      "slide": 9,
+      "quote": ["DECIMAL", "Money and exact decimal values"],
+      "explanation": "DECIMAL keeps 39.99 exactly as 39.99."
     },
     {
       "id": "q3",
       "type": "mc",
-      "question": "What problem does database normalization directly reduce?",
-      "answer": "Duplication, and the insertion, update, and deletion anomalies it causes",
+      "question": "What is the result of normalization?",
+      "answer": "Less duplication; fewer insertion, update, and deletion anomalies",
       "wrong": [
-        { "text": "Slow queries, so the design no longer has to consider performance needs", "why": "Normalization is a modeling tool, not a substitute for understanding query and performance needs." },
-        { "text": "Partial changes, when a multi-step update stops halfway through its steps", "why": "Transactions protect against that, with COMMIT and ROLLBACK." },
-        { "text": "SQL injection, when a user types SQL syntax into one of the form fields", "why": "Parameterized queries stop SQL injection. Table design does not." }
+        { "text": "Less security; more insertion, update, and deletion anomalies", "why": "It reduces the anomalies. It has nothing to do with less security." },
+        { "text": "More duplication; all the details together in one row", "why": "This is the unnormalized design. Updates become risky." },
+        { "text": "More performance; no need to understand the actual queries", "why": "The slide says that it is not a substitute for understanding query and performance needs." }
       ],
-      "hints": ["Recall why updating a product name shouldn't require editing hundreds of order rows."],
-      "explanation": "Normalizing into clean entities (CUSTOMER, ORDERS, PRODUCT, ORDER_ITEM) removes duplication and reduces anomalies."
+      "hints": ["Why should a new product name not mean hundreds of changes?"],
+      "slide": 11,
+      "quote": "Less duplication; fewer insertion, update, and deletion anomalies.",
+      "explanation": "Every fact is stored one time. So you add, change or delete it in one place."
     },
     {
       "id": "q4",
       "type": "mc",
-      "question": "The lecture calls the schema a \"contract\". What does that mean?",
-      "answer": "Application code should not assume fields that the schema does not guarantee",
+      "question": "Think of the schema as a contract. What should application code not do?",
+      "answer": "Assume fields that the schema does not guarantee",
       "wrong": [
-        { "text": "The schema must stay the same after the first table has been created", "why": "The contract is about what the code may rely on. It does not say that a design can never change." },
-        { "text": "Each table must have exactly the same fields as the form that fills it", "why": "The schema defines the fields, types, and keys. The forms do not decide them." },
-        { "text": "The schema holds the business rules, so the application needs none", "why": "Business logic belongs to the application. The schema defines structure, types, keys, and constraints." }
+        { "text": "Use the primary keys that the schema defines", "why": "Keys are there to be used." },
+        { "text": "Read the columns that the schema defines", "why": "These fields are guaranteed, so the code may read them." },
+        { "text": "Follow the relationships that the schema defines", "why": "The relationships are part of the contract." }
       ],
       "hints": ["A blueprint tells both sides exactly what fields exist and what rules hold."],
-      "explanation": "A schema defines tables, columns, types, keys, and constraints—serving as a reliable contract for application code."
+      "slide": 10,
+      "quote": "Think of the schema as a contract: application code should not assume fields that the schema does not guarantee.",
+      "explanation": "If a field is not in the schema, nobody promised that it exists."
     },
     {
       "id": "q5",
       "type": "mc",
-      "question": "What risk arises when a SQL JOIN uses an incorrect or missing ON condition?",
-      "answer": "The query runs, but it silently multiplies the results",
+      "question": "What can an incorrect join do?",
+      "answer": "Silently multiply results",
       "wrong": [
-        { "text": "The query stops with an error, so the mistake is easy to see", "why": "The danger is that nothing looks wrong: the join silently multiplies results." },
-        { "text": "The rows that do not match are deleted from both of the tables", "why": "SELECT only retrieves data. A join never changes the tables." },
-        { "text": "The foreign key in ORDERS is changed to the wrong customer_id", "why": "A join only combines rows in the result. It does not change any key." }
+        { "text": "Clearly show an error", "why": "The danger is that nothing looks wrong." },
+        { "text": "Slowly delete records", "why": "SELECT only reads. It never deletes." },
+        { "text": "Safely merge the tables", "why": "A join combines rows in the result. The tables stay as they are." }
       ],
-      "hints": ["Think about what happens if rows aren't matched cleanly by key."],
-      "explanation": "An incorrect join condition can silently produce multiplied or duplicated combinations of rows."
+      "hints": ["Imagine that every customer is put next to every order."],
+      "slide": 18,
+      "quote": "The JOIN condition expresses how rows relate; an incorrect join can silently multiply results.",
+      "explanation": "Silently means without a warning. You get too many rows, and you may not notice it."
     },
     {
       "id": "q6",
       "type": "mc",
-      "question": "Which SQL clause creates one summary group per category so COUNT(*) or AVG(price) can summarize it?",
-      "answer": "GROUP BY category",
+      "question": "Which clause creates one result group per category?",
+      "answer": "GROUP BY",
       "wrong": [
-        { "text": "ORDER BY category", "why": "ORDER BY decides how the results are sorted." },
-        { "text": "WHERE category", "why": "WHERE filters individual rows. It does not build groups." },
-        { "text": "HAVING category", "why": "HAVING filters groups after aggregation. It does not create them." }
+        { "text": "ORDER BY", "why": "ORDER BY sorts the results." },
+        { "text": "WHERE", "why": "WHERE filters individual rows." },
+        { "text": "HAVING", "why": "HAVING filters groups. It does not create them." }
       ],
-      "hints": ["Pair it mentally with HAVING."],
-      "explanation": "GROUP BY creates one group per distinct value so aggregate functions like COUNT and AVG summarize each group."
+      "hints": ["The name of the clause says it."],
+      "slide": 19,
+      "quote": ["GROUP BY", "Creates one result group per category."],
+      "explanation": "After the groups exist, COUNT and AVG can summarize each one."
     },
     {
       "id": "q7",
       "type": "mc",
-      "question": "In a transaction, what SQL command undoes earlier steps if a later step fails?",
+      "question": "A step in a money transfer fails. What prevents a partial transfer?",
       "answer": "ROLLBACK",
       "wrong": [
         { "text": "COMMIT", "why": "COMMIT saves all changes." },
         { "text": "BEGIN", "why": "BEGIN starts the unit of work." },
         { "text": "DELETE", "why": "DELETE removes records. It does not cancel the earlier steps." }
       ],
-      "hints": ["Opposite of COMMIT."],
-      "explanation": "ROLLBACK reverses all changes made inside the current transaction so partial work is never saved."
+      "hints": ["It is the opposite of COMMIT."],
+      "slide": 20,
+      "quote": ["If any step fails", "ROLLBACK prevents a partial transfer."],
+      "explanation": "ROLLBACK takes everything back to the start, so it looks as if nothing happened."
     },
     {
       "id": "q8",
       "type": "mc",
-      "question": "Which database constraint prevents orphan rows that reference a non-existent record in another table?",
+      "question": "Which constraint means “No orphan relationship”?",
       "answer": "FOREIGN KEY",
       "wrong": [
-        { "text": "NOT NULL", "why": "NOT NULL makes sure that a required value exists. It does not look at another table." },
-        { "text": "UNIQUE", "why": "UNIQUE stops a value from repeating. It does not look at another table." },
-        { "text": "CHECK", "why": "CHECK makes sure that a value satisfies a rule, such as quantity > 0." }
+        { "text": "NOT NULL", "why": "NOT NULL means that a required value exists." },
+        { "text": "UNIQUE", "why": "UNIQUE means that a value must not repeat." },
+        { "text": "CHECK", "why": "CHECK means that a value must satisfy a rule." }
       ],
       "hints": ["Which key expresses referential integrity between two tables?"],
-      "explanation": "FOREIGN KEY enforces referential integrity by requiring referenced keys to exist in the parent table."
+      "slide": 21,
+      "quote": ["FOREIGN KEY", "No orphan relationship"],
+      "explanation": "The foreign key must point to a row that exists, so an order can’t belong to nobody."
     },
     {
       "id": "q9",
       "type": "mc",
-      "question": "Why should the database not be directly exposed to public clients?",
-      "answer": "Clients would skip the authorization and the rules in the app logic",
+      "question": "Which part should not be directly exposed to public clients?",
+      "answer": "The database",
       "wrong": [
-        { "text": "Clients would have to write their own SQL, so each query would be slower", "why": "Speed is not the reason. Direct access skips the server, where critical rules are enforced." },
-        { "text": "The database could not check types and constraints for outside clients", "why": "Database constraints protect integrity for every client. What is missing is authorization." },
-        { "text": "The browser would have to keep all the tables until the session ends", "why": "The browser only shows results. The reason is the trust boundary." }
+        { "text": "The browser", "why": "The browser is the public client." },
+        { "text": "The web server", "why": "The web server is made to receive requests from the browser." },
+        { "text": "The UI", "why": "The UI is what the public should see." }
       ],
       "hints": ["Think of the four parts: browser, web server, app logic, database."],
-      "explanation": "Keeping the database behind the application layer ensures every request passes through authentication, authorization, and validation."
+      "slide": 24,
+      "quote": "The database should not be directly exposed to public clients.",
+      "explanation": "Public clients talk to the web server. If they could reach the database, they would skip all the rules in the app."
     },
     {
       "id": "q10",
       "type": "mc",
-      "question": "In the 6-step request lifecycle, which step comes right before Validate?",
-      "answer": "Authorize",
+      "question": "The request lifecycle ends with the response. Which fields should it return?",
+      "answer": "Only the fields the user is allowed to see",
       "wrong": [
-        { "text": "Authenticate", "why": "Authenticate is step 2. Authorize comes between it and Validate." },
-        { "text": "Parameterized query", "why": "The query is step 5, right after Validate." },
-        { "text": "HTTP request", "why": "The HTTP request is step 1." }
+        { "text": "All the fields, and the browser hides the others", "why": "The user can read everything that reaches the browser." },
+        { "text": "Only the fields the user has sent in the form", "why": "The answer can have other fields, such as a price or a date." },
+        { "text": "All the fields, if the user has signed in", "why": "Signed in does not mean allowed. Each field needs a permission." }
       ],
-      "hints": ["First who you are, then what you may do, then the input."],
-      "explanation": "Order matters: authenticate identity, authorize the action, validate input, execute a parameterized query, and return only allowed fields."
+      "hints": ["What happens to data that the browser receives but does not show?"],
+      "slide": 25,
+      "quote": "Return only the fields the user is allowed to see.",
+      "explanation": "Example: a page about a customer should not send the password hash, even if the page does not show it."
     },
     {
       "id": "q11",
       "type": "mc",
-      "question": "Which message is safe to show to a user when a query fails?",
-      "answer": "\"We couldn't complete that request. Try again or contact support.\"",
+      "question": "Why does a parameterized query stop SQL injection?",
+      "answer": "The database treats the parameter as a value—not as executable SQL syntax",
       "wrong": [
-        { "text": "\"SQL error near users.password_hash at line 1. Try again or contact support.\"", "why": "It names a table and a column, so it exposes internals." },
-        { "text": "\"The search on the Customer table failed. Try again or contact support.\"", "why": "It still gives away a table name, which is a schema detail." },
-        { "text": "\"Your input broke the query WHERE name = ... Try again or contact support.\"", "why": "It shows part of the query text, which helps an attacker." }
+        { "text": "The database removes quotes and keywords—not the rest of the input", "why": "That is input filtering. A parameter keeps the input as it is." },
+        { "text": "The database checks the user’s rights—not the text of the query", "why": "That is authorization. It is another step of the request." },
+        { "text": "The database hides the error message—not the data in the tables", "why": "That is safe error handling. It does not stop the injection." }
       ],
-      "hints": ["Look for schema details or query text in each message."],
-      "explanation": "Public errors should reveal only what is necessary. Diagnostic details go to a secure log, with a correlation/request ID."
+      "hints": ["What can the user’s text still do when it is in the box of the ?"],
+      "slide": 22,
+      "quote": "The database treats the parameter as a value—not as executable SQL syntax.",
+      "explanation": "The command is fixed before the value arrives. So the value can only be searched for, not run."
     },
     {
       "id": "q12",
       "type": "mc",
-      "question": "Which of these must never be written to a log?",
-      "answer": "Passwords, tokens, and sensitive values",
+      "question": "What does the slide tell you not to log?",
+      "answer": "Passwords, tokens, or sensitive values",
       "wrong": [
-        { "text": "Diagnostic details and request IDs", "why": "Log these securely, for authorized operators." },
-        { "text": "Repeated or suspicious failures", "why": "You should log these and alert on them." },
-        { "text": "Logins, with the time and the IP address", "why": "Lecture 5 says that audit logs should record exactly this." }
+        { "text": "Diagnostic details of an error", "why": "The slide says to log these securely." },
+        { "text": "Repeated or suspicious failures", "why": "The slide says to alert on these, so you must log them." },
+        { "text": "The correlation/request ID", "why": "The slide says to attach it." }
       ],
       "hints": ["Ask which logged values would let someone hijack an account immediately."],
-      "explanation": "Do not log passwords, tokens, or sensitive values. Diagnostic details belong in secure logs with a request ID."
+      "slide": 28,
+      "quote": "Do not log passwords, tokens, or sensitive values.",
+      "explanation": "People read logs, and logs get stolen. A password in a log is a password for everyone who opens it."
     },
     {
       "id": "q13",
       "type": "mc",
-      "question": "Which principle says a reporting job should be able to read aggregated sales but NOT modify customer credentials?",
+      "question": "“Give each component only what it needs.” Which principle is this?",
       "answer": "Least privilege",
       "wrong": [
-        { "text": "Defense in depth", "why": "That means several layers, so that one failed control is not the end. Limiting each account is least privilege." },
-        { "text": "Authentication", "why": "Authentication verifies who you are. It does not decide which rights an account needs." },
-        { "text": "Referential integrity", "why": "That keeps the links between tables valid." }
+        { "text": "Defense in depth", "why": "This means to assume that one control can fail, so you add more layers." },
+        { "text": "Trust boundary", "why": "This is about what you can’t trust." },
+        { "text": "Referential integrity", "why": "This is what a foreign key helps protect." }
       ],
-      "hints": ["Give each component only what it needs."],
-      "explanation": "Least privilege separates database accounts so each job holds only the minimal grants required for its role."
+      "hints": ["Privilege means a right or a permission."],
+      "slide": 31,
+      "quote": "Least privilege: give each component only what it needs",
+      "explanation": "Least means the smallest amount. Each account gets the smallest set of rights that still works."
     },
     {
       "id": "q14",
       "type": "mc",
-      "question": "Why isn't input filtering alone a reliable replacement for parameterized SQL queries?",
-      "answer": "Filtering still mixes the input into the SQL text; parameters keep the two separate",
+      "question": "What is input filtering alone?",
+      "answer": "Not a reliable replacement for parameterized queries",
       "wrong": [
-        { "text": "Filtering runs only on the client; parameterized queries run on the server", "why": "A filter can run on the server too. It is still not a reliable replacement." },
-        { "text": "Filtering protects only the login form; parameterized queries protect each page", "why": "A filter can be used on any input. The problem is that the input stays part of the SQL text." },
-        { "text": "Filtering is slower for the database; parameterized queries make each query fast", "why": "The difference is security, not speed." }
+        { "text": "The control that most directly prevents SQL injection", "why": "The doctor’s quick check gives this answer: parameterized queries." },
+        { "text": "A safe choice if it runs on the server", "why": "Even on the server, the input is still part of the SQL text." },
+        { "text": "The best way to keep values separate from SQL syntax", "why": "This is what parameters do." }
       ],
       "hints": ["What does a parameter do with the value?"],
-      "explanation": "Input filtering alone is not a reliable replacement for parameterized queries, which keep values separate from SQL syntax."
+      "slide": 33,
+      "quote": "Input filtering alone is not a reliable replacement for parameterized queries.",
+      "explanation": "A filter tries to remove every dangerous text and can miss one. A parameter doesn’t need to guess."
     },
     {
       "id": "q15",
       "type": "mc",
-      "question": "In the four layers of defense in depth, which layer covers patching, monitoring, and backups?",
+      "question": "In defense in depth, which layer has patching, monitoring and backups?",
       "answer": "Operations",
       "wrong": [
         { "text": "Data", "why": "The Data layer covers constraints and least privilege." },
@@ -544,95 +1164,111 @@
         { "text": "Network", "why": "The Network layer covers segmentation and restricted access." }
       ],
       "hints": ["Data · Application · Network · ?"],
-      "explanation": "Defense in depth stacks Data, Application, Network, and Operations (patching, monitoring, backups)."
+      "slide": 30,
+      "quote": ["OPERATIONS", "Patching + monitoring + backups"],
+      "explanation": "Operations is the daily work of keeping the system running."
     },
     {
       "id": "q16",
       "type": "mc",
-      "question": "When is a database backup truly proven to work?",
-      "answer": "When the restoration has been tested",
+      "question": "A backup is not proven until something has happened. What?",
+      "answer": "Restoration has been tested",
       "wrong": [
-        { "text": "When the backup has been verified and encrypted", "why": "Both are part of the plan, but neither shows that you can restore the data." },
-        { "text": "When monitoring reports that the backup has finished", "why": "A finished backup may still fail when you restore it." },
-        { "text": "When the backup is stored with restricted access", "why": "Access restrictions protect the backup. They do not prove that it works." }
+        { "text": "Encryption has been added", "why": "Encryption protects the backup, but it does not prove that you can use it." },
+        { "text": "Monitoring has been started", "why": "Monitoring comes after the restore test." },
+        { "text": "Retention has been decided", "why": "Retention is how long you keep the backup." }
       ],
-      "hints": ["Follow the recovery cycle: Backup → Verify → ? → Monitor."],
-      "explanation": "A backup is not proven until restoration has been tested. The cycle is Backup, Verify, Restore test, Monitor."
+      "hints": ["What do you need to do with a backup on the worst day?"],
+      "slide": 36,
+      "quote": "A backup is not proven until restoration has been tested.",
+      "explanation": "A backup file can be broken. You find out only when you try to bring the data back."
     },
     {
       "id": "q17",
       "type": "mc",
-      "question": "In the \"over-permissioned shop\" case study, which control prevents the initial SQL injection flaw itself?",
-      "answer": "Parameterizing the SQL query",
+      "question": "In the over-permissioned shop, a search field was concatenated into SQL. Which part of the repair plan prevents this flaw?",
+      "answer": "Parameterize SQL",
       "wrong": [
-        { "text": "Testing the restore process", "why": "That helps you recover. It does not stop the injection." },
-        { "text": "Minimizing the database grants", "why": "That limits what a bad query can read. The injection still happens." },
-        { "text": "Returning generic error messages", "why": "That hides details from the attacker. The injection still happens." }
+        { "text": "Test restore process", "why": "This helps you recover after the damage." },
+        { "text": "Minimize DB grants", "why": "This limits what a bad query can read. The bad query still runs." },
+        { "text": "Return generic errors", "why": "This hides details from the attacker. The bad query still runs." }
       ],
       "hints": ["Distinguish preventing the initial flaw vs reducing its impact."],
-      "explanation": "Parameterizing the query prevents SQL injection from happening; least privilege, generic errors, monitoring, and restore tests reduce impact and aid recovery."
+      "slide": [38, 39],
+      "quote": ["Parameterize SQL", "Answer: Parameterized queries"],
+      "explanation": "One control closes the hole. The other controls make the damage smaller."
     },
     {
       "id": "q18",
       "type": "mc",
-      "question": "How should an application store user passwords?",
-      "answer": "As salted hashes, made with a suitable password-hashing function",
+      "question": "How should you store passwords?",
+      "answer": "Salted password hashes",
       "wrong": [
-        { "text": "As plaintext, in a table that only the DB administrator can read", "why": "The lecture says: not plaintext. One leak would reveal every password." },
-        { "text": "As hashes without a salt, so that equal passwords look the same", "why": "The lecture says salted hashes." },
-        { "text": "As encrypted text, with the key kept safely in the source code", "why": "Keep secrets out of source code, and store password hashes instead of the passwords." }
+        { "text": "Plaintext password lists", "why": "The slide says: not plaintext." },
+        { "text": "Unsalted password hashes", "why": "The slide says that the hashes are salted." },
+        { "text": "Encrypted password files", "why": "The slide asks for hashes. A person with the key can open an encrypted file." }
       ],
       "hints": ["Two words describe the right hash: one is about salt."],
-      "explanation": "Store salted password hashes using a suitable password-hashing function, not plaintext."
+      "slide": 35,
+      "quote": "Store salted password hashes using a suitable password-hashing function—not plaintext.",
+      "explanation": "A hash can’t be turned back into the password, and the salt makes equal passwords look different."
     },
     {
       "id": "q19",
       "type": "mc",
-      "question": "The database password was found in an old log file. What does the lecture tell you to do?",
-      "answer": "Rotate the credentials, and make sure logs do not capture secrets",
+      "question": "The database password was found in an old log file. What does the slide tell you to do?",
+      "answer": "Rotate credentials after exposure",
       "wrong": [
-        { "text": "Delete the log file, and keep using the same database password", "why": "The password was exposed, so it must be rotated." },
-        { "text": "Move the password into the source code, where logs cannot reach it", "why": "Keep secrets out of source code too. Use a secret manager where possible." },
-        { "text": "Give the account more restricted access, and leave the log as it is", "why": "Fewer grants help, but the exposed password still works until you rotate it." }
+        { "text": "Delete the log after exposure", "why": "The password may already be known, so it must change." },
+        { "text": "Hide credentials in the source code", "why": "The slide says to keep secrets out of source code." },
+        { "text": "Encrypt the log with the old password", "why": "The exposed password still works, so this does not help." }
       ],
       "hints": ["What do you do with a key after someone else has seen it?"],
-      "explanation": "Rotate credentials after exposure, and ensure logs do not capture session tokens or passwords."
+      "slide": 35,
+      "quote": "Rotate credentials after exposure, and ensure logs do not capture session tokens or passwords.",
+      "explanation": "It is like a lost key: you change the lock."
     },
     {
       "id": "q20",
       "type": "mc",
-      "question": "Besides tested backups, what should a recovery plan include?",
+      "question": "What should a recovery plan include?",
       "answer": "Recovery objectives, retention, encryption, access restrictions, and incident runbooks",
       "wrong": [
-        { "text": "Parameterized queries, scoped grants, generic errors, constraints, and session tokens", "why": "These protect the app and its data. They do not bring the data back." },
-        { "text": "Primary keys, foreign keys, data types, normalization, and associative entities", "why": "These are schema design choices, not a recovery plan." },
-        { "text": "Routes, sessions, client checks, business rules, and a database superuser account", "why": "The first four are parts of the web architecture, and normal app code should avoid a superuser account." }
+        { "text": "Parameterized queries, scoped grants, generic errors, constraints, and session tokens", "why": "These protect the app. They do not bring the data back." },
+        { "text": "Primary keys, foreign keys, data types, normalization, and associative entities", "why": "These are for the design of the tables." },
+        { "text": "Patching, monitoring, segmentation, authorization, and least privilege", "why": "These are controls from the layers of defense in depth." }
       ],
-      "explanation": "The slide lists recovery objectives, retention, encryption, access restrictions, and incident runbooks."
+      "slide": 36,
+      "quote": "Include recovery objectives, retention, encryption, access restrictions, and incident runbooks.",
+      "explanation": "All five answer a question about recovery: how fast, how long, how safe, who, and which steps."
     },
     {
       "id": "q21",
       "type": "mc",
-      "question": "Which point is on the lecture's secure database checklist?",
+      "question": "Which point is on the secure database checklist?",
       "answer": "Backups are access-controlled and restore-tested",
       "wrong": [
-        { "text": "Every query with external input is filtered on the client", "why": "The checklist says that every query with external input is parameterized." },
-        { "text": "Authorization is checked once, when the user signs in", "why": "The checklist says server-side, for each protected action." },
-        { "text": "The application account has all permissions, so no query fails", "why": "The checklist says that it has only the required permissions." }
+        { "text": "Every query with external input is filtered on the client", "why": "The checklist says: parameterized." },
+        { "text": "Authorization is checked once, when the user signs in", "why": "The checklist says: server-side for each protected action." },
+        { "text": "Application DB account has all permissions, so no query fails", "why": "The checklist says: only required permissions." }
       ],
-      "explanation": "The other three change one of the eight points: queries are parameterized, authorization is checked for each protected action, and the app account has only required permissions."
+      "slide": 37,
+      "quote": "Backups are access-controlled and restore-tested.",
+      "explanation": "Two words prove a good backup: nobody else can open it, and you have tried to restore it."
     },
     {
       "id": "q22",
       "type": "mc",
-      "question": "Which setup follows least privilege?",
-      "answer": "A reporting job that reads aggregated sales data and cannot change credentials",
+      "question": "Which rights does the REPORTING JOB have?",
+      "answer": "Can read aggregated sales data; cannot change customer credentials",
       "wrong": [
-        { "text": "A public web app that uses the DB admin account, but only to read products", "why": "Avoid using a superuser account in normal application code." },
-        { "text": "One account for the website, the reports, and the administration work", "why": "That is the over-permissioned shop. Prefer separate accounts." },
-        { "text": "A DB admin who keeps elevated privileges for all everyday tasks", "why": "Elevated privileges are only for controlled administrative tasks." }
+        { "text": "Can read product catalog; can create an order through approved logic", "why": "These are the rights of the public web app." },
+        { "text": "Elevated privileges only for controlled administrative tasks", "why": "This is the DB admin." },
+        { "text": "Can read all tables; can change customer credentials", "why": "No component should have such a broad account." }
       ],
-      "explanation": "Least privilege gives each component only what it needs. Prefer separate accounts, scoped grants, secret rotation, and periodic permission reviews."
+      "slide": 31,
+      "quote": "Can read aggregated sales data; cannot change customer credentials.",
+      "explanation": "A report needs only totals. So its account can read totals and nothing else."
     },
     {
       "id": "q23",
@@ -652,54 +1288,89 @@
         { "text": "con.close(), which ends the connection to the database", "why": "It closes the resource after the query has already run." }
       ],
       "hints": ["Find the place where SQL text and input stay apart."],
-      "explanation": "The query text has a placeholder, and the value travels separately, so user input stays data."
+      "slide": 26,
+      "quote": ["\"SELECT id, name, price FROM product WHERE name LIKE ?\",", "User input stays data."],
+      "applied": true,
+      "explanation": "The SQL text has only a ? in it. The value travels next to it, so it can’t become a part of the command."
     },
     {
       "id": "q24",
       "type": "mc",
-      "question": "The browser blocks a negative quantity, the server checks stock, and the database enforces CHECK (quantity > 0). Which layer holds the authoritative business rules?",
-      "answer": "The server",
+      "question": "Validation uses three layers. Which layer has the authoritative business rules?",
+      "answer": "Server",
       "wrong": [
-        { "text": "The client", "why": "The client gives immediate feedback and convenience." },
-        { "text": "The database", "why": "The database enforces types, constraints, and referential integrity." },
-        { "text": "All three layers equally", "why": "Each layer has its own job, and only one is authoritative for business rules." }
+        { "text": "Client", "why": "The client gives immediate feedback and convenience." },
+        { "text": "Database", "why": "The database has types, constraints and referential integrity." },
+        { "text": "Network", "why": "This is a layer of defense in depth, not of validation." }
       ],
-      "explanation": "Client: immediate feedback and convenience. Server: authoritative business rules. Database: types, constraints, and referential integrity."
+      "slide": 27,
+      "quote": ["SERVER", "Authoritative business rules"],
+      "explanation": "Authoritative means that it has the last word. The user can’t skip the server."
     },
     {
       "id": "q25",
       "type": "mc",
-      "question": "What should you do before you run an UPDATE or DELETE, according to the lecture?",
-      "answer": "Preview the target rows with SELECT",
+      "question": "What is the safety check before UPDATE or DELETE?",
+      "answer": "Preview the target rows with SELECT first",
       "wrong": [
-        { "text": "Remove the WHERE clause to see all rows", "why": "Without WHERE the statement can affect every row in the table." },
-        { "text": "Run it once with COMMIT, then check it", "why": "COMMIT saves all changes, so it is too late to check after that." },
-        { "text": "Switch to the superuser account first", "why": "Use restricted permissions, not more rights." }
+        { "text": "Preview the target rows with COMMIT first", "why": "COMMIT saves the changes. It shows you nothing." },
+        { "text": "Remove the WHERE clause to see all rows first", "why": "Without WHERE the statement can affect every row." },
+        { "text": "Sign in as the superuser before you start", "why": "The slide says: restricted permissions." }
       ],
-      "explanation": "Safety check: preview the target rows with SELECT first. Operational check: use transactions, backups, and restricted permissions."
+      "slide": 17,
+      "quote": "Preview the target rows with SELECT first.",
+      "explanation": "SELECT with the same WHERE shows you exactly which rows will change."
+    },
+    {
+      "id": "q26",
+      "type": "mc",
+      "question": "Everything received from the browser can be changed by the user. Where do you enforce critical rules?",
+      "answer": "On the server",
+      "wrong": [
+        { "text": "In the browser", "why": "The user controls the browser." },
+        { "text": "In a hidden field", "why": "The user can change a hidden field." },
+        { "text": "In the JavaScript", "why": "The JavaScript runs in the user’s browser." }
+      ],
+      "slide": 24,
+      "quote": "Everything received from the browser can be changed by the user. Enforce critical rules on the server.",
+      "explanation": "The server is the first place that the user can’t change."
+    },
+    {
+      "id": "q27",
+      "type": "mc",
+      "question": "What does CHECK (quantity > 0) prevent?",
+      "answer": "Zero or negative order quantities",
+      "wrong": [
+        { "text": "Two orders with equal quantities", "why": "UNIQUE is about values that repeat." },
+        { "text": "Orders without a known customer", "why": "The foreign key is about this." },
+        { "text": "Orders larger than the stock", "why": "The rule compares the quantity only with 0. The server checks the stock." }
+      ],
+      "slide": 21,
+      "quote": "Example: CHECK (quantity > 0) prevents zero or negative order quantities.",
+      "explanation": "0 > 0 is false and -3 > 0 is false, so the database refuses both."
     }
   ],
   "glossary": {
-    "dbms": { "name": "DBMS", "full": "Database Management System", "what": "Software that defines, stores, queries, secures, and manages database files.", "plain": "The librarian who guards and searches the shelves.", "background": "Examples: PostgreSQL, MySQL, SQL Server, Oracle, SQLite.", "related": ["sql", "transaction"] },
-    "sql": { "name": "SQL", "full": "Structured Query Language", "what": "The standard language used to create, read, update, and delete relational data.", "plain": "The language you speak to a relational database.", "background": "Powers CRUD: INSERT, SELECT, UPDATE, DELETE.", "related": ["dbms", "paramq"] },
-    "pk": { "name": "Primary Key", "full": "PK", "what": "A column (or set of columns) that uniquely identifies every row in a table.", "plain": "A student ID number that never repeats.", "background": "Cannot be NULL or duplicated.", "related": ["fk", "normalization"] },
-    "fk": { "name": "Foreign Key", "full": "FK", "what": "A column referencing a key in another table to link records cleanly.", "plain": "Writing the customer's ID on every order slip.", "background": "Prevents orphan rows and enforces referential integrity.", "related": ["pk", "normalization"] },
-    "normalization": { "name": "Normalization", "full": "Relational decomposition", "what": "Organizing data into separate related tables to minimize duplication.", "plain": "Storing each fact once instead of copying it everywhere.", "background": "Reduces insertion, update, and deletion anomalies.", "related": ["pk", "fk"] },
-    "transaction": { "name": "Transaction", "full": "Atomic unit of work", "what": "A group of SQL operations executed together with BEGIN, COMMIT, or ROLLBACK.", "plain": "All steps succeed together, or none of them stick.", "background": "Prevents partial bank transfers when one step fails.", "related": ["acid", "dbms"] },
-    "acid": { "name": "ACID", "full": "Atomicity, Consistency, Isolation, Durability", "what": "Four guarantees that keep database transactions reliable even under errors or concurrency.", "plain": "The safety contract of database transactions.", "background": "Atomicity prevents partial writes; Durability survives crashes.", "related": ["transaction"] },
-    "paramq": { "name": "Parameterized query", "full": "Prepared statement", "what": "A SQL query using placeholders (?, %s, :name) so user input is bound as data, never SQL code.", "plain": "Filling in a blank box rather than gluing words into an order.", "background": "The direct defense against SQL injection: the database treats the parameter as a value, not as executable SQL syntax.", "related": ["sql", "defenseindepth"] },
-    "leastpriv": { "name": "Least privilege", "full": "Minimal access grants", "what": "Giving each DB account only the exact permissions required for its job.", "plain": "Don't hand the receptionist the master safe key.", "background": "Never connect normal web code as a database superuser.", "related": ["defenseindepth", "authz"] },
-    "defenseindepth": { "name": "Defense in depth", "full": "Layered security", "what": "Stacking independent Data, Application, Network, and Operations controls.", "plain": "Multiple locks so one mistake isn't game over.", "background": "Assumes any single control can fail.", "related": ["leastpriv", "paramq"] },
-    "authn": { "name": "Authentication", "full": "Identity verification", "what": "Confirming 'Who are you?' using credentials, tokens, or MFA.", "plain": "Showing your ID at the door.", "background": "Never enough on its own without authorization.", "related": ["authz"] },
-    "authz": { "name": "Authorization", "full": "Access control / permission check", "what": "Checking 'What may you do on this specific resource?' on the server.", "plain": "Checking whether your ID lets you enter this specific room.", "background": "Stops users from editing URL IDs to read others' records.", "related": ["authn", "leastpriv"] },
-    "schema": { "name": "Schema", "full": "Database schema", "what": "The definition of tables, columns, types, keys, constraints, and relationships.", "plain": "The blueprint before the building.", "background": "Think of it as a contract: application code should not assume fields that the schema does not guarantee.", "related": ["pk", "fk", "constraint"] },
-    "constraint": { "name": "Constraint", "full": "Database constraint", "what": "A rule that the database enforces on its data: PRIMARY KEY, FOREIGN KEY, NOT NULL, UNIQUE, or CHECK.", "plain": "A rule written on the box itself, so nobody can skip it.", "background": "Client-side validation improves usability. Database constraints protect integrity for every client.", "related": ["pk", "fk", "refint"] },
-    "refint": { "name": "Referential integrity", "full": "Valid links between tables", "what": "Every foreign key points to a row that really exists.", "plain": "No order slip with an unknown customer number.", "background": "A foreign key protects it: no orphan relationship.", "related": ["fk", "constraint"] },
-    "assocentity": { "name": "Associative entity", "full": "Junction table", "what": "A table that links two other tables, such as ENROLLMENT between STUDENT and COURSE.", "plain": "The sign-up sheet between students and courses.", "background": "It turns a many-to-many relationship into two one-to-many relationships.", "related": ["fk", "normalization"] },
-    "trustboundary": { "name": "Trust boundary", "full": "The line between untrusted input and the server", "what": "The point where data from outside enters the part of the system that you control.", "plain": "The border check: everything is inspected before it comes in.", "background": "Everything received from the browser can be changed by the user, so enforce critical rules on the server.", "related": ["authz", "paramq"] },
-    "sqli": { "name": "SQL injection", "full": "SQLi", "what": "An attack in which user input becomes part of the SQL code, because the query was built by joining strings.", "plain": "Writing an order into the name field, and the kitchen follows it.", "background": "Parameterized queries are the control that most directly prevents it.", "related": ["paramq", "sql"] },
-    "corrid": { "name": "Correlation / request ID", "full": "ID for one request", "what": "A number attached to one request, so that operators can find its details in the logs.", "plain": "A receipt number for one failed request.", "background": "The details stay in the secure log. The public error stays generic.", "related": ["authz"] },
-    "secretmanager": { "name": "Secret manager", "full": "Protected store for secrets", "what": "A tool that keeps passwords and keys outside the source code and gives them to the app when needed.", "plain": "A safe for the app's own keys.", "background": "The lecture: keep secrets out of source code and logs, and use a secret manager where possible.", "related": ["leastpriv"] },
-    "runbook": { "name": "Incident runbook", "full": "Written steps for an incident", "what": "A document that says what to do, step by step, when something goes wrong.", "plain": "The emergency card on the wall.", "background": "Part of a recovery plan, with recovery objectives, retention, encryption, and access restrictions.", "related": ["defenseindepth"] }
+    "dbms": { "name": "DBMS", "full": "Database Management System", "what": "Software that defines, stores, queries, secures, and manages the data.", "slide": 5, "plain": "The librarian who guards the books and finds them for you.", "background": "Examples: PostgreSQL, MySQL, SQL Server, Oracle Database, SQLite.", "related": ["sql", "transaction"] },
+    "sql": { "name": "SQL", "full": "Structured Query Language", "what": "Use SQL to create, read, update, and delete records safely.", "slide": 2, "plain": "The language that you use to talk to a database.", "background": "The four main commands are INSERT, SELECT, UPDATE and DELETE.", "related": ["dbms", "paramq"] },
+    "pk": { "name": "Primary Key", "full": "PK", "what": "Uniquely identifies each row. Example: customer_id.", "slide": 8, "plain": "A student number: everyone has one, and no two are the same.", "background": "It can’t be empty and it can’t repeat.", "related": ["fk", "normalization"] },
+    "fk": { "name": "Foreign Key", "full": "FK", "what": "References a key in another table to link records.", "slide": 8, "plain": "The customer’s number, written on every order.", "background": "It stops orphans: an order can’t point to a customer who does not exist.", "related": ["pk", "normalization"] },
+    "normalization": { "name": "Normalization", "full": "Normalization", "what": ["Normalization: reduce duplication, protect meaning", "Less duplication; fewer insertion, update, and deletion anomalies."], "slide": 11, "plain": "Write each fact in one place, not in a hundred.", "background": "In the example, one big row becomes four tables: CUSTOMER, ORDERS, PRODUCT and ORDER_ITEM.", "related": ["pk", "fk"] },
+    "transaction": { "name": "Transaction", "full": "Transaction", "what": "Transactions: make multi-step changes behave as one", "slide": 20, "plain": "All the steps, or none of them.", "background": "It starts with BEGIN and ends with COMMIT (save) or ROLLBACK (undo).", "related": ["acid", "dbms"] },
+    "acid": { "name": "ACID", "full": "Atomicity, Consistency, Isolation, Durability", "what": "Atomicity, Consistency, Isolation, Durability.", "slide": 20, "plain": "Four promises that a transaction keeps.", "background": "All or nothing, the rules stay true, no disturbance from others, and saved means saved.", "related": ["transaction"] },
+    "paramq": { "name": "Parameterized query", "full": "Parameterized query", "what": ["Parameterized queries: separate code from data", "The database treats the parameter as a value—not as executable SQL syntax."], "slide": 22, "plain": "A form with an empty box: the user fills in the box, but can’t change the form.", "background": "It is also called a prepared statement. The box is ?, %s or a name, depending on the database driver.", "related": ["sql", "defenseindepth"] },
+    "leastpriv": { "name": "Least privilege", "full": "Least privilege", "what": "Least privilege: give each component only what it needs", "slide": 31, "plain": "Don’t give the cleaner the key to the safe.", "background": "The app must not use a superuser account in its normal code.", "related": ["defenseindepth", "authz"] },
+    "defenseindepth": { "name": "Defense in depth", "full": "Defense in depth", "what": ["Defense in depth: assume one control can fail", "If one layer is bypassed, other layers should still prevent or contain harm."], "slide": 30, "plain": "More than one lock on the door.", "background": "The four layers on the slide are data, application, network and operations.", "related": ["leastpriv", "paramq"] },
+    "authn": { "name": "Authentication", "full": "Authentication", "what": "Who are you? Verify identity using a suitable mechanism.", "slide": 34, "plain": "Showing your ID card at the gate.", "background": "It is only the first question. The app must still check what you may do.", "related": ["authz"] },
+    "authz": { "name": "Authorization", "full": "Authorization", "what": "What may you do? Check permission for this specific resource/action.", "slide": 34, "plain": "The list of rooms that you may enter.", "background": "It is checked on the server, for every sensitive operation.", "related": ["authn", "leastpriv"] },
+    "schema": { "name": "Schema", "full": "Schema", "what": "A schema defines tables, columns, types, keys, constraints, and relationships.", "slide": 10, "plain": "The plan of a house, before anyone builds it.", "background": "The slide also calls it a contract: the code may use only the fields that are in it.", "related": ["pk", "fk", "constraint"] },
+    "constraint": { "name": "Constraint", "full": "Constraint", "what": "Constraints: encode rules where data lives", "slide": 21, "plain": "A rule that is written on the box itself, so nobody can skip it.", "background": "The five on the slide are PRIMARY KEY, FOREIGN KEY, NOT NULL, UNIQUE and CHECK.", "related": ["pk", "fk", "refint"] },
+    "refint": { "name": "Referential integrity", "full": "Referential integrity", "what": ["What does a foreign key help protect?", "Answer: Referential integrity"], "slide": 39, "plain": "Every link points to something that exists.", "background": "An order with an unknown customer number would break it.", "related": ["fk", "constraint"] },
+    "assocentity": { "name": "Associative entity", "full": "Associative entity", "what": "Many-to-many becomes two one-to-many relationships through an associative entity.", "slide": 12, "plain": "The sign-up sheet between students and courses.", "background": "Other books call it a junction table. On the slide it is ENROLLMENT.", "related": ["fk", "normalization"] },
+    "trustboundary": { "name": "Trust boundary", "full": "Trust boundary", "what": "Trust boundaries: identify what cannot be trusted", "slide": 32, "plain": "The border between what the user controls and what you control.", "background": "On the slide it is the line between the browser and the server.", "related": ["authz", "paramq"] },
+    "sqli": { "name": "SQL injection", "full": "SQL injection", "what": "SQL injection: what goes wrong when code and data mix", "slide": 33, "plain": "The user writes a command in the name field, and the database follows it.", "background": "Parameterized queries prevent it most directly.", "related": ["paramq", "sql"] },
+    "corrid": { "name": "Correlation / request ID", "full": "Correlation / request ID", "what": "Attach a correlation/request ID.", "slide": 28, "plain": "A receipt number for one failed request.", "background": "The user sees only the number. The team uses it to find the details in the log.", "related": ["authz"] },
+    "secretmanager": { "name": "Secret manager", "full": "Secret manager", "what": "Keep secrets out of source code and logs; use a secret manager where possible.", "slide": 35, "plain": "A safe for the passwords of the app itself.", "background": "The app asks the safe for the password when it needs it.", "related": ["leastpriv"] },
+    "runbook": { "name": "Incident runbook", "full": "Incident runbook", "what": "Include recovery objectives, retention, encryption, access restrictions, and incident runbooks.", "slide": 36, "plain": "The emergency card on the wall.", "background": "It says what to do, step by step, when something goes wrong.", "related": ["defenseindepth"] }
   }
 }

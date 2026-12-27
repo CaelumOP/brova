@@ -27,7 +27,7 @@
         "title": "Server-Side Model & PHP Basics",
         "intro": "How client and server split the work, how a request flows through PHP, and how PHP tags, variables, and output work."
       },
-      "title": "Front End vs Back End & How a Server Request Works",
+      "title": "Front End vs Back End, the Server Request & a First Look at PHP",
       "blocks": [
         {
           "slide": 2,
@@ -62,6 +62,14 @@
         },
         {
           "extra": "<p><b>Why “thinner”?</b> JavaScript now builds the page inside the browser, so the server no longer has to. The server mostly answers with data.</p>"
+        },
+        {
+          "slide": 7,
+          "title": "Spotlight: PHP",
+          "html": "<ul><li>Dynamically typed language</li><li>Can be embedded directly within HTML (like ASP)</li><li>Supports object-oriented features: classes and inheritance</li><li>Originally “Personal Home Pages”; now “{php|PHP: Hypertext Preprocessor}” (a recursive acronym)</li></ul><p>Most popular: PHP, ASP.NET, Ruby on Rails, and Node.js — this chapter focuses on PHP.</p>"
+        },
+        {
+          "extra": "<p><b>Dynamically typed</b> means that you never write the type. PHP looks at the value and decides.</p><p><b>Recursive acronym</b> means that the name contains itself: the first letter of PHP stands for the word PHP.</p>"
         },
         {
           "slide": 8,
@@ -116,17 +124,9 @@
       "title": "PHP Tags, Variables, Data Types & Constants",
       "blocks": [
         {
-          "slide": 7,
-          "title": "Spotlight: PHP",
-          "html": "<ul><li>Dynamically typed language</li><li>Can be embedded directly within HTML (like ASP)</li><li>Supports object-oriented features: classes and inheritance</li><li>Originally “Personal Home Pages”; now “{php|PHP: Hypertext Preprocessor}” (a recursive acronym)</li></ul><p>Most popular: PHP, ASP.NET, Ruby on Rails, and Node.js — this chapter focuses on PHP.</p>"
-        },
-        {
           "slide": 10,
           "title": "PHP Language Fundamentals",
           "html": "<ul><li><b>Dynamically typed</b><br>Like JavaScript: a variable can hold a number, then a string, then an object. Optional static typing exists for function return and parameter types.</li><li><b>Object-oriented</b><br>Classes and functions work like C++, C#, and Java.</li><li><b>Familiar syntax</b><br>Loops, conditionals, and assignment look just like JavaScript.</li><li><b>What is different?</b><br>Functions, classes, and how variables are defined.</li></ul>"
-        },
-        {
-          "extra": "<p><b>Dynamically typed</b> means that you never write the type. PHP looks at the value and decides.</p><p><b>Recursive acronym</b> means that the name contains itself: the first letter of PHP stands for the word PHP.</p>"
         },
         {
           "slide": 11,
@@ -648,7 +648,7 @@
     },
     {
       "id": "s6",
-      "title": "Was Any Data Sent? Form Arrays & header()",
+      "title": "Was Any Data Sent? & Form Arrays",
       "blocks": [
         {
           "slide": 38,
@@ -666,25 +666,15 @@
         },
         {
           "extra": "<p>Without <code>[]</code>, all the checked values go into one box, and each new value replaces the last one. With <code>[]</code>, every value gets its own box.</p>"
-        },
-        {
-          "slide": 47,
-          "title": "Working with the HTTP Header",
-          "html": "<div class=\"note\"><b>Key rule:</b> header() changes the response header, so call it BEFORE any output (echo or HTML).</div><p><b>{redirect|Redirect} with the Location header</b></p><pre>&lt;?php\nif (!isset($_GET[\"id\"])) &#123;\n  header(\"Location: error.php\");\n&#125;\n?&gt;</pre><table><thead><tr><th>Browser</th><th></th><th>Server</th></tr></thead><tbody><tr><td></td><td>1 GET somepage.php →</td><td></td></tr><tr><td></td><td>← 2 Location: error.php</td><td></td></tr><tr><td></td><td>3 GET error.php →</td><td></td></tr></tbody></table><p>A redirect = one extra round trip (Figure 12.28)</p><div class=\"note\"><b>Content-Type header:</b> tells the browser what kind of data it receives (a {mime|MIME type}). PHP sends text/html by default – change it with header() to return JSON or images.</div>",
-          "notes": "<p>echo adds content after the HTTP response header, so header() must run first. Location forces the browser to make a new request (step 2 is the server answering with a redirect status, e.g. 308 Permanent Redirect). Add exit(); after a redirect so the rest of the script does not run.</p>",
-          "fix": "<p>308 is only one example. When you write only <code>header(\"Location: ...\")</code>, PHP sends status 302, which is a temporary redirect.</p>"
-        },
-        {
-          "extra": "<p>The server never opens <code>error.php</code> by itself. It only answers “go there”, and the browser asks again. That second question is the extra round trip.</p>"
         }
       ],
       "cue": {
-        "q": "Why name=\"day[]\" and not name=\"day\"? And what is the key rule for header()?",
+        "q": "What does isset() ask? And why name=\"day[]\" and not name=\"day\"?",
         "a": [
-          "With name=\"day\", $_GET[\"day\"] keeps only the LAST checked value. With name=\"day[]\", PHP builds an array of all checked values.",
-          "header() changes the response header, so call it BEFORE any output (echo or HTML)."
+          "isset(): does the field have a value?",
+          "With name=\"day\", $_GET[\"day\"] keeps only the LAST checked value. With name=\"day[]\", PHP builds an array of all checked values."
         ],
-        "slide": [39, 47]
+        "slide": [38, 39]
       },
       "check": {
         "type": "mc",
@@ -770,7 +760,7 @@
     },
     {
       "id": "s8",
-      "title": "Error Handling, Audit Logs, Alerting & Admin Security",
+      "title": "Error Handling, Audit Logs, Alerting, Admin Security & header()",
       "blocks": [
         {
           "slide": 44,
@@ -800,18 +790,29 @@
           "extra": "<p><b>Privilege escalation</b> means getting more rights than you should have, for example when a normal user becomes an admin.</p>"
         },
         {
+          "slide": 47,
+          "title": "Working with the HTTP Header",
+          "html": "<div class=\"note\"><b>Key rule:</b> header() changes the response header, so call it BEFORE any output (echo or HTML).</div><p><b>{redirect|Redirect} with the Location header</b></p><pre>&lt;?php\nif (!isset($_GET[\"id\"])) &#123;\n  header(\"Location: error.php\");\n&#125;\n?&gt;</pre><table><thead><tr><th>Browser</th><th></th><th>Server</th></tr></thead><tbody><tr><td></td><td>1 GET somepage.php →</td><td></td></tr><tr><td></td><td>← 2 Location: error.php</td><td></td></tr><tr><td></td><td>3 GET error.php →</td><td></td></tr></tbody></table><p>A redirect = one extra round trip (Figure 12.28)</p><div class=\"note\"><b>Content-Type header:</b> tells the browser what kind of data it receives (a {mime|MIME type}). PHP sends text/html by default – change it with header() to return JSON or images.</div>",
+          "notes": "<p>echo adds content after the HTTP response header, so header() must run first. Location forces the browser to make a new request (step 2 is the server answering with a redirect status, e.g. 308 Permanent Redirect). Add exit(); after a redirect so the rest of the script does not run.</p>",
+          "fix": "<p>308 is only one example. When you write only <code>header(\"Location: ...\")</code>, PHP sends status 302, which is a temporary redirect.</p>"
+        },
+        {
+          "extra": "<p>The server never opens <code>error.php</code> by itself. It only answers “go there”, and the browser asks again. That second question is the extra round trip.</p>"
+        },
+        {
           "slide": 48,
           "title": "Key Takeaways",
           "html": "<ul><li>{frontend|Front end} = presentation; {backend|back end} = data, security, and external services</li><li>PHP code goes inside &lt;?php ?&gt; in a .php file; only HTML reaches the browser</li><li>Variables start with $, are loosely typed, and case sensitive; constants use define()</li><li>Output with echo or &lt;?= ?&gt;, join strings with ( . ), and format with printf()</li><li>Control flow works like JavaScript; include / require reuse code across pages</li><li>Functions use the function keyword; arrays are ordered key-value maps</li><li>Classes: new, -&gt;, __construct(), $this-&gt; (current object), and {selfstatic|self::} (static)</li><li>$_GET / $_POST hold form data; check with isset() and always {sanitize|sanitize user input}</li></ul>"
         }
       ],
       "cue": {
-        "q": "What may the user see when an error happens, and how do you protect the audit logs?",
+        "q": "What may the user see when an error happens, how do you protect the audit logs, and what is the key rule for header()?",
         "a": [
           "Show a generic message – NEVER system or debug errors (they leak data)",
-          "Protect the logs: store them on a separate system – exposed logs are a gold mine for attackers"
+          "Protect the logs: store them on a separate system – exposed logs are a gold mine for attackers",
+          "header() changes the response header, so call it BEFORE any output (echo or HTML)."
         ],
-        "slide": 44
+        "slide": [44, 47]
       },
       "check": {
         "type": "mc",
