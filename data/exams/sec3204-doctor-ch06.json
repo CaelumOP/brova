@@ -1,0 +1,137 @@
+{
+  "title": "Chapter 6: Security Policies",
+  "group": "doctor",
+  "course": "SEC3204",
+  "semester": "first-2026-27",
+  "description": "The “Think first” questions and the code review challenge.",
+  "date": "2026-12-27",
+  "questions": [
+    {
+      "type": "open",
+      "topic": "Think first. Then reveal the explanation.",
+      "intro": "What is wrong?",
+      "question": "An array has 3 elements. Which indexes are valid, and what happens on the last line?",
+      "code": "int numbers[3] = {10, 20, 30};\nnumbers[3] = 40;",
+      "codeLanguage": "c",
+      "explanation": "The valid indexes are 0, 1, and 2. The line uses index 3, which is outside the array: an out-of-bounds access (spatial memory-safety error). In C, the result is undefined behavior; do not assume it will always crash.\n\nSafer approach: check the index is at least 0 and less than 3 before accessing the array."
+    },
+    {
+      "type": "open",
+      "topic": "Think first. Then reveal the explanation.",
+      "intro": "Predict the output",
+      "question": "What will the two print calls display? Explain your reasoning.",
+      "code": "void revise(int age) { age = 21; }\nvoid adjust(int *p) { *p = 21; }\n\nint age = 20;\nrevise(age);\nprintf(\"%d\", age);\nadjust(&age);\nprintf(\"%d\", age);",
+      "codeLanguage": "c",
+      "explanation": "The first print is 20: the function received a copy of the integer. The second is 21: the function received the address, and *p changes the original variable at that address."
+    },
+    {
+      "type": "open",
+      "topic": "Think first. Then reveal the explanation.",
+      "intro": "What will the program print?",
+      "question": "Follow each assignment carefully. What are the final values of score and snapshot?",
+      "code": "int score = 12;\nint *link = &score;\nint snapshot = *link;\n\n*link = snapshot / 2;\nsnapshot = score + 1;\nprintf(\"%d %d\", score, snapshot);",
+      "codeLanguage": "c",
+      "explanation": "The output is 6 7. First, *link reads the value of score, so snapshot becomes 12. Then *link = snapshot / 2 changes score to 6. Finally, snapshot = score + 1 makes snapshot equal 7."
+    },
+    {
+      "type": "open",
+      "topic": "Think first. Then reveal the explanation.",
+      "intro": "Could we do this without a pointer?",
+      "question": "If the change happens right here, is a pointer needed?",
+      "code": "int age = 20;\nage = 21;",
+      "codeLanguage": "c",
+      "explanation": "No pointer is needed. Change the variable directly when you are working with it in the same scope. A pointer is useful when you need to pass the original variable’s address—such as to a C function that must modify it—or when working with dynamically allocated data and data structures."
+    },
+    {
+      "type": "open",
+      "topic": "Think first. Then reveal the explanation.",
+      "intro": "What are malloc and sizeof?",
+      "question": "In this line, which name belongs to the programmer, and what do the function and operator do?",
+      "code": "int *item = malloc(sizeof *item);",
+      "codeLanguage": "c",
+      "explanation": "item is a programmer-chosen variable name. malloc is a C library function that requests memory and returns its address. sizeof is a C operator that gives the size in bytes of its operand; here it requests enough space for the type pointed to by item. Always check whether malloc returned NULL, and release the allocation when finished."
+    },
+    {
+      "type": "open",
+      "topic": "Think first. Then reveal the explanation.",
+      "intro": "Which safety property is at risk?",
+      "question": "Classify A, B, and C. Each code fragment illustrates a different issue.",
+      "code": "A. Object x = new Truck();\n   SmallCar y = (SmallCar) x;\n\nB. free(item);\n   printf(\"%d\", *item);\n\nC. int ids[4];\n   ids[4] = 100;",
+      "codeLanguage": "java",
+      "explanation": "A: Type safety — the program treats a Truck as a SmallCar. B: Temporal memory safety — it uses memory after it has been freed. C: Spatial memory safety — a four-element array has indexes 0 through 3, so index 4 is outside its bounds."
+    },
+    {
+      "type": "mc",
+      "topic": "Code review challenge",
+      "question": "What is the main safety issue in this code?",
+      "code": "int seats[3] = {0, 0, 0};\nseats[3] = 1;",
+      "codeLanguage": "c",
+      "options": [
+        "Spatial memory safety: the index is outside the array.",
+        "Temporal memory safety: the array has been released.",
+        "Type safety: the value has the wrong type.",
+        "Memory isolation: another process owns the array."
+      ],
+      "correct": "A",
+      "explanation": "The line uses index 3, which is outside the array: an out-of-bounds access (spatial memory-safety error)."
+    },
+    {
+      "type": "mc",
+      "topic": "Code review challenge",
+      "question": "What are the two values printed, in order?",
+      "code": "void revise(int n) { n = 7; }\nvoid adjust(int *n) { *n = 7; }\n\nint points = 4;\nrevise(points);\nprintf(\"%d \", points);\nadjust(&points);\nprintf(\"%d\", points);",
+      "codeLanguage": "c",
+      "options": [
+        "7 7",
+        "4 7",
+        "4 4",
+        "The program cannot compile because pointers cannot be passed to functions."
+      ],
+      "correct": "B",
+      "explanation": "revise received a copy of the integer, so points stays 4. adjust received the address, and *n changes the original variable at that address to 7."
+    },
+    {
+      "type": "mc",
+      "topic": "Code review challenge",
+      "question": "Which condition correctly protects this four-element array before accessing it?",
+      "code": "int ids[4];\n// check i before using ids[i]",
+      "codeLanguage": "c",
+      "options": [
+        "if (i >= 0 && i <= 4)",
+        "if (i > 0 && i < 4)",
+        "if (i >= 0 && i < 4)",
+        "if (i < 4)"
+      ],
+      "correct": "C",
+      "explanation": "A four-element array has indexes 0 through 3, so check that the index is at least 0 and less than 4 before accessing the array."
+    },
+    {
+      "type": "mc",
+      "topic": "Code review challenge",
+      "question": "What is the main risk in this code?",
+      "code": "class SmallCar { }\nclass Truck { }\n\nObject vehicle = new Truck();\nSmallCar car = (SmallCar) vehicle;",
+      "codeLanguage": "java",
+      "options": [
+        "Spatial safety: the object is outside an array boundary.",
+        "Type safety: a Truck is treated as a SmallCar.",
+        "Temporal safety: the object was already freed.",
+        "Memory isolation: the object belongs to a different process."
+      ],
+      "correct": "B",
+      "explanation": "Type safety: the program treats a Truck as a SmallCar."
+    },
+    {
+      "type": "mc",
+      "topic": "Code review challenge",
+      "question": "Which of the following statements best describes the relationship between Type Safety and Memory Safety in software security?",
+      "options": [
+        "Type safety and memory safety are identical concepts that address the same security risks.",
+        "They address different security risks and complement each other to build secure software.",
+        "Standard functional testing with normal inputs is sufficient to verify both type and memory safety.",
+        "Achieving type safety automatically eliminates all memory corruption vulnerabilities."
+      ],
+      "correct": "B",
+      "explanation": "Memory safety is about where and when data is accessed. Type safety is about what kind of data is being used and which operations make sense for it."
+    }
+  ]
+}

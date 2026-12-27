@@ -1,0 +1,329 @@
+{
+  "title": "Chapter 10: Vulnerability Review",
+  "group": "doctor",
+  "course": "SEC3204",
+  "semester": "first-2026-27",
+  "description": "All 24 questions of the review.",
+  "date": "2026-12-27",
+  "questions": [
+    {
+      "type": "multi",
+      "topic": "Insecure Password Storage",
+      "question": "A password database has been exposed. Which choices are suitable for storing passwords safely? Select all that apply.",
+      "code": "String stored = passwordHasher.hash(password);",
+      "codeLanguage": "java",
+      "options": [
+        "Argon2id",
+        "bcrypt",
+        "scrypt",
+        "PBKDF2",
+        "MD5",
+        "SHA-1",
+        "AES-GCM encryption"
+      ],
+      "correct": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "explanation": "Use a slow password-hashing algorithm such as Argon2id, bcrypt, scrypt, or PBKDF2. Passwords should be hashed, not reversibly encrypted; avoid fast hashes such as MD5 and SHA-1."
+    },
+    {
+      "type": "tf",
+      "topic": "User / Account Enumeration",
+      "question": "True or False: These different messages can reveal whether a username exists.",
+      "code": "if (!userExists) return \"Account not found\";\nif (!passwordMatches) return \"Wrong password\";",
+      "codeLanguage": "java",
+      "correct": true,
+      "explanation": "True. The first message confirms that the account does not exist, while the second suggests that it does."
+    },
+    {
+      "type": "mc",
+      "topic": "Brute-Force and Credential Guessing",
+      "question": "Which one-line check helps limit repeated login guesses?",
+      "options": [
+        "if (!loginRateLimiter.allow(userId, sourceIp)) rejectTemporarily();",
+        "if (password.length() >= 8) allowUnlimitedAttempts();",
+        "logger.info(\"Login attempt\");",
+        "Thread.sleep(100);"
+      ],
+      "correct": "A",
+      "explanation": "A rate limiter can restrict repeated attempts for an account and source. Combine it with monitoring and MFA."
+    },
+    {
+      "type": "mc",
+      "topic": "Weak or Predictable Session IDs",
+      "question": "Assume secureRandom is a java.security.SecureRandom object and sessionIdBytes is a byte array. Which line uses it to generate unpredictable session ID bytes?",
+      "options": [
+        "secureRandom.nextBytes(sessionIdBytes);",
+        "new Random().nextBytes(sessionIdBytes);",
+        "sessionId = userId + System.currentTimeMillis();",
+        "sessionId = \"session-\" + counter++;"
+      ],
+      "correct": "A",
+      "explanation": "SecureRandom is designed for security-sensitive random values. In real applications, prefer the framework's session management rather than implementing session IDs yourself."
+    },
+    {
+      "type": "mc",
+      "topic": "Insecure Session Cookie Settings",
+      "question": "Which cookie setting includes the three protective attributes discussed in this lesson?",
+      "options": [
+        "Set-Cookie: SESSION=…; Secure; HttpOnly; SameSite=Lax",
+        "Set-Cookie: SESSION=…",
+        "Set-Cookie: SESSION=…; SameSite=None",
+        "Set-Cookie: SESSION=…; HttpOnly"
+      ],
+      "correct": "A",
+      "explanation": "Secure limits sending to HTTPS, HttpOnly blocks JavaScript from reading the cookie, and SameSite=Lax reduces sending it with many cross-site requests."
+    },
+    {
+      "type": "mc",
+      "topic": "Insecure Session Cookie Settings",
+      "question": "What does the HttpOnly cookie attribute do?",
+      "options": [
+        "It prevents client-side JavaScript from reading the cookie.",
+        "It encrypts the database password.",
+        "It blocks every request from another website.",
+        "It makes the session last forever."
+      ],
+      "correct": "A",
+      "explanation": "HttpOnly helps prevent scripts running in the page from reading the cookie. It does not stop every kind of attack."
+    },
+    {
+      "type": "mc",
+      "topic": "Insecure Session Cookie Settings",
+      "question": "What is the main purpose of SameSite=Lax on a session cookie?",
+      "options": [
+        "It reduces sending the cookie with many requests initiated by other sites, helping mitigate CSRF.",
+        "It prevents JavaScript from reading the cookie.",
+        "It forces the cookie to be sent only over HTTPS.",
+        "It encrypts the cookie value."
+      ],
+      "correct": "A",
+      "explanation": "SameSite controls when cookies accompany cross-site requests. Secure is the attribute that restricts transmission to HTTPS; HttpOnly restricts script access."
+    },
+    {
+      "type": "mc",
+      "topic": "Missing Session Timeout",
+      "question": "In a Java Servlet application, which line sets the session to expire after 15 minutes of inactivity?",
+      "options": [
+        "session.setMaxInactiveInterval(15 * 60);",
+        "session.setMaxInactiveInterval(-1);",
+        "session.setMaxInactiveInterval(0);",
+        "session.setMaxInactiveInterval(15 * 60 * 60 * 24 * 365);"
+      ],
+      "correct": "A",
+      "explanation": "The Servlet API measures this interval in seconds, so 15 × 60 sets a 15-minute idle timeout. A non-positive value commonly means no timeout."
+    },
+    {
+      "type": "mc",
+      "topic": "SQL Injection",
+      "question": "Which line begins a parameterized query instead of joining user input into SQL text?",
+      "options": [
+        "PreparedStatement p = c.prepareStatement(\"SELECT * FROM users WHERE email = ?\");",
+        "String sql = \"SELECT * FROM users WHERE email='\" + email + \"'\";",
+        "String sql = \"... WHERE email='\" + escape(email) + \"'\";",
+        "Statement s = c.createStatement();"
+      ],
+      "correct": "A",
+      "explanation": "The question mark is a parameter placeholder. Bind the email with setString before executing the query."
+    },
+    {
+      "type": "mc",
+      "topic": "Cross-Site Scripting (XSS)",
+      "question": "Which one-line statement displays user input as plain text?",
+      "options": [
+        "element.textContent = userInput;",
+        "element.innerHTML = userInput;",
+        "document.write(userInput);",
+        "element.insertAdjacentHTML(\"beforeend\", userInput);"
+      ],
+      "correct": "A",
+      "explanation": "textContent treats the value as text. The other examples interpret the value as HTML."
+    },
+    {
+      "type": "mc",
+      "topic": "Cross-Site Scripting (XSS)",
+      "question": "What is the central cause of cross-site scripting (XSS)?",
+      "options": [
+        "Untrusted input is interpreted by the browser as active HTML or script.",
+        "The server stores passwords using a slow hash.",
+        "A database query uses a parameter placeholder.",
+        "A session expires after inactivity."
+      ],
+      "correct": "A",
+      "explanation": "XSS occurs when untrusted data reaches a browser context where it is interpreted as active content instead of harmless text."
+    },
+    {
+      "type": "tf",
+      "topic": "Broken Access Control / IDOR",
+      "question": "True or False: This code has an IDOR risk because it returns a booking without checking who owns it.",
+      "code": "Booking b = bookingRepository.findById(id);\nreturn b;",
+      "codeLanguage": "java",
+      "correct": true,
+      "explanation": "True. A user may change the ID and access another user's booking unless the server checks ownership."
+    },
+    {
+      "type": "tf",
+      "topic": "Broken Access Control / IDOR",
+      "question": "True or False: This code still allows a user to retrieve another user's booking.",
+      "code": "Booking b = bookingRepository.findById(id);\nif (!b.ownerId().equals(currentUser.id())) deny();\nreturn b;",
+      "codeLanguage": "java",
+      "correct": false,
+      "explanation": "False, assuming currentUser is authenticated and trusted. The code checks that the booking belongs to that user before returning it."
+    },
+    {
+      "type": "mc",
+      "topic": "Path Traversal",
+      "question": "What is the main risk in the following code?",
+      "code": "Path file = baseDir.resolve(userFileName);\nreturn Files.readAllBytes(file);",
+      "codeLanguage": "java",
+      "options": [
+        "It may cause a memory leak when reading large files.",
+        "It may let a user access files outside the intended directory.",
+        "It may cause SQL injection.",
+        "It may prevent users from downloading their own files."
+      ],
+      "correct": "B",
+      "explanation": "B. The server uses a user-controlled path without verifying that the resolved file stays inside the permitted directory."
+    },
+    {
+      "type": "mc",
+      "topic": "Server-Side Request Forgery (SSRF)",
+      "question": "What is the main risk in the following code?",
+      "code": "URL url = new URL(request.getParameter(\"url\"));\nreturn fetch(url);",
+      "codeLanguage": "java",
+      "options": [
+        "The server may crash when the URL is too long.",
+        "An attacker may make the server send requests to internal services, such as localhost or a cloud metadata service.",
+        "It may allow SQL injection through the URL parameter.",
+        "It may slow down page loading for other users."
+      ],
+      "correct": "B",
+      "explanation": "B. The server may be tricked into making a request to a destination the visitor cannot access directly. This is SSRF."
+    },
+    {
+      "type": "mc",
+      "topic": "Server-Side Request Forgery (SSRF)",
+      "question": "Which measure gives the strongest protection against this SSRF risk?",
+      "options": [
+        "Block only URLs containing the word localhost.",
+        "Hide server error messages from the user.",
+        "Allow-list required hosts, restrict schemes and ports, and limit outbound network access.",
+        "Run the fetch request with administrator privileges."
+      ],
+      "correct": "C",
+      "explanation": "An allow-list and network egress limits restrict where the server can connect. Checking only for the word localhost is easy to bypass."
+    },
+    {
+      "type": "mc",
+      "topic": "Insecure Deserialization",
+      "question": "What is the main risk in the following code?",
+      "code": "ObjectInputStream in = new ObjectInputStream(request.getInputStream());\nObject value = in.readObject();",
+      "codeLanguage": "java",
+      "options": [
+        "The request body may be too large to read into memory.",
+        "Crafted serialized data may trigger unsafe behavior through vulnerable classes or create an unexpected object state.",
+        "It necessarily causes XSS in the response.",
+        "It prevents the server from reading JSON requests."
+      ],
+      "correct": "B",
+      "explanation": "B. Deserializing untrusted data into arbitrary Java objects can be dangerous, especially when vulnerable classes are available."
+    },
+    {
+      "type": "mc",
+      "topic": "Insecure Deserialization",
+      "question": "Which code pattern is the unsafe deserialization example?",
+      "options": [
+        "new ObjectInputStream(request.getInputStream()).readObject();",
+        "json.readValue(body, BookingRequest.class);",
+        "validate(bookingRequest);",
+        "request.getParameter(\"guestName\");"
+      ],
+      "correct": "A",
+      "explanation": "ObjectInputStream.readObject reconstructs serialized Java objects from the request. Prefer a fixed data format and a known request type, then validate its fields."
+    },
+    {
+      "type": "mc",
+      "topic": "Hard-Coded or Exposed Secrets",
+      "question": "Why is this unsafe if it is included in browser JavaScript?",
+      "code": "const API_SECRET = \"live-secret-value\";",
+      "codeLanguage": "javascript",
+      "options": [
+        "Visitors can inspect the JavaScript and copy the secret.",
+        "JavaScript automatically encrypts the secret.",
+        "The browser hides the value from its user.",
+        "The secret becomes a password hash."
+      ],
+      "correct": "A",
+      "explanation": "A. Code sent to the browser can be inspected. Keep privileged secrets on the server in a managed secret store."
+    },
+    {
+      "type": "mc",
+      "topic": "Weak Cryptography or Insecure Configuration",
+      "question": "Which Java transformation is the safer choice here for authenticated encryption, when used correctly with a unique nonce?",
+      "options": [
+        "Cipher.getInstance(\"AES/GCM/NoPadding\")",
+        "Cipher.getInstance(\"AES/ECB/PKCS5Padding\")",
+        "Cipher.getInstance(\"DES/ECB/NoPadding\")",
+        "Cipher.getInstance(\"AES/ECB/NoPadding\")"
+      ],
+      "correct": "A",
+      "explanation": "AES-GCM provides confidentiality and an authentication tag. Use a unique nonce with the same key and a vetted cryptography library."
+    },
+    {
+      "type": "mc",
+      "topic": "Security Misconfiguration",
+      "question": "A production site exposes /db-console publicly and uses database user sa with an empty password. What is the main problem?",
+      "options": [
+        "The console and weak default credentials may let unauthorized visitors access the database.",
+        "The database will automatically encrypt every record.",
+        "The site cannot use HTTPS.",
+        "The configuration prevents all users from logging in."
+      ],
+      "correct": "A",
+      "explanation": "A. Public administrative tools and empty default passwords are unsafe production settings. Disable or restrict the console and set strong credentials."
+    },
+    {
+      "type": "mc",
+      "topic": "Unauthenticated API Data Exposure",
+      "question": "What is the main risk in this endpoint?",
+      "code": "GET /api/bookings\nreturn bookingRepository.findAll();",
+      "options": [
+        "Any visitor may receive private booking records because authentication and access checks are missing.",
+        "The endpoint hashes all booking data.",
+        "It only affects the visual layout of the page.",
+        "It prevents the database from accepting new bookings."
+      ],
+      "correct": "A",
+      "explanation": "A. Protect the endpoint with authentication where required, then return only records and fields the current user is allowed to see."
+    },
+    {
+      "type": "mc",
+      "topic": "Buffer Overflow / Out-of-Bounds Access",
+      "question": "Assume buffer has 8 elements, indexed 0 through 7. Which line checks the index before writing?",
+      "options": [
+        "if (index >= 0 && index < 8) buffer[index] = value;",
+        "buffer[index] = value;",
+        "if (index < 8) buffer[index] = value;",
+        "if (index >= 0) buffer[index] = value;"
+      ],
+      "correct": "A",
+      "explanation": "The condition checks both limits: index must not be negative and must be less than 8."
+    },
+    {
+      "type": "mc",
+      "topic": "Type Confusion",
+      "question": "Which code checks that account is a Student before using Student-specific behavior?",
+      "options": [
+        "Student s = (Student) account; showGrade(s);",
+        "if (account instanceof Student) { showGrade((Student) account); } else { reject(); }",
+        "showGrade((Student) getGuestAccount());",
+        "Object value = account; showGrade((Student) value);"
+      ],
+      "correct": "B",
+      "explanation": "The instanceof check verifies the runtime type before the cast and use. A checked conversion should fail safely when the value is not a Student."
+    }
+  ]
+}

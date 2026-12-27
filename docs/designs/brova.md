@@ -136,6 +136,8 @@ The file name is the exam ID: `data/exams/<id>.json`. The ID must match `EXAM_ID
 ├── title: string, non-empty
 ├── course: a course code listed in config.json (e.g. "SEC3302")
 ├── semester: a semester id listed in config.json (e.g. "first-2026-27")
+├── group: optional "doctor": a lecturer's own questions. Listed under "Doctor's questions" on
+│          the course page, in file-name order, and not counted as a mock exam
 ├── description: string (may be empty)
 ├── date: "YYYY-MM-DD" (orders exams within a course, newest first)
 └── questions: array, at least 1. A question's number is its 1-based position.

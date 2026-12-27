@@ -69,6 +69,10 @@ const homeLink = () => withAsOf("./");
 const archiveLink = () => withAsOf("./?view=archive");
 const courseLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code })}`);
 const courseAllLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code, view: "all" })}`);
+// The doctor's own question sets are exam files with "group": "doctor". They get their own
+// section on the course page and are not counted as mock exams.
+const examsOf = (manifest, code) => manifest.exams.filter((e) => e.course === code && !e.group);
+const doctorSetsOf = (manifest, code) => manifest.exams.filter((e) => e.course === code && e.group === "doctor");
 const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
 const chapterLink = (code, n) => `study/chapter?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
 const practiceLink = (code, mode) => {
@@ -269,11 +273,12 @@ function renderHome(manifest, study, state) {
       course,
       chapters: sc?.chapters ?? [],
       finalChapters: Array.isArray(sc?.finalChapters) ? sc.finalChapters : null,
-      exams: manifest.exams.filter((e) => e.course === course.code),
+      exams: examsOf(manifest, course.code),
+      doctorSets: doctorSetsOf(manifest, course.code),
     };
   });
-  const ready = courses.filter((c) => c.chapters.length || c.exams.length);
-  const empty = courses.filter((c) => !c.chapters.length && !c.exams.length);
+  const ready = courses.filter((c) => c.chapters.length || c.exams.length || c.doctorSets.length);
+  const empty = courses.filter((c) => !c.chapters.length && !c.exams.length && !c.doctorSets.length);
 
   const totalChapters = courses.reduce((sum, c) => sum + c.chapters.filter((ch) => !ch.label).length, 0);
   const totalExams = courses.reduce((sum, c) => sum + c.exams.length, 0);
@@ -318,7 +323,7 @@ function renderHome(manifest, study, state) {
         const archIds = new Set(state.archived.map((s) => s.id));
         const archCourses = manifest.courses.filter((c) => c.semester && archIds.has(c.semester));
         const archChapters = archCourses.reduce((sum, c) => sum + chaptersOf(study, c.code).filter((ch) => !ch.label).length, 0);
-        const archExams = manifest.exams.filter((e) => archCourses.some((c) => c.code === e.course)).length;
+        const archExams = archCourses.reduce((sum, c) => sum + examsOf(manifest, c.code).length, 0);
         const metaParts = [plural(archCourses.length, "course")];
         if (archChapters) metaParts.push(plural(archChapters, "chapter"));
         if (archExams) metaParts.push(plural(archExams, "exam"));
@@ -368,7 +373,8 @@ function renderArchive(manifest, study, state) {
           course,
           chapters: sc?.chapters ?? [],
           finalChapters: null,
-          exams: manifest.exams.filter((e) => e.course === course.code),
+          exams: examsOf(manifest, course.code),
+          doctorSets: doctorSetsOf(manifest, course.code),
         };
       });
     return el("section", { class: "course-block" },
@@ -380,7 +386,7 @@ function renderArchive(manifest, study, state) {
   main.replaceChildren(header, back, ...sections);
 }
 
-function courseRow({ course, chapters, finalChapters, exams }) {
+function courseRow({ course, chapters, finalChapters, exams, doctorSets }) {
   const parts = [];
   const numbered = chapters.filter((ch) => !ch.label).length;
   if (finalChapters?.length) {
@@ -389,6 +395,7 @@ function courseRow({ course, chapters, finalChapters, exams }) {
   }
   if (numbered) parts.push(plural(numbered, "chapter"));
   if (exams.length) parts.push(plural(exams.length, "exam"));
+  if (doctorSets.length) parts.push("doctor’s questions");
   const isEmpty = parts.length === 0;
   const mastery = courseMastery(course.code, chapters, exams);
 
@@ -417,7 +424,8 @@ function renderCourse(manifest, study, course, state) {
   const isArchived = Boolean(archivedSem);
   const finalSet = !isArchived && Array.isArray(sc?.finalChapters) && sc.finalChapters.length ? new Set(sc.finalChapters) : null;
   const showAll = Boolean(finalSet && view === "all");
-  const exams = manifest.exams.filter((e) => e.course === course.code);
+  const exams = examsOf(manifest, course.code);
+  const doctorSets = doctorSetsOf(manifest, course.code);
   document.title = showAll ? `All chapters · ${course.name.en} — Brova · بروفة` : `${course.name.en} — Brova · بروفة`;
 
   const crumb = (child, last = false) => el("li", {}, child, last ? null : el("span", { class: "crumb-sep", "aria-hidden": "true" }, "/"));
@@ -555,6 +563,11 @@ function renderCourse(manifest, study, course, state) {
       el("ul", { class: "ledger chapter-ledger" }, shown.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
   }
 
+  if (doctorSets.length && !showAll) {
+    const beforeStudy = blocks.findIndex((block) => block.id === "study");
+    blocks.splice(beforeStudy < 0 ? blocks.length : beforeStudy, 0, doctorSection(doctorSets));
+  }
+
   const sections = [];
   if (exams.length && !showAll) {
     sections.push(...manifest.semesters
@@ -584,6 +597,15 @@ function renderCourse(manifest, study, course, state) {
   main.replaceChildren(header, ...blocks);
   if (sections.length) openSemester(sections);
   renderBadges(manifest);
+}
+
+function doctorSection(sets) {
+  return el("section", { class: "course-block", id: "doctor" },
+    el("div", { class: "section-head" },
+      el("h2", {}, "Doctor’s questions"),
+      el("span", { class: "section-count" }, sets.length === 1 ? "1 quiz" : `${sets.length} quizzes`)),
+    el("p", { class: "block-note" }, "The questions from the doctor’s own files, word for word"),
+    el("ul", { class: "ledger exam-ledger" }, sets.map((set) => el("li", {}, examRow(set)))));
 }
 
 function prepCard(code, ch) {
@@ -618,7 +640,7 @@ function examRow(exam) {
     el("span", { class: "exam-info" },
       el("span", { class: "chapter-title" }, exam.title),
       exam.description ? el("span", { class: "row-desc" }, exam.description) : null,
-      el("span", { class: "row-meta" }, [`${exam.questionCount} questions`, ...exam.topics].join(" · "))),
+      el("span", { class: "row-meta" }, [`${exam.questionCount} questions`, ...(exam.group ? [] : exam.topics)].join(" · "))),
     el("span", { class: "exam-side" },
       el("span", { class: "card-badge" }),
       el("span", { class: "bar card-bar", hidden: true }, el("span", { class: "bar-fill" }))));

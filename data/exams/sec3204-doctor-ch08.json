@@ -1,0 +1,518 @@
+{
+  "title": "Chapter 8: Security Testing Methodologies",
+  "group": "doctor",
+  "course": "SEC3204",
+  "semester": "first-2026-27",
+  "description": "Every classification exercise and the final quiz.",
+  "date": "2026-12-27",
+  "questions": [
+    {
+      "type": "mc",
+      "topic": "Black-box, White-box, Gray-box",
+      "intro": "Classify the three situations below.",
+      "question": "A developer reviews the full source code and design documents of a payment module.",
+      "options": [
+        "Black-box",
+        "White-box",
+        "Gray-box"
+      ],
+      "correct": "B",
+      "explanation": "Full access to code and design."
+    },
+    {
+      "type": "mc",
+      "topic": "Black-box, White-box, Gray-box",
+      "intro": "Classify the three situations below.",
+      "question": "A tester receives a normal user account and the API documentation, but no source code.",
+      "options": [
+        "Black-box",
+        "White-box",
+        "Gray-box"
+      ],
+      "correct": "C",
+      "explanation": "Partial knowledge: account + docs, no code."
+    },
+    {
+      "type": "mc",
+      "topic": "Black-box, White-box, Gray-box",
+      "intro": "Classify the three situations below.",
+      "question": "An external company tests a public website. They receive only the URL.",
+      "options": [
+        "Black-box",
+        "White-box",
+        "Gray-box"
+      ],
+      "correct": "A",
+      "explanation": "Only the URL = no inside knowledge."
+    },
+    {
+      "type": "mc",
+      "topic": "Understanding false positives",
+      "intro": "Classify each scanner result below.",
+      "question": "SAST reports a \"hard-coded password\" in a file. You check: it is a fake placeholder in a unit-test file that is never deployed.",
+      "options": [
+        "True Positive",
+        "False Positive",
+        "False Negative",
+        "True Negative"
+      ],
+      "correct": "B",
+      "explanation": "The tool raised an alarm, but there is no real risk."
+    },
+    {
+      "type": "mc",
+      "topic": "Understanding false positives",
+      "intro": "Classify each scanner result below.",
+      "question": "The scanner reports no problems. Later, an authorized pen test finds the admin page has no server-side role check.",
+      "options": [
+        "True Positive",
+        "False Positive",
+        "False Negative",
+        "True Negative"
+      ],
+      "correct": "C",
+      "explanation": "A real vulnerability existed but the tool missed it — the most dangerous outcome."
+    },
+    {
+      "type": "mc",
+      "topic": "Understanding false positives",
+      "intro": "Classify each scanner result below.",
+      "question": "SCA reports that a library has a known CVE. You confirm the vulnerable version is installed and the affected function is used.",
+      "options": [
+        "True Positive",
+        "False Positive",
+        "False Negative",
+        "True Negative"
+      ],
+      "correct": "A",
+      "explanation": "Real vulnerability, correctly reported."
+    },
+    {
+      "type": "mc",
+      "topic": "Understanding false positives",
+      "intro": "Classify each scanner result below.",
+      "question": "SAST warns that a function receives unvalidated input. You check: all input is already validated by a central validation layer before reaching it.",
+      "options": [
+        "True Positive",
+        "False Positive",
+        "False Negative",
+        "True Negative"
+      ],
+      "correct": "B",
+      "explanation": "The tool lacked context — the risk is already handled."
+    },
+    {
+      "type": "mc",
+      "topic": "Understanding false positives",
+      "intro": "Classify each scanner result below.",
+      "question": "A DAST scan of a static \"About us\" page reports nothing, and a manual review confirms the page has no input and no weaknesses.",
+      "options": [
+        "True Positive",
+        "False Positive",
+        "False Negative",
+        "True Negative"
+      ],
+      "correct": "D",
+      "explanation": "No vulnerability and no alarm — correct."
+    },
+    {
+      "type": "mc",
+      "topic": "Understanding false positives",
+      "intro": "Classify each scanner result below.",
+      "question": "DAST reports \"session cookie missing the Secure flag\". You check the response headers and confirm the flag is indeed missing.",
+      "options": [
+        "True Positive",
+        "False Positive",
+        "False Negative",
+        "True Negative"
+      ],
+      "correct": "A",
+      "explanation": "Verified real issue = true positive."
+    },
+    {
+      "type": "order",
+      "topic": "Phases of an authorized security assessment",
+      "question": "Click the phases in the correct order to fill the slots",
+      "options": [
+        "Planning & scoping",
+        "Information gathering",
+        "Discovery & scanning",
+        "Vulnerability analysis",
+        "Controlled validation",
+        "Reporting",
+        "Remediation & re-test"
+      ],
+      "explanation": "Notice that authorization comes first and re-testing comes last."
+    },
+    {
+      "type": "match",
+      "topic": "From security requirement to test case",
+      "question": "Select a requirement on the left, then the test case that verifies it on the right.",
+      "rows": [
+        {
+          "text": "R1 · Passwords must be stored securely.",
+          "correct": "C"
+        },
+        {
+          "text": "R2 · Accounts must lock after repeated failed logins.",
+          "correct": "E"
+        },
+        {
+          "text": "R3 · Only admins may access the admin panel.",
+          "correct": "A"
+        },
+        {
+          "text": "R4 · Sessions must expire after inactivity.",
+          "correct": "D"
+        },
+        {
+          "text": "R5 · Error messages must not reveal internal details.",
+          "correct": "B"
+        }
+      ],
+      "options": [
+        "Log in as a normal user, request the admin page directly and verify the server returns \"403 Forbidden\".",
+        "Trigger an invalid request and verify the response shows a generic message without stack traces or server paths.",
+        "Inspect the user table and confirm passwords are stored as salted hashes (e.g. bcrypt/Argon2), never as plain text.",
+        "Stay idle for longer than the timeout, then perform an action and verify the user must log in again.",
+        "Enter a wrong password 5 times and verify the account is temporarily locked and the event is logged."
+      ],
+      "explanation": "A good security test verifies a requirement."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling with STRIDE",
+      "intro": "Pick the STRIDE category for each design risk.",
+      "question": "The price of an item is sent from the browser and the server trusts it without checking.",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information disclosure",
+        "Denial of service",
+        "Elevation of privilege"
+      ],
+      "correct": "B",
+      "explanation": "Data can be modified = Tampering."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling with STRIDE",
+      "intro": "Pick the STRIDE category for each design risk.",
+      "question": "Error pages show internal details such as database names and server paths.",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information disclosure",
+        "Denial of service",
+        "Elevation of privilege"
+      ],
+      "correct": "D",
+      "explanation": "Leaking internal data = Information disclosure."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling with STRIDE",
+      "intro": "Pick the STRIDE category for each design risk.",
+      "question": "Users can log in with only a username; there is no password or second factor, so anyone can pretend to be someone else.",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information disclosure",
+        "Denial of service",
+        "Elevation of privilege"
+      ],
+      "correct": "A",
+      "explanation": "Pretending to be another identity = Spoofing."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling with STRIDE",
+      "intro": "Pick the STRIDE category for each design risk.",
+      "question": "The server only hides the \"Admin\" button in the UI but does not check roles on the server side.",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information disclosure",
+        "Denial of service",
+        "Elevation of privilege"
+      ],
+      "correct": "F",
+      "explanation": "Gaining rights you should not have = Elevation of privilege."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling with STRIDE",
+      "intro": "Pick the STRIDE category for each design risk.",
+      "question": "The system keeps no audit logs, so a user can later deny approving a money transfer.",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information disclosure",
+        "Denial of service",
+        "Elevation of privilege"
+      ],
+      "correct": "C",
+      "explanation": "No proof of actions = Repudiation."
+    },
+    {
+      "type": "mc",
+      "topic": "Threat modeling with STRIDE",
+      "intro": "Pick the STRIDE category for each design risk.",
+      "question": "The search feature has no rate limit, so heavy traffic could make the service unavailable.",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Information disclosure",
+        "Denial of service",
+        "Elevation of privilege"
+      ],
+      "correct": "E",
+      "explanation": "Loss of availability = Denial of service."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "What does \"shift left\" mean in security testing?",
+      "options": [
+        "Testing only after deployment",
+        "Moving security activities earlier in the SDLC",
+        "Letting the left team handle security",
+        "Removing testing from the pipeline"
+      ],
+      "correct": "B",
+      "explanation": "Earlier = cheaper and easier to fix."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "Which method analyzes source code WITHOUT running it?",
+      "options": [
+        "DAST",
+        "IAST",
+        "SAST",
+        "Penetration testing"
+      ],
+      "correct": "C",
+      "explanation": "SAST = static analysis of code."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "A tester has a user account and API docs but no source code. This is…",
+      "options": [
+        "Black-box",
+        "White-box",
+        "Gray-box",
+        "Red-box"
+      ],
+      "correct": "C",
+      "explanation": "Partial knowledge = gray-box."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "Which method is best for finding known vulnerabilities in third-party libraries?",
+      "options": [
+        "SCA",
+        "Fuzzing",
+        "DAST",
+        "Threat modeling"
+      ],
+      "correct": "A",
+      "explanation": "SCA checks components against vulnerability databases."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "In STRIDE, \"a user denies an action and there is no log to prove it\" is…",
+      "options": [
+        "Spoofing",
+        "Tampering",
+        "Repudiation",
+        "Denial of service"
+      ],
+      "correct": "C",
+      "explanation": "Repudiation violates non-repudiation."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "What is the FIRST phase of any authorized penetration test?",
+      "options": [
+        "Scanning",
+        "Reporting",
+        "Planning, scoping and written authorization",
+        "Validation"
+      ],
+      "correct": "C",
+      "explanation": "No authorization = no testing."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "Main weakness of SAST tools?",
+      "options": [
+        "Need a running app",
+        "Can produce false positives and miss runtime issues",
+        "Cannot be automated",
+        "Only work on binaries"
+      ],
+      "correct": "B",
+      "explanation": "SAST lacks runtime context."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "A SAST tool flags a line as vulnerable, but after review the code is actually safe. This result is a…",
+      "options": [
+        "True positive",
+        "False positive",
+        "False negative",
+        "True negative"
+      ],
+      "correct": "B",
+      "explanation": "An alarm with no real problem = false positive."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "Fuzzing mainly works by…",
+      "options": [
+        "Reading design documents",
+        "Interviewing developers",
+        "Feeding many unexpected inputs and monitoring for crashes",
+        "Checking software licenses"
+      ],
+      "correct": "C",
+      "explanation": "Mutated inputs + crash monitoring."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "Which framework is a catalogue of web application security test cases?",
+      "options": [
+        "OWASP WSTG",
+        "ISO 9001",
+        "Scrum",
+        "ITIL"
+      ],
+      "correct": "A",
+      "explanation": "OWASP Web Security Testing Guide."
+    },
+    {
+      "type": "mc",
+      "topic": "Final quiz",
+      "question": "Best overall strategy for secure software?",
+      "options": [
+        "Only a pen test before release",
+        "Only SAST",
+        "Combine methods across the whole SDLC",
+        "Rely on a firewall"
+      ],
+      "correct": "C",
+      "explanation": "Defense in depth: no single method finds everything."
+    },
+    {
+      "type": "mc",
+      "topic": "Pick the right method",
+      "intro": "Read each scenario and choose the best-fitting method.",
+      "question": "A C library reads image files uploaded by users. You want to find crashes on malformed files.",
+      "options": [
+        "SAST",
+        "DAST",
+        "IAST",
+        "SCA",
+        "Fuzzing",
+        "Pen Test"
+      ],
+      "correct": "E",
+      "explanation": "Fuzzing excels at parsers and file formats."
+    },
+    {
+      "type": "mc",
+      "topic": "Pick the right method",
+      "intro": "Read each scenario and choose the best-fitting method.",
+      "question": "QA runs automated functional tests. You want accurate runtime findings with exact code lines and few false positives.",
+      "options": [
+        "SAST",
+        "DAST",
+        "IAST",
+        "SCA",
+        "Fuzzing",
+        "Pen Test"
+      ],
+      "correct": "C",
+      "explanation": "IAST agents observe the app from inside during QA tests."
+    },
+    {
+      "type": "mc",
+      "topic": "Pick the right method",
+      "intro": "Read each scenario and choose the best-fitting method.",
+      "question": "A third-party web app is deployed in staging. You have no access to its source code.",
+      "options": [
+        "SAST",
+        "DAST",
+        "IAST",
+        "SCA",
+        "Fuzzing",
+        "Pen Test"
+      ],
+      "correct": "B",
+      "explanation": "DAST tests the running app from outside (black-box)."
+    },
+    {
+      "type": "mc",
+      "topic": "Pick the right method",
+      "intro": "Read each scenario and choose the best-fitting method.",
+      "question": "Before launch, a bank wants authorized experts to evaluate realistic risks, including business-logic flaws.",
+      "options": [
+        "SAST",
+        "DAST",
+        "IAST",
+        "SCA",
+        "Fuzzing",
+        "Pen Test"
+      ],
+      "correct": "F",
+      "explanation": "Human-led, authorized pen testing finds logic and chained issues."
+    },
+    {
+      "type": "mc",
+      "topic": "Pick the right method",
+      "intro": "Read each scenario and choose the best-fitting method.",
+      "question": "The code is still being written and there is no running app yet. You want feedback on every commit.",
+      "options": [
+        "SAST",
+        "DAST",
+        "IAST",
+        "SCA",
+        "Fuzzing",
+        "Pen Test"
+      ],
+      "correct": "A",
+      "explanation": "SAST works on source code without running it."
+    },
+    {
+      "type": "mc",
+      "topic": "Pick the right method",
+      "intro": "Read each scenario and choose the best-fitting method.",
+      "question": "The project depends on 300 open-source packages. You worry one has a published vulnerability.",
+      "options": [
+        "SAST",
+        "DAST",
+        "IAST",
+        "SCA",
+        "Fuzzing",
+        "Pen Test"
+      ],
+      "correct": "D",
+      "explanation": "SCA inventories dependencies and checks them against CVE databases."
+    }
+  ]
+}
