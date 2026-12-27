@@ -120,6 +120,13 @@ answer, and their reason. To fix it, edit the exam file, push, and close the
 issue. The build recomputes the exam's version, so students' old scores for it
 are marked "(older version)".
 
+## Visitor numbers
+
+Visits are counted at https://caelumop.goatcounter.com by [`js/visits.js`](js/visits.js), without
+cookies. Only the published site counts, not a local preview. If you copy Brova for your own site,
+put your own site and GoatCounter addresses in that file, or remove it. To leave your own visits
+out, open https://caelumop.github.io/brova/#toggle-goatcounter once in each browser you use.
+
 ## Hosting limits
 
 GitHub Pages allows about 100 GB of traffic per month and a 1 GB site. The site
