@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gradeExam, gradeQuestion, letterToIndex } from "../js/grading.js";
+import { gradeExam, gradeQuestion, isAnswered, letterToIndex } from "../js/grading.js";
 
 const mc = (topic, correct) => ({ type: "mc", topic, question: "Q", options: ["a", "b", "c", "d", "e", "f"], correct, explanation: "E" });
 const tf = (topic, correct) => ({ type: "tf", topic, question: "Q", correct, explanation: "E" });
@@ -48,4 +48,37 @@ test("percent rounds: 2/3 → 67, 1/3 → 33, and a total of 0 → 0", () => {
   assert.equal(gradeExam(three, [true, true, false]).percent, 67);
   assert.equal(gradeExam(three, [true, false, false]).percent, 33);
   assert.equal(gradeExam([], []).percent, 0);
+});
+
+const status = (question, answer) => gradeQuestion(question, answer).status;
+
+test("multi is right only with exactly the right options", () => {
+  const q = { type: "multi", topic: "T", question: "Q", options: ["a", "b", "c"], correct: ["C", "A"], explanation: "E" };
+  assert.deepEqual(gradeQuestion(q, [0, 2]), { status: "correct", correctAnswer: [0, 2] });
+  assert.equal(status(q, [0]), "incorrect");
+  assert.equal(status(q, [0, 1, 2]), "incorrect");
+  assert.equal(status(q, []), "unanswered");
+  assert.equal(status(q, null), "unanswered");
+});
+
+test("match needs every row, and every row right", () => {
+  const rows = [{ text: "x", correct: "B" }, { text: "y", correct: "A" }, { text: "z", correct: "B" }];
+  const q = { type: "match", topic: "T", question: "Q", options: ["a", "b"], rows, explanation: "E" };
+  assert.deepEqual(gradeQuestion(q, [1, 0, 1]), { status: "correct", correctAnswer: [1, 0, 1] });
+  assert.equal(status(q, [1, 1, 1]), "incorrect");
+  assert.equal(status(q, [1, null, 1]), "unanswered");
+  assert.equal(isAnswered(q, [1, null, 1]), false);
+  assert.equal(isAnswered(q, [0, 0, 0]), true);
+});
+
+test("order follows the order of the options", () => {
+  const q = { type: "order", topic: "T", question: "Q", options: ["first", "second", "third"], explanation: "E" };
+  assert.deepEqual(gradeQuestion(q, [0, 1, 2]), { status: "correct", correctAnswer: [0, 1, 2] });
+  assert.equal(status(q, [1, 0, 2]), "incorrect");
+  assert.equal(status(q, [0, 1]), "unanswered");
+});
+
+test("open uses the student's own mark", () => {
+  const q = { type: "open", topic: "T", question: "Q", explanation: "E" };
+  assert.deepEqual([true, false, null].map((a) => status(q, a)), ["correct", "incorrect", "unanswered"]);
 });

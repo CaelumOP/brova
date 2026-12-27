@@ -64,7 +64,10 @@ Semester IDs:
    `question`. Use `\n` for line breaks. Set `codeLanguage` when the code is one
    of: `shell`, `python`, `c`, `java`, `javascript`, `html`, `sql`. Leave it out
    otherwise.
-8. Write original questions from the material. Do not copy questions from real
+8. Use only `mc` and `tf`. The schema also has `multi`, `match`, `order`, and
+   `open`, and the fields `intro`, `highlight`, and `image`; those are only for
+   copying an existing question bank that already has such questions.
+9. Write original questions from the material. Do not copy questions from real
    past exams.
 
 **If you were given an existing question bank with answers instead of notes**
@@ -72,6 +75,12 @@ Semester IDs:
 - Keep every question, every option, and every answer exactly as given; do not
   change, drop, or reorder anything. Remove letters like `A)` from the start of
   options.
+- Keep each question's type. Besides `mc` and `tf` there are: `multi` (select all
+  that apply; `correct` is a list of letters), `match` (each entry in `rows` has a
+  `text` and the letter of its `correct` option), `order` (list `options` in the
+  right order; the site shuffles them; no `correct`), and `open` (no options; put
+  the bank's answer in `explanation`). An instruction or heading that belongs to
+  the question goes in `intro`.
 - Use the bank's chapters or sections as topics.
 - Write the explanations yourself, following rule 6.
 - If you believe a given answer is wrong, keep it anyway, and start that
@@ -104,19 +113,44 @@ Semester IDs:
     "question": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "topic", "question", "correct", "explanation"],
+      "required": ["type", "topic", "question", "explanation"],
       "properties": {
-        "type": { "enum": ["mc", "tf"] },
+        "type": { "enum": ["mc", "tf", "multi", "match", "order", "open"] },
         "topic": { "$ref": "#/$defs/text" },
+        "intro": { "$ref": "#/$defs/text" },
         "question": { "$ref": "#/$defs/text" },
+        "highlight": { "$ref": "#/$defs/text" },
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["src", "alt"],
+          "properties": {
+            "src": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.png$" },
+            "alt": { "$ref": "#/$defs/text" }
+          }
+        },
         "code": { "$ref": "#/$defs/text" },
         "codeLanguage": { "enum": ["shell", "python", "c", "java", "javascript", "html", "sql"] },
         "options": {
           "type": "array",
           "minItems": 2,
-          "maxItems": 6,
+          "maxItems": 10,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/text" }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "correct"],
+            "properties": {
+              "text": { "$ref": "#/$defs/text" },
+              "correct": { "type": "string", "pattern": "^[A-J]$" }
+            }
+          }
         },
         "correct": {},
         "explanation": { "$ref": "#/$defs/text" }
@@ -126,16 +160,48 @@ Semester IDs:
         {
           "if": { "required": ["type"], "properties": { "type": { "const": "mc" } } },
           "then": {
-            "required": ["options"],
-            "properties": { "correct": { "type": "string", "pattern": "^[A-F]$" } }
+            "required": ["options", "correct"],
+            "properties": {
+              "options": { "type": "array", "maxItems": 6 },
+              "correct": { "type": "string", "pattern": "^[A-F]$" },
+              "rows": false
+            }
           }
         },
         {
           "if": { "required": ["type"], "properties": { "type": { "const": "tf" } } },
           "then": {
             "not": { "required": ["options"] },
-            "properties": { "correct": { "type": "boolean" } }
+            "required": ["correct"],
+            "properties": { "correct": { "type": "boolean" }, "rows": false }
           }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "multi" } } },
+          "then": {
+            "required": ["options", "correct"],
+            "properties": {
+              "correct": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^[A-J]$" }
+              },
+              "rows": false
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "match" } } },
+          "then": { "required": ["options", "rows"], "properties": { "correct": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "order" } } },
+          "then": { "required": ["options"], "properties": { "correct": false, "rows": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "open" } } },
+          "then": { "properties": { "options": false, "correct": false, "rows": false } }
         }
       ]
     }

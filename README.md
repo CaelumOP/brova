@@ -5,7 +5,8 @@
 **https://caelumop.github.io/brova/**
 
 Brova (بروفة, "rehearsal") is a mock-exam site for my courses. Pick an exam and
-answer the multiple-choice and true/false questions. In **Rehearsal** mode you can
+answer the questions: mostly multiple choice and true/false, and in a quiz copied from
+a lecturer also matching, ordering, and think-then-reveal. In **Rehearsal** mode you can
 change answers and flag questions, then **Submit and grade** shows your total, your
 score per topic, and an explanation for every question. In **Instant check** mode each
 answer is checked as soon as you choose it. You can set a timer, shuffle questions or

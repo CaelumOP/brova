@@ -6,11 +6,39 @@ export function letterToIndex(letter) {
 
 const percentOf = (correct, total) => (total === 0 ? 0 : Math.round((100 * correct) / total));
 
-// `answer` is an option index (mc), true/false (tf), or null when unanswered.
+// What an answer looks like for each question type (null when there is none):
+//   mc     option index
+//   tf     true or false
+//   multi  option indices, smallest first
+//   match  one option index per row, null for a row not matched yet
+//   order  option indices in the order the student placed them
+//   open   true when the student says they knew the answer, false when they did not
+export function isAnswered(question, answer) {
+  if (answer === null || answer === undefined) return false;
+  if (question.type === "multi") return answer.length > 0;
+  if (question.type === "match") return answer.length === question.rows.length && answer.every((a) => a !== null);
+  if (question.type === "order") return answer.length === question.options.length;
+  return true;
+}
+
+export function correctAnswerOf(question) {
+  switch (question.type) {
+    case "mc": return letterToIndex(question.correct);
+    case "multi": return question.correct.map(letterToIndex).sort((a, b) => a - b);
+    case "match": return question.rows.map((row) => letterToIndex(row.correct));
+    case "order": return question.options.map((_, i) => i); // options are stored in the right order
+    case "open": return true;
+    default: return question.correct;
+  }
+}
+
 export function gradeQuestion(question, answer) {
-  const correctAnswer = question.type === "mc" ? letterToIndex(question.correct) : question.correct;
-  const status = answer === null ? "unanswered" : answer === correctAnswer ? "correct" : "incorrect";
-  return { status, correctAnswer };
+  const correctAnswer = correctAnswerOf(question);
+  if (!isAnswered(question, answer)) return { status: "unanswered", correctAnswer };
+  const same = Array.isArray(correctAnswer)
+    ? answer.length === correctAnswer.length && correctAnswer.every((value, i) => value === answer[i])
+    : answer === correctAnswer;
+  return { status: same ? "correct" : "incorrect", correctAnswer };
 }
 
 // `answers` is an array by position, the same length as `questions`.

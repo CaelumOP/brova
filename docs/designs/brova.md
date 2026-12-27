@@ -140,16 +140,24 @@ The file name is the exam ID: `data/exams/<id>.json`. The ID must match `EXAM_ID
 ├── date: "YYYY-MM-DD" (orders exams within a course, newest first)
 └── questions: array, at least 1. A question's number is its 1-based position.
     └── question
-        ├── type: "mc" | "tf"
+        ├── type: "mc" | "tf" | "multi" | "match" | "order" | "open"
         ├── topic: non-empty string (reuse the exact same string for the same topic)
+        ├── intro: optional heading or instruction shown above the question
         ├── question: non-empty string
+        ├── highlight: optional part of the question text to mark
+        ├── image: optional { src, alt }; src is a .png file name in data/exam-images/
         ├── code: optional non-empty string (shown as a left-to-right monospace block)
         ├── codeLanguage: optional, allowed only with code: "shell" | "python" | "c" |
         │                 "java" | "javascript" | "html" | "sql" (label and syntax colors)
-        ├── options: 2 to 6 distinct non-empty strings (mc only; not allowed on tf)
-        ├── correct: "A".."F" within the option count (mc) | true / false (tf)
+        ├── options: distinct non-empty strings, 2 to 6 for mc and 2 to 10 for multi, match and
+        │            order (for order, in the right order); not allowed on tf and open
+        ├── rows: match only, 2 to 12 of { text, correct: the letter of its option }
+        ├── correct: "A".."F" within the option count (mc) | true / false (tf) |
+        │            a list of letters (multi); not allowed on match, order and open
         └── explanation: non-empty string
 ```
+
+**Question types.** Exams written for the site use `mc` and `tf`. The other types exist so that a lecturer's own questions can be copied as they are: `multi` (select all that apply), `match` (choose an option for each row), `order` (tap the steps in order; always shown mixed up), and `open` (think, show the answer, then mark "I knew it" or "I missed it"). `multi`, `match` and `order` are right only when every part is right. In Instant check they are checked with a "Check answer" button.
 
 Letter keys map by position: `"A"` is `options[0]`, `"B"` is `options[1]`, and so on. "Non-empty" means the string contains at least one character that is not a space. `date` must be a real calendar date (`2026-02-31` is rejected). `codeLanguage` controls the label; only `shell` gets full coloring (see [Phase 5, item 29](#phase-5-styling)).
 
@@ -520,7 +528,7 @@ Repository `CaelumOP/brova`; live site `https://caelumop.github.io/brova/`. Tool
    * **Order of checks:**
      1. The config is checked first. If it fails, stop, because the exam checks need it.
      2. Then each entry in `data/exams/`, sorted by name, skipping names that start with `.` (such as `.gitkeep`): `stray-file`, `file-name`, `json-parse`, `schema`.
-     3. Only if the schema passes: `unknown-course`, `unknown-semester`, `invalid-date`, `correct-out-of-range`.
+     3. Only if the schema passes: `unknown-course`, `unknown-semester`, `invalid-date`, `correct-out-of-range`, `highlight-not-found`, `missing-image`.
    * **Mapping ajv errors:**
      * an `instancePath` of `/questions/<i>/…` maps to question `i + 1`;
      * drop errors whose `keyword` is `"if"`, because they repeat the branch error;
@@ -540,6 +548,8 @@ Repository `CaelumOP/brova`; live site `https://caelumop.github.io/brova/`. Tool
      | `unknown-semester` | file | `semester "{id}" is not in config.json` |
      | `invalid-date` | file | `date "{date}" is not a real calendar date` |
      | `correct-out-of-range` | question | `correct answer "{letter}" but only {n} options` |
+     | `highlight-not-found` | question | `highlight "{text}" is not in the question text` |
+     | `missing-image` | question | `image "{src}" is not in data/exam-images` |
 
    * An empty `data/exams/` is not a problem; the site shows "No exams yet."
 10. **`scripts/validate.js`**: calls `validateAll`.
