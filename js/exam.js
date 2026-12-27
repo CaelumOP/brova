@@ -5,7 +5,7 @@ import {
   EXAM_ID_PATTERN, LoadError, bilingualName, el, fetchJson, icon, initSearch, initTheme,
   installErrorHandlers, questionReportUrl, recordVisit, registerSw, showBanner, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
-import { gradeExam, gradeQuestion } from "./grading.js?v=__BUILD__";
+import { gradeExam, gradeQuestion, isAnswered } from "./grading.js?v=__BUILD__";
 import { tokenize } from "./syntax.js?v=__BUILD__";
 
 installErrorHandlers();
@@ -33,7 +33,7 @@ const state = {
   shuffleOpts: false,
   qOrder: [],               // indices into exam.questions
   optOrders: {},            // originalQIdx -> array of option indices (or [true,false])
-  answers: {},              // originalQIdx -> option index | boolean | null
+  answers: {},              // originalQIdx -> answer, in the shape js/grading.js describes
   revealed: {},             // originalQIdx -> boolean
   flags: {},                // originalQIdx -> boolean
   filter: "all",            // "all" | "flagged" | "left"
@@ -122,11 +122,24 @@ function initOptionOrders() {
   for (const idx of state.qOrder) {
     const q = state.exam.questions[idx];
     if (q.type === "tf") state.optOrders[idx] = [true, false];
-    else {
+    else if (q.type === "order") state.optOrders[idx] = scrambled(q.options.length);
+    else if (q.type === "mc" || q.type === "multi") {
       const idxs = q.options.map((_, i) => i);
       state.optOrders[idx] = state.shuffleOpts ? shuffleArr(idxs) : idxs;
     }
   }
+}
+
+// Steps to put in order are always mixed up, and never start out already in order.
+function scrambled(count) {
+  const steps = Array.from({ length: count }, (_, i) => i);
+  let mixed = steps;
+  while (mixed.every((step, i) => step === i)) mixed = shuffleArr(steps);
+  return mixed;
+}
+
+function answered(origIdx) {
+  return isAnswered(state.exam.questions[origIdx], state.answers[origIdx]);
 }
 
 start();
@@ -209,9 +222,16 @@ function letterOf(index) {
 }
 
 function answerText(question, answer) {
-  if (answer === null || answer === undefined) return "Not answered";
-  if (question.type === "tf") return answer ? "True" : "False";
-  return `${letterOf(answer)}) ${question.options[answer]}`;
+  if (!isAnswered(question, answer)) return "Not answered";
+  const option = (i) => `${letterOf(i)}) ${question.options[i]}`;
+  switch (question.type) {
+    case "tf": return answer ? "True" : "False";
+    case "multi": return answer.map(option).join("; ");
+    case "match": return answer.map((a, row) => `${question.rows[row].text} = ${letterOf(a)}`).join("; ");
+    case "order": return answer.map((i) => question.options[i]).join(", then ");
+    case "open": return answer ? "I knew it" : "I missed it";
+    default: return option(answer);
+  }
 }
 
 function formatClock(sec) {
@@ -279,12 +299,12 @@ function computeResult() {
 
 function updateProgress() {
   const total = state.qOrder.length;
-  const answered = state.qOrder.filter((i) => state.answers[i] !== null && state.answers[i] !== undefined).length;
+  const done = state.qOrder.filter(answered).length;
   const flagged = state.qOrder.filter((i) => Boolean(state.flags[i])).length;
-  const left = total - answered;
-  if (ui.countLabel) ui.countLabel.textContent = `${answered} / ${total}`;
-  if (ui.mobileCount) ui.mobileCount.textContent = `${answered} / ${total}`;
-  if (ui.progressFill) ui.progressFill.style.width = `${total ? Math.round((100 * answered) / total) : 0}%`;
+  const left = total - done;
+  if (ui.countLabel) ui.countLabel.textContent = `${done} / ${total}`;
+  if (ui.mobileCount) ui.mobileCount.textContent = `${done} / ${total}`;
+  if (ui.progressFill) ui.progressFill.style.width = `${total ? Math.round((100 * done) / total) : 0}%`;
   if (ui.filterBtns.all) ui.filterBtns.all.textContent = `All (${total})`;
   if (ui.filterBtns.flagged) ui.filterBtns.flagged.textContent = `Flagged (${flagged})`;
   if (ui.filterBtns.left) ui.filterBtns.left.textContent = `Left (${left})`;
@@ -295,11 +315,10 @@ function applyMapFilter() {
   for (const idx of state.qOrder) {
     const link = ui.mapLinks[idx];
     if (!link) continue;
-    const isAnswered = state.answers[idx] !== null && state.answers[idx] !== undefined;
     const isFlagged = Boolean(state.flags[idx]);
     let show = true;
     if (state.filter === "flagged") show = isFlagged;
-    else if (state.filter === "left") show = !isAnswered;
+    else if (state.filter === "left") show = !answered(idx);
     link.hidden = !show;
   }
   for (const [k, btn] of Object.entries(ui.filterBtns)) {
@@ -362,9 +381,28 @@ function renderControls() {
         modeBtn("rehearsal", "Rehearsal"),
         modeBtn("study", "Instant check")),
       timerSel,
+      renderTopicJump(),
       shuffleQToggle,
       shuffleOptToggle),
     restoredBar);
+}
+
+// A long exam is easier to use one topic at a time. With shuffled questions the topics are
+// mixed together, so there is nothing to jump to.
+function renderTopicJump() {
+  const topics = [...new Set(state.qOrder.map((i) => state.exam.questions[i].topic))];
+  if (state.shuffleQ || topics.length < 2) return null;
+  return el("select", {
+    class: "ctrl-select",
+    "aria-label": "Jump to topic",
+    onchange: (e) => {
+      const pos = state.qOrder.findIndex((i) => state.exam.questions[i].topic === e.target.value);
+      e.target.value = "";
+      if (pos < 0) return;
+      state.activePos = pos;
+      ui.questions[state.qOrder[pos]].fieldset.scrollIntoView({ block: "start" });
+    },
+  }, el("option", { value: "" }, "Jump to…"), topics.map((topic) => el("option", { value: topic }, topic)));
 }
 
 function switchMode(nextMode) {
@@ -373,7 +411,7 @@ function switchMode(nextMode) {
   if (nextMode === "study" && !state.result) {
     // Reveal any already-answered questions when switching into Instant check
     for (const idx of state.qOrder) {
-      if (state.answers[idx] !== null && state.answers[idx] !== undefined && !state.revealed[idx]) {
+      if (answered(idx) && !state.revealed[idx]) {
         reveal(idx);
       }
     }
@@ -410,7 +448,7 @@ function render() {
   ui.title = el("h1", { tabindex: "-1" }, exam.title);
   const modeHint = state.mode === "rehearsal"
     ? "Rehearsal mode: change answers freely, flag uncertain items, then submit to grade"
-    : "Instant check mode: answers lock and explain as soon as you select them";
+    : "Instant check mode: each answer is checked and explained right away";
 
   const header = el("header", { class: "exam-header" },
     breadcrumb,
@@ -446,7 +484,7 @@ function render() {
   } else {
     for (const idx of state.qOrder) {
       if (state.revealed[idx]) reveal(idx, { silent: true });
-      else if (state.answers[idx] !== null && state.answers[idx] !== undefined) {
+      else if (answered(idx)) {
         ui.mapLinks[idx]?.classList.add("answered");
       }
       if (state.flags[idx]) applyFlagUI(idx);
@@ -461,7 +499,7 @@ function renderQuestion(origIdx, pos) {
   const number = pos + 1;
   const status = el("span", { class: "status", hidden: true });
   const explanation = el("div", { class: "explanation", hidden: true, tabindex: "-1" },
-    el("strong", { class: "why" }, "Why"), " ", question.explanation);
+    el("strong", { class: "why" }, question.type === "open" ? "Answer" : "Why"), " ", question.explanation);
 
   const flagBtn = el("button", {
     type: "button",
@@ -477,28 +515,7 @@ function renderQuestion(origIdx, pos) {
     "aria-label": `Report question ${number}`, title: `Report question ${number}`,
   }, icon("flag", 15));
 
-  const optOrder = state.optOrders[origIdx] ?? (question.type === "tf" ? [true, false] : question.options.map((_, i) => i));
-  const savedAns = state.answers[origIdx] === undefined ? null : state.answers[origIdx];
-
-  const rows = optOrder.map((origValue, displayIdx) => {
-    const input = el("input", {
-      class: "visually-hidden",
-      type: "radio",
-      name: `q-${origIdx}`,
-      value: String(origValue),
-      checked: savedAns === origValue,
-      onchange: () => choose(origIdx, origValue),
-    });
-    const keycap = question.type === "tf" ? (origValue ? "T" : "F") : letterOf(displayIdx);
-    const labelText = question.type === "tf" ? (origValue ? "True" : "False") : question.options[origValue];
-    const end = el("span", { class: "end-label" });
-    return {
-      value: origValue,
-      input,
-      end,
-      row: el("label", { class: "option" }, input, el("span", { class: "chip" }, keycap), el("span", { class: "option-text" }, labelText), end),
-    };
-  });
+  const { body, rows, paint, showAnswer } = renderAnswerBody(origIdx);
 
   const code = question.code
     ? el("div", { class: "code" },
@@ -506,6 +523,21 @@ function renderQuestion(origIdx, pos) {
         el("pre", { dir: "ltr" }, el("code", {},
           tokenize(question.code, question.codeLanguage).map((t) =>
             t.type === "plain" ? t.text : el("span", { class: `syn-${t.type}` }, t.text)))))
+    : null;
+
+  const image = question.image
+    ? el("div", { class: "question-image", tabindex: "0", role: "group", "aria-label": "Diagram" },
+        el("img", { src: `data/exam-images/${question.image.src}`, alt: question.image.alt }))
+    : null;
+
+  // These take several steps to answer, so Instant check waits for this button.
+  const checkBtn = MULTI_STEP.has(question.type) && state.mode === "study"
+    ? el("button", {
+        type: "button",
+        class: "button-secondary check-btn",
+        disabled: !answered(origIdx),
+        onclick: () => reveal(origIdx),
+      }, "Check answer")
     : null;
 
   const fieldset = el("fieldset", {
@@ -518,14 +550,220 @@ function renderQuestion(origIdx, pos) {
     el("span", { class: "question-head" },
       el("span", { class: "question-label" }, `Q${number} · ${question.topic}`),
       status),
-    el("span", { class: "question-text" }, question.question)),
+    question.intro ? el("span", { class: "question-intro" }, question.intro) : null,
+    el("span", { class: "question-text" }, highlighted(question))),
+  image,
   code,
-  el("div", { class: `options options-${question.type}`, onkeydown: (event) => optionKey(event, origIdx) }, rows.map((r) => r.row)),
+  body,
+  checkBtn,
   explanation,
   el("div", { class: "q-actions" }, flagBtn, report));
 
-  ui.questions[origIdx] = { fieldset, status, explanation, flagBtn, report, rows, pos, number };
+  ui.questions[origIdx] = { fieldset, status, explanation, flagBtn, report, rows, paint, checkBtn, pos, number };
+  if (question.type === "open" && answered(origIdx)) showAnswer();
   return fieldset;
+}
+
+const MULTI_STEP = new Set(["multi", "match", "order"]);
+
+function highlighted({ question, highlight }) {
+  if (!highlight) return question;
+  const at = question.indexOf(highlight);
+  return [question.slice(0, at), el("mark", {}, highlight), question.slice(at + highlight.length)];
+}
+
+// Each body returns its node and `paint(given, correctAnswer, status)`, which locks it and
+// shows what was right. `rows` are the options that keyboard shortcuts can pick.
+function renderAnswerBody(origIdx) {
+  switch (state.exam.questions[origIdx].type) {
+    case "match": return renderMatch(origIdx);
+    case "order": return renderOrder(origIdx);
+    case "open": return renderOpen(origIdx);
+    default: return renderOptions(origIdx);
+  }
+}
+
+// mc, tf and multi
+function renderOptions(origIdx) {
+  const question = state.exam.questions[origIdx];
+  const isMulti = question.type === "multi";
+  const optOrder = state.optOrders[origIdx] ?? (question.type === "tf" ? [true, false] : question.options.map((_, i) => i));
+  const savedAns = state.answers[origIdx] === undefined ? null : state.answers[origIdx];
+
+  const rows = optOrder.map((origValue, displayIdx) => {
+    const input = el("input", {
+      class: "visually-hidden",
+      type: isMulti ? "checkbox" : "radio",
+      name: `q-${origIdx}`,
+      value: String(origValue),
+      checked: isMulti ? Boolean(savedAns?.includes(origValue)) : savedAns === origValue,
+      onchange: () => choose(origIdx, isMulti
+        ? rows.filter((r) => r.input.checked).map((r) => r.value).sort((a, b) => a - b)
+        : origValue),
+    });
+    const keycap = question.type === "tf" ? (origValue ? "T" : "F") : letterOf(displayIdx);
+    const labelText = question.type === "tf" ? (origValue ? "True" : "False") : question.options[origValue];
+    const end = el("span", { class: "end-label" });
+    return {
+      value: origValue,
+      input,
+      end,
+      row: el("label", { class: "option" }, input, el("span", { class: "chip" }, keycap), el("span", { class: "option-text" }, labelText), end),
+    };
+  });
+
+  const paint = (given, correctAnswer) => {
+    const has = (answer, value) => (isMulti ? Boolean(answer?.includes(value)) : answer === value);
+    for (const row of rows) {
+      row.input.disabled = true;
+      row.row.classList.remove("picked-correct", "picked-wrong", "missed");
+      if (has(given, row.value)) {
+        row.row.classList.add(has(correctAnswer, row.value) ? "picked-correct" : "picked-wrong");
+        row.end.replaceChildren("Your answer");
+      } else if (has(correctAnswer, row.value)) {
+        row.row.classList.add("missed");
+        row.end.replaceChildren(icon("arrow-right", 14), "Correct answer");
+      }
+    }
+  };
+
+  const body = el("div", {
+    class: `options options-${question.type}`,
+    onkeydown: (event) => { if (!isMulti) optionKey(event, origIdx); },
+  }, rows.map((r) => r.row));
+  return { body, rows, paint };
+}
+
+// Long options would be cut off inside a drop-down on a phone, so they are listed above the
+// rows and the drop-downs hold only their letters.
+const LONG_OPTION = 28;
+
+function renderMatch(origIdx) {
+  const question = state.exam.questions[origIdx];
+  const saved = state.answers[origIdx];
+  const answer = question.rows.map((_, row) => saved?.[row] ?? null);
+  const useLetters = question.options.some((option) => option.length > LONG_OPTION);
+  const name = (i) => (useLetters ? letterOf(i) : question.options[i]);
+
+  const rows = question.rows.map(({ text }, row) => {
+    const select = el("select", {
+      class: "ctrl-select match-select",
+      "aria-label": `Match for: ${text}`,
+      onchange: (event) => {
+        answer[row] = event.target.value === "" ? null : Number(event.target.value);
+        choose(origIdx, [...answer]);
+      },
+    },
+    el("option", { value: "", selected: answer[row] === null }, "Choose…"),
+    question.options.map((_, i) => el("option", { value: String(i), selected: answer[row] === i }, name(i))));
+    const end = el("span", { class: "end-label" });
+    return { select, end, row: el("li", { class: "match-row" }, el("span", { class: "match-text" }, text), select, end) };
+  });
+
+  const paint = (given, correctAnswer) => rows.forEach(({ select, end, row }, i) => {
+    const ok = given?.[i] === correctAnswer[i];
+    select.disabled = true;
+    row.classList.add(ok ? "is-right" : "is-wrong");
+    end.replaceChildren(icon(ok ? "check" : "x", 14), ok ? "Correct" : `Correct answer: ${name(correctAnswer[i])}`);
+  });
+
+  const bank = useLetters
+    ? el("ul", { class: "match-bank" }, question.options.map((option, i) =>
+        el("li", {}, el("span", { class: "chip" }, letterOf(i)), el("span", {}, option))))
+    : null;
+  return { body: el("div", { class: "match" }, bank, el("ul", { class: "match-rows" }, rows.map((r) => r.row))), rows: [], paint };
+}
+
+function renderOrder(origIdx) {
+  const question = state.exam.questions[origIdx];
+  const steps = state.optOrders[origIdx] ?? scrambled(question.options.length);
+  const slots = el("ol", { class: "order-slots" });
+  const pool = el("div", { class: "order-pool" });
+  const placed = () => state.answers[origIdx] ?? [];
+
+  const place = (next, focusStep) => {
+    choose(origIdx, next);
+    draw();
+    const target = body.querySelector(`[data-step="${focusStep}"]`) ?? slots.querySelector("button:last-of-type");
+    target?.focus({ preventScroll: true });
+  };
+  const draw = () => {
+    const now = placed();
+    slots.replaceChildren(...question.options.map((_, i) => el("li", { class: `order-slot${i < now.length ? " is-filled" : ""}` },
+      el("span", { class: "chip" }, String(i + 1)),
+      i < now.length
+        ? el("button", {
+            type: "button",
+            class: "order-step",
+            "data-step": String(now[i]),
+            "aria-label": `Step ${i + 1}: ${question.options[now[i]]}. Remove`,
+            onclick: () => place(now.filter((step) => step !== now[i]), now[i]),
+          }, el("span", {}, question.options[now[i]]), icon("x", 14))
+        : null)));
+    const left = steps.filter((step) => !now.includes(step));
+    pool.replaceChildren(...left.map((step, i) => el("button", {
+      type: "button",
+      class: "order-step",
+      "data-step": String(step),
+      onclick: () => place([...now, step], left[i + 1] ?? left[0]),
+    }, question.options[step])));
+    pool.hidden = left.length === 0;
+  };
+
+  const paint = (given, correctAnswer, status) => {
+    pool.hidden = true;
+    slots.replaceChildren(...correctAnswer.map((step, i) => {
+      const mine = given?.[i];
+      const ok = mine === step;
+      return el("li", { class: `order-slot is-filled ${ok ? "is-right" : "is-wrong"}` },
+        el("span", { class: "chip" }, String(i + 1)),
+        el("span", { class: "order-text" }, mine === undefined ? "Not placed" : question.options[mine]),
+        el("span", { class: "end-label" }, icon(ok ? "check" : "x", 14), ok ? "Correct" : null));
+    }));
+    if (status !== "correct") {
+      solution.replaceChildren(el("strong", { class: "why" }, "Correct order"),
+        el("ol", {}, correctAnswer.map((step) => el("li", {}, question.options[step]))));
+      solution.hidden = false;
+    }
+  };
+
+  const solution = el("div", { class: "order-solution", hidden: true });
+  const body = el("div", { class: "order" }, slots, pool, solution);
+  draw();
+  return { body, rows: [], paint };
+}
+
+// A question to think about: the student sees the answer, then says whether they knew it.
+function renderOpen(origIdx) {
+  const marks = [[true, "I knew it"], [false, "I missed it"]].map(([value, label]) => ({
+    value,
+    button: el("button", {
+      type: "button",
+      class: "button-secondary open-mark",
+      "aria-pressed": String(state.answers[origIdx] === value),
+      onclick: () => {
+        for (const mark of marks) mark.button.setAttribute("aria-pressed", String(mark.value === value));
+        choose(origIdx, value);
+      },
+    }, label),
+  }));
+  const marking = el("div", { class: "open-marks", hidden: true }, marks.map((m) => m.button));
+  const showAnswer = () => {
+    showBtn.hidden = true;
+    marking.hidden = false;
+    ui.questions[origIdx].explanation.hidden = false;
+  };
+  const showBtn = el("button", {
+    type: "button",
+    class: "button-secondary",
+    onclick: () => { showAnswer(); ui.questions[origIdx].explanation.focus({ preventScroll: true }); },
+  }, "Show answer");
+  const paint = (given) => {
+    showAnswer();
+    marking.hidden = given === null;
+    for (const mark of marks) mark.button.disabled = true;
+  };
+  return { body: el("div", { class: "open-answer" }, showBtn, marking), rows: [], paint, showAnswer };
 }
 
 function renderMap() {
@@ -623,7 +861,7 @@ function renderNextCard(manifest) {
 // ---- Interaction ----
 
 function blankCount() {
-  return state.qOrder.filter((i) => state.answers[i] === null || state.answers[i] === undefined).length;
+  return state.qOrder.filter((i) => !answered(i)).length;
 }
 
 // [question map button, phone bar button]
@@ -668,12 +906,14 @@ function choose(origIdx, value) {
   disarmSubmit();
   state.answers[origIdx] = value;
   const link = ui.mapLinks[origIdx];
-  if (link) link.classList.add("answered");
+  if (link) link.classList.toggle("answered", answered(origIdx));
+  const { checkBtn } = ui.questions[origIdx];
+  if (checkBtn) checkBtn.disabled = !answered(origIdx);
   updateReport(origIdx);
   updateProgress();
   saveProgress();
 
-  if (state.mode === "study") {
+  if (state.mode === "study" && !checkBtn) {
     if (arrowKeyMove) {
       arrowKeyMove = false;
       return;
@@ -704,7 +944,7 @@ function optionKey(event, origIdx) {
   if (event.key.startsWith("Arrow")) {
     arrowKeyMove = true;
     setTimeout(() => (arrowKeyMove = false));
-  } else if ((event.key === "Enter" || event.key === " ") && state.mode === "study" && state.answers[origIdx] !== null && state.answers[origIdx] !== undefined && !state.revealed[origIdx]) {
+  } else if ((event.key === "Enter" || event.key === " ") && state.mode === "study" && answered(origIdx) && !state.revealed[origIdx]) {
     event.preventDefault();
     reveal(origIdx);
   }
@@ -749,6 +989,7 @@ function installShortcuts() {
     const q = ui.questions[curOrigIdx];
     const question = state.exam.questions[curOrigIdx];
     if (!q) return;
+    if (question.type !== "mc" && question.type !== "tf") return;
     let pick = -1;
     if (question.type === "tf") {
       if (key === "t" || key === "1") pick = 0;
@@ -771,7 +1012,7 @@ function updateReport(origIdx) {
   const q = ui.questions[origIdx];
   if (!q) return;
   const answer = state.answers[origIdx] === undefined ? null : state.answers[origIdx];
-  q.report.hidden = !state.revealed[origIdx] && answer === null;
+  q.report.hidden = !state.revealed[origIdx] && !answered(origIdx);
   if (q.report.hidden) return;
   q.report.href = questionReportUrl({
     examId,
@@ -801,17 +1042,8 @@ function reveal(origIdx, { silent = false } = {}) {
   q.status.hidden = false;
   q.status.className = `status status-${status}`;
   q.status.replaceChildren(icon(STATUS_ICON[status], 14), STATUS_TEXT[status]);
-  for (const row of q.rows) {
-    row.input.disabled = true;
-    row.row.classList.remove("picked-correct", "picked-wrong", "missed");
-    if (row.value === given) {
-      row.row.classList.add(status === "correct" ? "picked-correct" : "picked-wrong");
-      row.end.replaceChildren("Your answer");
-    } else if (row.value === correctAnswer) {
-      row.row.classList.add("missed");
-      row.end.replaceChildren(icon("arrow-right", 14), "Correct answer");
-    }
-  }
+  q.paint(given, correctAnswer, status);
+  if (q.checkBtn) q.checkBtn.hidden = true;
   q.explanation.hidden = false;
   updateReport(origIdx);
 

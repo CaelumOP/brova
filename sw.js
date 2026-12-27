@@ -25,10 +25,14 @@ const SHELL = [
   "manifest.webmanifest?v=__BUILD__",
 ];
 
-// The exams listed in the manifest, so they open offline without being opened online first.
+// The exams listed in the manifest and their pictures, so they open offline without being opened online first.
 async function cacheExams(cache) {
   const { exams } = await (await cache.match("data/manifest.json")).json();
-  await cache.addAll(exams.map((exam) => `data/exams/${exam.id}.json`));
+  const files = exams.map((exam) => `data/exams/${exam.id}.json`);
+  await cache.addAll(files);
+  const loaded = await Promise.all(files.map(async (file) => (await cache.match(file)).json()));
+  const images = loaded.flatMap((exam) => exam.questions).flatMap((q) => (q.image ? [`data/exam-images/${q.image.src}`] : []));
+  await cache.addAll([...new Set(images)]);
 }
 
 self.addEventListener("install", (event) => {

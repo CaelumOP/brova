@@ -1,5 +1,6 @@
 // Checks data/config.json and every file in data/exams/ under `root`.
 // Returns problems instead of printing or exiting; scripts/validate.js does that.
+import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020Module from "ajv/dist/2020.js";
@@ -10,6 +11,7 @@ const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const SCHEMA_DIR = new URL("../../data/", import.meta.url);
 const CONFIG_FILE = "data/config.json";
 const EXAMS_DIR = "data/exams";
+const IMAGES_DIR = "data/exam-images";
 const FILE_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.json$/;
 
 async function loadSchema(name) {
@@ -31,6 +33,7 @@ function describe(error, where) {
   let message = error.message;
   if (error.keyword === "pattern" && error.params.pattern === "\\S") message = "must not be blank";
   if (error.keyword === "not") message = "options are not allowed on a true/false question";
+  if (error.keyword === "false schema") message = "is not allowed on this question type";
   if (error.keyword === "additionalProperties") message += `: ${error.params.additionalProperty}`;
   if (error.keyword === "enum") message += `: ${error.params.allowedValues.join(", ")}`;
   return field ? `${field} ${message}` : message;
@@ -129,10 +132,17 @@ export async function validateAll({ root }) {
     if (!semesters.has(data.semester)) problem(file, null, "unknown-semester", `semester "${data.semester}" is not in config.json`);
     if (!isRealDate(data.date)) problem(file, null, "invalid-date", `date "${data.date}" is not a real calendar date`);
     data.questions.forEach((q, i) => {
-      if (q.type !== "mc") return;
-      const index = q.correct.charCodeAt(0) - "A".charCodeAt(0);
-      if (index >= q.options.length) {
-        problem(file, i + 1, "correct-out-of-range", `correct answer "${q.correct}" but only ${q.options.length} options`);
+      const letters = { mc: () => [q.correct], multi: () => q.correct, match: () => q.rows.map((r) => r.correct) }[q.type]?.() ?? [];
+      for (const letter of new Set(letters)) {
+        if (letter.charCodeAt(0) - "A".charCodeAt(0) >= q.options.length) {
+          problem(file, i + 1, "correct-out-of-range", `correct answer "${letter}" but only ${q.options.length} options`);
+        }
+      }
+      if (q.highlight && !q.question.includes(q.highlight)) {
+        problem(file, i + 1, "highlight-not-found", `highlight "${q.highlight}" is not in the question text`);
+      }
+      if (q.image && !existsSync(path.join(root, IMAGES_DIR, q.image.src))) {
+        problem(file, i + 1, "missing-image", `image "${q.image.src}" is not in ${IMAGES_DIR}`);
       }
     });
     if (problems.length === before) exams.push({ id: name.slice(0, -".json".length), file, data });

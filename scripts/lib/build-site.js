@@ -8,7 +8,7 @@ import { validateAll } from "./validate-exams.js";
 import { validateStudy } from "./validate-study.js";
 
 const COPY = ["index.html", "exam.html", "favicon.svg", "favicon.png", "css", "js", "fonts", "data/exams"];
-const OPTIONAL_COPY = ["sw.js", "manifest.webmanifest"];
+const OPTIONAL_COPY = ["sw.js", "manifest.webmanifest", "data/exam-images"];
 // The study pages are optional: copied only when the root has a study/ folder.
 const STUDY_COPY = ["study", "data/study"];
 

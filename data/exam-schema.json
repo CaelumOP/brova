@@ -21,19 +21,44 @@
     "question": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["type", "topic", "question", "correct", "explanation"],
+      "required": ["type", "topic", "question", "explanation"],
       "properties": {
-        "type": { "enum": ["mc", "tf"] },
+        "type": { "enum": ["mc", "tf", "multi", "match", "order", "open"] },
         "topic": { "$ref": "#/$defs/text" },
+        "intro": { "$ref": "#/$defs/text" },
         "question": { "$ref": "#/$defs/text" },
+        "highlight": { "$ref": "#/$defs/text" },
+        "image": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["src", "alt"],
+          "properties": {
+            "src": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.png$" },
+            "alt": { "$ref": "#/$defs/text" }
+          }
+        },
         "code": { "$ref": "#/$defs/text" },
         "codeLanguage": { "enum": ["shell", "python", "c", "java", "javascript", "html", "sql"] },
         "options": {
           "type": "array",
           "minItems": 2,
-          "maxItems": 6,
+          "maxItems": 10,
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/text" }
+        },
+        "rows": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 12,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "correct"],
+            "properties": {
+              "text": { "$ref": "#/$defs/text" },
+              "correct": { "type": "string", "pattern": "^[A-J]$" }
+            }
+          }
         },
         "correct": {},
         "explanation": { "$ref": "#/$defs/text" }
@@ -43,16 +68,48 @@
         {
           "if": { "required": ["type"], "properties": { "type": { "const": "mc" } } },
           "then": {
-            "required": ["options"],
-            "properties": { "correct": { "type": "string", "pattern": "^[A-F]$" } }
+            "required": ["options", "correct"],
+            "properties": {
+              "options": { "type": "array", "maxItems": 6 },
+              "correct": { "type": "string", "pattern": "^[A-F]$" },
+              "rows": false
+            }
           }
         },
         {
           "if": { "required": ["type"], "properties": { "type": { "const": "tf" } } },
           "then": {
             "not": { "required": ["options"] },
-            "properties": { "correct": { "type": "boolean" } }
+            "required": ["correct"],
+            "properties": { "correct": { "type": "boolean" }, "rows": false }
           }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "multi" } } },
+          "then": {
+            "required": ["options", "correct"],
+            "properties": {
+              "correct": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^[A-J]$" }
+              },
+              "rows": false
+            }
+          }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "match" } } },
+          "then": { "required": ["options", "rows"], "properties": { "correct": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "order" } } },
+          "then": { "required": ["options"], "properties": { "correct": false, "rows": false } }
+        },
+        {
+          "if": { "required": ["type"], "properties": { "type": { "const": "open" } } },
+          "then": { "properties": { "options": false, "correct": false, "rows": false } }
         }
       ]
     }

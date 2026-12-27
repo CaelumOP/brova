@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { cp, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { formatProblem, validateAll } from "../scripts/lib/validate-exams.js";
 
@@ -70,4 +73,47 @@ test("formatProblem prints the file, question, message, and rule", () => {
     formatProblem({ file: "data/config.json", question: null, rule: "config-duplicate", message: 'duplicate course code "SEC3302"' }),
     'data/config.json: duplicate course code "SEC3302" [config-duplicate]',
   );
+});
+
+// Checks one question inside an otherwise valid exam; returns "rule: message" lines.
+async function problemsWith(question) {
+  const root = await mkdtemp(path.join(tmpdir(), "brova-validate-"));
+  try {
+    await cp(fixture("valid"), root, { recursive: true });
+    await writeFile(path.join(root, "data/exams/types.json"), JSON.stringify({
+      title: "T", course: "SEC3302", semester: "first-2026-27", description: "", date: "2026-11-03",
+      questions: [{ topic: "T", question: "Pick the red one", explanation: "E", ...question }],
+    }));
+    return (await validateAll({ root })).problems.map((p) => `${p.rule}: ${p.message}`);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+test("multi, match, order and open questions are accepted", async () => {
+  const options = ["a", "b", "c"];
+  assert.deepEqual(await problemsWith({ type: "multi", options, correct: ["A", "C"], intro: "I", highlight: "red" }), []);
+  assert.deepEqual(await problemsWith({ type: "match", options, rows: [{ text: "x", correct: "C" }, { text: "y", correct: "A" }] }), []);
+  assert.deepEqual(await problemsWith({ type: "order", options }), []);
+  assert.deepEqual(await problemsWith({ type: "open" }), []);
+});
+
+test("mistakes in the other question types are reported", async () => {
+  const options = ["a", "b"];
+  const cases = [
+    [{ type: "mc", options }, /^schema: .*correct/],
+    [{ type: "multi", options, correct: "A" }, /^schema: correct must be array/],
+    [{ type: "multi", options, correct: ["A", "C"] }, /^correct-out-of-range: .*"C"/],
+    [{ type: "match", options, rows: [{ text: "x", correct: "A" }, { text: "y", correct: "D" }] }, /^correct-out-of-range: .*"D"/],
+    [{ type: "match", options }, /^schema: .*rows/],
+    [{ type: "order", options, correct: "A" }, /^schema: correct is not allowed on this question type/],
+    [{ type: "open", options }, /^schema: options is not allowed on this question type/],
+    [{ type: "open", highlight: "blue" }, /^highlight-not-found/],
+    [{ type: "open", image: { src: "nope.png", alt: "A" } }, /^missing-image/],
+  ];
+  for (const [question, expected] of cases) {
+    const found = await problemsWith(question);
+    assert.equal(found.length, 1, `${JSON.stringify(question)}: ${found.join(" | ")}`);
+    assert.match(found[0], expected);
+  }
 });
