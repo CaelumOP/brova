@@ -21,6 +21,8 @@ feedback, and a Review tab that brings back missed questions.
 | `data/study/<course>/chNN.json` | One file per chapter, for example `data/study/sec3302/ch04.json` |
 | `data/study-schema.json` | The JSON schema for a chapter file |
 | `scripts/lib/validate-study.js` | The build checks for chapter files; also writes `data/study/index.json` into `_site` |
+| `data/slides/<course>/chNN.json` | The fingerprints of a lecture's slides, for chapters that quote them word for word ([Exact slide words](#exact-slide-words)). Not copied to `_site` |
+| `scripts/slides.js`, `scripts/lib/pptx.js`, `scripts/lib/slides.js` | Make those fingerprints from a `.pptx`, and compare a chapter with them |
 | `fonts/inter/` | Inter, self-hosted (SIL Open Font License) |
 
 A course's chapters appear on its course page once it has at least one chapter file. Its code must
@@ -91,6 +93,41 @@ block between the question and its answers, in checks, quizzes and practice roun
 `"question": "What is the main risk in this code?", "code": ["free(item);", "print(item->name);"]`.
 
 **Never rename a section or question `id` once published.** Saved answers use them.
+
+## Exact slide words
+
+An exam can ask for the lecturer's own words, so a chapter can quote its slides word for word. SEC3205 (Web
+Development & Security) does. Such a chapter writes each section as `blocks` instead of `html`:
+
+```json
+"blocks": [
+  { "slide": 40, "title": "The slide's title", "html": "<p>The slide's text</p>",
+    "picture": "<p>Words inside a picture on the slide</p>", "notes": "<p>The lecturer's note under the slide</p>",
+    "fix": "<p>What is wrong on the slide, and the right version</p>" },
+  { "extra": "<p>A simple explanation, in our own words</p>" }
+]
+```
+
+The page shows a slide block with its slide number, a `fix` in a box labeled "Correction", and an `extra` in a box
+labeled "Not from the slides". So a reader always knows whose words they are reading.
+
+* **Everything on a slide is in the lesson.** A slide with nothing to learn (title, references) goes in
+  `"leftOut": [{ "slide": 1, "why": "title slide" }]`, which the page lists at the end.
+* **Questions and recall answers** carry `"slide"` and `"quote"`: the number of the slide and the words on it that
+  prove the answer. The answer itself must be in the slide's words too (a capital letter or the full stop at the end may
+  differ). When the reader has to work the answer out, such as what a piece of code prints, add `"applied": true`.
+  A table row is quoted as `cell | cell | cell`.
+* **Glossary, Summary tab and drills.** A glossary entry with `"slide"` has the slide's words in `what`. A rule
+  can have `blocks` instead of `h`. A sort or order drill with `"slide"` uses the slide's words.
+
+`npm run slides -- lecture.pptx sec3205 6` reads the deck on your computer and writes `data/slides/sec3205/ch06.json`: one short
+hash for every line, table row and note. Add `21-25` at the end when a chapter is only part of the file. The build
+compares the chapter with those hashes, so it fails when a word was changed, added, lost or moved to another slide.
+Spacing, bullets and arrows around a line don't count. A line that is on most slides of the deck is a footer, and it
+isn't needed. No program can read the words inside a picture, so `picture` is typed by hand, and the script locks what
+the chapter says at that moment: run it after you have written the chapter.
+
+**Never commit the slides.** This repository is public. The hashes are enough for the check.
 
 ## Text on small screens
 

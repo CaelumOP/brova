@@ -71,6 +71,7 @@ async function loadChapters(ns) {
 const { ensureOrders, qHTML, revealOpts } = makeQuiz({
   st, Q: id => Q[id], save,
   isRecall: () => Boolean(st.recall),
+  slideHref: (id, n) => `chapter?${new URLSearchParams({ course, ch: String(QCH[id]) })}#ch${QCH[id]}-sl${n}`,
 });
 
 function collectCourseMissed() {

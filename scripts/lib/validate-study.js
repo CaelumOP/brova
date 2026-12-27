@@ -2,15 +2,18 @@
 // the study index. Returns problems instead of printing or exiting.
 // The study pages insert chapter HTML as markup, so this check is what keeps that safe:
 // only the tags in ALLOWED_TAGS, with no attributes (except a class from DIV_CLASSES on a div), and
-// every {term} must name a glossary entry. See docs/designs/study.md.
+// every {term} must name a glossary entry. A lesson made of slide blocks is also compared with its
+// slides, word for word (slides.js). See docs/designs/study.md.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020Module from "ajv/dist/2020.js";
 import { namesOptionPlace } from "../../js/grading.js";
+import { slideProblems } from "./slides.js";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const SCHEMA = new URL("../../data/study-schema.json", import.meta.url);
 const STUDY_DIR = "data/study";
+const SLIDES_DIR = "data/slides";
 const COURSE_DIR = /^[a-z]{2,5}[0-9]{3,5}$/;
 const FILE_NAME = /^ch([0-9]{2})\.json$/;
 const ALLOWED_TAGS = new Set(["p", "b", "strong", "i", "em", "sup", "sub", "br", "table", "thead", "tbody", "tr", "td", "th", "ul", "ol", "li", "code", "span", "div", "pre"]);
@@ -59,14 +62,16 @@ export function plainTextEntities(data) {
     if (hit) out.push([where, hit[0]]);
   };
   const checkQuestion = (where, q) => {
-    check(where, q.question, q.answer, q.explanation, q.accept, q.hints, (q.wrong ?? []).flatMap((w) => [w.text, w.why]));
+    check(where, q.question, q.answer, q.explanation, q.quote, q.accept, q.hints, (q.wrong ?? []).flatMap((w) => [w.text, w.why]));
     check(`${where} code`, q.code);
   };
-  check("chapter details", data.title, data.short, data.label, data.source, data.sheet);
+  const checkBlocks = (where, blocks) => (blocks ?? []).forEach((b) => check(`${where} slide ${b.slide} title`, b.title));
+  check("chapter details", data.title, data.short, data.label, data.source, data.sheet, (data.leftOut ?? []).map((x) => x.why));
   data.map.forEach((row, i) => check(`map ${i + 1}`, row[1]));
   data.sections.forEach((s, i) => {
     const where = `section ${i + 1} (${s.id})`;
     check(`${where} heading`, s.title, s.part?.label, s.part?.title, s.part?.intro);
+    checkBlocks(where, s.blocks);
     check(`${where} cue`, s.cue.q, s.cue.a);
     checkQuestion(`${where} check`, s.check);
     (s.extras ?? []).forEach((x, j) => {
@@ -79,7 +84,7 @@ export function plainTextEntities(data) {
     });
   });
   data.quiz.forEach((q, i) => checkQuestion(`quiz ${i + 1} (${q.id})`, q));
-  (data.rules ?? []).forEach((r, i) => check(`rule ${i + 1} title`, r.t));
+  (data.rules ?? []).forEach((r, i) => { check(`rule ${i + 1} title`, r.t); checkBlocks(`rule ${i + 1}`, r.blocks); });
   for (const [k, g] of Object.entries(data.glossary)) check(`glossary ${k}`, g.name, g.full, g.what, g.plain, g.background);
   return out;
 }
@@ -134,6 +139,10 @@ export async function validateStudy({ root, config }) {
         for (const p of htmlProblems(html)) problem(file, `${where}: ${p}`, "study-html");
         for (const k of termKeys(html)) needTerm(where, k);
       };
+      const checkBlocks = (where, blocks) => blocks.forEach((b) => {
+        const w = b.slide ? `${where} slide ${b.slide}` : `${where} (not from the slides)`;
+        for (const part of ["html", "picture", "notes", "fix", "extra"]) if (b[part]) checkHtml(w, b[part]);
+      });
       for (const [where, entity] of plainTextEntities(data)) problem(file, `${where}: "${entity}" shows on the page as written (this field is plain text, not HTML: type the character itself)`, "study-entity");
       checkHtml("big", data.big);
       data.map.forEach((row, i) => { needTerm(`map ${i + 1}`, row[0]); needTerm(`map ${i + 1}`, row[2]); });
@@ -151,7 +160,8 @@ export async function validateStudy({ root, config }) {
         const where = `section ${i + 1} (${s.id})`;
         if (ids.has(s.id)) problem(file, `${where}: duplicate id`, "duplicate-id");
         ids.add(s.id);
-        checkHtml(where, s.html);
+        if (s.blocks) checkBlocks(where, s.blocks);
+        else checkHtml(where, s.html);
         checkQuestion(`${where} check`, s.check);
         (s.extras ?? []).forEach((x, j) => {
           const w = `${where} extra ${j + 1}`;
@@ -203,9 +213,15 @@ export async function validateStudy({ root, config }) {
         ids.add(q.id);
         checkQuestion(where, q);
       });
-      (data.rules ?? []).forEach((r, i) => checkHtml(`rule ${i + 1}`, r.h));
+      (data.rules ?? []).forEach((r, i) => { if (r.blocks) checkBlocks(`rule ${i + 1}`, r.blocks); else checkHtml(`rule ${i + 1}`, r.h); });
       for (const [k, entry] of Object.entries(g)) {
         for (const r of entry.related) if (!g[r]) problem(file, `glossary ${k}: related term "${r}" is not in the glossary`, "unknown-term");
+      }
+      if (data.sections.some((s) => s.blocks)) {
+        const slidesFile = `${SLIDES_DIR}/${dir.name}/${f.name}`;
+        const prints = await readFile(path.join(root, slidesFile), "utf8").then(JSON.parse, () => null);
+        if (!prints) problem(file, `${slidesFile} is missing or not valid JSON; make it with "npm run slides"`, "slide-file");
+        else for (const p of slideProblems(data, prints)) problem(file, p.message, p.rule);
       }
       if (problems.length === before) chapters.push({ course: code, file, data });
     }
