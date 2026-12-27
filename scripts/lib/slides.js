@@ -49,17 +49,18 @@ const count = (list) => list.reduce((map, x) => map.set(x, (map.get(x) ?? 0) + 1
 // For answers and drills: a capital letter or the full stop at the end may differ, the words may not.
 const loose = (text) => tidy(text).toLowerCase().replace(/[.:;,…]+$/, "");
 const list = (x) => (x === undefined ? [] : [x].flat());
+// The lines that stand on most slides of a deck, such as the name of the course.
+export const onMost = (lines, slides) => new Set([...count(lines)].filter(([, n]) => n >= 4 && n >= slides * 0.6).map(([line]) => line));
 
 // Turns the slides read from a deck into the fingerprint file. `lesson` gives the words inside
 // pictures: no program can read those from the deck, so they are typed by hand and locked here.
 export function fingerprintDeck(slides, lesson) {
-  const seenOn = count(slides.flatMap((s) => [...new Set(s.text)]));
-  const footer = new Set([...seenOn].filter(([, n]) => n >= 4 && n >= slides.length * 0.6).map(([line]) => line));
+  const repeated = onMost(slides.flatMap((s) => [...new Set(s.text)]), slides.length);
   const pictures = new Map();
   for (const b of (lesson?.sections ?? []).flatMap((s) => s.blocks ?? [])) if (b.picture) pictures.set(b.slide, htmlLines(b.picture).lines.filter((l) => !l.auto).map((l) => l.t));
   return Object.fromEntries(slides.map((s) => {
     const parts = {
-      text: s.text.filter((line) => !footer.has(line)).map(fingerprint),
+      text: s.text.filter((line) => !repeated.has(line)).map(fingerprint),
       rows: s.rows.map((cells) => fingerprint(rowText(cells))),
       picture: (pictures.get(s.n) ?? []).map(fingerprint),
       notes: s.notes.map(fingerprint),
