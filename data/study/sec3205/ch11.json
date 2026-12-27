@@ -3,119 +3,168 @@
   "chapter": 11,
   "title": "Function-Specific Input & Browser Attacks",
   "short": "Input & browser",
-  "minutes": 45,
-  "source": "Lecture 11 (Lect11_Lect13 Part 1, Dr. Ahmed Bukhari, Slides 1–20) · WAHH Ch 10 (related Ch 7, 12, 13, 21)",
-  "big": "An input that looks completely harmless as plain text becomes dangerous the moment it enters a specialized destination—a shell, filesystem path, XML parser, server-side HTTP fetcher, mail service, or browser DOM. Security must be designed for the <b>destination context</b>, pairing safe APIs and {canonical|canonicalization} with {ssrf|SSRF} egress controls, safe DOM sinks like <code>textContent</code>, hardened {cookieattr|cookie attributes}, and a safe 5-step testing workflow.",
+  "minutes": 50,
+  "source": "Lectures 11 to 13 are one file (Dr. Ahmed Bukhari). This is slides 1 to 20 · WAHH Ch 10 (related Ch 7, 12, 13, 21)",
+  "leftOut": [
+    { "slide": 1, "why": "title slide" }
+  ],
+  "big": "A text can look harmless. It becomes dangerous when the app gives it to something that can <b>do</b> things: a {cmdinj|shell}, a {traversal|file path}, an {xxe|XML parser}, a {ssrf|URL fetcher}, a {mailinj|mail service}, or the {domsink|page in the browser}. So don’t ask only “where does this text come from?”. Ask <b>“where does it go?”</b>, and protect that place. In the browser, the {cookieattr|cookie attributes} protect the session, but they don’t stop XSS.",
   "map": [
-    [
-      "cmdinj",
-      "is limited by a strict",
-      "allowlist"
-    ],
-    [
-      "traversal",
-      "is stopped by",
-      "canonical"
-    ],
-    [
-      "ssrf",
-      "is limited by a destination",
-      "allowlist"
-    ],
-    [
-      "domsink",
-      "is safer with a strict",
-      "csp"
-    ],
-    [
-      "cookieattr",
-      "can hide the session cookie from scripts that enter through a",
-      "domsink"
-    ]
+    ["cmdinj", "is limited by a strict", "allowlist"],
+    ["traversal", "is stopped by", "canonical"],
+    ["ssrf", "is limited by a destination", "allowlist"],
+    ["domsink", "is safer with a strict", "csp"],
+    ["cookieattr", "can hide the session cookie from scripts that enter through a", "domsink"]
   ],
   "sections": [
     {
       "id": "s7",
       "part": {
-        "label": "Part 1",
-        "title": "Function-Specific Back-End Input Attacks",
-        "intro": "Why risk depends on what the application does with a value—not merely where it came from."
+        "label": "Orientation",
+        "title": "Input & Client-Side Attacks",
+        "intro": "Shared Hosting Vulnerabilities & Emerging Attack Trends"
       },
       "title": "Why These Attack Surfaces Matter",
-      "html": "<p>Two different trust problems: <b>untrusted input</b> and <b>shared infrastructure</b>.</p><table><thead><tr><th>Trust</th><th>What can go wrong</th></tr></thead><tbody><tr><td><b>Input trust</b></td><td>An application accepts data, then passes it to interpreters, services, browsers, or operating-system components. A mismatch in validation or context can turn data into commands.</td></tr><tr><td><b>Client trust</b></td><td>JavaScript executes in the browser and cookies carry state. Weak assumptions about browser-side controls, script execution, or cookie scope can expose users and sessions.</td></tr><tr><td><b>Tenant isolation</b></td><td>Shared hosting places multiple customers on common infrastructure. Weak separation can let one {tenant|tenant} affect another tenant's files, processes, credentials, or data.</td></tr></tbody></table><p><b>By the end, you should be able to:</b></p><ul><li>Classify function-specific input vulnerabilities and explain why they depend on the destination interpreter or service.</li><li>Explain how JavaScript, XSS, and browser cookie behavior can expose user data or session authority.</li><li>Describe shared-hosting trust boundaries and common isolation failures. <i>(Chapter 12 in this app)</i></li><li>Interpret current attack trends involving software vulnerabilities, identities, APIs, and trusted integrations. <i>(Chapter 13 in this app)</i></li><li>Recommend layered controls and a safe, evidence-driven testing workflow.</li></ul><p><b>How the book supports this lecture (2nd edition):</b></p><ul><li><b>Chapter 10, Attacking Back-End Components:</b> function-specific input attacks, which are OS command injection, file-path manipulation, XML interpreter injection, back-end HTTP request injection, and mail-service injection.</li><li><b>Chapter 17, Attacking Application Architecture:</b> tiered architectures, shared hosting, and application service providers.</li><li><b>Chapter 21</b> (methodology) separately lists tests for function-specific input and shared-hosting weaknesses.</li><li>JavaScript and cookies connect to XSS (Ch. 12), client-side techniques (Ch. 13), and session management (Ch. 7).</li></ul>",
+      "blocks": [
+        {
+          "slide": 2,
+          "title": "Why these attack surfaces matter",
+          "html": "<p>ORIENTATION</p><p>Two different trust problems—untrusted input and shared infrastructure.</p><ul><li><b>INPUT TRUST</b><br>An application accepts data, then passes it to interpreters, services, browsers, or operating-system components. A mismatch in validation or context can turn data into commands.</li><li><b>CLIENT TRUST</b><br>JavaScript executes in the browser and cookies carry state. Weak assumptions about browser-side controls, script execution, or cookie scope can expose users and sessions.</li><li><b>TENANT ISOLATION</b><br>Shared hosting places multiple customers on common infrastructure. Weak separation can let one {tenant|tenant} affect another tenant’s files, processes, credentials, or data.</li></ul>"
+        },
+        {
+          "extra": "<p>An <b>interpreter</b> is a program that reads text and does what the text says, such as a shell or a database. A <b>tenant</b> is one customer on a shared server, like a family in an apartment building. If the walls are thin, one family can hear the others.</p>"
+        },
+        {
+          "slide": 3,
+          "title": "Learning outcomes",
+          "html": "<p>ORIENTATION</p><p>By the end of this session, students should be able to:</p><ul><li>Classify function-specific input vulnerabilities and explain why they depend on the destination interpreter or service.</li><li>Explain how JavaScript, XSS, and browser cookie behavior can expose user data or session authority.</li><li>Describe shared-hosting trust boundaries and common isolation failures.</li><li>Interpret current attack trends involving software vulnerabilities, identities, APIs, and trusted integrations.</li><li>Recommend layered controls and a safe, evidence-driven testing workflow.</li></ul>"
+        },
+        {
+          "extra": "<p>In this app, shared hosting is Chapter 12, and the attack trends are Chapter 13.</p>"
+        },
+        {
+          "slide": 4,
+          "title": "Reading map: how the book supports this lecture",
+          "html": "<p>ORIENTATION</p><p>A clarification about chapter numbering in the 2nd edition.</p><ul><li><b>Chapter 10 — Attacking Back-End Components</b><br>Directly supports function-specific input attacks: {cmdinj|OS command injection}, {traversal|file-path manipulation}, {xxe|XML interpreter injection}, {ssrf|back-end HTTP request injection}, and {mailinj|mail-service injection}.</li><li><b>Chapter 17 — Attacking Application Architecture</b><br>Directly supports tiered architectures, shared hosting, and application service providers. The book’s Chapter 21 methodology separately lists tests for function-specific input and shared-hosting weaknesses.</li></ul><p>JavaScript and cookie material is connected to the book’s broader treatment of XSS (Ch. 12), client-side techniques (Ch. 13), and session management (Ch. 7).</p><p><i>Source: Stuttard &amp; Pinto (2011), table of contents and methodology.</i></p>"
+        }
+      ],
       "cue": {
-        "q": "Name the three trust problems of this lecture, and what each one can lead to.",
-        "a": "Input trust: data can turn into commands. Client trust: users and sessions can be exposed. Tenant isolation: one tenant can affect another tenant's files, processes, credentials, or data."
+        "q": "Slide 2 has three boxes. Name them, and say what can go wrong in each one.",
+        "a": [
+          "INPUT TRUST",
+          "A mismatch in validation or context can turn data into commands.",
+          "CLIENT TRUST",
+          "Weak assumptions about browser-side controls, script execution, or cookie scope can expose users and sessions.",
+          "TENANT ISOLATION",
+          "Weak separation can let one tenant affect another tenant’s files, processes, credentials, or data."
+        ],
+        "slide": 2
       },
       "check": {
         "type": "mc",
-        "question": "Several customers share one platform, and one of them can read the files of another. Which trust problem is this?",
+        "question": "Several customers share one platform, and one of them can read the files of another. Which problem is this?",
         "answer": "Tenant isolation",
         "wrong": [
-          {
-            "text": "Input trust",
-            "why": "That is about data that reaches interpreters and services and turns into commands."
-          },
-          {
-            "text": "Client trust",
-            "why": "That is about JavaScript and cookies in the browser."
-          },
-          {
-            "text": "Session authority",
-            "why": "That is about who can use a logged-in session, not about shared hosting."
-          }
+          { "text": "Input trust", "why": "This is about data that turns into commands." },
+          { "text": "Client trust", "why": "This is about JavaScript and cookies in the browser." },
+          { "text": "Session authority", "why": "This is about who can use a session that is logged in." }
         ],
-        "hints": [
-          "What do we call each customer on a shared platform?"
-        ],
-        "explanation": "Shared hosting places multiple customers on common infrastructure. Weak separation can let one tenant affect another."
+        "hints": ["What do we call one customer on a shared server?"],
+        "slide": 2,
+        "quote": ["TENANT ISOLATION", "Weak separation can let one tenant affect another tenant’s files, processes, credentials, or data."],
+        "explanation": "To isolate means to keep apart. Each customer should see only their own files."
       }
     },
     {
       "id": "s1",
+      "part": {
+        "label": "Part 1",
+        "title": "Input & Browser Attacks",
+        "intro": "What the app does with a value decides the risk: first on the server, then in the browser."
+      },
       "title": "Destination Context & Six Attack Families",
-      "html": "<p>What makes an input vulnerability function-specific? The risk depends on <b>what the application does with the value</b>, not only where it came from.</p><p><b>Model:</b></p><div class=\"flow\"><span>Untrusted input</span><em>→</em><span>Application function</span><em>→</em><span>Interpreter / service</span><em>→</em><span>Impact</span></div><p>A value that is harmless as plain text may become dangerous when embedded into a command, path, XML document, HTTP request, {ldap|LDAP} query, or email header.</p><div class=\"note\"><b>Security must be designed for the destination context.</b> Different {sink|sinks} require different validation and safe construction.</div><table><thead><tr><th>Attack family</th><th>What goes wrong</th></tr></thead><tbody><tr><td><b>1. {cmdinj|OS command injection}</b></td><td>Untrusted data reaches a shell or command interpreter.</td></tr><tr><td><b>2. {traversal|Path manipulation}</b></td><td>A supplied path escapes an intended directory or selects an unintended resource.</td></tr><tr><td><b>3. {xxe|XML / parser injection}</b></td><td>Attacker-controlled XML changes parser behavior or triggers unsafe external resolution.</td></tr><tr><td><b>4. {ssrf|Back-end HTTP request injection}</b></td><td>A server-side request is redirected or malformed through attacker-controlled input.</td></tr><tr><td><b>5. Mail-service injection</b></td><td>Input alters {smtp|SMTP} commands, headers, recipients, or message structure.</td></tr><tr><td><b>6. Protocol / directory injection</b></td><td>LDAP, {xpath|XPath}, {soap|SOAP}, or similar structured queries are modified by crafted input.</td></tr></tbody></table>",
+      "blocks": [
+        {
+          "slide": 5,
+          "title": "What makes an input vulnerability function-specific?",
+          "html": "<p>The risk depends on what the application does with the value—not only where it came from.</p><div class=\"flow\"><span>Untrusted<br>input</span><em>→</em><span>Application<br>function</span><em>→</em><span>Interpreter /<br>service</span><em>→</em><span>Impact</span></div><div class=\"note\">A value that is harmless as plain text may become dangerous when embedded into a command, path, XML document, HTTP request, {ldap|LDAP} query, or email header. Security must be designed for the destination context.</div><p><i>Conceptual model adapted from Stuttard &amp; Pinto (2011), Ch. 10 and Ch. 21 §8.</i></p>"
+        },
+        {
+          "extra": "<p>The sign <code>;</code> in a comment is only a sign. In a shell it starts a new command. The text is the same, but the place is different. <b>Destination context</b> means the place where the text is used.</p>"
+        },
+        {
+          "slide": 6,
+          "title": "Function-specific attack families",
+          "html": "<p>Different {sink|sinks} require different validation and safe construction.</p><ul><li><b>{cmdinj|OS command injection}</b><br>Untrusted data reaches a shell or command interpreter.</li><li><b>{traversal|Path manipulation}</b><br>A supplied path escapes an intended directory or selects an unintended resource.</li><li><b>{xxe|XML / parser injection}</b><br>Attacker-controlled XML changes parser behavior or triggers unsafe external resolution.</li><li><b>{ssrf|Back-end HTTP request injection}</b><br>A server-side request is redirected or malformed through attacker-controlled input.</li><li><b>{mailinj|Mail-service injection}</b><br>Input alters {smtp|SMTP} commands, headers, recipients, or message structure.</li><li><b>{dirinj|Protocol / directory injection}</b><br>LDAP, {xpath|XPath}, {soap|SOAP}, or similar structured queries are modified by crafted input.</li></ul>"
+        },
+        {
+          "extra": "<p>A <b>sink</b> is the place where the text ends up and does something. The six families are one mistake in six places: the app mixes the text of the user into a command, a path, an XML document, a request, an email, or a query.</p>"
+        }
+      ],
       "cue": {
-        "q": "Why is an input vulnerability called 'function-specific'?",
-        "a": "Because the risk depends on the destination function/interpreter consuming the value (shell, file API, XML parser, HTTP fetcher, mail library, LDAP), not merely where the input originated."
+        "q": "What does the risk of an input depend on? Name the six attack families.",
+        "a": [
+          "The risk depends on what the application does with the value—not only where it came from.",
+          "OS command injection",
+          "Path manipulation",
+          "XML / parser injection",
+          "Back-end HTTP request injection",
+          "Mail-service injection",
+          "Protocol / directory injection"
+        ],
+        "slide": [5, 6]
       },
       "check": {
         "type": "mc",
-        "question": "What decides the risk of an untrusted input value?",
-        "answer": "What the application does with it",
+        "question": "What does the risk of an input depend on?",
+        "answer": "What the application does with the value",
         "wrong": [
-          {
-            "text": "Where in the request it came from",
-            "why": "Not only that. The same value can be harmless in one place and dangerous in another."
-          },
-          {
-            "text": "How it looks as plain text",
-            "why": "A value that is harmless as plain text may become dangerous inside a command or a path."
-          },
-          {
-            "text": "How it travelled to the server",
-            "why": "A safe connection does not help when the value reaches a shell or a parser."
-          }
+          { "text": "Where in the request the value came from", "why": "The slide says: not only where it came from." },
+          { "text": "How the value looks as plain text", "why": "A value that is harmless as plain text may become dangerous in a command." },
+          { "text": "How the value travels to the server", "why": "HTTPS protects the way. It does not help when the value reaches a shell." }
         ],
-        "hints": [
-          "Follow the arrow: input → application function → ? → impact."
-        ],
-        "explanation": "The risk depends on what the application does with the value, so security must be designed for the destination: shell, path, XML parser, HTTP request, LDAP query, or email header."
+        "hints": ["Follow the arrows: input, function, interpreter, impact."],
+        "slide": 5,
+        "quote": "The risk depends on what the application does with the value—not only where it came from.",
+        "explanation": "So you design the protection for the place where the value is used."
       }
     },
     {
       "id": "s2",
       "title": "OS Command Injection & Path Manipulation",
-      "html": "<p><b>{cmdinj|OS command injection}: where the boundary fails.</b> The dangerous pattern is constructing executable commands by concatenating untrusted strings. For example, the application takes a user-supplied hostname or filename and appends it to a shell command.</p><p><b>Why it fails:</b></p><ul><li>{metachar|Shell metacharacters} may change command structure.</li><li>Quoting rules differ across shells and platforms.</li><li>Blacklists are brittle and easy to bypass.</li></ul><p><b>Safer design:</b></p><ul><li>Avoid invoking a shell where possible.</li><li>Use library APIs instead of external commands.</li><li>Pass arguments as a structured array.</li><li>Enforce strict {allowlist|allowlists} and type constraints.</li><li>Run with least privilege and isolate the process.</li></ul><div class=\"note\"><b>Teaching point:</b> escaping is not a substitute for avoiding a shell boundary.</div><p><b>{traversal|Path manipulation and traversal}.</b> A user-controlled path must never determine unrestricted filesystem access.</p><div class=\"flow\"><span>Web application (intended directory)</span><em>→</em><span>Path resolution &amp; authorization</span><em>→</em><span>Sensitive files / other tenants</span></div><ul><li><b>{canonical|Canonicalize}</b> the resolved path and verify it remains beneath the approved base directory.</li><li>Prefer <b>{opaqueid|opaque identifiers}</b> mapped to server-side resources over accepting raw paths.</li><li>Apply <b>filesystem permissions</b> so the application process cannot read unrelated secrets.</li></ul>",
+      "blocks": [
+        {
+          "slide": 7,
+          "title": "OS command injection: where the boundary fails",
+          "html": "<p>The dangerous pattern is constructing executable commands by concatenating untrusted strings.</p><p><b>Unsafe design pattern</b></p><p>Application takes a user-supplied hostname or filename and appends it to a {cmdinj|shell command}.</p><p>Why it fails:</p><ul><li>Shell {metachar|metacharacters} may change command structure.</li><li>Quoting rules differ across shells and platforms.</li><li>Blacklists are brittle and easy to bypass.</li></ul><p><b>Safer design</b></p><ul><li>Avoid invoking a shell where possible.</li><li>Use library APIs instead of external commands.</li><li>Pass arguments as a structured array.</li><li>Enforce strict {allowlist|allowlists} and type constraints.</li><li>Run with least privilege and isolate the process.</li></ul><div class=\"note\">Teaching point: escaping is not a substitute for avoiding a shell boundary.</div>"
+        },
+        {
+          "extra": "<p>Example: the app runs <code>ping</code> plus the text of the user. The user writes <code>example.com; whoami</code>. The shell reads <code>;</code> as “new command” and also runs <code>whoami</code>.</p><p><b>To escape</b> means to put a sign in front of special characters, so that the shell ignores them. It is easy to forget one. So it is better to have no shell at all. A <b>structured array</b> is a list such as <code>[\"ping\", \"example.com\"]</code>, where each value stays one value.</p>"
+        },
+        {
+          "slide": 8,
+          "title": "Path manipulation and traversal",
+          "html": "<p>A user-controlled path must never determine unrestricted filesystem access.</p><div class=\"flow\"><span>Web application<br>intended directory</span><em>→</em><span>Path resolution<br>&amp; authorization</span><em>→</em><span>Sensitive files /<br>other {tenant|tenants}</span></div><ul><li>{canonical|Canonicalize} the resolved path and verify it remains beneath the approved base directory.</li><li>Prefer {opaqueid|opaque identifiers} mapped to server-side resources over accepting raw paths.</li><li>Apply filesystem permissions so the application process cannot read unrelated secrets.</li></ul><p><i>Source: Stuttard &amp; Pinto (2011), Ch. 10, “Manipulating File Paths”.</i></p>"
+        },
+        {
+          "extra": "<p><code>../</code> means “one folder up”. <b>To canonicalize</b> a path means to find out the real address first, and then check it. An <b>opaque identifier</b> is a code such as <code>7f3a</code> that says nothing about the file, like the ticket for your coat.</p>"
+        }
+      ],
       "cue": {
-        "q": "Why isn't escaping enough for OS command injection—and how do you fix path traversal?",
-        "a": "Quoting/escaping differs across shells and platforms and is brittle; avoid invoking a shell completely by using library APIs or structured argument arrays. For path traversal, canonicalize and verify paths stay inside the approved base directory, prefer opaque IDs, and restrict filesystem permissions."
+        "q": "What is the dangerous pattern with shell commands? And what are the three rules for file paths?",
+        "a": [
+          "The dangerous pattern is constructing executable commands by concatenating untrusted strings.",
+          "Canonicalize the resolved path and verify it remains beneath the approved base directory.",
+          "Prefer opaque identifiers mapped to server-side resources over accepting raw paths.",
+          "Apply filesystem permissions so the application process cannot read unrelated secrets."
+        ],
+        "slide": [7, 8]
       },
       "extras": [
         {
           "kind": "bug",
           "title": "Spot the unsafe shell boundary",
-          "intro": "This code is our own sketch of the pattern on the slide; the Python is not on the slides. Click the line that builds the command in the dangerous way.",
+          "intro": "This code is our own sketch of slide 7. Click the line that builds the command in the dangerous way.",
           "lang": "python",
           "lines": [
             "host = request.args[\"host\"]",
@@ -123,641 +172,678 @@
             "run_in_shell(cmd)"
           ],
           "bug": 1,
-          "hint": "Which line joins the untrusted text to a command?",
-          "why": "The line concatenates a user-supplied hostname into a shell command. Shell metacharacters in <code>host</code> may change the structure of the command.",
+          "hint": "Which line joins the text of the user to a command?",
+          "why": "This line joins a text that the user sent to a shell command. A special character in <code>host</code> can start a second command.",
           "fix": [
             "host = request.args[\"host\"]",
             "check_allowlist(host)",
             "run_without_shell([\"ping\", \"-c\", \"1\", host])"
           ],
-          "fixWhy": "Check the value against a strict allowlist, avoid the shell, and pass the arguments as a structured array. Then <code>host</code> stays one argument."
+          "fixWhy": "First the value is checked against an allowlist. Then the command runs without a shell, and <code>host</code> is one item of a list. So it stays one value."
         }
       ],
       "check": {
         "type": "mc",
-        "question": "Which design is the safest against OS command injection?",
-        "answer": "Use a library API instead of a shell command",
+        "question": "What is the teaching point of slide 7 about escaping?",
+        "answer": "Escaping is not a substitute for avoiding a shell boundary",
         "wrong": [
-          {
-            "text": "Escape the input before it goes into the shell command",
-            "why": "Escaping is not a substitute for avoiding a shell boundary."
-          },
-          {
-            "text": "Put quotes around the input in the shell command",
-            "why": "Quoting rules differ across shells and platforms."
-          },
-          {
-            "text": "Use a blacklist of characters for the shell command",
-            "why": "Blacklists are brittle and easy to bypass."
-          }
+          { "text": "Escaping is a substitute for a library API on every platform", "why": "Quoting rules differ across shells and platforms." },
+          { "text": "Escaping is only needed when you pass a structured array", "why": "A structured array needs no escaping, because each value stays one value." },
+          { "text": "Escaping is not needed when you have a good blacklist", "why": "Blacklists are brittle and easy to bypass." }
         ],
-        "hints": [
-          "Which design has no shell at all?"
-        ],
-        "explanation": "Avoid invoking a shell where possible, and use library APIs instead of external commands. If you need a command, pass the arguments as a structured array."
+        "hints": ["Which design has no shell at all?"],
+        "slide": 7,
+        "quote": "Teaching point: escaping is not a substitute for avoiding a shell boundary.",
+        "explanation": "A substitute is something that you use instead. If there is no shell, no special character can do harm."
       }
     },
     {
       "id": "s3",
       "title": "XML Parsers, Server-Side Request Injection (SSRF) & Mail Injection",
-      "html": "<p><b>{xxe|XML and parser-related injection}.</b> The parser's features and configuration determine the attack surface.</p><ul><li><b>Threat pattern:</b> untrusted XML is parsed with dangerous features enabled, or values are inserted into XML without safe encoding.</li><li><b>Potential consequences:</b> unauthorized file or network access; data disclosure; server-side request behavior; parser resource exhaustion.</li><li><b>Defensive posture:</b> disable {extentity|external entity} resolution when not required; use hardened parser settings; validate expected schema and size; keep parsers patched.</li></ul><p><b>{ssrf|Server-side request injection}.</b> When a feature fetches a URL, the <b>server becomes a network client on the user's behalf</b>.</p><div class=\"flow\"><span>User-supplied URL</span><em>→</em><span>Application fetch function</span><em>→</em><span>Internal services</span><em>→</em><span>Response / data</span></div><ul><li><b>Threat:</b> SSRF-like behavior, access to internal endpoints, {metadata|cloud metadata}, or unexpected protocols.</li><li><b>Controls:</b> destination allowlists, strict URL parsing, DNS/IP validation, redirect controls, {egress|egress filtering}, and {segmentation|network segmentation}.</li><li>Do not rely on blocking a few suspicious strings; <b>validate the resolved destination at connection time</b>.</li></ul><p><b>Mail-service injection.</b> Email features can expose protocol-level behavior when headers or commands are built from raw input.</p><ul><li><b>Common risky features:</b> contact forms and support workflows; password-reset or notification emails; user-controlled recipient or subject fields; bulk mailing and forwarding functions.</li><li><b>Defensive controls:</b> use mature mail libraries and structured fields; <b>reject {crlf|CR/LF} in header values</b>; fix sender and routing policy server-side; restrict recipients and sending volume; monitor anomalous mail behavior.</li></ul>",
+      "blocks": [
+        {
+          "slide": 9,
+          "title": "XML and parser-related injection",
+          "html": "<p>The parser’s features and configuration determine the attack surface.</p><ul><li><b>Threat pattern</b><br>Untrusted XML is parsed with dangerous features enabled, or values are inserted into XML without safe encoding.</li><li><b>Potential consequences</b><ul><li>Unauthorized file or network access</li><li>Data disclosure</li><li>Server-side request behavior</li><li>Parser resource exhaustion</li></ul></li><li><b>Defensive posture</b><ul><li>Disable {extentity|external entity} resolution when not required.</li><li>Use hardened parser settings.</li><li>Validate expected schema and size.</li><li>Keep parsers patched.</li></ul></li></ul><p><i>Source: Stuttard &amp; Pinto (2011), Ch. 10, “Injecting into XML Interpreters”; OWASP XML guidance.</i></p>"
+        },
+        {
+          "extra": "<p>A <b>parser</b> is a program that reads a file and understands its parts. An <b>external entity</b> is a line in an XML file that says: “load this other file or address too”. If the parser obeys, the attacker can read files of the server.</p><p><b>Resource exhaustion</b> means that the server has no memory or time left. A <b>schema</b> says which fields a file may have.</p>"
+        },
+        {
+          "slide": 10,
+          "title": "Server-side request injection",
+          "html": "<p>When a feature fetches a URL, the server becomes a network client on the user’s behalf.</p><div class=\"flow\"><span>User-supplied<br>URL</span><em>→</em><span>Application<br>fetch function</span><em>→</em><span>Internal<br>services</span><em>→</em><span>Response /<br>data</span></div><ul><li>Threat: SSRF-like behavior, access to internal endpoints, {metadata|cloud metadata}, or unexpected protocols.</li><li>Controls: destination {allowlist|allowlists}, strict URL parsing, DNS/IP validation, redirect controls, {egress|egress filtering}, and {segmentation|network segmentation}.</li><li>Do not rely on blocking a few suspicious strings; validate the resolved destination at connection time.</li></ul><p><i>Source: Stuttard &amp; Pinto (2011), Ch. 10, “Injecting into Back-end HTTP Requests”; current defensive framing.</i></p>"
+        },
+        {
+          "extra": "<p>You can’t enter an office, so you ask a friend who works there to bring you a paper. The web server is this friend: it can reach internal services that you can’t reach.</p><p>Why “at connection time”? A name can point to a good address during the check, and to an internal address one second later. <b>Egress</b> means outgoing traffic. <b>Cloud metadata</b> is an internal address where a cloud server finds information about itself, sometimes with keys.</p>"
+        },
+        {
+          "slide": 11,
+          "title": "Mail-service injection",
+          "html": "<p>Email features can expose protocol-level behavior when headers or commands are built from raw input.</p><ul><li><b>Common risky features</b><ul><li>Contact forms and support workflows</li><li>Password-reset or notification emails</li><li>User-controlled recipient or subject fields</li><li>Bulk mailing and forwarding functions</li></ul></li><li><b>Defensive controls</b><ul><li>Use mature mail libraries and structured fields.</li><li>Reject {crlf|CR/LF} in header values.</li><li>Fix sender and routing policy server-side.</li><li>Restrict recipients and sending volume.</li><li>Monitor anomalous mail behavior.</li></ul></li></ul><p><i>Source: Stuttard &amp; Pinto (2011), Ch. 10, “Injecting into Mail Services”; Ch. 21 §8.1.</i></p>"
+        },
+        {
+          "extra": "<p><b>CR/LF</b> are the two characters of a new line. In an email, each header is one line, such as <code>To:</code> or <code>Subject:</code>. If the user puts a new line into the subject, the next line can be a new header, such as <code>Bcc:</code> with a thousand addresses.</p>"
+        }
+      ],
       "cue": {
-        "q": "Why is blocking a few suspicious strings not enough against SSRF, and what must header values in an email reject?",
-        "a": "The server must validate the resolved destination at connection time, because that is where it really connects. Header values in an email must reject CR/LF, the line-break characters."
+        "q": "Say one important defense for each: the XML parser, the feature that fetches a URL, and the email header.",
+        "a": [
+          "Disable external entity resolution when not required.",
+          "Do not rely on blocking a few suspicious strings; validate the resolved destination at connection time.",
+          "Reject CR/LF in header values."
+        ],
+        "slide": [9, 10, 11]
       },
       "check": {
         "type": "mc",
-        "question": "Why must a mail feature reject CR/LF in header values such as the subject?",
-        "answer": "A line break can add headers or recipients to the message",
+        "question": "An attacker puts a new line into the subject of an email and adds a header. Which control stops this?",
+        "answer": "Reject CR/LF in header values",
         "wrong": [
-          {
-            "text": "A line break can start another command in the shell",
-            "why": "That is OS command injection. The destination here is a mail service."
-          },
-          {
-            "text": "A line break can make the parser load an external entity",
-            "why": "That is XML injection. The destination here is a mail service."
-          },
-          {
-            "text": "A line break can send the server to an internal address",
-            "why": "That is server-side request injection. The destination here is a mail service."
-          }
+          { "text": "Restrict recipients and sending volume", "why": "This limits the damage, but the new header still gets in." },
+          { "text": "Monitor anomalous mail behavior", "why": "This shows you the attack later. It does not stop the new line." },
+          { "text": "Fix sender and routing policy server-side", "why": "This protects the sender. The subject still comes from the user." }
         ],
-        "hints": [
-          "What separates one header from the next?"
-        ],
-        "explanation": "Input alters SMTP commands, headers, recipients, or message structure. Each header ends with a line break, so an injected CR/LF starts a new header."
+        "hints": ["Which two characters make a new line?"],
+        "slide": 11,
+        "quote": "Reject CR/LF in header values.",
+        "explanation": "Without a new line, the text stays inside the subject and can’t become a header."
       }
     },
     {
       "id": "s4",
-      "part": {
-        "label": "Part 2",
-        "title": "JavaScript, Cookies & Safe Testing",
-        "intro": "How browser trust boundaries interact with XSS, cookies, and CSRF, plus a safe 5-step workflow."
-      },
-      "title": "The JavaScript Security Boundary & XSS Bridge",
-      "html": "<p>JavaScript is not inherently unsafe; risk emerges from untrusted data entering executable or privileged browser contexts.</p><p><b>Boundary:</b></p><div class=\"flow\"><span>Untrusted data (URL, form, API)</span><em>→</em><span>DOM / script execution context</span><em>→</em><span>Browser security model</span><em>→</em><span>User data / session impact</span></div><ul><li>{domsink|DOM-based injection} can occur when data is written to unsafe sinks such as <code>innerHTML</code> or <code>document.write</code>.</li><li>Use <code>textContent</code>, safe DOM APIs, context-aware output encoding, and strict {csp|Content Security Policy (CSP)}.</li><li>Treat <b>third-party scripts and browser extensions</b> as part of the client-side attack surface.</li></ul><p><b>Cross-site scripting (XSS): the bridge to user-side compromise.</b> A vulnerable site can cause a victim's browser to execute attacker-controlled script in the site's origin.</p><table><thead><tr><th>Class</th><th>What happens</th></tr></thead><tbody><tr><td><b>Reflected XSS</b></td><td>Payload is returned in a response associated with a request, often through a link or submitted parameter.</td></tr><tr><td><b>Stored XSS</b></td><td>Malicious content is saved by the application and later rendered to other users.</td></tr><tr><td><b>DOM-based XSS</b></td><td>Client-side JavaScript moves attacker-controlled data into an unsafe DOM execution or HTML sink.</td></tr></tbody></table><p><b>Impact</b> can include actions performed as the victim, sensitive page data exposure, or session compromise, subject to browser and cookie protections.</p>",
+      "title": "The JavaScript Security Boundary & Cross-Site Scripting (XSS)",
+      "blocks": [
+        {
+          "slide": 12,
+          "title": "The JavaScript security boundary",
+          "html": "<p>JavaScript is not inherently unsafe; risk emerges from untrusted data entering executable or privileged browser contexts.</p><div class=\"flow\"><span>Untrusted data<br>(URL, form, API)</span><em>→</em><span>DOM / script<br>execution context</span><em>→</em><span>Browser<br>security model</span><em>→</em><span>User data /<br>session impact</span></div><ul><li>{domsink|DOM-based injection} can occur when data is written to unsafe {sink|sinks} such as innerHTML or document.write.</li><li>Use textContent, safe DOM APIs, context-aware output encoding, and strict {csp|Content Security Policy (CSP)}.</li><li>Treat third-party scripts and browser extensions as part of the client-side attack surface.</li></ul><p><i>Related reading: Stuttard &amp; Pinto (2011), Ch. 12–13 and Ch. 19 (JavaScript source review).</i></p>"
+        },
+        {
+          "extra": "<p><code>innerHTML</code> reads the text as HTML, so code inside the text can run. <code>textContent</code> shows the text as normal letters.</p><p>A <b>CSP</b> is a list from the server that tells the browser which scripts it may run. <b>Third-party scripts</b> come from other companies, such as a chat window.</p>"
+        },
+        {
+          "slide": 13,
+          "title": "Cross-site scripting (XSS): the bridge to user-side compromise",
+          "html": "<p>A vulnerable site can cause a victim’s browser to execute attacker-controlled script in the site’s {origin|origin}.</p><ul><li><b>{reflected|Reflected XSS}</b><br>Payload is returned in a response associated with a request—often through a link or submitted parameter.</li><li><b>{stored|Stored XSS}</b><br>Malicious content is saved by the application and later rendered to other users.</li><li><b>{domxss|DOM-based XSS}</b><br>Client-side JavaScript moves attacker-controlled data into an unsafe DOM execution or HTML sink.</li></ul><p>Impact can include actions performed as the victim, sensitive page data exposure, or session compromise—subject to browser and cookie protections.</p><p><i>Source: Stuttard &amp; Pinto (2011), Ch. 12, “Attacking Users: Cross-Site Scripting”.</i></p>"
+        },
+        {
+          "extra": "<p><b>Reflected:</b> the bad text is in a link, and the page gives it back. <b>Stored:</b> the bad text is saved, such as in a comment, and every reader gets it. <b>DOM-based:</b> the JavaScript of the page puts the bad text into the page by itself.</p><p>The <b>origin</b> is the address of a site. The browser trusts every script that runs there, also the bad one.</p>"
+        }
+      ],
       "cue": {
-        "q": "What besides your own code is part of the client-side attack surface?",
-        "a": "Third-party scripts and browser extensions, alongside unsafe DOM sinks like innerHTML and document.write."
+        "q": "When does JavaScript become a risk? And what are the three types of XSS?",
+        "a": [
+          "JavaScript is not inherently unsafe; risk emerges from untrusted data entering executable or privileged browser contexts.",
+          "Reflected XSS",
+          "Payload is returned in a response associated with a request—often through a link or submitted parameter.",
+          "Stored XSS",
+          "Malicious content is saved by the application and later rendered to other users.",
+          "DOM-based XSS",
+          "Client-side JavaScript moves attacker-controlled data into an unsafe DOM execution or HTML sink."
+        ],
+        "slide": [12, 13]
       },
       "check": {
         "type": "mc",
-        "question": "A script must show untrusted data on the page. What should it use instead of innerHTML or document.write?",
-        "answer": "textContent and safe DOM APIs",
+        "question": "The page must show a text from a user. Which one does the slide tell you to use?",
+        "answer": "textContent",
         "wrong": [
-          {
-            "text": "HttpOnly and Secure cookies",
-            "why": "They protect a cookie. The data would still be written as HTML."
-          },
-          {
-            "text": "Anti-CSRF tokens and SameSite",
-            "why": "They protect state-changing requests, not the output on the page."
-          },
-          {
-            "text": "Opaque identifiers and allowlists",
-            "why": "They protect file paths and commands on the server."
-          }
+          { "text": "innerHTML", "why": "This is an unsafe sink. It reads the text as HTML." },
+          { "text": "document.write", "why": "This is an unsafe sink too. It writes HTML into the page." },
+          { "text": "document.cookie", "why": "This reads cookies. It does not show text on the page." }
         ],
-        "hints": [
-          "Which one writes the data as plain text?"
-        ],
-        "explanation": "innerHTML and document.write are unsafe sinks. Use textContent, safe DOM APIs, context-aware output encoding, and a strict CSP."
+        "hints": ["Which one shows the text as normal letters?"],
+        "slide": 12,
+        "quote": "Use textContent, safe DOM APIs, context-aware output encoding, and strict Content Security Policy (CSP).",
+        "explanation": "With this one, even a script tag is shown as letters on the page. It does not run."
       }
     },
     {
       "id": "s5",
       "title": "Cookies & Their Security Attributes",
-      "html": "<p>Cookies: small data, significant authority. A session cookie often acts as a {bearer|<b>bearer token</b>}: possession can grant access to an authenticated session.</p><ul><li><b>Session cookie:</b> associates browser requests with server-side session state. Protect it as a credential.</li><li><b>Persistent cookie:</b> survives browser sessions until expiry or deletion. Long lifetimes increase exposure if compromised.</li><li><b>Cookie scope:</b> the {cookieattr|attributes} Domain, path, Secure, HttpOnly, and SameSite shape when and how cookies are sent or accessed.</li></ul><table><thead><tr><th>Attribute</th><th>What it does, then the security note</th></tr></thead><tbody><tr><td><b>Secure</b></td><td>Send cookie only over HTTPS connections.<br><i>Reduces exposure over plaintext transport.</i></td></tr><tr><td><b>HttpOnly</b></td><td>Prevent JavaScript access through <code>document.cookie</code>.<br><i>Limits direct cookie theft through many XSS scenarios; <b>does not stop XSS itself</b>.</i></td></tr><tr><td><b>SameSite</b></td><td>Control cross-site cookie sending behavior.<br><i>Reduces some CSRF risks; choose Lax/Strict/None deliberately.</i></td></tr><tr><td><b>Domain / Path</b></td><td>Limit the hosts and URL paths receiving the cookie.<br><i>Avoid broad scope unless required.</i></td></tr><tr><td><b>Expires / Max-Age</b></td><td>Set cookie lifetime.<br><i>Prefer short-lived session credentials where practical.</i></td></tr></tbody></table>",
+      "blocks": [
+        {
+          "slide": 14,
+          "title": "Cookies: small data, significant authority",
+          "html": "<p>A {sesscookie|session cookie} often acts as a {bearer|bearer token}: possession can grant access to an authenticated session.</p><ul><li><b>Session cookie</b><br>Associates browser requests with server-side session state. Protect it as a credential.</li><li><b>{persistcookie|Persistent cookie}</b><br>Survives browser sessions until expiry or deletion. Long lifetimes increase exposure if compromised.</li><li><b>Cookie scope</b><br>Domain, path, Secure, HttpOnly, and SameSite {cookieattr|attributes} shape when and how cookies are sent or accessed.</li></ul><p><i>Related reading: Stuttard &amp; Pinto (2011), Ch. 7, session management; Ch. 13, client-side attacks.</i></p>"
+        },
+        {
+          "extra": "<p>A <b>bearer token</b> is like a cinema ticket. The person at the door does not ask for your name. Whoever has the ticket goes in. So whoever has your session cookie is logged in as you.</p>"
+        },
+        {
+          "slide": 15,
+          "title": "Cookie security attributes: what each control does",
+          "html": "<table><tbody><tr><td><b>Secure</b></td><td>Send cookie only over HTTPS connections.</td><td>Reduces exposure over plaintext transport.</td></tr><tr><td><b>HttpOnly</b></td><td>Prevent JavaScript access through document.cookie.</td><td>Limits direct cookie theft through many XSS scenarios; does not stop XSS itself.</td></tr><tr><td><b>SameSite</b></td><td>Control cross-site cookie sending behavior.</td><td>Reduces some {csrf|CSRF} risks; choose Lax/Strict/None deliberately.</td></tr><tr><td><b>Domain / Path</b></td><td>Limit the hosts and URL paths receiving the cookie.</td><td>Avoid broad scope unless required.</td></tr><tr><td><b>Expires / Max-Age</b></td><td>Set cookie lifetime.</td><td>Prefer short-lived session credentials where practical.</td></tr></tbody></table><p><i>Source: MDN Web Docs, Set-Cookie; OWASP Session Management Cheat Sheet.</i></p>"
+        },
+        {
+          "extra": "<p><b>Plaintext transport</b> means HTTP without encryption. Don’t mix up the first two: <code>Secure</code> is about the way (HTTPS), and <code>HttpOnly</code> is about JavaScript.</p><p><code>Strict</code> never sends the cookie with a request from another site. <code>Lax</code> sends it only when you open the site with a normal link. <code>None</code> always sends it, and then the cookie must also be <code>Secure</code>.</p>"
+        }
+      ],
       "cue": {
-        "q": "What does each cookie attribute do: Secure, HttpOnly, SameSite, Domain/Path, Expires/Max-Age?",
-        "a": "Secure: send only over HTTPS. HttpOnly: no JavaScript access through document.cookie. SameSite: control cross-site sending. Domain/Path: limit the hosts and URL paths. Expires/Max-Age: set the lifetime."
+        "q": "What does each attribute do: Secure, HttpOnly, SameSite, Domain / Path, Expires / Max-Age?",
+        "a": [
+          "Send cookie only over HTTPS connections.",
+          "Prevent JavaScript access through document.cookie.",
+          "Control cross-site cookie sending behavior.",
+          "Limit the hosts and URL paths receiving the cookie.",
+          "Set cookie lifetime."
+        ],
+        "slide": 15
       },
       "check": {
         "type": "mc",
-        "question": "Why must you protect a session cookie like a password?",
-        "answer": "Whoever has it can use the logged-in session",
+        "question": "A session cookie often acts as a bearer token. What does this mean?",
+        "answer": "Possession can grant access to an authenticated session",
         "wrong": [
-          {
-            "text": "It holds the user's password in encoded form",
-            "why": "It connects requests with session state on the server. It does not hold the password."
-          },
-          {
-            "text": "It decides which scripts may run on the page",
-            "why": "That is the job of a Content Security Policy."
-          },
-          {
-            "text": "It never expires, so it can never be replaced",
-            "why": "A persistent cookie lasts until expiry or deletion. Every cookie can be replaced."
-          }
+          { "text": "Expiry can end the access to an authenticated session", "why": "This is about the lifetime, not about who has the cookie." },
+          { "text": "Encryption can hide the user of an authenticated session", "why": "The cookie shows the server which session it is. It hides nobody." },
+          { "text": "JavaScript can start a new and authenticated session", "why": "A login starts a session, not a script." }
         ],
-        "hints": [
-          "What does \"bearer\" mean? The one who carries it."
-        ],
-        "explanation": "A session cookie often acts as a bearer token: possession can grant access to an authenticated session."
+        "hints": ["Think of the cinema ticket."],
+        "slide": 14,
+        "quote": "A session cookie often acts as a bearer token: possession can grant access to an authenticated session.",
+        "explanation": "Possession means to have something. The server checks only the cookie, not the person."
       }
     },
     {
       "id": "s8",
       "title": "JavaScript + Cookies, and CSRF vs XSS",
-      "html": "<p><code>HttpOnly</code> reduces cookie readability; it does not make a vulnerable application safe.</p><p><b>If XSS exists, an injected script may:</b></p><ul><li>Read page content and user-visible data.</li><li>Perform actions using the victim's active session.</li><li>Modify page content or capture form input.</li></ul><p><code>HttpOnly</code> may block direct reading of the session cookie, but authenticated requests may still be possible.</p><p><b>Defense in depth:</b></p><ul><li>Prevent XSS with safe output handling and DOM APIs.</li><li>Set <code>HttpOnly</code>, <code>Secure</code>, and <code>SameSite</code> appropriately.</li><li>Use anti-CSRF controls for state-changing actions.</li><li><b>Re-authenticate</b> for high-risk operations.</li><li><b>Monitor session anomalies</b> and <b>rotate tokens</b> after risk events.</li></ul><p><b>CSRF and SameSite: related, but not identical to XSS.</b> {csrf|Cross-site request forgery} abuses the browser's automatic credential attachment.</p><div class=\"flow\"><span>Victim logged in to site</span><em>→</em><span>Malicious cross-site page</span><em>→</em><span>Browser sends request</span><em>→</em><span>State change attempt</span></div><ul><li><b>CSRF defense:</b> anti-CSRF tokens, {origin|origin} validation, <code>SameSite</code> cookies, and re-authentication for sensitive actions.</li><li>XSS can often <b>defeat CSRF protections</b> because script executes within the trusted origin.</li><li>Security testing should evaluate both flaws and their interaction.</li></ul>",
+      "blocks": [
+        {
+          "slide": 16,
+          "title": "JavaScript + cookies: attack and defense relationship",
+          "html": "<p>HttpOnly reduces cookie readability; it does not make a vulnerable application safe.</p><p><b>If XSS exists</b></p><p>An injected script may:</p><ul><li>Read page content and user-visible data.</li><li>Perform actions using the victim’s active session.</li><li>Modify page content or capture form input.</li></ul><p>HttpOnly may block direct reading of the {sesscookie|session cookie}, but authenticated requests may still be possible.</p><p><b>Defense in depth</b></p><ul><li>Prevent XSS with safe output handling and DOM APIs.</li><li>Set HttpOnly, Secure, and SameSite appropriately.</li><li>Use anti-CSRF controls for state-changing actions.</li><li>Re-authenticate for high-risk operations.</li><li>Monitor session anomalies and rotate tokens after risk events.</li></ul>"
+        },
+        {
+          "extra": "<p>With HttpOnly, the script can’t copy your key. But it is already inside the house, so it can use every door. The browser still sends the cookie with each request.</p><p><b>To re-authenticate</b> means to ask for the password again. <b>To rotate tokens</b> means to give out new tokens, so that the old ones stop working.</p>"
+        },
+        {
+          "slide": 17,
+          "title": "CSRF and SameSite: related, but not identical to XSS",
+          "html": "<p>{csrf|Cross-site request forgery} abuses the browser’s automatic credential attachment.</p><div class=\"flow\"><span>Victim logged<br>in to site</span><em>→</em><span>Malicious<br>cross-site page</span><em>→</em><span>Browser sends<br>request</span><em>→</em><span>State change<br>attempt</span></div><ul><li>CSRF defense: anti-CSRF tokens, {origin|origin} validation, SameSite cookies, and re-authentication for sensitive actions.</li><li>XSS can often defeat CSRF protections because script executes within the trusted origin.</li><li>Security testing should evaluate both flaws and their interaction.</li></ul>"
+        },
+        {
+          "extra": "<p>You are logged in to your bank, and you open another page. This page secretly sends a request to the bank. The browser adds your cookie by itself, so the bank thinks that you sent the request. This is <b>CSRF</b>.</p><p>An <b>anti-CSRF token</b> is a secret value in the real form. The other page doesn’t know it. But a script from XSS runs on the real page, so it can read the token.</p>"
+        }
+      ],
       "cue": {
-        "q": "A site has XSS but sets HttpOnly. What can the script still do, and what else belongs to defense in depth?",
-        "a": "It can read page content, perform actions with the victim's active session, and capture form input. Defense in depth: prevent XSS, set the cookie attributes, use anti-CSRF controls, re-authenticate for high-risk operations, monitor session anomalies, and rotate tokens after risk events."
+        "q": "HttpOnly is set, but the page has XSS. What may the script still do? And why can XSS defeat CSRF protections?",
+        "a": [
+          "Read page content and user-visible data.",
+          "Perform actions using the victim’s active session.",
+          "Modify page content or capture form input.",
+          "XSS can often defeat CSRF protections because script executes within the trusted origin."
+        ],
+        "slide": [16, 17]
       },
       "check": {
         "type": "mc",
-        "question": "A session cookie is HttpOnly, but the page has an XSS flaw. What can the injected script still do?",
-        "answer": "Perform actions using the victim's active session",
+        "question": "HttpOnly is set, but the page has an XSS flaw. What may still be possible?",
+        "answer": "Authenticated requests",
         "wrong": [
-          {
-            "text": "Read the session cookie through document.cookie",
-            "why": "That is exactly what HttpOnly blocks."
-          },
-          {
-            "text": "Run on the pages of every other site that the victim opens",
-            "why": "The script runs only in the origin of the vulnerable site."
-          },
-          {
-            "text": "Nothing, because HttpOnly stops the script from running",
-            "why": "HttpOnly limits cookie theft. It does not stop XSS itself."
-          }
+          { "text": "Direct reading of the session cookie", "why": "This is exactly what HttpOnly may block." },
+          { "text": "Scripts on every other site", "why": "The script runs only in the origin of the site with the flaw." },
+          { "text": "Nothing, because the script can’t run", "why": "HttpOnly does not stop XSS itself." }
         ],
-        "hints": [
-          "The browser still sends the cookie with each request."
-        ],
-        "explanation": "HttpOnly reduces cookie readability only. The browser still attaches the cookie, so authenticated requests may still be possible."
+        "hints": ["What does the browser add to each request by itself?"],
+        "slide": 16,
+        "quote": "HttpOnly may block direct reading of the session cookie, but authenticated requests may still be possible.",
+        "explanation": "The script can’t see the cookie, but the browser still sends it. So the server thinks that the user is acting."
       }
     },
     {
       "id": "s6",
       "title": "Safe 5-Step Testing Workflow & Image Preview Case Study",
-      "html": "<p>Test only systems you own or are explicitly authorized to assess.</p><ol><li><b>Map:</b> identify every input and the server-side function that consumes it.</li><li><b>Trace:</b> follow data from source to sink: shell, file API, parser, URL fetch, mail library.</li><li><b>Bound:</b> use benign boundary and malformed-input tests in a controlled environment.</li><li><b>Verify:</b> confirm the observed behavior and impact without accessing unrelated data.</li><li><b>Fix:</b> apply context-specific controls; retest and add {regression|regression tests}.</li></ol><p><b>Mini case study: the image preview feature.</b> A server-side URL fetcher illustrates why function-specific input validation matters. A user pastes a URL; the application downloads the image, resizes it, and displays a preview. <b>Potential failure:</b> the feature accepts arbitrary destinations and follows redirects.</p><p><b>Secure redesign:</b></p><ul><li>Allow only approved public image hosts or vetted domains.</li><li>Resolve and validate destination IPs.</li><li>Block {iprange|private, loopback, link-local}, and {metadata|metadata} ranges.</li><li>Restrict protocols, redirects, response size, and timeouts.</li><li>Run fetches in an isolated service with {egress|egress controls}.</li></ul>",
+      "blocks": [
+        {
+          "slide": 18,
+          "title": "A safe testing workflow for function-specific inputs",
+          "html": "<p>Test only systems you own or are explicitly authorized to assess.</p><table><tbody><tr><td><b>1 • Map</b></td><td>Identify every input and the server-side function that consumes it.</td></tr><tr><td><b>2 • Trace</b></td><td>Follow data from source to {sink|sink}: shell, file API, parser, URL fetch, mail library.</td></tr><tr><td><b>3 • Bound</b></td><td>Use benign boundary and malformed-input tests in a controlled environment.</td></tr><tr><td><b>4 • Verify</b></td><td>Confirm the observed behavior and impact without accessing unrelated data.</td></tr><tr><td><b>5 • Fix</b></td><td>Apply context-specific controls; retest and add {regression|regression tests}.</td></tr></tbody></table><p><i>Methodology informed by Stuttard &amp; Pinto (2011), Ch. 21, §§7–10.</i></p>"
+        },
+        {
+          "extra": "<p><b>Benign</b> means harmless. <b>Malformed</b> means with a wrong form, such as letters where a number should be. A <b>regression test</b> runs again after every change and shows that the old mistake did not come back.</p>"
+        },
+        {
+          "slide": 19,
+          "title": "Mini case study: the image preview feature",
+          "html": "<p>A server-side URL fetcher illustrates why function-specific input validation matters.</p><p><b>Feature design</b></p><p>A user pastes a URL; the application downloads the image, resizes it, and displays a preview.</p><p>Potential failure: the feature accepts arbitrary destinations and follows redirects.</p><p><b>Secure redesign</b></p><ul><li>Allow only approved public image hosts or vetted domains.</li><li>Resolve and validate destination IPs.</li><li>Block {iprange|private, loopback, link-local}, and {metadata|metadata} ranges.</li><li>Restrict protocols, redirects, response size, and timeouts.</li><li>Run fetches in an isolated service with {egress|egress controls}.</li></ul><p>DISCUSSION CASE</p>"
+        },
+        {
+          "extra": "<p>This is {ssrf|SSRF} from slide 10 in a real feature. A <b>redirect</b> is an answer that says “go to this other address”. So a good address can still send the server to an internal one.</p><p><b>Loopback</b> is the server itself (<code>127.0.0.1</code>). <b>Private</b> addresses are inside the company network, such as <code>10.0.0.5</code> or <code>192.168.1.20</code>. <b>Link-local</b> addresses start with <code>169.254</code>. In many clouds, the metadata is there.</p>"
+        }
+      ],
       "cue": {
-        "q": "List the 5 steps of the safe testing workflow and the key SSRF IP ranges an image preview fetcher must block.",
-        "a": "Map → Trace → Bound → Verify → Fix. Block private, loopback, link-local, and cloud metadata IP ranges—plus restrict protocols, redirects, response sizes, and timeouts."
+        "q": "Say the five steps of the safe testing workflow. What is the potential failure of the image preview?",
+        "a": [
+          "Map",
+          "Trace",
+          "Bound",
+          "Verify",
+          "Fix",
+          "Potential failure: the feature accepts arbitrary destinations and follows redirects."
+        ],
+        "slide": [18, 19]
       },
       "extras": [
         {
           "kind": "order",
-          "title": "Order the safe function-specific testing workflow",
-          "intro": "Arrange the 5 steps from mapping inputs to adding regression tests.",
-          "result": "Map → Trace → Bound → Verify → Fix.",
+          "slide": 18,
+          "title": "Order the safe testing workflow",
+          "intro": "Tap the five steps.",
+          "result": "Map, Trace, Bound, Verify, Fix.",
           "steps": [
-            "Map every input and the server-side function consuming it",
-            "Trace data from source to sink (shell, file, parser, URL fetch, mail)",
-            "Bound tests using benign boundary/malformed inputs in a controlled environment",
-            "Verify behavior and impact without touching unrelated data",
-            "Fix with context-specific controls, retest, and add regression tests"
+            "Identify every input and the server-side function that consumes it.",
+            "Follow data from source to sink: shell, file API, parser, URL fetch, mail library.",
+            "Use benign boundary and malformed-input tests in a controlled environment.",
+            "Confirm the observed behavior and impact without accessing unrelated data.",
+            "Apply context-specific controls; retest and add regression tests."
           ]
         },
         {
           "kind": "example",
-          "label": "Mini Case Study",
-          "title": "Secure redesign: the image preview feature",
-          "problem": "A user pastes an image URL; the server downloads, resizes, and previews it. Right now it accepts arbitrary destinations and follows redirects. How do you redesign it safely?",
-          "answer": "Allowlist approved image hosts, resolve/validate IPs, block private/loopback/link-local/metadata ranges, cap redirects/size/timeouts, and isolate fetches with egress controls.",
+          "label": "Step by step",
+          "title": "Which rule stops which trick?",
+          "problem": "The image preview fetches every URL that a user pastes. An attacker tries four tricks. Which rule of slide 19 stops each one?",
+          "answer": "Each rule closes one way: approved hosts, checked IP addresses, limits, and an isolated service.",
           "steps": [
-            {
-              "ask": "Why is the current design risky?",
-              "do": "The server acts as a user-steered HTTP client (SSRF)",
-              "why": "Attackers can reach internal services or cloud metadata endpoints, including via redirects."
-            },
-            {
-              "ask": "How do you restrict destinations?",
-              "do": "Allow only approved public image hosts / vetted domains",
-              "why": "Strict allowlisting blocks arbitrary internal hosts upfront."
-            },
-            {
-              "ask": "How do you stop IP/DNS tricks?",
-              "do": "Resolve &amp; validate IPs; block private, loopback, link-local &amp; metadata ranges",
-              "why": "Prevents DNS/encoding tricks from hitting internal network addresses."
-            },
-            {
-              "ask": "How do you contain residual risk?",
-              "do": "Restrict protocols, redirects, response size &amp; timeouts; run in an isolated service with egress controls",
-              "why": "Even a bypassed parser cannot reach sensitive internal systems or stall resources."
-            }
+            { "ask": "The attacker pastes the address of a strange server. What stops it?", "do": "Allow only approved public image hosts or vetted domains.", "why": "Vetted means checked before. Every other host is refused." },
+            { "ask": "The attacker uses a normal name that points to an internal address. What stops it?", "do": "Resolve and validate destination IPs. Block private, loopback, link-local, and metadata ranges.", "why": "The name looks good, but the address behind it is inside. So the server checks the address." },
+            { "ask": "The attacker uses a redirect or a huge file. What stops it?", "do": "Restrict protocols, redirects, response size, and timeouts.", "why": "A redirect can lead inside, and a huge file can keep the server busy." },
+            { "ask": "A trick still works. What limits the damage?", "do": "Run fetches in an isolated service with egress controls.", "why": "The service stands alone and can reach only a few addresses. So the attacker gets almost nothing." }
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "Which addresses must the image preview block after it resolves a URL?",
+        "question": "Which ranges must the image preview block?",
         "answer": "Private, loopback, link-local, and metadata ranges",
         "wrong": [
-          {
-            "text": "Approved public image hosts and vetted domains",
-            "why": "These are the only ones you allow."
-          },
-          {
-            "text": "Every address that answers with a redirect",
-            "why": "Redirects are restricted separately. Blocking is about where the address points."
-          },
-          {
-            "text": "Every address that sends a very large image",
-            "why": "The response size is limited separately, together with timeouts."
-          }
+          { "text": "Public, approved, vetted, and image ranges", "why": "Approved public image hosts are the only ones that you allow." },
+          { "text": "HTTP, HTTPS, FTP, and mail ranges", "why": "These are protocols, not addresses. The slide restricts them separately." },
+          { "text": "Tenant, process, network, and storage ranges", "why": "These words belong to shared hosting (Chapter 12)." }
         ],
-        "hints": [
-          "Which addresses lead back inside the platform?"
-        ],
-        "explanation": "Resolve and validate the destination IPs, and block private, loopback, link-local, and metadata ranges. These lead to internal services."
+        "hints": ["Which addresses lead to internal services?"],
+        "slide": 19,
+        "quote": "Block private, loopback, link-local, and metadata ranges.",
+        "explanation": "All of them are inside: the server itself, the company network, or the cloud platform."
       }
     },
     {
       "id": "s9",
       "title": "Knowledge Check: Diagnose the Boundary",
-      "html": "<p>These are the four questions at the end of the lecture, in its own words. Answer them yourself first. The activity below checks you.</p><ul><li><b>Q1.</b> A filename is concatenated into a shell command. What is the primary risk?</li><li><b>Q2.</b> A web page stores user comments and renders them as HTML. Which XSS class is most likely?</li><li><b>Q3.</b> Which cookie attribute prevents JavaScript from reading a cookie?</li><li><b>Q4.</b> A preview service fetches arbitrary URLs from user input. What class of issue should be assessed?</li></ul><p><b>The answer alone is not enough.</b> The slide asks students to <b>justify the answer</b> by identifying:</p><ol><li>The untrusted source</li><li>The destination sink</li><li>The trust boundary</li><li>The most effective control</li></ol>",
+      "blocks": [
+        {
+          "slide": 20,
+          "title": "Knowledge check: diagnose the boundary",
+          "html": "<ul><li><b>Q1. A filename is concatenated into a {cmdinj|shell command}. What is the primary risk?</b><br>Answer: OS command injection.</li><li><b>Q2. A web page stores user comments and renders them as HTML. Which XSS class is most likely?</b><br>Answer: {stored|Stored XSS}.</li><li><b>Q3. Which cookie attribute prevents JavaScript from reading a cookie?</b><br>Answer: HttpOnly.</li><li><b>Q4. A preview service fetches arbitrary URLs from user input. What class of issue should be assessed?</b><br>Answer: {ssrf|Server-side request injection} / SSRF.</li></ul><p>Ask students to justify the answer by identifying:</p><p>1. The untrusted source<br>2. The destination {sink|sink}<br>3. The trust boundary<br>4. The most effective control</p>"
+        },
+        {
+          "extra": "<p>Practice: cover the answers, say your own answer, and then give the four points. The <b>trust boundary</b> is the line where data from outside enters a part that does something with it.</p><p>These four questions are also in the practice set with the doctor’s questions for this chapter.</p>"
+        }
+      ],
       "cue": {
         "q": "Which four things must you identify to justify an answer?",
-        "a": "1) The untrusted source, 2) the destination sink, 3) the trust boundary, and 4) the most effective control."
+        "a": [
+          "1. The untrusted source",
+          "2. The destination sink",
+          "3. The trust boundary",
+          "4. The most effective control"
+        ],
+        "slide": 20
       },
       "extras": [
         {
           "kind": "sort",
+          "slide": 20,
           "title": "Knowledge check: diagnose the boundary",
-          "intro": "The lecture's own four questions. Match each one to its answer.",
-          "bins": [
-            "OS command injection",
-            "Stored XSS",
-            "HttpOnly",
-            "Server-side request injection / SSRF"
-          ],
+          "intro": "Match each question of the slide with its answer.",
+          "bins": ["OS command injection", "Stored XSS", "HttpOnly", "Server-side request injection / SSRF"],
           "items": [
-            {
-              "t": "Q1. A filename is concatenated into a shell command. What is the primary risk?",
-              "bin": 0,
-              "why": "The untrusted filename reaches a shell, which is a command interpreter."
-            },
-            {
-              "t": "Q2. A web page stores user comments and renders them as HTML. Which XSS class is most likely?",
-              "bin": 1,
-              "why": "Malicious content is saved by the application and later rendered to other users."
-            },
-            {
-              "t": "Q3. Which cookie attribute prevents JavaScript from reading a cookie?",
-              "bin": 2,
-              "why": "It prevents JavaScript access through <code>document.cookie</code>."
-            },
-            {
-              "t": "Q4. A preview service fetches arbitrary URLs from user input. What class of issue should be assessed?",
-              "bin": 3,
-              "why": "The server becomes a network client on the user's behalf."
-            }
+            { "t": "Q1. A filename is concatenated into a shell command. What is the primary risk?", "bin": 0, "why": "The filename from the user reaches a shell." },
+            { "t": "Q2. A web page stores user comments and renders them as HTML. Which XSS class is most likely?", "bin": 1, "why": "The comment is saved, and later every reader gets it." },
+            { "t": "Q3. Which cookie attribute prevents JavaScript from reading a cookie?", "bin": 2, "why": "It blocks <code>document.cookie</code>." },
+            { "t": "Q4. A preview service fetches arbitrary URLs from user input. What class of issue should be assessed?", "bin": 3, "why": "The server opens the address for the user." }
           ]
         },
         {
           "kind": "example",
           "label": "Worked answer",
-          "title": "Justify Q1 the way the slide asks",
-          "problem": "<p><b>Q1.</b> A filename is concatenated into a shell command. What is the primary risk? Answer: <b>OS command injection</b>. Now justify it.</p><p><i>The slide gives no official justification. This one is worked out from the slides on OS command injection.</i></p>",
-          "answer": "Source: the filename. Sink: the shell. Boundary: application → shell. Control: no shell, use a library API.",
+          "title": "Justify Q1 with the four points",
+          "problem": "<b>Q1.</b> A filename is concatenated into a shell command. The answer is OS command injection. Now justify it. The slide gives no model answer, so this one is ours, made from slides 5 to 7.",
+          "answer": "Source: the filename. Sink: the shell. Boundary: between the app and the shell. Control: no shell, use a library API.",
           "steps": [
-            {
-              "ask": "What is the untrusted source?",
-              "do": "The filename that the user supplies.",
-              "why": "It comes from outside, so the application must not trust it."
-            },
-            {
-              "ask": "What is the destination sink?",
-              "do": "The shell command that the filename is joined to.",
-              "why": "A shell is an interpreter, so special characters may change the structure of the command."
-            },
-            {
-              "ask": "Where is the trust boundary?",
-              "do": "Between the application and the shell.",
-              "why": "This is the point where data can turn into a command."
-            },
-            {
-              "ask": "What is the most effective control?",
-              "do": "Avoid the shell and use a library API.",
-              "why": "Escaping is not a substitute for avoiding a shell boundary."
-            }
+            { "ask": "What is the untrusted source?", "do": "The filename that the user sends.", "why": "It comes from outside, so the app must not trust it." },
+            { "ask": "What is the destination sink?", "do": "The shell that runs the command.", "why": "A shell does what the text says." },
+            { "ask": "Where is the trust boundary?", "do": "Between the app and the shell.", "why": "At this point, data can turn into a command." },
+            { "ask": "What is the most effective control?", "do": "Avoid the shell and use a library API.", "why": "Escaping is not a substitute for avoiding a shell boundary (slide 7)." }
           ]
         }
       ],
       "check": {
         "type": "mc",
-        "question": "You justify an answer in the knowledge check. What is the \"destination sink\"?",
-        "answer": "The place where the untrusted value is used, such as a shell",
+        "question": "In Q1, a filename goes into a shell command. Which of the four points is the shell?",
+        "answer": "The destination sink",
         "wrong": [
-          {
-            "text": "The place where the untrusted value comes from, such as a form",
-            "why": "That is the untrusted source."
-          },
-          {
-            "text": "The line where trusted and untrusted parts of the system meet",
-            "why": "That is the trust boundary."
-          },
-          {
-            "text": "The measure that stops the problem best, such as a library API",
-            "why": "That is the most effective control."
-          }
+          { "text": "The untrusted source", "why": "This is the filename. It comes from the user." },
+          { "text": "The trust boundary", "why": "This is the line between the app and the shell." },
+          { "text": "The most effective control", "why": "This is what stops the attack: avoid the shell." }
         ],
-        "hints": [
-          "The slide on testing says: \"from source to sink\"."
-        ],
-        "explanation": "Follow the data from source to sink: a shell, file API, parser, URL fetch, or mail library."
+        "hints": ["Is the shell the start or the end of the way?"],
+        "slide": 20,
+        "quote": ["Q1. A filename is concatenated into a shell command. What is the primary risk?", "2. The destination sink"],
+        "explanation": "The filename starts at the user and ends in the shell. The shell is the place that does something with it."
       }
     }
   ],
-  "sheet": "Lecture 11 on one page: function-specific sinks, OS/path/XML/SSRF/mail defenses, cookies, and safe testing.",
+  "sheet": "Everything from Lecture 11 on one page, in the words of the slides.",
   "rules": [
     {
-      "t": "Input Trust Model",
-      "h": "<div class=\"flow\"><span>Untrusted input</span><em>→</em><span>App function</span><em>→</em><span>Interpreter / service</span><em>→</em><span>Impact</span></div>"
+      "t": "Three trust problems",
+      "blocks": [
+        {
+          "slide": 2,
+          "html": "<p>Two different trust problems—untrusted input and shared infrastructure.</p><ul><li><b>INPUT TRUST</b><br>An application accepts data, then passes it to interpreters, services, browsers, or operating-system components. A mismatch in validation or context can turn data into commands.</li><li><b>CLIENT TRUST</b><br>JavaScript executes in the browser and cookies carry state. Weak assumptions about browser-side controls, script execution, or cookie scope can expose users and sessions.</li><li><b>TENANT ISOLATION</b><br>Shared hosting places multiple customers on common infrastructure. Weak separation can let one tenant affect another tenant’s files, processes, credentials, or data.</li></ul>"
+        }
+      ]
     },
     {
-      "t": "OS Command & Path",
-      "h": "<div class=\"note\">Avoid shells (use libraries / arg arrays + allowlists). Canonicalize paths, use opaque IDs, and enforce filesystem permissions.</div>"
+      "t": "What makes it function-specific",
+      "blocks": [
+        {
+          "slide": 5,
+          "html": "<p>The risk depends on what the application does with the value—not only where it came from.</p><div class=\"flow\"><span>Untrusted<br>input</span><em>→</em><span>Application<br>function</span><em>→</em><span>Interpreter /<br>service</span><em>→</em><span>Impact</span></div><div class=\"note\">A value that is harmless as plain text may become dangerous when embedded into a command, path, XML document, HTTP request, LDAP query, or email header. Security must be designed for the destination context.</div>"
+        }
+      ]
     },
     {
-      "t": "XML, SSRF & Mail",
-      "h": "<div class=\"note\">XML: disable external entities + schema/size check. SSRF: allowlist + validate resolved IP + block metadata/private. Mail: reject CR/LF.</div>"
+      "t": "Six attack families",
+      "blocks": [
+        {
+          "slide": 6,
+          "html": "<p>Different sinks require different validation and safe construction.</p><ul><li><b>OS command injection</b><br>Untrusted data reaches a shell or command interpreter.</li><li><b>Path manipulation</b><br>A supplied path escapes an intended directory or selects an unintended resource.</li><li><b>XML / parser injection</b><br>Attacker-controlled XML changes parser behavior or triggers unsafe external resolution.</li><li><b>Back-end HTTP request injection</b><br>A server-side request is redirected or malformed through attacker-controlled input.</li><li><b>Mail-service injection</b><br>Input alters SMTP commands, headers, recipients, or message structure.</li><li><b>Protocol / directory injection</b><br>LDAP, XPath, SOAP, or similar structured queries are modified by crafted input.</li></ul>"
+        }
+      ]
     },
     {
-      "t": "Cookie Security Flags",
-      "h": "<div class=\"note\"><code>Secure</code> (HTTPS) · <code>HttpOnly</code> (no JS read) · <code>SameSite</code> (CSRF) · tight <code>Domain/Path</code> · short <code>Expires/Max-Age</code>.</div>"
+      "t": "OS command injection",
+      "blocks": [
+        {
+          "slide": 7,
+          "html": "<p>The dangerous pattern is constructing executable commands by concatenating untrusted strings.</p><p><b>Unsafe design pattern</b></p><p>Application takes a user-supplied hostname or filename and appends it to a shell command.</p><p>Why it fails:</p><ul><li>Shell metacharacters may change command structure.</li><li>Quoting rules differ across shells and platforms.</li><li>Blacklists are brittle and easy to bypass.</li></ul><p><b>Safer design</b></p><ul><li>Avoid invoking a shell where possible.</li><li>Use library APIs instead of external commands.</li><li>Pass arguments as a structured array.</li><li>Enforce strict allowlists and type constraints.</li><li>Run with least privilege and isolate the process.</li></ul><div class=\"note\">Teaching point: escaping is not a substitute for avoiding a shell boundary.</div>"
+        }
+      ]
     },
     {
-      "t": "HttpOnly Nuance",
-      "h": "<div class=\"note\"><code>HttpOnly</code> blocks <code>document.cookie</code>. It does <b>not</b> stop XSS: the script still acts in the victim's session and can often defeat CSRF protections. Re-authenticate for high-risk operations and rotate tokens after risk events.</div>"
+      "t": "Path manipulation and traversal",
+      "blocks": [
+        {
+          "slide": 8,
+          "html": "<p>A user-controlled path must never determine unrestricted filesystem access.</p><div class=\"flow\"><span>Web application<br>intended directory</span><em>→</em><span>Path resolution<br>&amp; authorization</span><em>→</em><span>Sensitive files /<br>other tenants</span></div><ul><li>Canonicalize the resolved path and verify it remains beneath the approved base directory.</li><li>Prefer opaque identifiers mapped to server-side resources over accepting raw paths.</li><li>Apply filesystem permissions so the application process cannot read unrelated secrets.</li></ul>"
+        }
+      ]
     },
     {
-      "t": "5-Step Testing Flow",
-      "h": "<div class=\"flow\"><span>1. Map</span><em>→</em><span>2. Trace</span><em>→</em><span>3. Bound</span><em>→</em><span>4. Verify</span><em>→</em><span>5. Fix</span></div>"
+      "t": "XML, server-side requests and mail",
+      "blocks": [
+        {
+          "slide": 9,
+          "title": "XML and parser-related injection",
+          "html": "<p>The parser’s features and configuration determine the attack surface.</p><ul><li><b>Threat pattern</b><br>Untrusted XML is parsed with dangerous features enabled, or values are inserted into XML without safe encoding.</li><li><b>Potential consequences</b><ul><li>Unauthorized file or network access</li><li>Data disclosure</li><li>Server-side request behavior</li><li>Parser resource exhaustion</li></ul></li><li><b>Defensive posture</b><ul><li>Disable external entity resolution when not required.</li><li>Use hardened parser settings.</li><li>Validate expected schema and size.</li><li>Keep parsers patched.</li></ul></li></ul>"
+        },
+        {
+          "slide": 10,
+          "title": "Server-side request injection",
+          "html": "<p>When a feature fetches a URL, the server becomes a network client on the user’s behalf.</p><ul><li>Threat: SSRF-like behavior, access to internal endpoints, cloud metadata, or unexpected protocols.</li><li>Controls: destination allowlists, strict URL parsing, DNS/IP validation, redirect controls, egress filtering, and network segmentation.</li><li>Do not rely on blocking a few suspicious strings; validate the resolved destination at connection time.</li></ul>"
+        },
+        {
+          "slide": 11,
+          "title": "Mail-service injection",
+          "html": "<p>Email features can expose protocol-level behavior when headers or commands are built from raw input.</p><ul><li><b>Common risky features</b><ul><li>Contact forms and support workflows</li><li>Password-reset or notification emails</li><li>User-controlled recipient or subject fields</li><li>Bulk mailing and forwarding functions</li></ul></li><li><b>Defensive controls</b><ul><li>Use mature mail libraries and structured fields.</li><li>Reject CR/LF in header values.</li><li>Fix sender and routing policy server-side.</li><li>Restrict recipients and sending volume.</li><li>Monitor anomalous mail behavior.</li></ul></li></ul>"
+        }
+      ]
     },
     {
-      "t": "Justify an Answer",
-      "h": "<div class=\"note\">1. Untrusted source · 2. Destination sink · 3. Trust boundary · 4. Most effective control.</div>"
+      "t": "JavaScript and XSS",
+      "blocks": [
+        {
+          "slide": 12,
+          "title": "The JavaScript security boundary",
+          "html": "<p>JavaScript is not inherently unsafe; risk emerges from untrusted data entering executable or privileged browser contexts.</p><ul><li>DOM-based injection can occur when data is written to unsafe sinks such as innerHTML or document.write.</li><li>Use textContent, safe DOM APIs, context-aware output encoding, and strict Content Security Policy (CSP).</li><li>Treat third-party scripts and browser extensions as part of the client-side attack surface.</li></ul>"
+        },
+        {
+          "slide": 13,
+          "title": "Cross-site scripting (XSS): the bridge to user-side compromise",
+          "html": "<p>A vulnerable site can cause a victim’s browser to execute attacker-controlled script in the site’s origin.</p><ul><li><b>Reflected XSS</b><br>Payload is returned in a response associated with a request—often through a link or submitted parameter.</li><li><b>Stored XSS</b><br>Malicious content is saved by the application and later rendered to other users.</li><li><b>DOM-based XSS</b><br>Client-side JavaScript moves attacker-controlled data into an unsafe DOM execution or HTML sink.</li></ul><p>Impact can include actions performed as the victim, sensitive page data exposure, or session compromise—subject to browser and cookie protections.</p>"
+        }
+      ]
+    },
+    {
+      "t": "Cookies",
+      "blocks": [
+        {
+          "slide": 14,
+          "title": "Cookies: small data, significant authority",
+          "html": "<p>A session cookie often acts as a bearer token: possession can grant access to an authenticated session.</p><ul><li><b>Session cookie</b><br>Associates browser requests with server-side session state. Protect it as a credential.</li><li><b>Persistent cookie</b><br>Survives browser sessions until expiry or deletion. Long lifetimes increase exposure if compromised.</li><li><b>Cookie scope</b><br>Domain, path, Secure, HttpOnly, and SameSite attributes shape when and how cookies are sent or accessed.</li></ul>"
+        },
+        {
+          "slide": 15,
+          "title": "Cookie security attributes: what each control does",
+          "html": "<table><tbody><tr><td><b>Secure</b></td><td>Send cookie only over HTTPS connections.</td><td>Reduces exposure over plaintext transport.</td></tr><tr><td><b>HttpOnly</b></td><td>Prevent JavaScript access through document.cookie.</td><td>Limits direct cookie theft through many XSS scenarios; does not stop XSS itself.</td></tr><tr><td><b>SameSite</b></td><td>Control cross-site cookie sending behavior.</td><td>Reduces some CSRF risks; choose Lax/Strict/None deliberately.</td></tr><tr><td><b>Domain / Path</b></td><td>Limit the hosts and URL paths receiving the cookie.</td><td>Avoid broad scope unless required.</td></tr><tr><td><b>Expires / Max-Age</b></td><td>Set cookie lifetime.</td><td>Prefer short-lived session credentials where practical.</td></tr></tbody></table>"
+        }
+      ]
+    },
+    {
+      "t": "XSS and HttpOnly",
+      "blocks": [
+        {
+          "slide": 16,
+          "html": "<p>HttpOnly reduces cookie readability; it does not make a vulnerable application safe.</p><p><b>If XSS exists</b></p><p>An injected script may:</p><ul><li>Read page content and user-visible data.</li><li>Perform actions using the victim’s active session.</li><li>Modify page content or capture form input.</li></ul><p>HttpOnly may block direct reading of the session cookie, but authenticated requests may still be possible.</p><p><b>Defense in depth</b></p><ul><li>Prevent XSS with safe output handling and DOM APIs.</li><li>Set HttpOnly, Secure, and SameSite appropriately.</li><li>Use anti-CSRF controls for state-changing actions.</li><li>Re-authenticate for high-risk operations.</li><li>Monitor session anomalies and rotate tokens after risk events.</li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "CSRF",
+      "blocks": [
+        {
+          "slide": 17,
+          "html": "<p>Cross-site request forgery abuses the browser’s automatic credential attachment.</p><div class=\"flow\"><span>Victim logged<br>in to site</span><em>→</em><span>Malicious<br>cross-site page</span><em>→</em><span>Browser sends<br>request</span><em>→</em><span>State change<br>attempt</span></div><ul><li>CSRF defense: anti-CSRF tokens, origin validation, SameSite cookies, and re-authentication for sensitive actions.</li><li>XSS can often defeat CSRF protections because script executes within the trusted origin.</li><li>Security testing should evaluate both flaws and their interaction.</li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "Safe testing workflow",
+      "blocks": [
+        {
+          "slide": 18,
+          "html": "<p>Test only systems you own or are explicitly authorized to assess.</p><table><tbody><tr><td><b>1 • Map</b></td><td>Identify every input and the server-side function that consumes it.</td></tr><tr><td><b>2 • Trace</b></td><td>Follow data from source to sink: shell, file API, parser, URL fetch, mail library.</td></tr><tr><td><b>3 • Bound</b></td><td>Use benign boundary and malformed-input tests in a controlled environment.</td></tr><tr><td><b>4 • Verify</b></td><td>Confirm the observed behavior and impact without accessing unrelated data.</td></tr><tr><td><b>5 • Fix</b></td><td>Apply context-specific controls; retest and add regression tests.</td></tr></tbody></table>"
+        }
+      ]
+    },
+    {
+      "t": "Image preview: secure redesign",
+      "blocks": [
+        {
+          "slide": 19,
+          "html": "<p>Potential failure: the feature accepts arbitrary destinations and follows redirects.</p><p><b>Secure redesign</b></p><ul><li>Allow only approved public image hosts or vetted domains.</li><li>Resolve and validate destination IPs.</li><li>Block private, loopback, link-local, and metadata ranges.</li><li>Restrict protocols, redirects, response size, and timeouts.</li><li>Run fetches in an isolated service with egress controls.</li></ul>"
+        }
+      ]
+    },
+    {
+      "t": "Knowledge check",
+      "blocks": [
+        {
+          "slide": 20,
+          "html": "<ul><li><b>Q1. A filename is concatenated into a shell command. What is the primary risk?</b><br>Answer: OS command injection.</li><li><b>Q2. A web page stores user comments and renders them as HTML. Which XSS class is most likely?</b><br>Answer: Stored XSS.</li><li><b>Q3. Which cookie attribute prevents JavaScript from reading a cookie?</b><br>Answer: HttpOnly.</li><li><b>Q4. A preview service fetches arbitrary URLs from user input. What class of issue should be assessed?</b><br>Answer: Server-side request injection / SSRF.</li></ul><p>Ask students to justify the answer by identifying:</p><p>1. The untrusted source<br>2. The destination sink<br>3. The trust boundary<br>4. The most effective control</p>"
+        }
+      ]
     }
   ],
   "quiz": [
     {
       "id": "q1",
       "type": "mc",
-      "question": "Which chapter of the book covers OS command, file-path, XML, back-end HTTP, and mail injection?",
-      "answer": "Chapter 10, Attacking Back-End Components",
+      "question": "Which chapter of the book directly supports function-specific input attacks?",
+      "answer": "Chapter 10 — Attacking Back-End Components",
       "wrong": [
-        {
-          "text": "Chapter 17, Attacking Application Architecture",
-          "why": "Chapter 17 covers tiered architectures, shared hosting, and application service providers."
-        },
-        {
-          "text": "Chapter 7, on session management",
-          "why": "Chapter 7 belongs to the cookie part of this lecture."
-        },
-        {
-          "text": "Chapter 12, on cross-site scripting (XSS)",
-          "why": "Chapter 12 belongs to the JavaScript part of this lecture."
-        }
+        { "text": "Chapter 17 — Attacking Application Architecture", "why": "This one supports tiered architectures, shared hosting, and application service providers." },
+        { "text": "Chapter 12 — Attacking Users: Cross-Site Scripting", "why": "This one belongs to the part about JavaScript." },
+        { "text": "Chapter 7 — Session management", "why": "This one belongs to the part about cookies." }
       ],
-      "hints": [
-        "The back end is where the commands, files, and mail services are."
-      ],
-      "explanation": "Chapter 10 directly supports the function-specific input attacks. Chapter 17 supports shared hosting."
+      "hints": ["Commands, files and mail services are behind the web page."],
+      "slide": 4,
+      "quote": ["Chapter 10 — Attacking Back-End Components", "Directly supports function-specific input attacks: OS command injection, file-path manipulation, XML interpreter injection, back-end HTTP request injection, and mail-service injection."],
+      "explanation": "Back end means the part behind the page: the server, the files and the services."
     },
     {
       "id": "q2",
       "type": "mc",
-      "question": "Why does the lecture say that escaping is not enough for a shell command?",
+      "question": "Why does it not help to put quotes around the user’s text in a shell command?",
       "answer": "Quoting rules differ across shells and platforms",
       "wrong": [
-        {
-          "text": "Library APIs do the same escaping again and break the value",
-          "why": "Library APIs need no shell, so nothing has to be escaped."
-        },
-        {
-          "text": "A structured array of arguments cannot hold an escaped value",
-          "why": "A structured array is the safer way, because each value stays one argument."
-        },
-        {
-          "text": "An allowlist rejects every value that contains an escaped part",
-          "why": "Allowlists belong to the safer design. They do not make escaping weaker."
-        }
+        { "text": "Quoting rules make every command much slower", "why": "Speed is not the problem. The danger is a second command." },
+        { "text": "Quoting rules work only in a structured array", "why": "A structured array needs no quotes, because there is no shell." },
+        { "text": "Quoting rules are the same as a strict allowlist", "why": "An allowlist accepts only values that you know. Quotes accept every value." }
       ],
-      "hints": [
-        "Windows and Linux do not read a command in the same way."
-      ],
-      "explanation": "Quoting rules differ, metacharacters may change the command, and blacklists are easy to bypass. So avoid the shell boundary instead."
+      "hints": ["Windows and Linux don’t read a command in the same way."],
+      "slide": 7,
+      "quote": "Quoting rules differ across shells and platforms.",
+      "explanation": "Quotes that are right in one shell can be wrong in another one. So avoid the shell."
     },
     {
       "id": "q3",
       "type": "mc",
-      "question": "What should a server accept instead of a raw file path?",
-      "answer": "An opaque ID that the server maps to the file",
+      "question": "What should the app prefer instead of raw paths?",
+      "answer": "Opaque identifiers mapped to server-side resources",
       "wrong": [
-        {
-          "text": "A full path that starts with the base directory",
-          "why": "A path can still climb out with ../. Canonicalize it first, then check it."
-        },
-        {
-          "text": "A path that the browser checked with JavaScript",
-          "why": "The user controls the browser, so the check can be skipped."
-        },
-        {
-          "text": "A path from which every ../ was removed once",
-          "why": "That is a blacklist, and blacklists are easy to bypass."
-        }
+        { "text": "Encoded paths sent in a hidden form field", "why": "An encoded path is still a path. The user can decode it and change it." },
+        { "text": "Full paths checked by JavaScript in the browser", "why": "The user controls the browser and can skip the check." },
+        { "text": "Short paths without the name of the folder", "why": "The user can still add ../ to a short path." }
       ],
-      "hints": [
-        "The user should never see where the file is."
-      ],
-      "explanation": "Prefer opaque identifiers mapped to server-side resources over accepting raw paths."
+      "hints": ["Think of the ticket for your coat."],
+      "slide": 8,
+      "quote": "Prefer opaque identifiers mapped to server-side resources over accepting raw paths.",
+      "explanation": "The user sends only a code. The server knows which file belongs to it, so there is no path to change."
     },
     {
       "id": "q4",
       "type": "mc",
-      "question": "Untrusted XML is parsed with dangerous features enabled. What can happen?",
+      "question": "Untrusted XML is parsed with dangerous features enabled. Which consequence is on the slide?",
       "answer": "Unauthorized file or network access",
       "wrong": [
-        {
-          "text": "Extra recipients in an outgoing email",
-          "why": "That is mail-service injection."
-        },
-        {
-          "text": "A changed command in the shell",
-          "why": "That is OS command injection."
-        },
-        {
-          "text": "A cookie sent to a wrong subdomain",
-          "why": "That comes from a cookie scope that is too broad."
-        }
+        { "text": "Extra recipients in an outgoing email", "why": "This is mail-service injection." },
+        { "text": "A changed structure of a shell command", "why": "This is OS command injection." },
+        { "text": "A cookie that is sent to a wrong host", "why": "This comes from a cookie scope that is too broad." }
       ],
-      "hints": [
-        "An external entity can point to a file or to a URL."
-      ],
-      "explanation": "Potential consequences: unauthorized file or network access, data disclosure, server-side request behavior, and parser resource exhaustion."
+      "hints": ["What can an external entity load?"],
+      "slide": 9,
+      "quote": "Unauthorized file or network access",
+      "explanation": "The entity can name a file or an address, and the parser opens it for the attacker."
     },
     {
       "id": "q5",
       "type": "mc",
-      "question": "Your application does not need external entities. How should you set the XML parser?",
+      "question": "Your app does not need external entities. What do you do with them?",
       "answer": "Disable external entity resolution",
       "wrong": [
-        {
-          "text": "Resolve external entities only once",
-          "why": "One time is enough to read a file."
-        },
-        {
-          "text": "Resolve external entities over HTTPS",
-          "why": "HTTPS protects the transport. The entity can still point to an internal address."
-        },
-        {
-          "text": "Resolve external entities up to a size limit",
-          "why": "A size limit helps against resource exhaustion, not against file access."
-        }
+        { "text": "Resolve external entities only once", "why": "One time is enough to read a secret file." },
+        { "text": "Resolve external entities over HTTPS", "why": "HTTPS protects the way. The entity can still name an internal address." },
+        { "text": "Resolve external entities up to a size limit", "why": "A size limit helps against exhaustion, not against reading files." }
       ],
-      "hints": [
-        "Turn off what you do not need."
-      ],
-      "explanation": "Disable external entity resolution when not required, use hardened parser settings, validate expected schema and size, and keep parsers patched."
+      "hints": ["Turn off what you don’t need."],
+      "slide": 9,
+      "quote": "Disable external entity resolution when not required.",
+      "explanation": "If the parser never loads things from outside, the attacker can’t use this feature."
     },
     {
       "id": "q6",
       "type": "mc",
-      "question": "A feature fetches a URL that the user supplies. What does the server become?",
-      "answer": "A network client on the user's behalf",
+      "question": "A feature fetches a URL that the user gives. What does the server become?",
+      "answer": "A network client on the user’s behalf",
       "wrong": [
-        {
-          "text": "A client that obeys the browser's same-origin policy",
-          "why": "That policy is a rule of browsers. A server has no such limit."
-        },
-        {
-          "text": "A filter that keeps the user away from internal services",
-          "why": "Only if you add controls. Without them, the user reaches internal services through it."
-        },
-        {
-          "text": "A mail service that sends the page to the user",
-          "why": "The page is fetched over the network. No email is involved."
-        }
+        { "text": "A mail service on the user’s behalf", "why": "No email is sent. The server opens an address." },
+        { "text": "A shell interpreter on the user’s behalf", "why": "No command runs. The server opens an address." },
+        { "text": "A database client on the user’s behalf", "why": "No query runs. The server opens an address." }
       ],
-      "hints": [
-        "Who opens the connection?"
-      ],
-      "explanation": "The server connects for the user, so it can reach internal endpoints and cloud metadata that the user can't reach."
+      "hints": ["Who opens the connection?"],
+      "slide": 10,
+      "quote": "When a feature fetches a URL, the server becomes a network client on the user’s behalf.",
+      "explanation": "On your behalf means for you. The server can reach internal services that you can’t reach."
     },
     {
       "id": "q7",
       "type": "mc",
-      "question": "Which feature is at risk of mail-service injection?",
-      "answer": "A contact form where the user writes the subject",
+      "question": "Which one is a common risky feature for mail-service injection?",
+      "answer": "User-controlled recipient or subject fields",
       "wrong": [
-        {
-          "text": "An image preview where the user pastes a URL",
-          "why": "That is at risk of server-side request injection."
-        },
-        {
-          "text": "A download page where the user sends a filename",
-          "why": "That is at risk of path manipulation."
-        },
-        {
-          "text": "A comment page where the user writes some HTML",
-          "why": "That is at risk of stored XSS."
-        }
+        { "text": "Server-side sender and routing policy", "why": "This is a defensive control. The user can’t change the sender." },
+        { "text": "Mature mail libraries and structured fields", "why": "This is a defensive control. The library builds the headers correctly." },
+        { "text": "Restricted recipients and sending volume", "why": "This is a defensive control. It limits the damage." }
       ],
-      "hints": [
-        "Which value ends up in an email header?"
-      ],
-      "explanation": "Risky features: contact forms and support workflows, password-reset or notification emails, user-controlled recipient or subject fields, and bulk mailing or forwarding."
+      "hints": ["Where can the attacker write something?"],
+      "slide": 11,
+      "quote": "User-controlled recipient or subject fields",
+      "explanation": "These fields go into the headers of the email, so a new line in them can add a header."
     },
     {
       "id": "q8",
       "type": "mc",
-      "question": "Which queries belong to the family \"protocol / directory injection\"?",
-      "answer": "LDAP, XPath, and SOAP",
+      "question": "LDAP, XPath, SOAP, or similar structured queries are modified by crafted input. Which family is this?",
+      "answer": "Protocol / directory injection",
       "wrong": [
-        {
-          "text": "SMTP commands and headers",
-          "why": "These belong to mail-service injection."
-        },
-        {
-          "text": "Paths, folders, and files",
-          "why": "Do not mix up the names. An escaped folder is path manipulation."
-        },
-        {
-          "text": "Shells and command interpreters",
-          "why": "These belong to OS command injection."
-        }
+        { "text": "Path manipulation", "why": "A directory in this question is a list of users, not a folder." },
+        { "text": "XML / parser injection", "why": "This one changes how the parser reads an XML document." },
+        { "text": "Back-end HTTP request injection", "why": "This one changes a request that the server sends." }
       ],
-      "hints": [
-        "Think of structured queries, not of folders."
-      ],
-      "explanation": "LDAP, XPath, SOAP, or similar structured queries are modified by crafted input."
+      "hints": ["LDAP searches a list of users and groups. What is such a list called?"],
+      "slide": 6,
+      "quote": ["Protocol / directory injection", "LDAP, XPath, SOAP, or similar structured queries are modified by crafted input."],
+      "explanation": "A directory is like a phone book of a company. Crafted input means input that the attacker built on purpose."
     },
     {
       "id": "q9",
       "type": "mc",
-      "question": "Which cookie attribute sends the cookie only over HTTPS connections?",
+      "question": "Which attribute sends the cookie only over HTTPS connections?",
       "answer": "Secure",
       "wrong": [
-        {
-          "text": "HttpOnly",
-          "why": "HttpOnly prevents JavaScript access through document.cookie."
-        },
-        {
-          "text": "SameSite",
-          "why": "SameSite controls cross-site cookie sending behavior."
-        },
-        {
-          "text": "Max-Age",
-          "why": "Max-Age sets the cookie lifetime."
-        }
+        { "text": "HttpOnly", "why": "This one prevents JavaScript access through document.cookie." },
+        { "text": "SameSite", "why": "This one controls cross-site cookie sending behavior." },
+        { "text": "Max-Age", "why": "This one sets the cookie lifetime." }
       ],
-      "hints": [
-        "It reduces exposure over plaintext transport."
-      ],
-      "explanation": "Secure: send the cookie only over HTTPS connections. Do not mix it up with HttpOnly."
+      "hints": ["It protects the cookie on its way."],
+      "slide": 15,
+      "quote": "Secure | Send cookie only over HTTPS connections. | Reduces exposure over plaintext transport.",
+      "explanation": "Be careful: HttpOnly has HTTP in its name, but it is about JavaScript."
     },
     {
       "id": "q10",
       "type": "mc",
-      "question": "Why is a long-lived persistent cookie a bigger risk?",
-      "answer": "If it is compromised, it stays useful for longer",
+      "question": "What does the slide say about persistent cookies with long lifetimes?",
+      "answer": "Long lifetimes increase exposure if compromised",
       "wrong": [
-        {
-          "text": "If it is compromised, the user cannot delete it",
-          "why": "A persistent cookie survives until expiry or deletion, so it can be deleted."
-        },
-        {
-          "text": "It cannot have the Secure or HttpOnly attribute",
-          "why": "Every cookie can have these attributes."
-        },
-        {
-          "text": "It is sent to every site, not only to its own",
-          "why": "Domain and Path decide which hosts receive it, not the lifetime."
-        }
+        { "text": "Long lifetimes stop users from deleting the cookie", "why": "The cookie survives until expiry or deletion, so users can delete it." },
+        { "text": "Long lifetimes turn off the Secure attribute", "why": "Every cookie can have this attribute." },
+        { "text": "Long lifetimes send the cookie to every site", "why": "Domain and Path decide which hosts get the cookie." }
       ],
-      "hints": [
-        "Think of the time after the theft."
-      ],
-      "explanation": "Long lifetimes increase exposure if the cookie is compromised. Prefer short-lived session credentials where practical."
+      "hints": ["Think of the time after a theft."],
+      "slide": 14,
+      "quote": "Survives browser sessions until expiry or deletion. Long lifetimes increase exposure if compromised.",
+      "explanation": "A stolen cookie works until it expires. A long life gives the thief more time."
     },
     {
       "id": "q11",
       "type": "mc",
       "question": "Why can XSS often defeat CSRF protections?",
-      "answer": "The injected script runs within the trusted origin",
+      "answer": "Script executes within the trusted origin",
       "wrong": [
-        {
-          "text": "The injected script runs on the attacker's own site",
-          "why": "From another site, the CSRF protections would work."
-        },
-        {
-          "text": "The injected script turns SameSite off in the browser",
-          "why": "It does not change the attribute. Its requests simply are not cross-site."
-        },
-        {
-          "text": "The injected script guesses the anti-CSRF token",
-          "why": "It needs no guess. It can read the content of the page."
-        }
+        { "text": "Script executes on the attacker’s own site", "why": "From another site, the CSRF protections would work." },
+        { "text": "Script turns off SameSite in the browser", "why": "The attribute stays. But the request comes from the same site." },
+        { "text": "Script guesses the anti-CSRF token", "why": "It does not guess. It can read the token on the page." }
       ],
-      "hints": [
-        "Where does the browser think the script comes from?"
-      ],
-      "explanation": "XSS can often defeat CSRF protections because script executes within the trusted origin. So test both flaws and their interaction."
+      "hints": ["Where does the browser think the script comes from?"],
+      "slide": 17,
+      "quote": "XSS can often defeat CSRF protections because script executes within the trusted origin.",
+      "explanation": "For the server, the requests of the script look like the requests of the real page."
     },
     {
       "id": "q12",
@@ -765,553 +851,245 @@
       "question": "What do you do in step 3 of the testing workflow, Bound?",
       "answer": "Use benign boundary and malformed-input tests in a controlled environment",
       "wrong": [
-        {
-          "text": "Identify every input and the server-side function that consumes it",
-          "why": "That is step 1, Map."
-        },
-        {
-          "text": "Follow the data from source to sink, such as a shell or a parser",
-          "why": "That is step 2, Trace."
-        },
-        {
-          "text": "Confirm the behavior and impact without accessing unrelated data",
-          "why": "That is step 4, Verify."
-        }
+        { "text": "Identify every input and the server-side function that consumes it", "why": "This is step 1, Map." },
+        { "text": "Follow data from source to sink: shell, file API, parser, URL fetch, mail library", "why": "This is step 2, Trace." },
+        { "text": "Confirm the observed behavior and impact without accessing unrelated data", "why": "This is step 4, Verify." }
       ],
-      "hints": [
-        "Map → Trace → Bound → Verify → Fix."
-      ],
-      "explanation": "Bound means safe tests: benign boundary and malformed inputs, in a controlled environment."
+      "hints": ["The name of the step comes from the word boundary."],
+      "slide": 18,
+      "quote": ["Bound", "Use benign boundary and malformed-input tests in a controlled environment."],
+      "explanation": "A boundary value is at the edge, such as the longest name that is allowed. Benign tests break nothing."
     },
     {
       "id": "q13",
       "type": "mc",
-      "question": "Why must the image preview restrict redirects?",
-      "answer": "An allowed address could send the server to an internal one",
+      "question": "What is the potential failure of the image preview feature?",
+      "answer": "The feature accepts arbitrary destinations and follows redirects",
       "wrong": [
-        {
-          "text": "A redirect could make the download too slow for the user",
-          "why": "Timeouts handle slow answers. The danger is where the server goes next."
-        },
-        {
-          "text": "A redirect could make the image too large for the preview",
-          "why": "The response size has its own limit."
-        },
-        {
-          "text": "A redirect could show the user's cookie to the image host",
-          "why": "The server fetches the image, so the browser sends no cookie there."
-        }
+        { "text": "The feature allows approved image hosts and vetted domains", "why": "This is a part of the secure redesign." },
+        { "text": "The feature downloads the image and displays a preview", "why": "This is the normal job of the feature." },
+        { "text": "The feature resolves names and validates destination IPs", "why": "This is a part of the secure redesign." }
       ],
-      "hints": [
-        "Where can the second request go?"
-      ],
-      "explanation": "The potential failure is a feature that accepts arbitrary destinations and follows redirects. So validate the resolved destination at connection time."
+      "hints": ["Arbitrary means: any address that the user wants."],
+      "slide": 19,
+      "quote": "Potential failure: the feature accepts arbitrary destinations and follows redirects.",
+      "explanation": "So the attacker can send the server to an internal address, directly or with a redirect."
     },
     {
       "id": "q14",
       "type": "mc",
-      "question": "For which cookie attribute do you choose Lax, Strict, or None?",
+      "question": "For which attribute do you choose Lax/Strict/None deliberately?",
       "answer": "SameSite",
       "wrong": [
-        {
-          "text": "HttpOnly",
-          "why": "HttpOnly has no levels. It is either set or not."
-        },
-        {
-          "text": "Domain",
-          "why": "Domain names the hosts that receive the cookie."
-        },
-        {
-          "text": "Expires",
-          "why": "Expires sets the lifetime of the cookie."
-        }
+        { "text": "HttpOnly", "why": "This one has no levels. It is there or not." },
+        { "text": "Domain / Path", "why": "This one names the hosts and paths that get the cookie." },
+        { "text": "Expires / Max-Age", "why": "This one is a time." }
       ],
-      "hints": [
-        "It is about requests that come from another site."
-      ],
-      "explanation": "SameSite controls cross-site cookie sending behavior and reduces some CSRF risks. Choose Lax, Strict, or None deliberately."
+      "hints": ["It is about requests that come from another site."],
+      "slide": 15,
+      "quote": "SameSite | Control cross-site cookie sending behavior. | Reduces some CSRF risks; choose Lax/Strict/None deliberately.",
+      "explanation": "Deliberately means that you think about it first and don’t leave it to luck."
     },
     {
       "id": "q15",
       "type": "mc",
-      "question": "What comes right after you apply the controls in step 5, Fix?",
-      "answer": "Retest, and add regression tests",
+      "question": "In step 5, Fix, you apply context-specific controls. What comes next?",
+      "answer": "Retest and add regression tests",
       "wrong": [
-        {
-          "text": "Map every input, and trace the data again",
-          "why": "Map and Trace are steps 1 and 2. They come before the fix."
-        },
-        {
-          "text": "Verify the impact, and collect more data",
-          "why": "Verify is step 4, and you never access unrelated data."
-        },
-        {
-          "text": "Bound the tests, and use malformed inputs",
-          "why": "Bound is step 3. It comes before you verify and fix."
-        }
+        { "text": "Map every input and trace the data", "why": "These are steps 1 and 2. They come before the fix." },
+        { "text": "Verify the impact and read more data", "why": "This is step 4, and you never access unrelated data." },
+        { "text": "Bound the tests and use malformed input", "why": "This is step 3. It comes before the fix." }
       ],
-      "hints": [
-        "How do you know that the fix works, and that it stays?"
-      ],
-      "explanation": "Apply context-specific controls, then retest and add regression tests."
+      "hints": ["How do you know that the fix works, and that it stays?"],
+      "slide": 18,
+      "quote": ["Fix", "Apply context-specific controls; retest and add regression tests."],
+      "explanation": "First you test again. Then you keep the test, so that the mistake can’t come back unnoticed."
     },
     {
       "id": "q16",
       "type": "mc",
-      "question": "How should the server check a URL against server-side request injection?",
-      "answer": "Validate the resolved destination at connection time",
+      "question": "When should the server validate the resolved destination of a URL?",
+      "answer": "At connection time",
       "wrong": [
-        {
-          "text": "Block a few suspicious strings in the URL",
-          "why": "The slide says that you must not rely on this."
-        },
-        {
-          "text": "Check the URL in the browser before it is sent",
-          "why": "The user controls the browser. The check belongs on the server."
-        },
-        {
-          "text": "Validate the URL once, on the day it is saved",
-          "why": "A name can point to another address later. Check it when the server connects."
-        }
+        { "text": "When the user saves the URL", "why": "The name can point to another address later." },
+        { "text": "When the browser shows the page", "why": "Then the server has already made the connection." },
+        { "text": "When the response is complete", "why": "This is too late. The internal service has already answered." }
       ],
-      "hints": [
-        "A name can point to a different address each time."
-      ],
-      "explanation": "Do not rely on blocking a few suspicious strings; validate the resolved destination at connection time."
+      "hints": ["A name can point to a different address each time."],
+      "slide": 10,
+      "quote": "Do not rely on blocking a few suspicious strings; validate the resolved destination at connection time.",
+      "explanation": "The check and the connection must use the same address. Otherwise the attacker can change it in between."
     },
     {
       "id": "q17",
       "type": "mc",
-      "question": "Defense in depth for JavaScript and cookies: what should happen at high-risk operations and after risk events?",
-      "answer": "Re-authenticate the user, and rotate the tokens",
+      "question": "Defense in depth: what do you do for high-risk operations?",
+      "answer": "Re-authenticate",
       "wrong": [
-        {
-          "text": "Set HttpOnly, and use safe output handling",
-          "why": "They belong to defense in depth too, but they are always on, not only at these moments."
-        },
-        {
-          "text": "Extend the session, and keep the tokens",
-          "why": "A longer session gives a stolen token more time."
-        },
-        {
-          "text": "Set SameSite, and use anti-CSRF controls",
-          "why": "They protect state-changing requests all the time, not only at these moments."
-        }
+        { "text": "Rotate tokens", "why": "The slide says this for the time after risk events." },
+        { "text": "Set HttpOnly", "why": "This attribute is always on, not only for high-risk operations." },
+        { "text": "Capture form input", "why": "This is what an injected script may do." }
       ],
-      "hints": [
-        "Ask for proof again, and make old tokens useless."
-      ],
-      "explanation": "Re-authenticate for high-risk operations. Monitor session anomalies and rotate tokens after risk events."
+      "hints": ["The bank asks for your password again before a big payment."],
+      "slide": 16,
+      "quote": "Re-authenticate for high-risk operations.",
+      "explanation": "A thief may have the session, but usually not the password."
     },
     {
       "id": "q18",
       "type": "mc",
-      "question": "Which list is the lecture's defense against CSRF?",
-      "answer": "Anti-CSRF tokens, origin validation, SameSite cookies, re-authentication",
+      "question": "Which list is the CSRF defense of the slide?",
+      "answer": "Anti-CSRF tokens, origin validation, SameSite cookies, and re-authentication for sensitive actions",
       "wrong": [
-        {
-          "text": "textContent, safe DOM APIs, output encoding, a strict CSP",
-          "why": "These prevent XSS."
-        },
-        {
-          "text": "Destination allowlists, IP validation, redirect controls, egress filtering",
-          "why": "These control server-side requests (SSRF)."
-        },
-        {
-          "text": "Mail libraries, no CR/LF, a fixed sender, a limit on recipients",
-          "why": "These prevent mail-service injection."
-        }
+        { "text": "textContent, safe DOM APIs, context-aware output encoding, and strict Content Security Policy", "why": "These are against XSS (slide 12)." },
+        { "text": "Destination allowlists, strict URL parsing, DNS/IP validation, and redirect controls", "why": "These are against server-side request injection (slide 10)." },
+        { "text": "Mature mail libraries, structured fields, and no CR/LF in header values", "why": "These are against mail-service injection (slide 11)." }
       ],
-      "hints": [
-        "Which list is about proving that the user meant the request?"
-      ],
-      "explanation": "Anti-CSRF tokens, origin validation, SameSite cookies, and re-authentication for sensitive actions."
+      "hints": ["Which list proves that the user really wanted the request?"],
+      "slide": 17,
+      "quote": "CSRF defense: anti-CSRF tokens, origin validation, SameSite cookies, and re-authentication for sensitive actions.",
+      "explanation": "The first three check where the request comes from. The last one asks the user again."
     },
     {
       "id": "q19",
       "type": "mc",
-      "question": "Client-side JavaScript moves attacker-controlled data into an unsafe HTML sink. Which kind of XSS is this?",
+      "question": "Client-side JavaScript moves attacker-controlled data into an unsafe DOM execution or HTML sink. Which type is this?",
       "answer": "DOM-based XSS",
       "wrong": [
-        {
-          "text": "Reflected XSS",
-          "why": "There the payload is returned in a response associated with a request."
-        },
-        {
-          "text": "Stored XSS",
-          "why": "There the application saves the content and later renders it to other users."
-        },
-        {
-          "text": "Cross-site request forgery",
-          "why": "That abuses automatic credentials. It writes nothing into the page."
-        }
+        { "text": "Reflected XSS", "why": "Here the payload is returned in a response associated with a request." },
+        { "text": "Stored XSS", "why": "Here the content is saved and later rendered to other users." },
+        { "text": "Cross-site request forgery", "why": "This abuses the browser’s automatic credential attachment." }
       ],
-      "hints": [
-        "The mistake is in the code that runs in the browser."
-      ],
-      "explanation": "In DOM-based XSS, the client-side JavaScript itself moves the data into the sink, such as innerHTML."
+      "hints": ["The mistake is in the code that runs in the browser."],
+      "slide": 13,
+      "quote": ["DOM-based XSS", "Client-side JavaScript moves attacker-controlled data into an unsafe DOM execution or HTML sink."],
+      "explanation": "The server may never see the bad text. The script of the page does everything in the browser."
     },
     {
       "id": "q20",
       "type": "mc",
       "question": "What does the HttpOnly attribute do?",
-      "answer": "It prevents JavaScript access through document.cookie",
+      "answer": "Prevent JavaScript access through document.cookie",
       "wrong": [
-        {
-          "text": "It sends the cookie only over HTTPS connections",
-          "why": "That is Secure."
-        },
-        {
-          "text": "It controls when the cookie is sent across sites",
-          "why": "That is SameSite."
-        },
-        {
-          "text": "It limits the hosts and paths that get the cookie",
-          "why": "That is Domain / Path."
-        }
+        { "text": "Send cookie only over HTTPS connections", "why": "This is Secure." },
+        { "text": "Control cross-site cookie sending behavior", "why": "This is SameSite." },
+        { "text": "Limit the hosts and URL paths receiving the cookie", "why": "This is Domain / Path." }
       ],
-      "hints": [
-        "The name does not mean \"HTTP without S\"."
-      ],
-      "explanation": "HttpOnly limits direct cookie theft through many XSS scenarios. It does not stop XSS itself."
+      "hints": ["The name does not mean “HTTP without S”."],
+      "slide": 15,
+      "quote": "HttpOnly | Prevent JavaScript access through document.cookie. | Limits direct cookie theft through many XSS scenarios; does not stop XSS itself.",
+      "explanation": "The cookie travels only in HTTP requests, and scripts can’t read it. But the script itself still runs."
     },
     {
       "id": "q21",
       "type": "mc",
-      "question": "You canonicalized a file path. What must you verify next?",
-      "answer": "That it remains beneath the approved base directory",
+      "question": "You canonicalize the resolved path. What do you verify next?",
+      "answer": "It remains beneath the approved base directory",
       "wrong": [
-        {
-          "text": "That it contains no dots and no slashes at all",
-          "why": "A normal path contains them. What matters is where it ends."
-        },
-        {
-          "text": "That it points to a file that really exists",
-          "why": "A secret file exists too."
-        },
-        {
-          "text": "That it was sent over an HTTPS connection",
-          "why": "HTTPS protects the transport, not the filesystem."
-        }
+        { "text": "It contains no dots and no slashes", "why": "A normal path has them too. The end of the way is important." },
+        { "text": "It points to a file that really exists", "why": "A secret file exists too." },
+        { "text": "It was sent over an HTTPS connection", "why": "HTTPS protects the way, not the files." }
       ],
-      "hints": [
-        "Where is the user allowed to read?"
-      ],
-      "explanation": "Canonicalize the resolved path, then verify that it remains beneath the approved base directory."
+      "hints": ["Where is the user allowed to read?"],
+      "slide": 8,
+      "quote": "Canonicalize the resolved path and verify it remains beneath the approved base directory.",
+      "explanation": "Beneath means below. If the real address is outside the folder, the server refuses it."
     },
     {
       "id": "q22",
       "type": "mc",
-      "question": "Besides your own code, what belongs to the client-side attack surface?",
+      "question": "What does the slide tell you to treat as part of the client-side attack surface?",
       "answer": "Third-party scripts and browser extensions",
       "wrong": [
-        {
-          "text": "Mail libraries and raw email header values",
-          "why": "They are on the server side."
-        },
-        {
-          "text": "XML parsers and external entity resolution",
-          "why": "They are on the server side."
-        },
-        {
-          "text": "Shell commands and user-controlled paths",
-          "why": "They are on the server side."
-        }
+        { "text": "Mail libraries and structured fields", "why": "They are on the server." },
+        { "text": "XML parsers and external entities", "why": "They are on the server." },
+        { "text": "Shell commands and raw paths", "why": "They are on the server." }
       ],
-      "hints": [
-        "Which ones run in the browser?"
+      "hints": ["Which ones run in the browser?"],
+      "slide": 12,
+      "quote": "Treat third-party scripts and browser extensions as part of the client-side attack surface.",
+      "explanation": "You did not write them, but they can read and change your page."
+    },
+    {
+      "id": "q23",
+      "type": "mc",
+      "question": "Malicious content is saved by the application and later rendered to other users. Which type is this?",
+      "answer": "Stored XSS",
+      "wrong": [
+        { "text": "Reflected XSS", "why": "Here nothing is saved. The payload comes back in the response." },
+        { "text": "DOM-based XSS", "why": "Here the JavaScript of the page moves the data into the page." },
+        { "text": "Mail-service injection", "why": "This changes an email, not a web page." }
       ],
-      "explanation": "Treat third-party scripts and browser extensions as part of the client-side attack surface."
+      "hints": ["Another word for saved."],
+      "slide": 13,
+      "quote": ["Stored XSS", "Malicious content is saved by the application and later rendered to other users."],
+      "explanation": "One comment is enough to reach every visitor. So this type hits many people at once."
+    },
+    {
+      "id": "q24",
+      "type": "mc",
+      "question": "What is the dangerous pattern in OS command injection?",
+      "answer": "Constructing executable commands by concatenating untrusted strings",
+      "wrong": [
+        { "text": "Passing arguments as a structured array", "why": "This is the safer design." },
+        { "text": "Using library APIs instead of external commands", "why": "This is the safer design." },
+        { "text": "Running with least privilege and isolating the process", "why": "This is the safer design." }
+      ],
+      "hints": ["Concatenate means to join texts."],
+      "slide": 7,
+      "quote": "The dangerous pattern is constructing executable commands by concatenating untrusted strings.",
+      "explanation": "The command and the text of the user become one line. The shell can’t see where the text of the user begins."
+    },
+    {
+      "id": "q25",
+      "type": "mc",
+      "question": "How should you protect a session cookie?",
+      "answer": "As a credential",
+      "wrong": [
+        { "text": "As a public value", "why": "Whoever has it can use the session." },
+        { "text": "As a page setting", "why": "A setting such as the language is harmless. This cookie opens your account." },
+        { "text": "As a file path", "why": "It is not a path. It connects the request with the session on the server." }
+      ],
+      "hints": ["A password is an example of this word."],
+      "slide": 14,
+      "quote": "Associates browser requests with server-side session state. Protect it as a credential.",
+      "explanation": "A credential is something that proves who you are, such as a password."
     }
   ],
   "glossary": {
-    "cmdinj": {
-      "name": "OS command injection",
-      "full": "Shell injection",
-      "what": "Untrusted input alters or appends commands executed by an operating-system shell.",
-      "plain": "Sneaking an extra order onto a terminal command.",
-      "background": "Fix by avoiding the shell, using library APIs or structured argument arrays + allowlists.",
-      "related": [
-        "allowlist",
-        "traversal"
-      ]
-    },
-    "traversal": {
-      "name": "Path manipulation",
-      "full": "Path traversal",
-      "what": "User-supplied filenames/paths escape the intended folder to read or affect unintended files.",
-      "plain": "Using ../ to sneak out of the public folder.",
-      "background": "Fix with canonicalization, base-directory checks, opaque IDs, and filesystem permissions.",
-      "related": [
-        "canonical",
-        "cmdinj"
-      ]
-    },
-    "canonical": {
-      "name": "Canonicalization",
-      "full": "Path normalization",
-      "what": "Resolving a path to its single real location (removing ../ and symlinks) before checking permissions.",
-      "plain": "Simplifying the directions before checking the address.",
-      "background": "Always verify the canonical path stays beneath the approved base directory.",
-      "related": [
-        "traversal"
-      ]
-    },
-    "xxe": {
-      "name": "XML / parser injection",
-      "full": "Unsafe XML resolution",
-      "what": "Crafted XML alters parser behavior, triggers external entities (files/network), or exhausts resources.",
-      "plain": "Tricking a document reader into fetching secret files.",
-      "background": "Disable external entities, validate schema/size, and keep parsers patched.",
-      "related": [
-        "ssrf"
-      ]
-    },
-    "ssrf": {
-      "name": "SSRF",
-      "full": "Server-Side Request Forgery",
-      "what": "Forcing a server's URL fetcher to contact internal endpoints, cloud metadata, or unexpected protocols.",
-      "plain": "Making the security guard knock on locked doors for you.",
-      "background": "Fix with allowlists, connection-time IP validation, redirect limits, and egress filtering.",
-      "related": [
-        "xxe",
-        "allowlist"
-      ]
-    },
-    "allowlist": {
-      "name": "Allowlist",
-      "full": "Strict valid-input list",
-      "what": "Accepting only explicitly approved hosts, commands, types, or values.",
-      "plain": "Only letting approved names past the gate.",
-      "background": "Far stronger than blacklists or string escaping.",
-      "related": [
-        "cmdinj",
-        "ssrf"
-      ]
-    },
-    "domsink": {
-      "name": "DOM sink",
-      "full": "Unsafe JavaScript output sink",
-      "what": "Browser APIs like innerHTML or document.write that parse strings as executable HTML/JS.",
-      "plain": "A megaphone that executes whatever text you hand it.",
-      "background": "Replace with textContent and safe DOM APIs.",
-      "related": [
-        "csp",
-        "cookieattr"
-      ]
-    },
-    "csp": {
-      "name": "CSP",
-      "full": "Content Security Policy",
-      "what": "HTTP response header restricting which script and resource sources a browser may run.",
-      "plain": "A strict rulebook telling the browser which scripts to trust.",
-      "background": "Adds defense in depth alongside encoding and safe DOM APIs.",
-      "related": [
-        "domsink",
-        "cookieattr"
-      ]
-    },
-    "cookieattr": {
-      "name": "Cookie attributes",
-      "full": "Secure, HttpOnly, SameSite, Domain/Path, Expires",
-      "what": "Flags governing when and how browsers transmit or expose a cookie.",
-      "plain": "Rules stamped onto the session wristband.",
-      "background": "HttpOnly stops document.cookie theft, yet cannot stop XSS from making authenticated requests.",
-      "related": [
-        "domsink",
-        "csp"
-      ]
-    },
-    "tenant": {
-      "name": "Tenant",
-      "full": "A customer on a shared platform",
-      "what": "One of several customers who use the same hosting platform.",
-      "plain": "A family in an apartment building.",
-      "background": "Chapter 12 is about keeping tenants apart.",
-      "related": [
-        "traversal"
-      ]
-    },
-    "sink": {
-      "name": "Sink",
-      "full": "Where the data is used",
-      "what": "The place where a value ends up and does something: a shell, a file API, a parser, a URL fetch, a mail library, or the page.",
-      "plain": "The end of a water pipe.",
-      "background": "Each sink needs its own validation and safe construction.",
-      "related": [
-        "domsink",
-        "cmdinj"
-      ]
-    },
-    "ldap": {
-      "name": "LDAP",
-      "full": "Lightweight Directory Access Protocol",
-      "what": "A way to query a directory of users and groups.",
-      "plain": "A company's phone book that software can search.",
-      "background": "Crafted input can modify an LDAP query, like SQL injection.",
-      "related": [
-        "xpath",
-        "soap"
-      ]
-    },
-    "xpath": {
-      "name": "XPath",
-      "full": "A query language for XML",
-      "what": "A language that finds parts of an XML document.",
-      "plain": "\"Give me every book from 2011.\"",
-      "background": "It belongs to the family protocol / directory injection.",
-      "related": [
-        "ldap",
-        "xxe"
-      ]
-    },
-    "soap": {
-      "name": "SOAP",
-      "full": "Simple Object Access Protocol",
-      "what": "A way for programs to send each other messages in XML.",
-      "plain": "A form with fixed boxes that two offices exchange.",
-      "background": "Crafted input can change the structure of the message.",
-      "related": [
-        "xpath",
-        "ldap"
-      ]
-    },
-    "smtp": {
-      "name": "SMTP",
-      "full": "Simple Mail Transfer Protocol",
-      "what": "The protocol that sends email from one server to the next.",
-      "plain": "The rules of the post office.",
-      "background": "Raw input can add commands or headers to it.",
-      "related": [
-        "crlf"
-      ]
-    },
-    "metachar": {
-      "name": "Shell metacharacter",
-      "full": "; | & $ …",
-      "what": "A character with a special meaning for the shell, such as a semicolon that starts another command.",
-      "plain": "A full stop that starts a new sentence.",
-      "background": "They are the reason why joined strings are dangerous in a shell.",
-      "related": [
-        "cmdinj"
-      ]
-    },
-    "opaqueid": {
-      "name": "Opaque identifier",
-      "full": "An ID that says nothing",
-      "what": "A value such as 7f3a that has no meaning for the user. Only the server knows which file it belongs to.",
-      "plain": "A cloakroom ticket: a number, not a description of your coat.",
-      "background": "Safer than accepting a raw path.",
-      "related": [
-        "traversal"
-      ]
-    },
-    "extentity": {
-      "name": "External entity",
-      "full": "An XML feature",
-      "what": "A shortcut in an XML document that tells the parser to load something from outside, such as a file or a URL.",
-      "plain": "A note that says \"see the paper in that other drawer\".",
-      "background": "Disable it when it is not required.",
-      "related": [
-        "xxe",
-        "ssrf"
-      ]
-    },
-    "metadata": {
-      "name": "Cloud metadata",
-      "full": "Internal information service",
-      "what": "An internal address in a cloud platform that gives a server information about itself, sometimes with credentials.",
-      "plain": "The staff notice board behind the counter.",
-      "background": "An SSRF attack tries to read it through the server.",
-      "related": [
-        "ssrf",
-        "iprange"
-      ]
-    },
-    "iprange": {
-      "name": "Private, loopback, link-local",
-      "full": "Internal address ranges",
-      "what": "Addresses that work only inside: private is the internal network, loopback is the machine itself, and link-local is the local network segment.",
-      "plain": "Room numbers that work only inside the building.",
-      "background": "A URL fetcher must block them, because they lead to internal services.",
-      "related": [
-        "ssrf",
-        "metadata"
-      ]
-    },
-    "egress": {
-      "name": "Egress filtering",
-      "full": "Control of outgoing traffic",
-      "what": "Rules for which addresses a server may connect to.",
-      "plain": "A guard who checks who leaves the building and where they go.",
-      "background": "It limits the damage when a URL fetcher is abused.",
-      "related": [
-        "ssrf",
-        "segmentation"
-      ]
-    },
-    "segmentation": {
-      "name": "Network segmentation",
-      "full": "Separate network zones",
-      "what": "Splitting a network into parts, so that one part cannot reach all the others.",
-      "plain": "Doors between the rooms of a ship.",
-      "background": "It keeps a fetcher away from internal services.",
-      "related": [
-        "egress",
-        "ssrf"
-      ]
-    },
-    "crlf": {
-      "name": "CR/LF",
-      "full": "Carriage return / line feed",
-      "what": "The two characters that end a line.",
-      "plain": "Pressing Enter.",
-      "background": "Email headers are separated by line breaks, so an injected one starts a new header.",
-      "related": [
-        "smtp"
-      ]
-    },
-    "bearer": {
-      "name": "Bearer token",
-      "full": "Whoever holds it can use it",
-      "what": "A token that needs no other proof. The one who has it gets access.",
-      "plain": "A cinema ticket: the person at the door does not ask for your name.",
-      "background": "A session cookie often acts as one, so protect it as a credential.",
-      "related": [
-        "cookieattr"
-      ]
-    },
-    "csrf": {
-      "name": "CSRF",
-      "full": "Cross-site request forgery",
-      "what": "Another site makes the victim's browser send a request, and the browser attaches the credentials automatically.",
-      "plain": "Someone moves your hand to sign a form.",
-      "background": "Related to XSS, but not the same.",
-      "related": [
-        "cookieattr",
-        "origin"
-      ]
-    },
-    "origin": {
-      "name": "Origin",
-      "full": "Scheme, host, and port",
-      "what": "The address a page comes from, such as https://example.com. The browser uses it to decide what a script may access.",
-      "plain": "The sender on an envelope.",
-      "background": "A script from XSS runs in the trusted origin of the site.",
-      "related": [
-        "csrf",
-        "domsink"
-      ]
-    },
-    "regression": {
-      "name": "Regression test",
-      "full": "A test that guards a fix",
-      "what": "A test that runs again after every change, to show that an old mistake has not come back.",
-      "plain": "Checking the repaired roof after each storm.",
-      "background": "The last part of step 5, Fix.",
-      "related": [
-        "allowlist"
-      ]
-    }
+    "cmdinj": { "name": "OS command injection", "full": "Shell injection", "what": "Untrusted data reaches a shell or command interpreter.", "slide": 6, "plain": "Someone writes an extra order on your shopping list, and the shop delivers it.", "background": "The best protection is to avoid the shell and to use library APIs.", "related": ["allowlist", "traversal"] },
+    "traversal": { "name": "Path manipulation", "full": "Path traversal", "what": "A supplied path escapes an intended directory or selects an unintended resource.", "slide": 6, "plain": "You use ../ to walk out of the public folder.", "background": "Canonicalize the path, check the folder, and prefer opaque identifiers.", "related": ["canonical", "cmdinj"] },
+    "canonical": { "name": "Canonicalization", "full": "To find the real path", "what": "To turn a path into its one real address, without ../ and shortcuts, before you check it.", "plain": "You follow the directions to the end, and then you look at the house number.", "background": "After this, the path must still be beneath the approved base directory.", "related": ["traversal"] },
+    "xxe": { "name": "XML / parser injection", "full": "Unsafe XML parsing", "what": "Attacker-controlled XML changes parser behavior or triggers unsafe external resolution.", "slide": 6, "plain": "A form that says “now open that drawer”, and the reader does it.", "background": "Disable external entities when you don’t need them.", "related": ["ssrf"] },
+    "ssrf": { "name": "SSRF", "full": "Server-Side Request Forgery", "what": "A server-side request is redirected or malformed through attacker-controlled input.", "slide": 6, "plain": "You can’t enter the office, so you send someone who can.", "background": "The slides also call it back-end HTTP request injection and server-side request injection.", "related": ["xxe", "allowlist"] },
+    "allowlist": { "name": "Allowlist", "full": "List of allowed values", "what": "A list of the only values that you accept. Everything else is refused.", "plain": "A guest list at the door.", "background": "It is stronger than a blacklist, because you don’t have to know every bad value.", "related": ["cmdinj", "ssrf"] },
+    "domsink": { "name": "DOM sink", "full": "Unsafe place in the page", "what": "DOM-based injection can occur when data is written to unsafe sinks such as innerHTML or document.write.", "slide": 12, "plain": "A machine that does whatever is written on the paper.", "background": "Use textContent and safe DOM APIs instead.", "related": ["csp", "cookieattr"] },
+    "csp": { "name": "CSP", "full": "Content Security Policy", "what": "A header from the server that tells the browser which scripts and files it may load.", "plain": "A list of people who may enter the kitchen.", "background": "It is one more layer. You still have to write safe code.", "related": ["domsink", "cookieattr"] },
+    "cookieattr": { "name": "Cookie attributes", "full": "Secure, HttpOnly, SameSite, Domain / Path, Expires / Max-Age", "what": "Domain, path, Secure, HttpOnly, and SameSite attributes shape when and how cookies are sent or accessed.", "slide": 14, "plain": "Rules on the back of a ticket.", "background": "Slide 15 explains each one.", "related": ["domsink", "csrf"] },
+    "tenant": { "name": "Tenant", "full": "A customer on a shared platform", "what": "One of several customers who use the same hosting platform.", "plain": "A family in an apartment building.", "background": "Chapter 12 is about keeping tenants apart.", "related": ["traversal"] },
+    "sink": { "name": "Sink", "full": "Where the data is used", "what": "The place where a value ends up and does something, such as a shell, a parser or the page.", "plain": "The end of a water pipe.", "background": "Different sinks need different protection.", "related": ["domsink", "cmdinj"] },
+    "ldap": { "name": "LDAP", "full": "Lightweight Directory Access Protocol", "what": "A way to search a list of users and groups.", "plain": "The phone book of a company that programs can search.", "background": "Crafted input can change an LDAP query, like SQL injection.", "related": ["xpath", "soap"] },
+    "xpath": { "name": "XPath", "full": "Query language for XML", "what": "A language that finds parts of an XML document.", "plain": "“Give me every book from 2011.”", "background": "It belongs to protocol / directory injection.", "related": ["ldap", "xxe"] },
+    "soap": { "name": "SOAP", "full": "Simple Object Access Protocol", "what": "A way for programs to send each other messages in XML.", "plain": "A form with fixed boxes that two offices exchange.", "background": "Crafted input can change the structure of the message.", "related": ["xpath", "ldap"] },
+    "smtp": { "name": "SMTP", "full": "Simple Mail Transfer Protocol", "what": "The protocol that sends emails between servers.", "plain": "The rules of the post office.", "background": "Raw input can add commands or headers to it.", "related": ["crlf"] },
+    "metachar": { "name": "Shell metacharacter", "full": "; | & $ and others", "what": "A character with a special meaning for the shell. A semicolon, for example, starts a new command.", "plain": "A full stop starts a new sentence.", "background": "This is why joined texts are dangerous in a shell.", "related": ["cmdinj"] },
+    "opaqueid": { "name": "Opaque identifier", "full": "A code that says nothing", "what": "A value such as 7f3a that has no meaning for the user. Only the server knows which file belongs to it.", "plain": "The ticket for your coat: a number, not a description of the coat.", "background": "It is safer than a raw path.", "related": ["traversal"] },
+    "extentity": { "name": "External entity", "full": "A feature of XML", "what": "A line in an XML document that tells the parser to load something from outside, such as a file or an address.", "plain": "A note that says “see the paper in the other drawer”.", "background": "Disable it when it is not required.", "related": ["xxe", "ssrf"] },
+    "metadata": { "name": "Cloud metadata", "full": "Information service of a cloud", "what": "An internal address where a cloud server finds information about itself, sometimes with keys.", "plain": "The notice board in the staff room.", "background": "An SSRF attack tries to read it through the server.", "related": ["ssrf", "iprange"] },
+    "iprange": { "name": "Private, loopback, link-local", "full": "Internal address ranges", "what": "Private is the company network, loopback is the computer itself, and link-local is the network next to it.", "plain": "Room numbers that work only inside the building.", "background": "A URL fetcher must block them, because they lead to internal services.", "related": ["ssrf", "metadata"] },
+    "egress": { "name": "Egress filtering", "full": "Control of outgoing traffic", "what": "Rules for the addresses that a server may connect to.", "plain": "A guard who asks where you are going when you leave.", "background": "It limits the damage when a URL fetcher is abused.", "related": ["ssrf", "segmentation"] },
+    "segmentation": { "name": "Network segmentation", "full": "Separate parts of a network", "what": "To split a network into parts, so that one part can’t reach all the others.", "plain": "Closed doors between the rooms of a ship.", "background": "It keeps the fetcher away from internal services.", "related": ["egress", "ssrf"] },
+    "crlf": { "name": "CR/LF", "full": "Carriage return / line feed", "what": "The two characters that end a line.", "plain": "Pressing Enter.", "background": "Each email header is one line, so a new line can start a new header.", "related": ["smtp"] },
+    "bearer": { "name": "Bearer token", "full": "Whoever has it can use it", "what": "A session cookie often acts as a bearer token: possession can grant access to an authenticated session.", "slide": 14, "plain": "A cinema ticket. Nobody asks for your name.", "background": "So protect the cookie like a password.", "related": ["cookieattr"] },
+    "csrf": { "name": "CSRF", "full": "Cross-site request forgery", "what": "Cross-site request forgery abuses the browser’s automatic credential attachment.", "slide": 17, "plain": "Someone moves your hand to sign a paper.", "background": "It is related to XSS, but it is not the same.", "related": ["cookieattr", "origin"] },
+    "origin": { "name": "Origin", "full": "Scheme, host and port", "what": "The address of a site, such as https://example.com. The browser uses it to decide what a script may read.", "plain": "The sender on an envelope.", "background": "A script from XSS runs in the trusted origin of the site.", "related": ["csrf", "domsink"] },
+    "regression": { "name": "Regression test", "full": "A test that guards a fix", "what": "A test that runs again after every change. It shows that an old mistake has not come back.", "plain": "You check the repaired roof after each storm.", "background": "It is the last part of step 5, Fix.", "related": ["allowlist"] },
+    "mailinj": { "name": "Mail-service injection", "full": "Injection into email", "what": "Input alters SMTP commands, headers, recipients, or message structure.", "slide": 6, "plain": "You write one letter, and someone adds a thousand addresses to it.", "background": "Reject CR/LF in header values.", "related": ["smtp", "crlf"] },
+    "dirinj": { "name": "Protocol / directory injection", "full": "Injection into structured queries", "what": "LDAP, XPath, SOAP, or similar structured queries are modified by crafted input.", "slide": 6, "plain": "SQL injection, but in another language than SQL.", "background": "A directory here is a list of users, not a folder.", "related": ["ldap", "xpath", "soap"] },
+    "reflected": { "name": "Reflected XSS", "full": "XSS in a link", "what": "Payload is returned in a response associated with a request—often through a link or submitted parameter.", "slide": 13, "plain": "You shout, and the wall sends your words back.", "background": "The victim must open the link of the attacker.", "related": ["stored", "domxss"] },
+    "stored": { "name": "Stored XSS", "full": "XSS that is saved", "what": "Malicious content is saved by the application and later rendered to other users.", "slide": 13, "plain": "A bad note on the notice board. Everyone who reads it is hit.", "background": "A comment field is the typical example.", "related": ["reflected", "domxss"] },
+    "domxss": { "name": "DOM-based XSS", "full": "XSS inside the browser", "what": "Client-side JavaScript moves attacker-controlled data into an unsafe DOM execution or HTML sink.", "slide": 13, "plain": "The page poisons itself.", "background": "DOM is the page as the browser has it in memory.", "related": ["domsink", "reflected"] },
+    "sesscookie": { "name": "Session cookie", "full": "Cookie of your login", "what": "Associates browser requests with server-side session state. Protect it as a credential.", "slide": 14, "plain": "The wristband that shows that you have paid.", "background": "To associate means to connect.", "related": ["bearer", "persistcookie"] },
+    "persistcookie": { "name": "Persistent cookie", "full": "Cookie that stays", "what": "Survives browser sessions until expiry or deletion. Long lifetimes increase exposure if compromised.", "slide": 14, "plain": "A ticket for the whole year.", "background": "It is still there after you close the browser.", "related": ["sesscookie", "cookieattr"] }
   }
 }
