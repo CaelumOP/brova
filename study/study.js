@@ -135,7 +135,7 @@ function blocksHTML(blocks, seen = null) {
     ${b.notes ? `<div class="part-l">The doctor's note under slide ${b.slide}</div>${T(b.notes)}` : ""}
     ${b.fix ? `<div class="fix"><span class="fixl">Correction</span>${T(b.fix)}</div>` : ""}</div>`; }).join("");
 }
-const keyHTML = () => `<div class="key"><p><span class="sl-n">Slide 14</span> The doctor's words, exactly as they are on that slide.</p><p>${NOT_SLIDES} A simple explanation to help you understand.</p>${D.sections.some(s => s.blocks.some(b => b.fix)) ? `<p><span class="fixl">Correction</span> The slide has a mistake. The doctor's words stay, and the right version is next to them.</p>` : ""}</div>`;
+const keyHTML = () => `<div class="key"><p><span class="sl-n">Slide ${D.sections.flatMap(s => s.blocks).find(b => b.slide).slide}</span> The doctor's words, exactly as they are on that slide.</p><p>${NOT_SLIDES} A simple explanation to help you understand.</p>${D.sections.some(s => s.blocks.some(b => b.fix)) ? `<p><span class="fixl">Correction</span> The slide has a mistake. The doctor's words stay, and the right version is next to them.</p>` : ""}</div>`;
 
 function tocLinksHTML(secs) {
   return [
