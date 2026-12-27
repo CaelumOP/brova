@@ -3,7 +3,7 @@
   "chapter": 7,
   "title": "Network security fundamentals and wireless security",
   "short": "Devices & Wi-Fi",
-  "minutes": 40,
+  "minutes": 48,
   "source": "CompTIA Security+ Guide to Network Security Fundamentals, 5th edition, Chapter 7 slides (Part 1); Network Security Essentials, 5th edition (William Stallings), Chapter 7 slides on wireless (Part 2)",
   "big": "Part 1 builds a secure network from the ground up: {layered|layered security} using standard devices ({switch|switches}, {router|routers}, {lb|load balancers}, {proxy|proxies}), dedicated security hardware ({firewall|firewalls}, {vpn|VPNs}, {ids}, {ips}, {utm}), network technologies ({nat} and {nac}) and design ({dmz}, {subnetting|subnets}, {vlan|VLANs}). Part 2 is the wireless add-on: why Wi-Fi is risky, mobile devices, and {ieee80211i} with its key hierarchy and {ccmp}.",
   "map": [
@@ -52,7 +52,7 @@
         "intro": "From the CompTIA Security+ Chapter 7 slides: the devices, technologies and network design that protect a network."
       },
       "title": "Layered security and the OSI model",
-      "html": "<p>{layered|Layered security}, also called <strong>defense in depth</strong>, uses several kinds of security devices. An attacker would need the tools, knowledge and skills to break through every layer, which is much harder than beating one.</p><p>Basic security comes from standard network hardware; more comes from hardware built specially for security. Devices are classed by the {osi} layer they work at:</p><table><tr><th>Layer</th><th>Name</th><th>Device examples</th></tr><tr><td>7</td><td>Application</td><td>Layer 7 load balancer</td></tr><tr><td>6</td><td>Presentation</td><td></td></tr><tr><td>5</td><td>Session</td><td></td></tr><tr><td>4</td><td>Transport</td><td>Layer 4 load balancer</td></tr><tr><td>3</td><td>Network</td><td>{router|Router}</td></tr><tr><td>2</td><td>Data Link</td><td>{switch|Switch}</td></tr><tr><td>1</td><td>Physical</td><td></td></tr></table><p>The OSI standards came out in 1978 and were revised in 1983. Each layer has its own tasks and works with the layers next to it.</p>",
+      "html": "<p>{layered|Layered security}, also called <strong>defense in depth</strong>, uses several kinds of security devices. An attacker would need the tools, knowledge and skills to break through every layer, which is much harder than beating one.</p><p>Basic security comes from standard network hardware; more comes from hardware built specially for security. Devices are classed by the {osi} layer they work at:</p><p><strong>Table 7-1. OSI reference model</strong></p><table><tr><th>Layer</th><th>Description</th><th>Function</th><th>Device examples</th></tr><tr><td>7 Application</td><td>The top layer. It provides the user interface to allow network services.</td><td>Provides services for user applications.</td><td>Layer 7 load balancer</td></tr><tr><td>6 Presentation</td><td>Is concerned with how the data is represented and formatted for the user.</td><td>Is used for translation, compression, and encryption.</td><td></td></tr><tr><td>5 Session</td><td>Has the responsibility of permitting the two parties on the network to hold ongoing communications across the network.</td><td>Allows devices to establish and manage sessions.</td><td></td></tr><tr><td>4 Transport</td><td>Is responsible for ensuring that error-free data is given to the user.</td><td>Provides connection establishment, management, and termination as well as {ack|acknowledgments} and retransmissions.</td><td>Layer 4 load balancer</td></tr><tr><td>3 Network</td><td>Picks the route the packet is to take, and handles the addressing of the packets for delivery.</td><td>Makes logical addressing, routing, {fragment|fragmentation}, and reassembly available.</td><td>{router|Router}</td></tr><tr><td>2 Data Link</td><td>Is responsible for dividing the data into {frame|frames}. Some additional duties include error detection and correction (for example, if the data is not received properly, the Data Link Layer would request that it be retransmitted).</td><td>Performs physical addressing, data framing, and error detection and handling.</td><td>{switch|Switch}</td></tr><tr><td>1 Physical</td><td>The job of this layer is to send the signal to the network or receive the signal from the network.</td><td>Involved with encoding and signaling, and data transmission and reception.</td><td></td></tr></table><p>The OSI standards came out in 1978 and were revised in 1983. Each layer has its own tasks and works with the layers next to it.</p>",
       "cue": {
         "q": "What is defense in depth?",
         "a": "Layered security: several types of security devices, so an attacker must beat every layer."
@@ -95,7 +95,7 @@
     {
       "id": "s1",
       "title": "Switches and watching traffic",
-      "html": "<p>A {switch} connects network devices. It works at <strong>Layer 2</strong>, uses <strong>MAC addresses</strong>, learns which device is on each port, and forwards a frame only to that device (unicast) or to all devices (broadcast).</p><p>Security benefit: an attacker attached to a switch sees <strong>only the frames meant for their own device</strong>. Older networks used {hub|hubs}, which repeated every frame to every device, so an attacker with a {analyzer} could capture all packets.</p><p>Administrators still need to watch traffic to troubleshoot. Two ways on a switched network:</p><table><tr><td>{mirroring|Port mirroring}</td><td>The switch copies traffic from some or all ports to a designated monitoring port.</td></tr><tr><td>{tap|Network tap}</td><td>A separate device installed between two network devices that copies the traffic between them.</td></tr></table>",
+      "html": "<p>A {switch} connects network devices. It works at <strong>Layer 2</strong>, uses <strong>MAC addresses</strong>, learns which device is on each port, and forwards a frame only to that device (unicast) or to all devices (broadcast).</p><p>Security benefit: an attacker attached to a switch sees <strong>only the frames meant for their own device</strong>. Older networks used {hub|hubs}, which repeated every frame to every device, so an attacker with a {analyzer} could capture all packets.</p><p>Administrators still need to watch traffic to troubleshoot. Two ways on a switched network:</p><table><tr><td>{mirroring|Port mirroring}</td><td>The switch copies traffic from some or all ports to a designated monitoring port.</td></tr><tr><td>{tap|Network tap}</td><td>A separate device installed between two network devices that copies the traffic between them.</td></tr></table><p>A switch can be attacked too. Table 7-2 lists five attacks and how to defend against each one.</p><p><strong>Table 7-2. Protecting the switch</strong></p><table><tr><th>Type of attack</th><th>Description</th><th>Security defense</th></tr><tr><td>{macflood|MAC flooding}</td><td>An attacker can overflow the switch's address table with fake MAC addresses, forcing it to act like a hub, sending packets to all devices.</td><td>Use a switch that can close ports with too many MAC addresses.</td></tr><tr><td>{macspoof|MAC address impersonation}</td><td>If two devices have the same MAC address, a switch may send frames to each device. An attacker can change the MAC address on their device to match the target device's MAC address.</td><td>Configure the switch so that only one port can be assigned per MAC address.</td></tr><tr><td>{arp|ARP poisoning}</td><td>The attacker sends a forged ARP packet to the source device, substituting the attacker's computer MAC address.</td><td>Use an ARP detection appliance.</td></tr><tr><td>Port mirroring</td><td>An attacker connects their device to the switch's mirror port.</td><td>Secure the switch in a locked room.</td></tr><tr><td>Network tap</td><td>A network tap is connected to the network to intercept frames.</td><td>Keep network connections secure by restricting physical access.</td></tr></table>",
       "cue": {
         "q": "Why does a switch make sniffing harder than a hub?",
         "a": "A switch sends each frame only to its destination port; a hub repeated every frame to every device."
@@ -314,7 +314,7 @@
     {
       "id": "s8",
       "title": "Content filters and web security gateways",
-      "html": "<p>{contentfilter|Internet content filters} monitor Internet traffic and <strong>block access to preselected websites and files</strong>. Unapproved sites can be blocked by <strong>URL (URL filtering)</strong> or by <strong>matching keywords (content inspection)</strong>.</p><p>A {gateway} can block <strong>malicious content in real time</strong> using application-level filtering. Examples of web traffic it blocks:</p><table><tr><td>Adware and spyware</td><td>Cookies</td></tr><tr><td>Instant messengers</td><td>P2P file sharing</td></tr><tr><td>Script exploits</td><td>TCP/IP malicious code attacks</td></tr></table>",
+      "html": "<p>{contentfilter|Internet content filters} monitor Internet traffic and <strong>block access to preselected websites and files</strong>. Unapproved sites can be blocked by <strong>URL (URL filtering)</strong> or by <strong>matching keywords (content inspection)</strong>.</p><p>A {gateway} can block <strong>malicious content in real time</strong> using application-level filtering. Examples of web traffic it blocks:</p><table><tr><td>Adware and spyware</td><td>Cookies</td></tr><tr><td>Instant messengers</td><td>P2P file sharing</td></tr><tr><td>Script exploits</td><td>TCP/IP malicious code attacks</td></tr></table><p><strong>Table 7-3. Internet content filter features</strong></p><table><tr><th>Feature</th><th>Description</th></tr><tr><td>URL filtering and content inspection</td><td>Network administrators can block access to specific websites or allow only specific websites to be accessed while all others are blocked. Blocking can be based on keywords, URL patterns, or lists of prohibited sites.</td></tr><tr><td>Malware inspection and filtering</td><td>Filters can assess if a webpage contains any malicious elements or exhibits any malicious behavior, and then flag questionable pages with a warning message.</td></tr><tr><td>Prohibiting file downloads</td><td>Executable programs (.exe), audio or video files (.mp3, .avi, .mpg), and archive files (.zip, .rar) can be blocked.</td></tr><tr><td>Profiles</td><td>Content-specific websites, such as adult, hacking, and virus-infected websites, can be blocked.</td></tr><tr><td>Detailed reporting</td><td>Administrators can monitor Internet traffic and identify users who attempt to foil the filters.</td></tr></table>",
       "cue": {
         "q": "What two methods can a content filter use to block sites?",
         "a": "URL filtering and content inspection (matching keywords)."
@@ -343,7 +343,7 @@
     {
       "id": "s9",
       "title": "Intrusion detection systems",
-      "html": "<p>An {ids} can <strong>detect an attack as it occurs</strong>. It can be installed on hosts or networks. Monitoring methodologies:</p><table><tr><td>{anomaly|Anomaly-based}</td><td>Compares current behaviour with a <strong>baseline</strong></td></tr><tr><td>{signature|Signature-based}</td><td>Looks for <strong>well-known attack patterns</strong></td></tr><tr><td>{behavior|Behavior-based}</td><td>Detects <strong>abnormal actions by processes or programs</strong> and alerts the user, who decides whether to allow or block</td></tr><tr><td>{heuristic|Heuristic}</td><td>Uses <strong>experience-based</strong> techniques</td></tr></table><p>Two basic types:</p><table><tr><th>{hids|HIDS}</th><th>{nids|NIDS}</th></tr><tr><td>Software installed on <strong>each system</strong> that needs protection. Watches system calls, file access, unauthorized Registry changes, and host input/output. <strong>Downsides:</strong> can't see traffic that doesn't reach that host, keeps all logs locally, and uses resources that can slow the system.</td><td>Watches for attacks <strong>on the network</strong>. Sensors on firewalls and routers gather information and report to a central device. A passive NIDS sounds an alarm.</td></tr></table><p>A NIDS may use one or more evaluation techniques: <strong>protocol stack verification, application protocol verification, creating extended logs</strong>. Of the four monitoring methodologies, only heuristic monitoring always traps a port-scanning application.</p><p>An <strong>application-aware IDS</strong> uses \"contextual knowledge\" in real time: it knows the OS version, the applications running and their vulnerabilities.</p>",
+      "html": "<p>An {ids} can <strong>detect an attack as it occurs</strong>. It can be installed on hosts or networks. Monitoring methodologies:</p><table><tr><td>{anomaly|Anomaly-based}</td><td>Compares current behaviour with a <strong>baseline</strong></td></tr><tr><td>{signature|Signature-based}</td><td>Looks for <strong>well-known attack patterns</strong></td></tr><tr><td>{behavior|Behavior-based}</td><td>Detects <strong>abnormal actions by processes or programs</strong> and alerts the user, who decides whether to allow or block</td></tr><tr><td>{heuristic|Heuristic}</td><td>Uses <strong>experience-based</strong> techniques</td></tr></table><p><strong>Table 7-4. Methodology comparisons to trap a port-scanning application</strong></p><table><tr><th>Monitoring methodology</th><th>Trap application scanning ports?</th><th>Comments</th></tr><tr><td>Anomaly-based</td><td>Depends</td><td>Only if this application has tried to scan previously and a baseline has been established</td></tr><tr><td>Signature-based</td><td>Depends</td><td>Only if a signature of scanning by this application has been previously created</td></tr><tr><td>Behavior-based</td><td>Depends</td><td>Only if this action by the application is different from other applications</td></tr><tr><td>Heuristic</td><td>Yes</td><td>IDS is triggered if any application tries to scan multiple ports</td></tr></table><p>Of the four, only heuristic monitoring <strong>always</strong> traps the scanner.</p><p>Two basic types:</p><table><tr><th>{hids|HIDS}</th><th>{nids|NIDS}</th></tr><tr><td>Software installed on <strong>each system</strong> that needs protection. Watches system calls, file access, unauthorized Registry changes, and host input/output. <strong>Downsides:</strong> can't see traffic that doesn't reach that host, keeps all logs locally, and uses resources that can slow the system.</td><td>Watches for attacks <strong>on the network</strong>. Sensors on firewalls and routers gather information and report to a central device. A passive NIDS sounds an alarm.</td></tr></table><p>A NIDS may use one or more evaluation techniques:</p><p><strong>Table 7-5. NIDS evaluation techniques</strong></p><table><tr><th>Technique</th><th>Description</th></tr><tr><td>Protocol stack verification</td><td>Some attacks use invalid IP, TCP, UDP, or {icmp|ICMP} protocols. A protocol stack verification can identify and flag invalid packets, such as several {fragment|fragmented} IP packets.</td></tr><tr><td>Application protocol verification</td><td>Some attacks attempt to use invalid protocol behavior or have a telltale signature (such as {dnspoison|DNS poisoning}). The NIDS will reimplement different application protocols to find a pattern.</td></tr><tr><td>Creating extended logs</td><td>A NIDS can log unusual events and then make these available to other network logging monitoring systems.</td></tr></table><p>An <strong>application-aware IDS</strong> uses \"contextual knowledge\" in real time: it knows the OS version, the applications running and their vulnerabilities.</p>",
       "cue": {
         "q": "Name the four IDS monitoring methodologies.",
         "a": "Anomaly-based, signature-based, behavior-based, and heuristic."
@@ -444,7 +444,7 @@
     {
       "id": "s12",
       "title": "DMZ and subnetting",
-      "html": "<p>Secure network design uses four elements: DMZs, subnetting, VLANs and remote access.</p><p>A {dmz} is a <strong>separate network outside the secure network perimeter</strong>. Untrusted outside users can reach the DMZ but <strong>not the secure network</strong>. Public-facing servers go there.</p><p>An IP address has a <strong>network part</strong> and a <strong>host part</strong>. {subnetting|Subnetting} divides a large network into smaller subnets, each connected through different routers and holding several hosts. Security benefits:</p><table><tr><td>1</td><td><strong>Isolates groups of hosts</strong>.</td></tr><tr><td>2</td><td>Makes it easier to <strong>regulate who has access</strong> in and out of each subnet.</td></tr><tr><td>3</td><td><strong>Hides the internal network layout</strong>, so attacks are harder to target.</td></tr></table><p>A DMZ can sit behind one firewall, or between two firewalls. Subnetting also brings general advantages: decreased traffic, flexibility, easier troubleshooting, better use of addresses, minimal impact on external routers, and a layout that reflects the physical network.</p>",
+      "html": "<p>Secure network design uses four elements: DMZs, subnetting, VLANs and remote access.</p><p>A {dmz} is a <strong>separate network outside the secure network perimeter</strong>. Untrusted outside users can reach the DMZ but <strong>not the secure network</strong>. Public-facing servers go there.</p><p>An IP address has a <strong>network part</strong> and a <strong>host part</strong>. {subnetting|Subnetting} divides a large network into smaller subnets, each connected through different routers and holding several hosts. Security benefits:</p><table><tr><td>1</td><td><strong>Isolates groups of hosts</strong>.</td></tr><tr><td>2</td><td>Makes it easier to <strong>regulate who has access</strong> in and out of each subnet.</td></tr><tr><td>3</td><td><strong>Hides the internal network layout</strong>, so attacks are harder to target.</td></tr></table><p>A DMZ can sit behind one firewall, or between two firewalls. Subnetting also brings general advantages:</p><p><strong>Table 7-7. Advantages of subnetting</strong></p><table><tr><th>Advantage</th><th>Explanation</th></tr><tr><td>Decreased network traffic</td><td>{broadcast|Broadcasts} to network hosts are generally limited to individual subnets.</td></tr><tr><td>Flexibility</td><td>The number of subnets and hosts on each subnet can be customized for each organization and easily changed as necessary.</td></tr><tr><td>Improved troubleshooting</td><td>Tracing a problem on a subnet is faster and easier than on a single large network.</td></tr><tr><td>Improved utilization of addresses</td><td>Because networks can be subdivided, the number of wasted IP addresses generally is reduced.</td></tr><tr><td>Minimal impact on external routers</td><td>Because only routers within the organization are concerned with routing between subnets, routers outside the organization do not have to be updated to reflect changes.</td></tr><tr><td>Reflection of physical network</td><td>Hosts can be grouped together into subnets that more accurately reflect the way they are organized in the physical network.</td></tr></table>",
       "cue": {
         "q": "Name the four elements of a secure network design.",
         "a": "Demilitarized zones, subnetting, virtual LANs, and remote access."
@@ -695,7 +695,7 @@
     {
       "id": "s20",
       "title": "IEEE 802.11 basics and Wi-Fi",
-      "html": "<p>The IEEE 802.11 working group formed in 1990 to define {wlan|wireless LANs}. A {sta|station (STA)} is a Wi-Fi device. A {bss|basic service set (BSS)} is a group of stations that share the same wireless medium, around one {ap|access point (AP)}. Stations in a BSS do not talk directly: every frame goes to the AP first. A {ds|distribution system (DS)} links the APs. Two or more BSSs joined by a DS form an {ess|extended service set (ESS)}, which looks like one single LAN. A BSS with no AP, where stations talk directly, is an {ibss} (an ad hoc network).</p><p>The first widely accepted version was 802.11b. {wifi|WECA} (1999) was renamed the Wi-Fi Alliance and certifies interoperability. <strong>Wi-Fi</strong> = certified 802.11b (later g). <strong>Wi-Fi5</strong> = 802.11a. Its security certification is {wpa}; WPA2 covers the full 802.11i.</p>",
+      "html": "<p>The IEEE 802.11 working group formed in 1990 to define {wlan|wireless LANs}. A {sta|station (STA)} is a Wi-Fi device. A {bss|basic service set (BSS)} is a group of stations that share the same wireless medium, around one {ap|access point (AP)}. Stations in a BSS do not talk directly: every frame goes to the AP first. A {ds|distribution system (DS)} links the APs. Two or more BSSs joined by a DS form an {ess|extended service set (ESS)}, which looks like one single LAN. A BSS with no AP, where stations talk directly, is an {ibss} (an ad hoc network).</p><p>The first widely accepted version was 802.11b. {wifi|WECA} (1999) was renamed the Wi-Fi Alliance and certifies interoperability. <strong>Wi-Fi</strong> = certified 802.11b (later g). <strong>Wi-Fi5</strong> = 802.11a. Its security certification is {wpa}; WPA2 covers the full 802.11i.</p><p><strong>Table 7.1. IEEE 802.11 terminology</strong></p><table><tr><th>Term</th><th>Meaning</th></tr><tr><td>Access point (AP)</td><td>Any entity that has station functionality and provides access to the distribution system via the wireless medium for associated stations.</td></tr><tr><td>Basic service set (BSS)</td><td>A set of stations controlled by a single coordination function.</td></tr><tr><td>Coordination function</td><td>The logical function that determines when a station operating within a BSS is permitted to transmit and may be able to receive {pdu|PDUs}.</td></tr><tr><td>Distribution system (DS)</td><td>A system used to interconnect a set of BSSs and integrated LANs to create an ESS.</td></tr><tr><td>Extended service set (ESS)</td><td>A set of one or more interconnected BSSs and integrated LANs that appear as a single BSS to the {llc|LLC} layer at any station associated with one of these BSSs.</td></tr><tr><td>MAC protocol data unit ({mpdu|MPDU})</td><td>The unit of data exchanged between two peer MAC entities using the services of the physical layer.</td></tr><tr><td>MAC service data unit ({msdu|MSDU})</td><td>Information that is delivered as a unit between MAC users.</td></tr><tr><td>Station</td><td>Any device that contains an IEEE 802.11 conformant MAC and physical layer.</td></tr></table>",
       "cue": {
         "q": "What is Wi-Fi5?",
         "a": "The Wi-Fi Alliance certification for 802.11a products."
@@ -725,7 +725,7 @@
     {
       "id": "s21",
       "title": "802.11 services",
-      "html": "<p>Within a {ds}: <strong>distribution</strong> moves frames from a station in one BSS to a station in another BSS. <strong>Integration</strong> moves data to a station on a wired 802.x LAN, handling address translation.</p><table><tr><td>No transition</td><td>Stationary, or moves within one BSS.</td></tr><tr><td>BSS transition</td><td>Moves to another BSS in the <strong>same</strong> ESS.</td></tr><tr><td>ESS transition</td><td>Moves to a BSS in <strong>another</strong> ESS. Disruption likely.</td></tr></table><p><strong>Association</strong>: first link to an AP. <strong>Reassociation</strong>: move the link to another AP. <strong>Disassociation</strong>: end it.</p>",
+      "html": "<p>Within a {ds}: <strong>distribution</strong> moves frames from a station in one BSS to a station in another BSS. <strong>Integration</strong> moves data to a station on a wired 802.x LAN, handling address translation.</p><table><tr><td>No transition</td><td>Stationary, or moves within one BSS.</td></tr><tr><td>BSS transition</td><td>Moves to another BSS in the <strong>same</strong> ESS.</td></tr><tr><td>ESS transition</td><td>Moves to a BSS in <strong>another</strong> ESS. Disruption likely.</td></tr></table><p><strong>Association</strong>: first link to an AP. <strong>Reassociation</strong>: move the link to another AP. <strong>Disassociation</strong>: end it.</p><p>IEEE 802.11 defines <strong>nine services</strong>. The <strong>provider</strong> is either the station or the DS. Station services are in every 802.11 station, including APs. Distribution services are provided between BSSs. Three services control access and confidentiality. The other six support the delivery of {msdu|MSDUs} between stations.</p><p><strong>Table 7.2. IEEE 802.11 services</strong></p><table><tr><th>Service</th><th>Provider</th><th>Used to support</th></tr><tr><td>Association</td><td>Distribution system</td><td>MSDU delivery</td></tr><tr><td>Authentication</td><td>Station</td><td>LAN access and security</td></tr><tr><td>Deauthentication</td><td>Station</td><td>LAN access and security</td></tr><tr><td>Disassociation</td><td>Distribution system</td><td>MSDU delivery</td></tr><tr><td>Distribution</td><td>Distribution system</td><td>MSDU delivery</td></tr><tr><td>Integration</td><td>Distribution system</td><td>MSDU delivery</td></tr><tr><td>MSDU delivery</td><td>Station</td><td>MSDU delivery</td></tr><tr><td>Privacy</td><td>Station</td><td>LAN access and security</td></tr><tr><td>Reassociation</td><td>Distribution system</td><td>MSDU delivery</td></tr></table>",
       "cue": {
         "q": "Which transition is likely to disrupt service?",
         "a": "ESS transition."
@@ -887,7 +887,7 @@
     {
       "id": "s26",
       "title": "PTK parts and group keys",
-      "html": "<table><tr><td>{kck}</td><td>Integrity and origin of control frames. Proves you hold the PMK.</td></tr><tr><td>{kek}</td><td>Protects keys and data during association setup.</td></tr><tr><td>{tk}</td><td>Actually protects user traffic.</td></tr></table><p>Group keys are for {multicast}. The {gmk} is used to derive the {gtk}. The GTK is made by the AP, sent using the pairwise keys, must look random, and is <strong>changed every time a device leaves</strong>.</p>",
+      "html": "<table><tr><td>{kck}</td><td>Integrity and origin of control frames. Proves you hold the PMK.</td></tr><tr><td>{kek}</td><td>Protects keys and data during association setup.</td></tr><tr><td>{tk}</td><td>Actually protects user traffic.</td></tr></table><p>Group keys are for {multicast}. The {gmk} is used to derive the {gtk}. The GTK is made by the AP, sent using the pairwise keys, must look random, and is <strong>changed every time a device leaves</strong>.</p><p>Table 7.3 lists every key in one place. The <strong>type</strong> says what a key is for. A key generation key makes other keys. A traffic key encrypts data. A message integrity key proves that data was not changed. The PTK is composite: it is several keys joined together.</p><p><strong>Table 7.3. IEEE 802.11i keys for data confidentiality and integrity protocols</strong></p><table><tr><th>Key</th><th>Description / purpose</th><th>Size (bits)</th><th>Type</th></tr><tr><td><strong>AAA Key</strong><br>Authentication, Accounting, and Authorization Key</td><td>Used to derive the PMK. Used with the IEEE 802.1X authentication and key management approach. Same as MMSK.</td><td>≥ 256</td><td>Key generation key, root key</td></tr><tr><td><strong>PSK</strong><br>Pre-Shared Key</td><td>Becomes the PMK in pre-shared key environments.</td><td>256</td><td>Key generation key, root key</td></tr><tr><td><strong>PMK</strong><br>Pairwise Master Key</td><td>Used with other inputs to derive the PTK.</td><td>256</td><td>Key generation key</td></tr><tr><td><strong>GMK</strong><br>Group Master Key</td><td>Used with other inputs to derive the GTK.</td><td>128</td><td>Key generation key</td></tr><tr><td><strong>PTK</strong><br>Pair-wise Transient Key</td><td>Derived from the PMK. Comprises the EAPOL-KCK, EAPOL-KEK, and TK and (for {tkip|TKIP}) the MIC key.</td><td>512 (TKIP)<br>384 ({ccmp|CCMP})</td><td>Composite key</td></tr><tr><td><strong>TK</strong><br>Temporal Key</td><td>Used with TKIP or CCMP to provide confidentiality and integrity protection for {unicast} user traffic.</td><td>256 (TKIP)<br>128 (CCMP)</td><td>Traffic key</td></tr><tr><td><strong>GTK</strong><br>Group Temporal Key</td><td>Derived from the GMK. Used to provide confidentiality and integrity protection for multicast/{broadcast} user traffic.</td><td>256 (TKIP)<br>128 (CCMP)<br>40, 104 ({wep|WEP})</td><td>Traffic key</td></tr><tr><td><strong>MIC Key</strong><br>Message Integrity Code Key</td><td>Used by TKIP's {michael|Michael} MIC to provide integrity protection of messages.</td><td>64</td><td>Message integrity key</td></tr><tr><td><strong>EAPOL-KCK</strong><br>EAPOL-Key Confirmation Key</td><td>Used to provide integrity protection for key material distributed during the 4-Way Handshake.</td><td>128</td><td>Message integrity key</td></tr><tr><td><strong>EAPOL-KEK</strong><br>EAPOL-Key Encryption Key</td><td>Used to ensure the confidentiality of the GTK and other key material in the 4-Way Handshake.</td><td>128</td><td>Traffic key / key encryption key</td></tr><tr><td><strong>WEP Key</strong><br>Wired Equivalent Privacy Key</td><td>Used with WEP.</td><td>40, 104</td><td>Traffic key</td></tr></table>",
       "cue": {
         "q": "Which PTK part protects user traffic?",
         "a": "The TK (Temporal Key)."
@@ -2649,6 +2649,127 @@
         "wep",
         "rsn",
         "tkip"
+      ]
+    },
+    "ack": {
+      "name": "acknowledgment",
+      "full": "Acknowledgment",
+      "what": "A short reply that says \"I received it\". If it does not come, the data is sent again.",
+      "plain": "The two ticks on a chat message.",
+      "background": "Table 7-1 lists it as a function of the Transport Layer.",
+      "related": [
+        "osi"
+      ]
+    },
+    "fragment": {
+      "name": "fragmentation",
+      "full": "Fragmentation and reassembly",
+      "what": "Cutting a packet into smaller pieces for the trip and joining them again at the end.",
+      "plain": "Taking a table apart to get it through the door.",
+      "background": "A Network Layer function (Table 7-1). Odd fragments can be a sign of an attack (Table 7-5).",
+      "related": [
+        "osi",
+        "nids"
+      ]
+    },
+    "frame": {
+      "name": "frame",
+      "full": "Frame",
+      "what": "The unit of data that the Data Link Layer sends on the local network.",
+      "plain": "One envelope on the local network.",
+      "background": "It carries the MAC addresses of the sender and the receiver.",
+      "related": [
+        "osi",
+        "macaddr"
+      ]
+    },
+    "macflood": {
+      "name": "MAC flooding",
+      "full": "MAC flooding",
+      "what": "Filling a switch's address table with fake MAC addresses, so that the switch sends every frame to everyone.",
+      "plain": "Giving a post office so many fake names that every letter gets read out loud to everyone.",
+      "background": "Defense in Table 7-2: a switch that can close ports with too many MAC addresses.",
+      "related": [
+        "switch",
+        "hub",
+        "macaddr"
+      ]
+    },
+    "arp": {
+      "name": "ARP poisoning",
+      "full": "ARP poisoning (Address Resolution Protocol)",
+      "what": "Sending a fake ARP answer, so that a device sends its data to the attacker's computer.",
+      "plain": "Swapping the house numbers so the post comes to you.",
+      "background": "ARP finds the MAC address that belongs to an IP address. Defense in Table 7-2: an ARP detection appliance.",
+      "related": [
+        "macaddr",
+        "mitm"
+      ]
+    },
+    "icmp": {
+      "name": "ICMP",
+      "full": "Internet Control Message Protocol",
+      "what": "The protocol that networks use for error and test messages, such as ping.",
+      "plain": "The note that comes back when a letter could not be delivered.",
+      "background": "Table 7-5: some attacks use invalid IP, TCP, UDP or ICMP.",
+      "related": [
+        "nids"
+      ]
+    },
+    "dnspoison": {
+      "name": "DNS poisoning",
+      "full": "DNS poisoning",
+      "what": "Putting a false address into the system that turns site names into IP addresses.",
+      "plain": "Changing a number in the phone book so that calls go to the wrong person.",
+      "background": "Table 7-5 gives it as an example of a telltale signature.",
+      "related": [
+        "signature",
+        "nids"
+      ]
+    },
+    "broadcast": {
+      "name": "broadcast",
+      "full": "Broadcast",
+      "what": "Traffic that is sent to every device on the network.",
+      "plain": "An announcement on the loudspeaker.",
+      "background": "Subnetting keeps broadcasts inside one subnet (Table 7-7).",
+      "related": [
+        "multicast",
+        "unicast",
+        "subnetting"
+      ]
+    },
+    "unicast": {
+      "name": "unicast",
+      "full": "Unicast",
+      "what": "Traffic that is sent to one device only.",
+      "plain": "A private letter.",
+      "background": "The TK protects unicast traffic (Table 7.3).",
+      "related": [
+        "broadcast",
+        "multicast",
+        "tk"
+      ]
+    },
+    "pdu": {
+      "name": "PDU",
+      "full": "Protocol Data Unit",
+      "what": "One unit of data that a protocol sends.",
+      "plain": "One parcel.",
+      "background": "In 802.11 the MAC layer's PDU is the MPDU.",
+      "related": [
+        "mpdu"
+      ]
+    },
+    "llc": {
+      "name": "LLC",
+      "full": "Logical Link Control",
+      "what": "The part of the Data Link Layer that sits above the MAC and works the same for every kind of LAN.",
+      "plain": "The front desk, which looks the same whatever happens behind it.",
+      "background": "To the LLC, a whole ESS looks like one BSS (Table 7.1).",
+      "related": [
+        "osi",
+        "ess"
       ]
     }
   }

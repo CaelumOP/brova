@@ -3,7 +3,7 @@
   "chapter": 6,
   "title": "Transport-level security",
   "short": "SSL, TLS, SSH",
-  "minutes": 17,
+  "minutes": 21,
   "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 6 lecture slides",
   "big": "How web traffic and remote logins are protected. {ssl} and its standard successor {tls} sit on top of {tcp} and give any application encryption and integrity. {https} is just HTTP inside TLS. {ssh} secures remote login and can tunnel other connections.",
   "map": [
@@ -37,7 +37,7 @@
     {
       "id": "s0",
       "title": "Why the web needs special security",
-      "html": "<p>The web is a client/server app over the Internet. Web servers are easy to set up and content is easy to make, but the software underneath is very complex and may hide flaws. A hacked web server can be a <strong>launching pad</strong> into the whole organization. And many users are untrained in security.</p><p>Threat types: integrity, confidentiality, denial of service, authentication. Security can be added at the network level (IPsec), the transport level (SSL/TLS), or the application level.</p><p><strong>Attacks.</strong> Passive: eavesdropping, and reading restricted information. Active: pretending to be another user, changing messages in transit, changing a Web site.</p><p><strong>Three ways to add security:</strong> IPsec (network level) is transparent to users and general. SSL/TLS sits just above TCP and is also general. Application-specific security is built into one application and tailored to its needs.</p>",
+      "html": "<p>The web is a client/server app over the Internet. Web servers are easy to set up and content is easy to make, but the software underneath is very complex and may hide flaws. A hacked web server can be a <strong>launching pad</strong> into the whole organization. And many users are untrained in security.</p><p>Threat types: integrity, confidentiality, denial of service, authentication. Security can be added at the network level (IPsec), the transport level (SSL/TLS), or the application level.</p><p><strong>Attacks.</strong> Passive: eavesdropping, and reading restricted information. Active: pretending to be another user, changing messages in transit, changing a Web site.</p><p><strong>Three ways to add security:</strong> IPsec (network level) is transparent to users and general. SSL/TLS sits just above TCP and is also general. Application-specific security is built into one application and tailored to its needs.</p><p><strong>Table 6.1. A comparison of threats on the Web</strong></p><table><tr><th></th><th>Threats</th><th>Consequences</th><th>Countermeasures</th></tr><tr><td>Integrity</td><td>•&nbsp;Modification of user data<br>•&nbsp;{trojan|Trojan horse} browser<br>•&nbsp;Modification of memory<br>•&nbsp;Modification of message traffic in transit</td><td>•&nbsp;Loss of information<br>•&nbsp;Compromise of machine<br>•&nbsp;Vulnerability to all other threats</td><td>{checksum|Cryptographic checksums}</td></tr><tr><td>Confidentiality</td><td>•&nbsp;Eavesdropping on the net<br>•&nbsp;Theft of info from server<br>•&nbsp;Theft of data from client<br>•&nbsp;Info about network configuration<br>•&nbsp;Info about which client talks to server</td><td>•&nbsp;Loss of information<br>•&nbsp;Loss of privacy</td><td>Encryption, {webproxy|Web proxies}</td></tr><tr><td>{dos|Denial of service}</td><td>•&nbsp;Killing of user {thread|threads}<br>•&nbsp;Flooding machine with bogus requests<br>•&nbsp;Filling up disk or memory<br>•&nbsp;Isolating machine by {dnsattack|DNS attacks}</td><td>•&nbsp;Disruptive<br>•&nbsp;Annoying<br>•&nbsp;Prevent user from getting work done</td><td>Difficult to prevent</td></tr><tr><td>Authentication</td><td>•&nbsp;Impersonation of legitimate users<br>•&nbsp;Data forgery</td><td>•&nbsp;Misrepresentation of user<br>•&nbsp;Belief that false information is valid</td><td>Cryptographic techniques</td></tr></table>",
       "cue": {
         "q": "Why is a hacked web server so dangerous?",
         "a": "It can be a launching pad into the organization's whole computer complex."
@@ -215,7 +215,7 @@
     {
       "id": "s5",
       "title": "The Handshake in four phases",
-      "html": "<table><tr><td>1</td><td>Establish security capabilities: client_hello ({clienthello}), server_hello</td></tr><tr><td>2</td><td>Server authentication and key exchange: certificate, server_key_exchange, certificate_request, server_hello_done</td></tr><tr><td>3</td><td>Client authentication and key exchange: certificate, client_key_exchange, certificate_verify</td></tr><tr><td>4</td><td>Finish: change_cipher_spec, finished</td></tr></table><p>Optional or situation-dependent messages: the server's certificate, server_key_exchange and certificate_request, and the client's certificate and certificate_verify. Each handshake message has three fields: type (1 byte), length (3 bytes) and content.</p><p>Pattern: hello, server proves itself, client proves itself, switch to the new keys.</p>",
+      "html": "<table><tr><td>1</td><td>Establish security capabilities: client_hello ({clienthello}), server_hello</td></tr><tr><td>2</td><td>Server authentication and key exchange: certificate, server_key_exchange, certificate_request, server_hello_done</td></tr><tr><td>3</td><td>Client authentication and key exchange: certificate, client_key_exchange, certificate_verify</td></tr><tr><td>4</td><td>Finish: change_cipher_spec, finished</td></tr></table><p>Optional or situation-dependent messages: the server's certificate, server_key_exchange and certificate_request, and the client's certificate and certificate_verify. Each handshake message has three fields: type (1 byte), length (3 bytes) and content.</p><p>The type is one of ten messages. The content holds the parameters listed here (\"null\" means none):</p><p><strong>Table 6.2. SSL Handshake Protocol message types</strong></p><table><tr><th>Message type</th><th>Parameters</th></tr><tr><td>hello_request</td><td>null</td></tr><tr><td>client_hello</td><td>version, random, session id, {ciphersuite|cipher suite}, compression method</td></tr><tr><td>server_hello</td><td>version, random, session id, cipher suite, compression method</td></tr><tr><td>certificate</td><td>chain of {x509|X.509}v3 certificates</td></tr><tr><td>server_key_exchange</td><td>parameters, signature</td></tr><tr><td>certificate_request</td><td>type, authorities</td></tr><tr><td>server_done</td><td>null</td></tr><tr><td>certificate_verify</td><td>signature</td></tr><tr><td>client_key_exchange</td><td>parameters, signature</td></tr><tr><td>finished</td><td>hash value</td></tr></table><p>Pattern: hello, server proves itself, client proves itself, switch to the new keys.</p>",
       "cue": {
         "q": "Which handshake phase has client_key_exchange?",
         "a": "Phase 3, client authentication and key exchange."
@@ -390,7 +390,7 @@
     {
       "id": "s10",
       "title": "SSH: what it is",
-      "html": "<p>{ssh} is a simple, cheap protocol for secure network communications. SSH1 replaced {telnet} and other insecure remote logins. SSH2 fixes flaws, documented in RFCs 4250 to 4256.</p><p>Three protocols: <strong>Transport Layer</strong> (server authentication, confidentiality and integrity, with {fwdsec}; packets carry length, padding length, payload, random padding, and a MAC over packet + implicit 32-bit sequence number, then encrypted excluding the MAC), <strong>User Authentication</strong>, and <strong>Connection</strong>.</p><p>The server proves itself with its {hostkey}. A server may have several host keys, and several hosts may share one. Two trust models: the client keeps a <strong>local database</strong> of host names and keys, or keys are certified by a <strong>{ca}</strong>, so the client only needs the CA's root key.</p>",
+      "html": "<p>{ssh} is a simple, cheap protocol for secure network communications. SSH1 replaced {telnet} and other insecure remote logins. SSH2 fixes flaws, documented in RFCs 4250 to 4256.</p><p>Three protocols: <strong>Transport Layer</strong> (server authentication, confidentiality and integrity, with {fwdsec}; packets carry length, padding length, payload, random padding, and a MAC over packet + implicit 32-bit sequence number, then encrypted excluding the MAC), <strong>User Authentication</strong>, and <strong>Connection</strong>.</p><p>The server proves itself with its {hostkey}. A server may have several host keys, and several hosts may share one. Two trust models: the client keeps a <strong>local database</strong> of host names and keys, or keys are certified by a <strong>{ca}</strong>, so the client only needs the CA's root key.</p><p><strong>Choosing the algorithms.</strong> Table 6.3 lists the options for encryption, MAC and compression. In each group, the algorithm chosen is <strong>the first one on the client's list that the server also supports</strong>.</p><p><strong>Table 6.3. SSH transport layer cryptographic algorithms</strong></p><table><tr><th>Cipher</th><th></th></tr><tr><td>3des-cbc (required)</td><td>Three-key {tdes|3DES} in {cbc|CBC} mode</td></tr><tr><td>blowfish-cbc</td><td>{blowfish|Blowfish} in CBC mode</td></tr><tr><td>twofish256-cbc</td><td>{twofish|Twofish} in CBC mode with a 256-bit key</td></tr><tr><td>twofish192-cbc</td><td>Twofish with a 192-bit key</td></tr><tr><td>twofish128-cbc</td><td>Twofish with a 128-bit key</td></tr><tr><td>aes256-cbc</td><td>{aes|AES} in CBC mode with a 256-bit key</td></tr><tr><td>aes192-cbc</td><td>AES with a 192-bit key</td></tr><tr><td>aes128-cbc (recommended)</td><td>AES with a 128-bit key</td></tr><tr><td>serpent256-cbc</td><td>{serpent|Serpent} in CBC mode with a 256-bit key</td></tr><tr><td>serpent192-cbc</td><td>Serpent with a 192-bit key</td></tr><tr><td>serpent128-cbc</td><td>Serpent with a 128-bit key</td></tr><tr><td>arcfour</td><td>{rc4|RC4} with a 128-bit key</td></tr><tr><td>cast128-cbc</td><td>{cast|CAST-128} in CBC mode</td></tr></table><table><tr><th>MAC algorithm</th><th></th></tr><tr><td>hmac-sha1 (required)</td><td>{hmac|HMAC}-{sha1|SHA1}; digest length = key length = 20</td></tr><tr><td>hmac-sha1-96 (recommended)</td><td>First 96 bits of HMAC-SHA1; digest length = 12; key length = 20</td></tr><tr><td>hmac-md5</td><td>HMAC-{md5|MD5}; digest length = key length = 16</td></tr><tr><td>hmac-md5-96</td><td>First 96 bits of HMAC-MD5; digest length = 12; key length = 16</td></tr></table><table><tr><th>Compression algorithm</th><th></th></tr><tr><td>none (required)</td><td>No compression</td></tr><tr><td>{zlib}</td><td>Defined in RFC 1950 and RFC 1951</td></tr></table><p>The lengths of the MAC algorithms are in bytes.</p>",
       "cue": {
         "q": "What are the two ways a client can trust an SSH host key?",
         "a": "A local database of host keys, or a CA certifies them."
@@ -1361,6 +1361,171 @@
       "related": [
         "premaster",
         "rsa"
+      ]
+    },
+    "trojan": {
+      "name": "Trojan horse",
+      "full": "Trojan horse",
+      "what": "A program that looks useful or normal but secretly does something harmful.",
+      "plain": "A gift with an enemy hiding inside.",
+      "background": "Table 6.1 lists a Trojan horse browser as a threat to integrity.",
+      "related": [
+        "mac"
+      ]
+    },
+    "checksum": {
+      "name": "cryptographic checksum",
+      "full": "Cryptographic checksum",
+      "what": "A short value calculated from the data with cryptography. If the data changes, the value no longer matches.",
+      "plain": "A seal that breaks when someone opens the box.",
+      "background": "Table 6.1 names it as the countermeasure for integrity threats. A MAC is one kind.",
+      "related": [
+        "mac",
+        "hmac"
+      ]
+    },
+    "webproxy": {
+      "name": "Web proxy",
+      "full": "Web proxy",
+      "what": "A server in the middle that visits Web sites for you, so the site does not see your own computer.",
+      "plain": "Sending a friend to the shop, so the shop does not see you.",
+      "background": "Table 6.1 names it, with encryption, as a countermeasure for confidentiality threats.",
+      "related": [
+        "http"
+      ]
+    },
+    "dos": {
+      "name": "denial of service",
+      "full": "Denial of service (DoS)",
+      "what": "An attack that stops a service from working for its real users.",
+      "plain": "Blocking the shop door so that no customer can enter.",
+      "background": "Table 6.1 says it is difficult to prevent.",
+      "related": [
+        "dnsattack",
+        "thread"
+      ]
+    },
+    "thread": {
+      "name": "thread",
+      "full": "User thread",
+      "what": "One line of work that a program is doing. A server may run one for each user.",
+      "plain": "One waiter who serves one table.",
+      "background": "Killing user threads is a denial of service threat in Table 6.1.",
+      "related": [
+        "dos"
+      ]
+    },
+    "dnsattack": {
+      "name": "DNS attack",
+      "full": "DNS attack",
+      "what": "Attacking the system that turns site names into addresses, so that nobody can find the machine.",
+      "plain": "Taking someone's name out of the phone book.",
+      "background": "DNS is the Domain Name System. Table 6.1 lists this under denial of service.",
+      "related": [
+        "dos"
+      ]
+    },
+    "tdes": {
+      "name": "3DES",
+      "full": "Triple DES",
+      "what": "The old DES cipher applied three times, to make it stronger.",
+      "plain": "Locking the same box three times.",
+      "background": "Required in SSH (Table 6.3). \"Three-key\" means that each of the three passes has its own key.",
+      "related": [
+        "cbc"
+      ]
+    },
+    "aes": {
+      "name": "AES",
+      "full": "Advanced Encryption Standard",
+      "what": "The modern standard block cipher that replaced DES.",
+      "plain": "The strong lock that most systems use today.",
+      "background": "Key sizes 128, 192 and 256 bits. The 128-bit one is recommended in SSH (Table 6.3).",
+      "related": [
+        "cbc"
+      ]
+    },
+    "blowfish": {
+      "name": "Blowfish",
+      "full": "Blowfish",
+      "what": "A block cipher, an alternative to DES.",
+      "plain": "Another brand of lock.",
+      "background": "Optional in SSH (Table 6.3).",
+      "related": [
+        "twofish"
+      ]
+    },
+    "twofish": {
+      "name": "Twofish",
+      "full": "Twofish",
+      "what": "A newer block cipher from the makers of Blowfish.",
+      "plain": "The next model of the same brand of lock.",
+      "background": "Optional in SSH, with 256, 192 or 128-bit keys (Table 6.3).",
+      "related": [
+        "blowfish",
+        "aes"
+      ]
+    },
+    "serpent": {
+      "name": "Serpent",
+      "full": "Serpent",
+      "what": "A block cipher that was a candidate to become AES.",
+      "plain": "A lock that came close to being chosen as the standard one.",
+      "background": "Optional in SSH, with 256, 192 or 128-bit keys (Table 6.3).",
+      "related": [
+        "aes"
+      ]
+    },
+    "rc4": {
+      "name": "RC4",
+      "full": "RC4 (called arcfour in SSH)",
+      "what": "A stream cipher: it encrypts the data one byte at a time.",
+      "plain": "A tap that mixes in secret drops as the water runs.",
+      "background": "Table 6.3 lists it with a 128-bit key.",
+      "related": [
+        "ciphersuite"
+      ]
+    },
+    "cast": {
+      "name": "CAST-128",
+      "full": "CAST-128",
+      "what": "A block cipher with a key of up to 128 bits.",
+      "plain": "One more brand of lock on the list.",
+      "background": "Optional in SSH (Table 6.3).",
+      "related": [
+        "cbc"
+      ]
+    },
+    "sha1": {
+      "name": "SHA-1",
+      "full": "Secure Hash Algorithm 1",
+      "what": "A hash function that turns any data into a 160-bit (20-byte) fingerprint.",
+      "plain": "A fingerprint machine for data.",
+      "background": "SSH requires hmac-sha1 (Table 6.3).",
+      "related": [
+        "hmac",
+        "md5"
+      ]
+    },
+    "md5": {
+      "name": "MD5",
+      "full": "Message Digest 5",
+      "what": "An older hash function that makes a 128-bit (16-byte) fingerprint.",
+      "plain": "An older fingerprint machine.",
+      "background": "Optional inside HMAC in SSH (Table 6.3).",
+      "related": [
+        "hmac",
+        "sha1"
+      ]
+    },
+    "zlib": {
+      "name": "zlib",
+      "full": "zlib",
+      "what": "A common way to compress data, which makes it smaller before it is sent.",
+      "plain": "Squeezing the air out of a bag before packing it.",
+      "background": "Defined in RFC 1950 and RFC 1951 (Table 6.3).",
+      "related": [
+        "recordp"
       ]
     }
   }

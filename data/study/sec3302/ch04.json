@@ -3,7 +3,7 @@
   "chapter": 4,
   "title": "Key distribution and user authentication",
   "short": "Keys & Kerberos",
-  "minutes": 20,
+  "minutes": 26,
   "source": "Network Security Essentials, 5th edition (William Stallings), Chapter 4 lecture slides",
   "big": "How do two people get the same secret key safely, and how do servers know who you are? Chapter 4 answers with two tools: {kerberos}, a central login service using only {symkey}, and {cert|certificates}, which use {pubkey} and a trusted {ca}. It ends with managing certificates ({pkix}) and logging in once everywhere ({sso}).",
   "map": [
@@ -134,7 +134,7 @@
     {
       "id": "s9",
       "title": "The six Kerberos messages",
-      "html": "<p>Kerberos version 4 uses <strong>six messages in three exchanges</strong>. On the slides they are in Table 4.1. C is the client and V is the application server.</p><p><strong>1. AS exchange: get a TGT. Once per user logon session.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(1)</td><td>C to {as|AS}</td><td>The user ID, the TGS ID and a timestamp (the time).</td></tr><tr><td>(2)</td><td>AS to C</td><td>A {tgt|TGT} and a {sessionkey|session key} for C and the TGS. All of it is locked with a key made from the user's password.</td></tr></table><p><strong>2. TGS exchange: get a service ticket. Once per type of service.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(3)</td><td>C to {tgs|TGS}</td><td>The server ID, the TGT and an {authenticator}.</td></tr><tr><td>(4)</td><td>TGS to C</td><td>A service {ticket|ticket} and a new session key for C and V. Locked with the session key from message (2).</td></tr></table><p><strong>3. Client and server exchange: use the service. Once per service session.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(5)</td><td>C to V</td><td>The service ticket and a new authenticator.</td></tr><tr><td>(6)</td><td>V to C</td><td>Optional, for mutual authentication: the timestamp plus 1, locked with the session key.</td></tr></table><p>Why each part is there (from Table 4.2 on the slides):</p><table><tr><th>Part</th><th>Why</th></tr><tr><td>Key made from the password</td><td>It locks message (2) and lets the AS and the client check the password. The workstation asks the user for the password to unlock it. The password is not sent as plain text.</td></tr><tr><td>Session key</td><td>The AS or TGS makes it so that two parties can talk securely without sharing a permanent key.</td></tr><tr><td>Ticket</td><td>It is locked with a key known only to the issuer and the next server (AS and TGS, or TGS and V), so it cannot be changed. It holds the client ID and network address, so it cannot be used from another workstation.</td></tr><tr><td>Timestamp and lifetime</td><td>The timestamp says when the ticket was issued. The lifetime stops replay after the ticket has expired.</td></tr><tr><td>{authenticator|Authenticator}</td><td>The client makes it. It assures the TGS or server that the person showing the ticket is the one it was issued to. It holds the client ID, network address and a timestamp, locked with the session key. It has a <strong>very short lifetime</strong>, to prevent replay.</td></tr><tr><td>Reusable tickets</td><td>The TGT is reusable, so the user does not retype the password. A service ticket is reusable, so the client does not ask the TGS again each time it uses the same server.</td></tr></table><p>Memory hook: the AS gives the TGT, the TGS gives the service ticket, and the server gives the service.</p>",
+      "html": "<p>Kerberos version 4 uses <strong>six messages in three exchanges</strong>. C is the client and V is the application server.</p><p><strong>1. AS exchange: get a TGT. Once per user logon session.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(1)</td><td>C to {as|AS}</td><td>The user ID, the TGS ID and a timestamp (the time).</td></tr><tr><td>(2)</td><td>AS to C</td><td>A {tgt|TGT} and a {sessionkey|session key} for C and the TGS. All of it is locked with a key made from the user's password.</td></tr></table><p><strong>2. TGS exchange: get a service ticket. Once per type of service.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(3)</td><td>C to {tgs|TGS}</td><td>The server ID, the TGT and an {authenticator}.</td></tr><tr><td>(4)</td><td>TGS to C</td><td>A service {ticket|ticket} and a new session key for C and V. Locked with the session key from message (2).</td></tr></table><p><strong>3. Client and server exchange: use the service. Once per service session.</strong></p><table><tr><th>Message</th><th>From to</th><th>What it carries</th></tr><tr><td>(5)</td><td>C to V</td><td>The service ticket and a new authenticator.</td></tr><tr><td>(6)</td><td>V to C</td><td>Optional, for mutual authentication: the timestamp plus 1, locked with the session key.</td></tr></table><p>Why each part is there, in short:</p><table><tr><th>Part</th><th>Why</th></tr><tr><td>Key made from the password</td><td>It locks message (2) and lets the AS and the client check the password. The workstation asks the user for the password to unlock it. The password is not sent as plain text.</td></tr><tr><td>Session key</td><td>The AS or TGS makes it so that two parties can talk securely without sharing a permanent key.</td></tr><tr><td>Ticket</td><td>It is locked with a key known only to the issuer and the next server (AS and TGS, or TGS and V), so it cannot be changed. It holds the client ID and network address, so it cannot be used from another workstation.</td></tr><tr><td>Timestamp and lifetime</td><td>The timestamp says when the ticket was issued. The lifetime stops replay after the ticket has expired.</td></tr><tr><td>{authenticator|Authenticator}</td><td>The client makes it. It assures the TGS or server that the person showing the ticket is the one it was issued to. It holds the client ID, network address and a timestamp, locked with the session key. It has a <strong>very short lifetime</strong>, to prevent replay.</td></tr><tr><td>Reusable tickets</td><td>The TGT is reusable, so the user does not retype the password. A service ticket is reusable, so the client does not ask the TGS again each time it uses the same server.</td></tr></table><p>Memory hook: the AS gives the TGT, the TGS gives the service ticket, and the server gives the service.</p>",
       "cue": {
         "q": "What does the authenticator prove, and why can a copied one not be replayed?",
         "a": "It proves that the person showing the ticket is the ticket's owner. It has a very short lifetime."
@@ -173,6 +173,64 @@
           {
             "text": "Once for every message sent",
             "why": "The TGT is reused, so the AS is not asked each time."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s11",
+      "title": "Kerberos v4 messages in full (Table 4.1)",
+      "html": "<p>These are the same six messages, written exactly as on the slide.</p><p><strong>How to read it:</strong> C is the client and V is the application server. The sign ‖ means \"joined together\". E(K, [ … ]) means everything inside the brackets is encrypted with the key K. ID is an identity, AD is a network address and TS is a timestamp. K<sub>c</sub> is the key made from the user's password. K<sub>c,tgs</sub> is a {sessionkey|session key} shared by C and the {tgs|TGS}. K<sub>tgs</sub> is shared only by the {as|AS} and the TGS, and K<sub>v</sub> only by the TGS and V.</p><p><strong>Table 4.1 (a). Authentication service exchange, to obtain the ticket-granting ticket</strong></p><table><tr><th>Message</th><th>Contents</th></tr><tr><td>(1)&nbsp;C&nbsp;→&nbsp;AS</td><td>ID<sub>C</sub> ‖ ID<sub>tgs</sub> ‖ TS<sub>1</sub></td></tr><tr><td>(2)&nbsp;AS&nbsp;→&nbsp;C</td><td>E(K<sub>c</sub>, [K<sub>c,tgs</sub> ‖ ID<sub>tgs</sub> ‖ TS<sub>2</sub> ‖ Lifetime<sub>2</sub> ‖ Ticket<sub>tgs</sub>])</td></tr><tr><td>Ticket<sub>tgs</sub></td><td>E(K<sub>tgs</sub>, [K<sub>c,tgs</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ ID<sub>tgs</sub> ‖ TS<sub>2</sub> ‖ Lifetime<sub>2</sub>])</td></tr></table><p><strong>Table 4.1 (b). Ticket-granting service exchange, to obtain the service-granting ticket</strong></p><table><tr><th>Message</th><th>Contents</th></tr><tr><td>(3)&nbsp;C&nbsp;→&nbsp;TGS</td><td>ID<sub>V</sub> ‖ Ticket<sub>tgs</sub> ‖ Authenticator<sub>c</sub></td></tr><tr><td>(4)&nbsp;TGS&nbsp;→&nbsp;C</td><td>E(K<sub>c,tgs</sub>, [K<sub>c,v</sub> ‖ ID<sub>V</sub> ‖ TS<sub>4</sub> ‖ Ticket<sub>v</sub>])</td></tr><tr><td>Ticket<sub>tgs</sub></td><td>E(K<sub>tgs</sub>, [K<sub>c,tgs</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ ID<sub>tgs</sub> ‖ TS<sub>2</sub> ‖ Lifetime<sub>2</sub>])</td></tr><tr><td>Ticket<sub>v</sub></td><td>E(K<sub>v</sub>, [K<sub>c,v</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ ID<sub>V</sub> ‖ TS<sub>4</sub> ‖ Lifetime<sub>4</sub>])</td></tr><tr><td>Authenticator<sub>c</sub></td><td>E(K<sub>c,tgs</sub>, [ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ TS<sub>3</sub>])</td></tr></table><p><strong>Table 4.1 (c). Client/server authentication exchange, to obtain service</strong></p><table><tr><th>Message</th><th>Contents</th></tr><tr><td>(5)&nbsp;C&nbsp;→&nbsp;V</td><td>Ticket<sub>v</sub> ‖ Authenticator<sub>c</sub></td></tr><tr><td>(6)&nbsp;V&nbsp;→&nbsp;C</td><td>E(K<sub>c,v</sub>, [TS<sub>5</sub> + 1]) (for mutual authentication)</td></tr><tr><td>Ticket<sub>v</sub></td><td>E(K<sub>v</sub>, [K<sub>c,v</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ ID<sub>V</sub> ‖ TS<sub>4</sub> ‖ Lifetime<sub>4</sub>])</td></tr><tr><td>Authenticator<sub>c</sub></td><td>E(K<sub>c,v</sub>, [ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ TS<sub>5</sub>])</td></tr></table><p>The {authenticator} in message (3) is locked with K<sub>c,tgs</sub>. The one in message (5) is new and is locked with K<sub>c,v</sub>.</p>",
+      "cue": {
+        "q": "Which key locks the TGT, and which key locks the service ticket?",
+        "a": "The TGT is locked with the key that only the AS and the TGS know. The service ticket is locked with the key that only the TGS and the server V know."
+      },
+      "check": {
+        "type": "mc",
+        "question": "In Kerberos v4, what is inside the authenticator that the client sends?",
+        "explanation": "Table 4.1 lists three things in it: the client ID, the client's network address and a timestamp.",
+        "answer": "The client ID, its address and a timestamp",
+        "wrong": [
+          {
+            "text": "The user's password and a timestamp",
+            "why": "The password never travels in any of the six messages."
+          },
+          {
+            "text": "The session key and a lifetime",
+            "why": "Those are inside the ticket, not the authenticator."
+          },
+          {
+            "text": "The server ID and the ticket",
+            "why": "Those travel next to the authenticator in message (3), not inside it."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s12",
+      "title": "Why each Kerberos v4 part is there (Table 4.2)",
+      "html": "<p>Table 4.2 gives the reason for every part of the six messages.</p><p><strong>Table 4.2 (a). Authentication service exchange</strong></p><table><tr><th>Message&nbsp;(1)</th><th>Client requests the ticket-granting ticket</th></tr><tr><td>ID<sub>C</sub></td><td>Tells the AS the identity of the user from this client.</td></tr><tr><td>ID<sub>tgs</sub></td><td>Tells the AS that the user requests access to the TGS.</td></tr><tr><td>TS<sub>1</sub></td><td>Allows the AS to verify that the client's clock is synchronized with that of the AS.</td></tr></table><table><tr><th>Message&nbsp;(2)</th><th>AS returns the ticket-granting ticket</th></tr><tr><td>K<sub>c</sub></td><td>Encryption is based on the user's password, enabling the AS and the client to verify the password, and protecting the contents of message (2).</td></tr><tr><td>K<sub>c,tgs</sub></td><td>Copy of the {sessionkey|session key} accessible to the client. The AS creates it to permit secure exchange between the client and the TGS without requiring them to share a {permkey|permanent key}.</td></tr><tr><td>ID<sub>tgs</sub></td><td>Confirms that this ticket is for the TGS.</td></tr><tr><td>TS<sub>2</sub></td><td>Informs the client of the time this ticket was issued.</td></tr><tr><td>Lifetime<sub>2</sub></td><td>Informs the client of the lifetime of this ticket.</td></tr><tr><td>Ticket<sub>tgs</sub></td><td>Ticket to be used by the client to access the TGS.</td></tr></table><p><strong>Table 4.2 (b). Ticket-granting service exchange</strong></p><table><tr><th>Message&nbsp;(3)</th><th>Client requests the service-granting ticket</th></tr><tr><td>ID<sub>V</sub></td><td>Tells the TGS that the user requests access to server V.</td></tr><tr><td>Ticket<sub>tgs</sub></td><td>Assures the TGS that this user has been authenticated by the AS.</td></tr><tr><td>Authenticator<sub>c</sub></td><td>Generated by the client to validate the ticket.</td></tr></table><table><tr><th>Message&nbsp;(4)</th><th>TGS returns the service-granting ticket</th></tr><tr><td>K<sub>c,tgs</sub></td><td>Key shared only by C and the TGS protects the contents of message (4).</td></tr><tr><td>K<sub>c,v</sub></td><td>Copy of the session key accessible to the client. The TGS creates it to permit secure exchange between the client and the server without requiring them to share a permanent key.</td></tr><tr><td>ID<sub>V</sub></td><td>Confirms that this ticket is for server V.</td></tr><tr><td>TS<sub>4</sub></td><td>Informs the client of the time this ticket was issued.</td></tr><tr><td>Ticket<sub>v</sub></td><td>Ticket to be used by the client to access server V.</td></tr></table><table><tr><th>Ticket<sub>tgs</sub></th><th>Reusable, so that the user does not have to reenter the password</th></tr><tr><td>K<sub>tgs</sub></td><td>The ticket is encrypted with a key known only to the AS and the TGS, to prevent tampering.</td></tr><tr><td>K<sub>c,tgs</sub></td><td>Copy of the session key accessible to the TGS. It is used to decrypt the authenticator, thereby authenticating the ticket.</td></tr><tr><td>ID<sub>C</sub></td><td>Indicates the rightful owner of this ticket.</td></tr><tr><td>AD<sub>C</sub></td><td>Prevents use of the ticket from a workstation other than the one that initially requested the ticket.</td></tr><tr><td>ID<sub>tgs</sub></td><td>Assures the server that it has decrypted the ticket properly.</td></tr><tr><td>TS<sub>2</sub></td><td>Informs the TGS of the time this ticket was issued.</td></tr><tr><td>Lifetime<sub>2</sub></td><td>Prevents replay after the ticket has expired.</td></tr></table><table><tr><th>Authenticator<sub>c</sub></th><th>Assures the TGS that the ticket presenter is the same as the client for whom the ticket was issued. Has a very short lifetime, to prevent replay</th></tr><tr><td>K<sub>c,tgs</sub></td><td>The authenticator is encrypted with a key known only to the client and the TGS, to prevent tampering.</td></tr><tr><td>ID<sub>C</sub></td><td>Must match the ID in the ticket, to authenticate the ticket.</td></tr><tr><td>AD<sub>C</sub></td><td>Must match the address in the ticket, to authenticate the ticket.</td></tr><tr><td>TS<sub>3</sub></td><td>Informs the TGS of the time this authenticator was generated.</td></tr></table><p><strong>Table 4.2 (c). Client/server authentication exchange</strong></p><table><tr><th>Message&nbsp;(5)</th><th>Client requests service</th></tr><tr><td>Ticket<sub>v</sub></td><td>Assures the server that this user has been authenticated by the AS.</td></tr><tr><td>Authenticator<sub>c</sub></td><td>Generated by the client to validate the ticket.</td></tr></table><table><tr><th>Message&nbsp;(6)</th><th>Optional authentication of the server to the client</th></tr><tr><td>K<sub>c,v</sub></td><td>Assures C that this message is from V.</td></tr><tr><td>TS<sub>5</sub> + 1</td><td>Assures C that this is not a replay of an old reply.</td></tr></table><table><tr><th>Ticket<sub>v</sub></th><th>Reusable, so that the client does not need to request a new ticket from the TGS for each access to the same server</th></tr><tr><td>K<sub>v</sub></td><td>The ticket is encrypted with a key known only to the TGS and the server, to prevent tampering.</td></tr><tr><td>K<sub>c,v</sub></td><td>Copy of the session key accessible to the client. It is used to decrypt the authenticator, thereby authenticating the ticket.</td></tr><tr><td>ID<sub>C</sub></td><td>Indicates the rightful owner of this ticket.</td></tr><tr><td>AD<sub>C</sub></td><td>Prevents use of the ticket from a workstation other than the one that initially requested the ticket.</td></tr><tr><td>ID<sub>V</sub></td><td>Assures the server that it has decrypted the ticket properly.</td></tr><tr><td>TS<sub>4</sub></td><td>Informs the server of the time this ticket was issued.</td></tr><tr><td>Lifetime<sub>4</sub></td><td>Prevents replay after the ticket has expired.</td></tr></table><table><tr><th>Authenticator<sub>c</sub></th><th>Assures the server that the ticket presenter is the same as the client for whom the ticket was issued. Has a very short lifetime, to prevent replay</th></tr><tr><td>K<sub>c,v</sub></td><td>The authenticator is encrypted with a key known only to the client and the server, to prevent tampering.</td></tr><tr><td>ID<sub>C</sub></td><td>Must match the ID in the ticket, to authenticate the ticket.</td></tr><tr><td>AD<sub>C</sub></td><td>Must match the address in the ticket, to authenticate the ticket.</td></tr><tr><td>TS<sub>5</sub></td><td>Informs the server of the time this authenticator was generated.</td></tr></table>",
+      "cue": {
+        "q": "Why does message (1) carry a timestamp?",
+        "a": "So the AS can verify that the client's clock is synchronized with its own."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Why does a Kerberos v4 ticket hold the client's network address?",
+        "explanation": "Table 4.2: it prevents use of the ticket from a workstation other than the one that first requested it.",
+        "answer": "So it cannot be used from another workstation",
+        "wrong": [
+          {
+            "text": "So the server knows where to send its reply",
+            "why": "The table gives a security reason: it ties the ticket to one workstation."
+          },
+          {
+            "text": "So the ticket stops working after it expires",
+            "why": "That is the job of the lifetime."
+          },
+          {
+            "text": "So the AS can check the client's clock",
+            "why": "That is the job of the timestamp in message (1)."
           }
         ]
       }
@@ -248,6 +306,35 @@
           {
             "text": "New v5 features",
             "why": "v5 fixed these; it did not add them."
+          }
+        ]
+      }
+    },
+    {
+      "id": "s13",
+      "title": "Kerberos v5 messages in full (Table 4.3)",
+      "html": "<p>Version 5 keeps the same three exchanges and the same six messages. The slide shows what each one carries now.</p><p><strong>How to read it:</strong> C is the client and V is the application server. The sign ‖ means \"joined together\". E(K, [ … ]) means everything inside the brackets is encrypted with the key K. The signs that version 4 did not have: {realm|Realm}, {kopts|Options}, {ktimes|Times}, {nonce|Nonce}, {kflags|Flags}, {subkey|Subkey} and {kseq|Seq#}.</p><p><strong>Table 4.3 (a). Authentication service exchange, to obtain the ticket-granting ticket</strong></p><table><tr><th>Message</th><th>Contents</th></tr><tr><td>(1)&nbsp;C&nbsp;→&nbsp;AS</td><td>Options ‖ ID<sub>C</sub> ‖ Realm<sub>c</sub> ‖ ID<sub>tgs</sub> ‖ Times ‖ Nonce<sub>1</sub></td></tr><tr><td>(2)&nbsp;AS&nbsp;→&nbsp;C</td><td>Realm<sub>c</sub> ‖ ID<sub>C</sub> ‖ Ticket<sub>tgs</sub> ‖ E(K<sub>c</sub>, [K<sub>c,tgs</sub> ‖ Times ‖ Nonce<sub>1</sub> ‖ Realm<sub>tgs</sub> ‖ ID<sub>tgs</sub>])</td></tr><tr><td>Ticket<sub>tgs</sub></td><td>E(K<sub>tgs</sub>, [Flags ‖ K<sub>c,tgs</sub> ‖ Realm<sub>c</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ Times])</td></tr></table><p><strong>Table 4.3 (b). Ticket-granting service exchange, to obtain the service-granting ticket</strong></p><table><tr><th>Message</th><th>Contents</th></tr><tr><td>(3)&nbsp;C&nbsp;→&nbsp;TGS</td><td>Options ‖ ID<sub>V</sub> ‖ Times ‖ Nonce<sub>2</sub> ‖ Ticket<sub>tgs</sub> ‖ Authenticator<sub>c</sub></td></tr><tr><td>(4)&nbsp;TGS&nbsp;→&nbsp;C</td><td>Realm<sub>c</sub> ‖ ID<sub>C</sub> ‖ Ticket<sub>v</sub> ‖ E(K<sub>c,tgs</sub>, [K<sub>c,v</sub> ‖ Times ‖ Nonce<sub>2</sub> ‖ Realm<sub>v</sub> ‖ ID<sub>V</sub>])</td></tr><tr><td>Ticket<sub>tgs</sub></td><td>E(K<sub>tgs</sub>, [Flags ‖ K<sub>c,tgs</sub> ‖ Realm<sub>c</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ Times])</td></tr><tr><td>Ticket<sub>v</sub></td><td>E(K<sub>v</sub>, [Flags ‖ K<sub>c,v</sub> ‖ Realm<sub>c</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ Times])</td></tr><tr><td>Authenticator<sub>c</sub></td><td>E(K<sub>c,tgs</sub>, [ID<sub>C</sub> ‖ Realm<sub>c</sub> ‖ TS<sub>1</sub>])</td></tr></table><p><strong>Table 4.3 (c). Client/server authentication exchange, to obtain service</strong></p><table><tr><th>Message</th><th>Contents</th></tr><tr><td>(5)&nbsp;C&nbsp;→&nbsp;V</td><td>Options ‖ Ticket<sub>v</sub> ‖ Authenticator<sub>c</sub></td></tr><tr><td>(6)&nbsp;V&nbsp;→&nbsp;C</td><td>E(K<sub>c,v</sub>, [TS<sub>2</sub> ‖ Subkey ‖ Seq#])</td></tr><tr><td>Ticket<sub>v</sub></td><td>E(K<sub>v</sub>, [Flags ‖ K<sub>c,v</sub> ‖ Realm<sub>c</sub> ‖ ID<sub>C</sub> ‖ AD<sub>C</sub> ‖ Times])</td></tr><tr><td>Authenticator<sub>c</sub></td><td>E(K<sub>c,v</sub>, [ID<sub>C</sub> ‖ Realm<sub>c</sub> ‖ TS<sub>2</sub> ‖ Subkey ‖ Seq#])</td></tr></table><p><strong>Compare with version 4:</strong> in messages (2) and (4) the ticket now sits <strong>outside</strong> the encrypted brackets, so it is not encrypted twice. \"Times\" replaces the timestamp and lifetime inside the tickets, and a nonce goes out in messages (1) and (3) and comes back in (2) and (4).</p>",
+      "cue": {
+        "q": "Where is the ticket in message (2) of version 5, compared with version 4?",
+        "a": "In version 4 it is inside the encrypted part. In version 5 it is outside, so it is not encrypted twice."
+      },
+      "check": {
+        "type": "mc",
+        "question": "Which of these does Kerberos v5 put in message (1) that version 4 does not?",
+        "explanation": "Table 4.3: message (1) now carries options, a realm, times and a nonce. Version 4 sent only two IDs and a timestamp.",
+        "answer": "A nonce",
+        "wrong": [
+          {
+            "text": "The ID of the TGS",
+            "why": "Both versions send it, so the AS knows which server the ticket is for."
+          },
+          {
+            "text": "The ID of the client",
+            "why": "Both versions send it, so the AS knows who is asking."
+          },
+          {
+            "text": "The user's password",
+            "why": "Neither version sends the password."
           }
         ]
       }
@@ -1502,6 +1589,69 @@
       "related": [
         "ca",
         "pkix"
+      ]
+    },
+    "kopts": {
+      "name": "Options",
+      "full": "Options (Kerberos v5)",
+      "what": "The client uses it to ask for certain flags to be set in the ticket it gets back.",
+      "plain": "The tick boxes on a request form.",
+      "background": "New in version 5. It is in messages (1), (3) and (5) of Table 4.3.",
+      "related": [
+        "kflags",
+        "ticket"
+      ]
+    },
+    "ktimes": {
+      "name": "Times",
+      "full": "Times (Kerberos v5)",
+      "what": "The times the client asks for in its ticket: when it should start, when it should end, and until when it may be renewed.",
+      "plain": "Like the start and end dates on a visa.",
+      "background": "Version 5 uses it where version 4 used a timestamp and a lifetime.",
+      "related": [
+        "ticket"
+      ]
+    },
+    "nonce": {
+      "name": "nonce",
+      "full": "Nonce",
+      "what": "A random value used once. The reply must repeat it, which shows that the reply is fresh and not an old copy.",
+      "plain": "Writing today's secret word on a letter and expecting to see it in the answer.",
+      "background": "In Table 4.3, Nonce 1 goes out in message (1) and comes back in message (2). Nonce 2 does the same in (3) and (4).",
+      "related": [
+        "ktimes"
+      ]
+    },
+    "kflags": {
+      "name": "Flags",
+      "full": "Flags (Kerberos v5)",
+      "what": "Marks inside a ticket that say what the ticket may be used for.",
+      "plain": "Stamps on a ticket, such as \"may be renewed\".",
+      "background": "New in version 5. They are inside both tickets in Table 4.3.",
+      "related": [
+        "kopts",
+        "ticket"
+      ]
+    },
+    "subkey": {
+      "name": "Subkey",
+      "full": "Subkey (Kerberos v5)",
+      "what": "An extra encryption key chosen for one application session.",
+      "plain": "A spare lock for this one visit, on top of the main one.",
+      "background": "If it is left out, the session key from the ticket is used.",
+      "related": [
+        "sessionkey",
+        "authenticator"
+      ]
+    },
+    "kseq": {
+      "name": "Seq#",
+      "full": "Sequence number (Kerberos v5)",
+      "what": "The number that message counting starts from in this session. It helps to detect repeated messages.",
+      "plain": "Page numbers: a page that appears twice stands out.",
+      "background": "Optional. It is in the authenticator of message (5) and in message (6).",
+      "related": [
+        "authenticator"
       ]
     }
   }
