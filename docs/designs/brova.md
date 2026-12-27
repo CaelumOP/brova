@@ -315,7 +315,7 @@ The site runs on `caelumop.github.io`, which it shares with any other project th
 * **No HTML injection.** All text from exam files, the manifest, the URL, and errors is inserted through `el()` (text nodes, `createElement`, and `createElementNS` for SVG). These names must not appear in `js/**/*.js` or anywhere in the root `*.html` files: `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `document.writeln`, `DOMParser`, `createContextualFragment`, `setHTMLUnsafe`, `srcdoc`. `scripts/check-source.js` enforces this in the Action. The check is a plain text search, so the names must not appear in comments either.
 * **Strict exam ID.** The `id` URL parameter must match `EXAM_ID_PATTERN` before it is used in a fetch path or shown on the page. This blocks injected markup and paths like `../`.
 * **Encoded links.** Report URLs are built with `URLSearchParams`.
-* **No third-party origins.** The font files are stored in the repository and the colors are written into our own stylesheet, so nothing loads from another domain ([Static Assets](#static-assets)). The syntax tokenizer is hand-written (OQ-4) and returns plain tokens; highlighted code is built from `el()` spans, never from HTML strings.
+* **One third-party origin.** Only the visit counter loads from another domain: `js/visits.js` adds GoatCounter's script (`gc.zgo.at`) after the page has shown its content, and only on the published site. If it is blocked or offline, nothing else changes. The font files are stored in the repository and the colors are written into our own stylesheet, so they load from this site ([Static Assets](#static-assets)). The syntax tokenizer is hand-written (OQ-4) and returns plain tokens; highlighted code is built from `el()` spans, never from HTML strings.
 * **Shared origin** and **public answer keys and reports** are accepted risks; see [Risks & Mitigations](#risks--mitigations).
 * **Content-Security-Policy** is deferred to v2.
 
@@ -457,7 +457,7 @@ Each entry lists Mechanism, Pros, Cons, and Reason for Rejection; "None" means t
 
 ## Non-Functional Requirements
 
-* **Security & privacy**: See [Security Rules](#security-rules). Stored data is limited to what [localStorage](#localstorage) lists. No analytics or tracking.
+* **Security & privacy**: See [Security Rules](#security-rules). Stored data is limited to what [localStorage](#localstorage) lists. Visits are counted with GoatCounter (`js/visits.js`): which page, referrer, browser, screen size, and country, with no cookies and no answers or scores.
 * **Performance**: No framework. The home page loads one manifest; the exam page loads the manifest and the exam in parallel. Estimates: browser code a few hundred lines, exam files a few kilobytes each, and fonts 200–300 KB, the largest download, cached after the first visit. Fonts use `font-display: swap`, so text shows in a fallback font until they load; nothing is preloaded.
 * **Hosting limits**: GitHub Pages publishes a soft bandwidth limit of 100 GB per month and a 1 GB site size limit. GitHub Actions minutes are free for public repositories.
 * **Rollout & rollback**: A failed run blocks the deploy. `git revert` of a bad commit followed by a push redeploys the previous state.
@@ -813,7 +813,7 @@ All values come from [brova-ui.md](brova-ui.md).
 * Score history: attempts, best score, per-topic best.
 * Theme switcher and more themes.
 * Content-Security-Policy.
-* Error tracking service. This would mean revisiting the no-third-party and no-tracking rules.
+* Error tracking service. This would mean a second third-party origin; see [Security Rules](#security-rules).
 
 ---
 
