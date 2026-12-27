@@ -608,6 +608,11 @@ function doctorSection(sets) {
     el("ul", { class: "ledger exam-ledger" }, sets.map((set) => el("li", {}, examRow(set)))));
 }
 
+// A chapter without "minutes" shows no reading time.
+function minutesText(ch) {
+  return ch.minutes ? ` · ${ch.minutes} min` : "";
+}
+
 function prepCard(code, ch) {
   const p = studyProgress(code, ch.chapter, ch.questions);
   return el("a", { class: "action-card", href: chapterLink(code, ch.chapter) },
@@ -616,7 +621,7 @@ function prepCard(code, ch) {
       icon("arrow-right", 16)),
     el("p", { class: "action-desc" }, `${ch.label ?? "Quiz prep"} · focused slides and practice questions`),
     el("p", { class: "action-meta" },
-      p ? `${p.ok}/${p.total} correct · ${ch.questions} questions · ${ch.minutes} min` : `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`));
+      p ? `${p.ok}/${p.total} correct · ${ch.questions} questions${minutesText(ch)}` : `${ch.sections} sections · ${ch.questions} questions${minutesText(ch)}`));
 }
 
 function chapterRow(code, ch, isFinal = false) {
@@ -626,7 +631,7 @@ function chapterRow(code, ch, isFinal = false) {
     el("span", { class: "chapter-idx" }, ch.label ? "Prep" : num),
     el("span", { class: "chapter-info" },
       el("span", { class: "chapter-title" }, ch.title, isFinal ? el("span", { class: "final-pill" }, "Final") : null),
-      el("span", { class: "row-meta" }, `${ch.sections} sections · ${ch.questions} questions · ${ch.minutes} min`)),
+      el("span", { class: "row-meta" }, `${ch.sections} sections · ${ch.questions} questions${minutesText(ch)}`)),
     el("span", { class: "chapter-side" },
       p
         ? el("span", { class: "row-progress-wrap" },

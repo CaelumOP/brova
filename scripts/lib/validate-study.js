@@ -249,7 +249,7 @@ export async function validateStudy({ root, config }) {
           ...(Array.isArray(c.finalChapters) && c.finalChapters.length ? { finalChapters: c.finalChapters } : {}),
           chapters: chapters
             .filter((ch) => ch.course === c.code)
-            .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, minutes: data.minutes, sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
+            .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, ...(data.minutes ? { minutes: data.minutes } : {}), sections: data.sections.length, questions: data.sections.length + data.quiz.length }))
             .sort((a, b) => a.chapter - b.chapter),
         };
       })
