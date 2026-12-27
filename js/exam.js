@@ -5,7 +5,7 @@ import {
   EXAM_ID_PATTERN, LoadError, bilingualName, el, fetchJson, icon, initSearch, initTheme,
   installErrorHandlers, questionReportUrl, recordVisit, registerSw, showBanner, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
-import { gradeExam, gradeQuestion, isAnswered } from "./grading.js?v=__BUILD__";
+import { gradeExam, gradeQuestion, isAnswered, keepsOptionOrder } from "./grading.js?v=__BUILD__";
 import { tokenize } from "./syntax.js?v=__BUILD__";
 
 installErrorHandlers();
@@ -587,7 +587,9 @@ function renderAnswerBody(origIdx) {
 function renderOptions(origIdx) {
   const question = state.exam.questions[origIdx];
   const isMulti = question.type === "multi";
-  const optOrder = state.optOrders[origIdx] ?? (question.type === "tf" ? [true, false] : question.options.map((_, i) => i));
+  const fileOrder = question.type === "tf" ? [true, false] : question.options.map((_, i) => i);
+  // Decided here, not when the options are mixed, so progress saved with a mixed order is right too.
+  const optOrder = keepsOptionOrder(question) ? fileOrder : state.optOrders[origIdx] ?? fileOrder;
   const savedAns = state.answers[origIdx] === undefined ? null : state.answers[origIdx];
 
   const rows = optOrder.map((origValue, displayIdx) => {

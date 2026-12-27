@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020Module from "ajv/dist/2020.js";
+import { namesOptionPlace } from "../../js/grading.js";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 
@@ -13,6 +14,14 @@ const CONFIG_FILE = "data/config.json";
 const EXAMS_DIR = "data/exams";
 const IMAGES_DIR = "data/exam-images";
 const FILE_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.json$/;
+// Question numbers that broke the option-place rule before it existed. They stay as they are:
+// js/exam.js never mixes their options. Do not add to this list; reword the explanation instead.
+const OLD_OPTION_PLACES = {
+  "sec3204-doctor-ch05.json": [5, 6, 17, 23],
+  "sec3204-doctor-ch10.json": [14, 15, 17, 19, 21, 22],
+  "sec3204-doctor-questions-first-2026-27.json": [77, 78, 89, 95, 189, 190, 192, 194, 196, 197],
+  "sec3205-midterm-first-2026-27.json": [38, 40, 104],
+};
 
 async function loadSchema(name) {
   return JSON.parse(await readFile(new URL(name, SCHEMA_DIR), "utf8"));
@@ -140,6 +149,9 @@ export async function validateAll({ root }) {
       }
       if (q.highlight && !q.question.includes(q.highlight)) {
         problem(file, i + 1, "highlight-not-found", `highlight "${q.highlight}" is not in the question text`);
+      }
+      if ((q.type === "mc" || q.type === "multi") && namesOptionPlace(q) && !OLD_OPTION_PLACES[name]?.includes(i + 1)) {
+        problem(file, i + 1, "option-place", "explanation points at an option by its letter or place; say what the option says instead, because the options can be mixed");
       }
       if (q.image && !existsSync(path.join(root, IMAGES_DIR, q.image.src))) {
         problem(file, i + 1, "missing-image", `image "${q.image.src}" is not in ${IMAGES_DIR}`);

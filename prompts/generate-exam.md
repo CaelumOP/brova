@@ -50,6 +50,7 @@ Semester IDs:
    - Spread the correct letters across A, B, C, D (and E, F when used); do not
      let one letter dominate.
    - Do not write the letter inside the option text (no `"A) …"`); the site adds it.
+   - Do not use "All of the above" or "Both A and B"; the site can mix the options.
 4. True/false (`"type": "tf"`):
    - No `options` field.
    - `correct` is `true` or `false` (no quotes). Mix true and false answers.
@@ -59,7 +60,9 @@ Semester IDs:
 6. Explanations: every question needs one. Say why the correct answer is right
    and, for multiple choice, why the most tempting wrong option is wrong. Then
    check that the explanation agrees with `correct`: if it argues for a
-   different answer, fix one of them.
+   different answer, fix one of them. Name an option by what it says, never by its
+   letter, place, or line number ("option D", "the first option", "Line 2"),
+   because the site can mix the options.
 7. Code: put any code, command, or config snippet in `code`, never inside
    `question`. Use `\n` for line breaks. Set `codeLanguage` when the code is one
    of: `shell`, `python`, `c`, `java`, `javascript`, `html`, `sql`. Leave it out
@@ -233,7 +236,7 @@ Semester IDs:
         "Refuses incoming SSH connections with an ICMP error"
       ],
       "correct": "B",
-      "explanation": "The rule is added to the INPUT chain, matches TCP traffic to port 22 (SSH), and jumps to DROP, which discards packets without replying. REJECT, not DROP, would send an error back, so option D is wrong."
+      "explanation": "The rule is added to the INPUT chain, matches TCP traffic to port 22 (SSH), and jumps to DROP, which discards packets without replying. REJECT, not DROP, would send an error back."
     },
     {
       "type": "tf",

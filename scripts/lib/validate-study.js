@@ -6,6 +6,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020Module from "ajv/dist/2020.js";
+import { namesOptionPlace } from "../../js/grading.js";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 const SCHEMA = new URL("../../data/study-schema.json", import.meta.url);
@@ -141,6 +142,9 @@ export async function validateStudy({ root, config }) {
         if (q.type === "mc") {
           const texts = [q.answer, ...q.wrong.map((w) => w.text)].map((t) => t.trim().toLowerCase());
           if (new Set(texts).size !== 4) problem(file, `${where}: two options have the same text`, "duplicate-options");
+          const notes = [q.explanation, ...(q.hints ?? []), ...q.wrong.map((w) => w.why)];
+          const named = notes.find((explanation) => namesOptionPlace({ explanation, code: q.code }));
+          if (named) problem(file, `${where}: "${named}" points at an option by its letter or place; say what the option says instead, because the options are always mixed`, "option-place");
         }
       };
       data.sections.forEach((s, i) => {
