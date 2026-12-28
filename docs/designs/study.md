@@ -84,6 +84,8 @@ limited to the `study/` folder:
 }
 ```
 
+`minutes` is optional. A chapter without it shows no reading time (SEC3205 has none).
+
 Multiple-choice questions always have one right answer and exactly three wrong ones; the
 page shuffles their positions and balances where the right answer lands. Typed answers
 accept small typos in words of five letters or more.

@@ -50,7 +50,7 @@ recordVisit({
   url: `study/chapter?course=${encodeURIComponent(course)}&ch=${encodeURIComponent(String(c.n))}`,
   title: `${tag}: ${c.name}`,
   course: D.course,
-  meta: `${c.min} min`,
+  meta: c.min ? `${c.min} min` : "",
 });
 
 const KEY = `brova-study:${course}:ch${pad(c.n)}`;
@@ -182,7 +182,7 @@ function chapterView(c) {
   const open = st.quiz[c.id], secs = Object.entries(c.sec), nx = nextOf(c.id);
   const links = tocLinksHTML(secs), seen = new Set();
   const body = `${crumb()}<h1>${D.label ? esc(c.name) : `${esc(full)}: ${esc(c.name)}`}</h1>
-  <p class="meta">About ${c.min} minutes · ${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for its note</p>
+  <p class="meta">${c.min ? `About ${c.min} minutes · ` : ""}${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for its note</p>
   <details class="toc-mobile"><summary>Jump to section (${secs.length})</summary><nav class="toc-list" aria-label="Chapter sections">${links}</nav></details>
   ${EXACT ? keyHTML() : ""}
   <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${EXACT ? NOT_SLIDES : ""}${T(c.big)}</div>
