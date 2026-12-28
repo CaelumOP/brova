@@ -24,7 +24,7 @@ Students preparing for exams want practice material in the format of the real te
 
 * As soon as a student answers a question, they see whether they were right, the correct answer, and an explanation. "Finish and see score" then gives the total.
 * The score summary shows the total score and correct/total for each topic in the exam.
-* The home page shows a card per course. A course page (`./?course=CODE`) lists its practice builder, study chapters and exams (semester > exam) and reopens the semester the student last opened.
+* The home page shows a card per course. A course page (`./?course=CODE`) lists its study chapters, practice builder and exams (semester > exam) and reopens the semester the student last opened.
 * The author publishes an exam by saving one JSON file in `data/exams/` and pushing to `main`. A GitHub Action validates every exam, builds the exam list, and deploys.
 * An exam that fails validation never reaches the live site. The deploy is blocked and the previous version stays online.
 * On phones, there is no horizontal page scrolling at viewport widths of 320 CSS px and wider (code blocks may scroll inside their own box), and every interactive control has a tap area of at least 44×44 CSS px.
@@ -136,7 +136,7 @@ The file name is the exam ID: `data/exams/<id>.json`. The ID must match `EXAM_ID
 ├── course: a course code listed in config.json (e.g. "SEC3302")
 ├── semester: a semester id listed in config.json (e.g. "first-2026-27")
 ├── group: optional "doctor": a lecturer's own questions. Listed under "Doctor's questions" on
-│          the course page, in file-name order, and not counted as a mock exam
+│          the course page after the chapters, in file-name order, and not counted as a mock exam
 ├── description: string (may be empty)
 ├── date: "YYYY-MM-DD" (orders exams within a course, newest first)
 └── questions: array, at least 1. A question's number is its 1-based position.
@@ -228,7 +228,7 @@ The site uses one key, `brova`:
 #### index.html (home)
 
 1. Fetches `data/manifest.json`.
-2. Without `?course`, renders "Your courses" and a card per course linking to `./?course=<code>` (an unknown code shows a notice and the course cards). With `?course`, renders the course page: its practice builder and study chapters (from `data/study/index.json`, if it loads), then one collapsible `<details>` section per semester that has exams for the course, in config order, with `id="s-<semester id>"`. Exam cards follow manifest order.
+2. Without `?course`, renders "Your courses" and a card per course linking to `./?course=<code>` (an unknown code shows a notice and the course cards). With `?course`, renders the course page: its study chapters and practice builder (from `data/study/index.json`, if it loads), then one collapsible `<details>` section per semester that has exams for the course, in config order, with `id="s-<semester id>"`. Exam cards follow manifest order.
 3. **Which semester opens:**
    * If the URL hash names a semester section (the breadcrumb link), only that semester is opened, it is saved as `lastSemester`, and the target is scrolled into view.
    * Otherwise `lastSemester` opens if it exists in the manifest, or else the first semester.
