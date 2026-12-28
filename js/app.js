@@ -1,6 +1,6 @@
 // Home page. Without ?course: Continue bar and Course Directory Ledger with mastery bars.
-// With ?course=CODE: Practice round, Review missed (when any chapter has misses),
-// Quiz prep, Study chapters, Doctor's questions, and Exams.
+// With ?course=CODE: Study chapters, Practice round, Review missed (when any chapter has
+// misses), Quiz prep, Doctor's questions, and Exams.
 import {
   LoadError, el, fetchJson, icon, initSearch, initTheme, installErrorHandlers, loadLastVisit,
   loadState, registerSw, showBanner, emptyState, tidyUrl, updateState,
@@ -414,7 +414,7 @@ function courseRow({ course, chapters, finalChapters, exams, doctorSets }) {
       icon("arrow-right", 16)));
 }
 
-// ---- Course page: workbench (practice, review missed, prep), chapters, exams ----
+// ---- Course page: chapters, workbench (practice, review missed, prep), doctor's questions, exams ----
 
 function renderCourse(manifest, study, course, state) {
   const view = (new URLSearchParams(location.search).get("view") ?? "").toLowerCase();
@@ -549,18 +549,18 @@ function renderCourse(manifest, study, course, state) {
         })()
       : null;
 
-    blocks.push(el("section", {
-      class: `course-block${workbenchCards.length > 1 ? " workbench-grid" : ""}`,
-      id: "practice",
-    }, ...workbenchCards));
-    if (srsStrip) blocks.push(srsStrip);
-
     blocks.push(el("section", { class: "course-block", id: "study" },
       el("div", { class: "section-head" },
         el("h2", {}, finalSet ? "Final exam chapters" : "Study chapters"),
         el("span", { class: "section-count" }, plural(shown.length, "chapter"))),
       el("p", { class: "block-note" }, "Chapter summary, quick checks, margin term explanations, glossary and quiz"),
       el("ul", { class: "ledger chapter-ledger" }, shown.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
+
+    blocks.push(el("section", {
+      class: `course-block${workbenchCards.length > 1 ? " workbench-grid" : ""}`,
+      id: "practice",
+    }, ...workbenchCards));
+    if (srsStrip) blocks.push(srsStrip);
   }
 
   if (doctorSets.length && !showAll) blocks.push(doctorSection(doctorSets));
