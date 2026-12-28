@@ -1,6 +1,6 @@
 // Home page. Without ?course: Continue bar and Course Directory Ledger with mastery bars.
 // With ?course=CODE: Practice round, Review missed (when any chapter has misses),
-// Quiz prep, Study chapters, and Exams.
+// Quiz prep, Study chapters, Doctor's questions, and Exams.
 import {
   LoadError, el, fetchJson, icon, initSearch, initTheme, installErrorHandlers, loadLastVisit,
   loadState, registerSw, showBanner, emptyState, tidyUrl, updateState,
@@ -70,7 +70,7 @@ const archiveLink = () => withAsOf("./?view=archive");
 const courseLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code })}`);
 const courseAllLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code, view: "all" })}`);
 // The doctor's own question sets are exam files with "group": "doctor". They get their own
-// section on the course page and are not counted as mock exams.
+// section on the course page, after the chapters, and are not counted as mock exams.
 const examsOf = (manifest, code) => manifest.exams.filter((e) => e.course === code && !e.group);
 const doctorSetsOf = (manifest, code) => manifest.exams.filter((e) => e.course === code && e.group === "doctor");
 const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
@@ -563,10 +563,7 @@ function renderCourse(manifest, study, course, state) {
       el("ul", { class: "ledger chapter-ledger" }, shown.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
   }
 
-  if (doctorSets.length && !showAll) {
-    const beforeStudy = blocks.findIndex((block) => block.id === "study");
-    blocks.splice(beforeStudy < 0 ? blocks.length : beforeStudy, 0, doctorSection(doctorSets));
-  }
+  if (doctorSets.length && !showAll) blocks.push(doctorSection(doctorSets));
 
   const sections = [];
   if (exams.length && !showAll) {
