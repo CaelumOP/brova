@@ -68,8 +68,9 @@ Semester IDs:
    of: `shell`, `python`, `c`, `java`, `javascript`, `html`, `sql`. Leave it out
    otherwise.
 8. Use only `mc` and `tf`. The schema also has `multi`, `match`, `order`, and
-   `open`, and the fields `group`, `intro`, `highlight`, and `image`; those are only for
-   copying an existing question bank that already has such questions.
+   `open`, and the fields `group`, `math`, `sources`, `source`, `intro`, `note`, `highlight`,
+   `image`, `show`, `answerShow`, `answerNote`, and `fixedOrder`; those are only for copying
+   an existing question bank that already has such questions.
 9. Write original questions from the material. Do not copy questions from real
    past exams.
 
@@ -103,7 +104,17 @@ Semester IDs:
     "title": { "$ref": "#/$defs/text" },
     "course": { "type": "string" },
     "semester": { "type": "string" },
-    "group": { "enum": ["doctor"] },
+    "group": { "enum": ["doctor", "past"] },
+    "math": { "const": true },
+    "sources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["about", "papers"],
+      "properties": {
+        "about": { "$ref": "#/$defs/text" },
+        "papers": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/text" } }
+      }
+    },
     "description": { "type": "string" },
     "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "questions": {
@@ -114,6 +125,30 @@ Semester IDs:
   },
   "$defs": {
     "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "show": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "oneOf": [{ "required": ["html"] }, { "required": ["figure"] }],
+        "properties": {
+          "html": { "$ref": "#/$defs/text" },
+          "figure": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["alt", "w", "h", "items"],
+            "properties": {
+              "alt": { "$ref": "#/$defs/text" },
+              "w": { "type": "integer", "minimum": 100, "maximum": 1000 },
+              "h": { "type": "integer", "minimum": 60, "maximum": 1000 },
+              "caption": { "$ref": "#/$defs/text" },
+              "items": { "type": "array", "minItems": 1, "maxItems": 150, "items": { "$ref": "study-schema.json#/$defs/shape" } }
+            }
+          }
+        }
+      }
+    },
     "question": {
       "type": "object",
       "additionalProperties": false,
@@ -121,7 +156,13 @@ Semester IDs:
       "properties": {
         "type": { "enum": ["mc", "tf", "multi", "match", "order", "open"] },
         "topic": { "$ref": "#/$defs/text" },
+        "source": { "$ref": "#/$defs/text" },
         "intro": { "$ref": "#/$defs/text" },
+        "note": { "$ref": "#/$defs/text" },
+        "show": { "$ref": "#/$defs/show" },
+        "answerShow": { "$ref": "#/$defs/show" },
+        "answerNote": { "$ref": "#/$defs/text" },
+        "fixedOrder": { "const": true },
         "question": { "$ref": "#/$defs/text" },
         "highlight": { "$ref": "#/$defs/text" },
         "image": {

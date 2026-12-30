@@ -26,7 +26,7 @@ export const EXAM_ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 // ---- DOM ----
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-const SVG_TAGS = new Set(["svg", "path", "circle", "g", "rect", "line", "polyline"]);
+const SVG_TAGS = new Set(["svg", "path", "circle", "g", "rect", "line", "polyline", "polygon", "ellipse", "text", "tspan"]);
 
 // The only way pages build DOM. Text always goes in as text nodes, never as markup.
 export function el(tag, attrs = {}, ...children) {

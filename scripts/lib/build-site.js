@@ -5,11 +5,10 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { validateAll } from "./validate-exams.js";
-import { addPastToIndex, validatePast } from "./validate-past.js";
 import { validateStudy } from "./validate-study.js";
 
 const COPY = ["index.html", "exam.html", "favicon.svg", "favicon.png", "css", "js", "fonts", "data/exams"];
-const OPTIONAL_COPY = ["sw.js", "manifest.webmanifest", "data/exam-images", "data/past"];
+const OPTIONAL_COPY = ["sw.js", "manifest.webmanifest", "data/exam-images"];
 // The study pages are optional: copied only when the root has a study/ folder.
 const STUDY_COPY = ["study", "data/study"];
 
@@ -37,7 +36,7 @@ function buildManifest(config, exams) {
     (a, b) =>
       semesterOrder.get(a.semester) - semesterOrder.get(b.semester) ||
       courseOrder.get(a.course) - courseOrder.get(b.course) ||
-      // A lecturer's sets follow their file names, so chapters stay in order.
+      // A lecturer's sets and past exam sets follow their file names, so chapters stay in order.
       (a.group && b.group ? a.id.localeCompare(b.id, "en") : 0) ||
       (a.date < b.date ? 1 : a.date > b.date ? -1 : 0) ||
       a.title.localeCompare(b.title, "en"),
@@ -50,7 +49,7 @@ const trunc = (s, n) => {
   return clean.length > n ? `${clean.slice(0, n - 1).trimEnd()}…` : clean;
 };
 
-function buildSearchIndex(config, exams, study, past) {
+function buildSearchIndex(config, exams, study) {
   const items = [];
   const semesterStart = new Map();
   for (const s of config.semesters || []) {
@@ -155,17 +154,6 @@ function buildSearchIndex(config, exams, study, past) {
       }
     }
   }
-  for (const { data: d } of past) {
-    for (const q of d.topics.flatMap((t) => t.questions)) {
-      items.push({
-        t: "question",
-        c: d.course,
-        title: trunc([q.question].flat().join(" "), 96),
-        sub: `Ch ${d.chapter} · past exams · ${Object.entries(q.from).map(([paper, at]) => `${paper}, ${at}`)[0]}`,
-        url: `study/past?course=${encodeURIComponent(d.course.toLowerCase())}&ch=${encodeURIComponent(String(d.chapter))}#${q.id}`,
-      });
-    }
-  }
   return items;
 }
 
@@ -186,9 +174,6 @@ export async function buildSite({ root, outDir, stamp }) {
   const hasStudy = existsSync(path.join(root, "study"));
   const study = hasStudy ? await validateStudy({ root, config }) : null;
   if (study && study.problems.length > 0) return { exams: 0, problems: study.problems };
-  const past = study ? await validatePast({ root, chapters: study.chapters }) : { problems: [], sets: [] };
-  if (past.problems.length > 0) return { exams: 0, problems: past.problems };
-  if (study) addPastToIndex(study.index, past.sets);
 
   await rm(outDir, { recursive: true, force: true });
   await mkdir(path.join(outDir, "data"), { recursive: true });
@@ -213,7 +198,7 @@ export async function buildSite({ root, outDir, stamp }) {
     await mkdir(path.join(outDir, "data", "study"), { recursive: true });
     await writeFile(path.join(outDir, "data", "study", "index.json"), `${JSON.stringify(study.index, null, 2)}\n`);
   }
-  const searchIndex = buildSearchIndex(config, exams, study, past.sets);
+  const searchIndex = buildSearchIndex(config, exams, study);
   await writeFile(path.join(outDir, "data", "search-index.json"), `${JSON.stringify(searchIndex)}\n`);
   await stampFiles(outDir, stamp);
   return { exams: exams.length, chapters: study ? study.chapters.length : 0, problems: [] };

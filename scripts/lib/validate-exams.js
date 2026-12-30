@@ -5,6 +5,7 @@ import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import Ajv2020Module from "ajv/dist/2020.js";
 import { namesOptionPlace } from "../../js/grading.js";
+import { figureProblems, htmlProblems, plainTextProblem } from "./validate-study.js";
 
 const Ajv2020 = Ajv2020Module.default ?? Ajv2020Module;
 
@@ -13,6 +14,8 @@ const SCHEMA_DIR = new URL("../../data/", import.meta.url);
 const CONFIG_FILE = "data/config.json";
 const EXAMS_DIR = "data/exams";
 const IMAGES_DIR = "data/exam-images";
+// The tags that js/rich.js can build.
+const SHOW_TAGS = new Set(["p", "b", "i", "em", "sub", "sup", "br", "table", "tr", "th", "td"]);
 const FILE_NAME = /^[a-z0-9]+(-[a-z0-9]+)*\.json$/;
 // Question numbers that broke the option-place rule before it existed. They stay as they are:
 // js/exam.js never mixes their options. Do not add to this list; reword the explanation instead.
@@ -70,6 +73,7 @@ export function formatProblem({ file, question, rule, message }) {
 export async function validateAll({ root }) {
   const ajv = new Ajv2020({ allErrors: true });
   const checkConfig = ajv.compile(await loadSchema("config-schema.json"));
+  ajv.addSchema(await loadSchema("study-schema.json"), "study-schema.json");
   const checkExam = ajv.compile(await loadSchema("exam-schema.json"));
   const problems = [];
   const exams = [];
@@ -150,8 +154,19 @@ export async function validateAll({ root }) {
       if (q.highlight && !q.question.includes(q.highlight)) {
         problem(file, i + 1, "highlight-not-found", `highlight "${q.highlight}" is not in the question text`);
       }
-      if ((q.type === "mc" || q.type === "multi") && namesOptionPlace(q) && !OLD_OPTION_PLACES[name]?.includes(i + 1)) {
+      if ((q.type === "mc" || q.type === "multi") && namesOptionPlace(q) && !q.fixedOrder && !OLD_OPTION_PLACES[name]?.includes(i + 1)) {
         problem(file, i + 1, "option-place", "explanation points at an option by its letter or place; say what the option says instead, because the options can be mixed");
+      }
+      for (const block of [...(q.show ?? []), ...(q.answerShow ?? [])]) {
+        for (const html of [block.html, block.figure?.caption].filter(Boolean)) {
+          for (const p of htmlProblems(html)) problem(file, i + 1, "show-html", p);
+          for (const [, tag] of html.matchAll(/<\/?([a-zA-Z0-9]+)/g)) if (!SHOW_TAGS.has(tag)) problem(file, i + 1, "show-html", `tag <${tag}> is not allowed in a question`);
+        }
+        if (block.figure) for (const p of figureProblems(block.figure)) problem(file, i + 1, "show-figure", p);
+      }
+      if (data.math) {
+        const hit = plainTextProblem(q.question, q.intro, q.note, q.options, q.explanation, q.answerNote);
+        if (hit) problem(file, i + 1, "plain-text", `"${hit}" shows on the page as written: type the character itself, x_1 or n^2`);
       }
       if (q.image && !existsSync(path.join(root, IMAGES_DIR, q.image.src))) {
         problem(file, i + 1, "missing-image", `image "${q.image.src}" is not in ${IMAGES_DIR}`);
