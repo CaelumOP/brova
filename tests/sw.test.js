@@ -29,9 +29,10 @@ class FakeCaches {
 
 const files = (build) => ({
   "data/manifest.json": JSON.stringify({ exams: [{ id: "one" }] }),
-  "data/study/index.json": JSON.stringify({ courses: [{ code: "SEC1", chapters: [{ chapter: 1 }, { chapter: 12 }] }] }),
+  "data/study/index.json": JSON.stringify({ courses: [{ code: "SEC1", chapters: [{ chapter: 1 }, { chapter: 12 }], past: [{ chapter: 12 }] }] }),
   "data/study/sec1/ch01.json": `lesson 1 of ${build}`,
   "data/study/sec1/ch12.json": `lesson 12 of ${build}`,
+  "data/past/sec1/ch12.json": `past questions 12 of ${build}`,
   "data/exams/one.json": JSON.stringify({ questions: [{}, { image: { src: "tree.png" } }] }),
   "data/exam-images/tree.png": "picture",
 });

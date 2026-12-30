@@ -75,6 +75,7 @@ const examsOf = (manifest, code) => manifest.exams.filter((e) => e.course === co
 const doctorSetsOf = (manifest, code) => manifest.exams.filter((e) => e.course === code && e.group === "doctor");
 const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
 const chapterLink = (code, n) => `study/chapter?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
+const pastLink = (code, n) => `study/past?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
 const practiceLink = (code, mode) => {
   const qs = new URLSearchParams({ course: code.toLowerCase() });
   if (mode) qs.set("mode", mode);
@@ -83,6 +84,7 @@ const practiceLink = (code, mode) => {
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const studyCourseOf = (study, code) => study?.courses?.find((c) => c.code === code) ?? null;
 const chaptersOf = (study, code) => studyCourseOf(study, code)?.chapters ?? [];
+const pastOf = (study, code) => studyCourseOf(study, code)?.past ?? [];
 
 function progressBar(percent) {
   const fill = el("span", { class: "bar-fill" });
@@ -201,6 +203,10 @@ function isValidLastVisit(last, manifest, study) {
       const code = (u.searchParams.get("course") || "").toUpperCase();
       const ch = Number(u.searchParams.get("ch"));
       return chaptersOf(study, code).some((c) => c.chapter === ch);
+    }
+    if (/\/study\/past(\.html)?$/.test(p)) {
+      const code = (u.searchParams.get("course") || "").toUpperCase();
+      return pastOf(study, code).some((c) => c.chapter === Number(u.searchParams.get("ch")));
     }
     if (/\/study\/practice(\.html)?$/.test(p)) {
       const code = (u.searchParams.get("course") || "").toUpperCase();
@@ -556,6 +562,9 @@ function renderCourse(manifest, study, course, state) {
       el("p", { class: "block-note" }, "Chapter summary, quick checks, margin term explanations, glossary and quiz"),
       el("ul", { class: "ledger chapter-ledger" }, shown.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
 
+    const past = pastOf(study, course.code);
+    if (past.length) blocks.push(pastSection(course.code, past, chapters, finalSet));
+
     blocks.push(el("section", {
       class: `course-block${workbenchCards.length > 1 ? " workbench-grid" : ""}`,
       id: "practice",
@@ -596,6 +605,29 @@ function renderCourse(manifest, study, course, state) {
   renderBadges(manifest);
 }
 
+// Questions from past exams, one row per chapter, right under the chapters.
+function pastSection(code, past, chapters, finalSet) {
+  const none = [...(finalSet ?? [])].filter((n) => !past.some((p) => p.chapter === n));
+  const rows = past.map((p) => {
+    let done = [];
+    try { done = Object.values(JSON.parse(localStorage.getItem(`brova-past:${code.toLowerCase()}:ch${String(p.chapter).padStart(2, "0")}`))?.a ?? {}); } catch { /* nothing saved */ }
+    return el("li", {}, el("a", { class: "ledger-row chapter-row", href: pastLink(code, p.chapter) },
+      el("span", { class: "chapter-idx" }, String(p.chapter).padStart(2, "0")),
+      el("span", { class: "chapter-info" },
+        el("span", { class: "chapter-title" }, chapters.find((c) => c.chapter === p.chapter)?.title ?? `Chapter ${p.chapter}`),
+        el("span", { class: "row-meta" }, plural(p.questions, "question"))),
+      el("span", { class: "chapter-side" }, done.length
+        ? rowProgress(done.filter((a) => a?.ok).length, done.length, p.questions)
+        : icon("arrow-right", 16))));
+  });
+  return el("section", { class: "course-block", id: "past" },
+    el("div", { class: "section-head" },
+      el("h2", {}, "Past exam questions"),
+      el("span", { class: "section-count" }, plural(past.reduce((n, p) => n + p.questions, 0), "question"))),
+    el("p", { class: "block-note" }, `From old papers, quizzes and tutorials of this course${none.length ? `. None of them asks about chapter ${none.join(" or ")}` : ""}`),
+    el("ul", { class: "ledger chapter-ledger" }, rows));
+}
+
 function doctorSection(sets) {
   return el("section", { class: "course-block", id: "doctor" },
     el("div", { class: "section-head" },
@@ -621,6 +653,12 @@ function prepCard(code, ch) {
       p ? `${p.ok}/${p.total} correct · ${ch.questions} questions${minutesText(ch)}` : `${ch.sections} sections · ${ch.questions} questions${minutesText(ch)}`));
 }
 
+function rowProgress(ok, done, total) {
+  return el("span", { class: "row-progress-wrap" },
+    el("span", { class: "row-progress" }, el("span", { class: "visually-hidden" }, "Answered right "), `${ok}/${total}`),
+    progressBar(Math.round((100 * done) / total)));
+}
+
 function chapterRow(code, ch, isFinal = false) {
   const p = studyProgress(code, ch.chapter, ch.questions);
   const num = String(ch.chapter).padStart(2, "0");
@@ -631,9 +669,7 @@ function chapterRow(code, ch, isFinal = false) {
       el("span", { class: "row-meta" }, `${ch.sections} sections · ${ch.questions} questions${minutesText(ch)}`)),
     el("span", { class: "chapter-side" },
       p
-        ? el("span", { class: "row-progress-wrap" },
-            el("span", { class: "row-progress" }, el("span", { class: "visually-hidden" }, "Answered right "), `${p.ok}/${p.total}`),
-            progressBar(Math.round((100 * p.done) / p.total)))
+        ? rowProgress(p.ok, p.done, p.total)
         : icon("arrow-right", 16)));
 }
 
