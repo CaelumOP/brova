@@ -19,6 +19,7 @@ const SHELL = [
   "exam.html",
   "study/chapter.html",
   "study/practice.html",
+  "study/past.html",
   "css/fonts.css?v=__BUILD__",
   "css/tokens.css?v=__BUILD__",
   "css/style.css?v=__BUILD__",
@@ -32,6 +33,7 @@ const SHELL = [
   "study/core.js?v=__BUILD__",
   "study/study.js?v=__BUILD__",
   "study/practice.js?v=__BUILD__",
+  "study/past.js?v=__BUILD__",
   "data/manifest.json",
   "data/study/index.json",
   "favicon.svg?v=__BUILD__",
@@ -83,13 +85,14 @@ async function missing(cache, files) {
   return files.filter((_, i) => !saved[i]);
 }
 
-// Saves every lesson, exam and exam picture that is not saved yet. If the connection drops,
+// Saves every lesson, past exam question, exam and exam picture that is not saved yet. If the connection drops,
 // the next page that opens goes on from there.
 async function saveRest() {
   const cache = await caches.open(CACHE);
   if (await cache.match(COMPLETE)) return;
   const [{ exams }, { courses }] = [await readJson(cache, "data/manifest.json"), await readJson(cache, "data/study/index.json")];
-  const lessons = courses.flatMap((c) => c.chapters.map((ch) => `data/study/${c.code.toLowerCase()}/ch${String(ch.chapter).padStart(2, "0")}.json`));
+  const chapterFile = (folder, c, ch) => `data/${folder}/${c.code.toLowerCase()}/ch${String(ch.chapter).padStart(2, "0")}.json`;
+  const lessons = courses.flatMap((c) => [...c.chapters.map((ch) => chapterFile("study", c, ch)), ...(c.past ?? []).map((ch) => chapterFile("past", c, ch))]);
   const examFiles = exams.map((exam) => `data/exams/${exam.id}.json`);
   let failed = await saveFiles(cache, await missing(cache, [...lessons, ...examFiles]));
   const saved = (await Promise.all(examFiles.map((file) => cache.match(file)))).filter(Boolean);

@@ -53,13 +53,27 @@ const ABOUT_ENCODING = /encod|escap|entit|htmlspecialchars/i;
 const FORMAT_TAG = /<\/?(?:b|i|em|strong|sup|sub|br|code|p)>/i;
 const ABOUT_TAGS = /\bhtml\b|\btags?\b|<script|\bxss\b/i;
 
+// Returns the first entity or tag in plain-text fields that belong together, or "" when there is none.
+export function plainTextProblem(...texts) {
+  const all = texts.flat(2).filter((t) => typeof t === "string").join(" ");
+  const hit = (!ABOUT_ENCODING.test(all) && ENTITY.exec(all)) || (!ABOUT_TAGS.test(all) && FORMAT_TAG.exec(all));
+  return hit ? hit[0] : "";
+}
+
+// Returns a problem for each shape of a figure that leaves the drawing.
+export function figureProblems(x) {
+  return x.items.flatMap((it, k) => {
+    const points = it.p ?? [[it.x, it.y], [it.x + (it.w ?? 0), it.y + (it.h ?? 0)]];
+    return points.some(([px, py]) => px < 0 || py < 0 || px > x.w || py > x.h) ? [`item ${k + 1}: outside the ${x.w} by ${x.h} drawing`] : [];
+  });
+}
+
 // Returns [where, first entity or tag] for each plain-text field of a chapter that holds one.
 export function plainTextEntities(data) {
   const out = [];
   const check = (where, ...texts) => {
-    const all = texts.flat().filter((t) => typeof t === "string").join(" ");
-    const hit = (!ABOUT_ENCODING.test(all) && ENTITY.exec(all)) || (!ABOUT_TAGS.test(all) && FORMAT_TAG.exec(all));
-    if (hit) out.push([where, hit[0]]);
+    const hit = plainTextProblem(...texts);
+    if (hit) out.push([where, hit]);
   };
   const checkQuestion = (where, q) => {
     check(where, q.question, q.answer, q.explanation, q.quote, q.accept, q.hints, (q.wrong ?? []).flatMap((w) => [w.text, w.why]));
@@ -188,10 +202,7 @@ export async function validateStudy({ root, config }) {
             else if (!x.lines[x.bug].trim()) problem(file, `${w}: bug line ${x.bug} is blank`, "study-bug");
           } else if (x.kind === "figure") {
             if (x.caption) checkHtml(`${w} caption`, x.caption);
-            x.items.forEach((it, k) => {
-              const points = it.p ?? [[it.x, it.y], [it.x + (it.w ?? 0), it.y + (it.h ?? 0)]];
-              if (points.some(([px, py]) => px < 0 || py < 0 || px > x.w || py > x.h)) problem(file, `${w} item ${k + 1}: outside the ${x.w} by ${x.h} drawing`, "study-figure");
-            });
+            for (const p of figureProblems(x)) problem(file, `${w} ${p}`, "study-figure");
           } else if (x.kind === "order") {
             if (x.intro) checkHtml(`${w} intro`, x.intro);
             if (x.result) checkHtml(`${w} result`, x.result);

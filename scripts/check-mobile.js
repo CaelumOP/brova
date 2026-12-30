@@ -50,6 +50,11 @@ for (const c of index.courses) for (const ch of c.chapters) {
     pages.push(`${u}#big`, ...[...sections.slice(1).map(s => s.id), "quiz"].map(id => `${u}#ch${ch.chapter}-${id}`));
   }
 }
+for (const c of index.courses) for (const { chapter } of c.past ?? []) { // each past exam question has its own address
+  const { topics } = JSON.parse(await readFile(path.join(SITE, "data", "past", c.code.toLowerCase(), `ch${String(chapter).padStart(2, "0")}.json`), "utf8"));
+  const u = `study/past?${new URLSearchParams({ course: c.code.toLowerCase(), ch: String(chapter) })}`;
+  pages.push(u, `${u}#about`, `${u}#result`, ...topics.flatMap(t => t.questions).map(q => `${u}#${q.id}`));
+}
 // Old links with .html, as people may have bookmarked them: the page tidies the address.
 pages.push("index.html", "exam.html?id=x", `study/chapter.html?course=${index.courses[0].code.toLowerCase()}&ch=${index.courses[0].chapters[0]?.chapter ?? 1}`);
 
@@ -92,6 +97,8 @@ try {
           document.querySelector("#practice :is([data-trall],[data-exall])")?.click();
           look();
         }
+        const past = document.querySelector(".past :is(.opt:not(:disabled), [data-solve])"); // a past question, then its answer
+        if (past) { past.click(); look(); }
         return [...out];
       });
       for (const f of found) problems.push(`${width}px ${url}: ${f}`);

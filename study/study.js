@@ -7,7 +7,7 @@
 (() => {
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/, CH_RE = /^[0-9]{1,2}$/;
 const root = document.documentElement, main = document.getElementById("main");
-const { esc, fmtMath, powers, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter, slideTag, NOT_SLIDES } = window.BrovaStudy;
+const { esc, fmtMath, powers, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter, slideTag, NOT_SLIDES, together, figSvg, stepsBar, menuTop, menuEnd } = window.BrovaStudy;
 const chapterLink = (course, n) => `chapter?${new URLSearchParams({ course, ch: String(n) })}`;
 
 function fail(title, detail) {
@@ -27,9 +27,6 @@ async function start() {
   } catch (e) { fail("Could not load this chapter", e.message); return; }
   try { run(data, index, course); } catch (e) { console.error(e); fail("This chapter could not be displayed", String(e && e.message || e)); }
 }
-
-/* O(n log n) and T(n − 1) stay on one line: no line break at their spaces */
-const together = data => JSON.parse(JSON.stringify(data), (k, v) => typeof v === "string" ? v.replace(/(?:^|[^A-Za-z])[A-Za-zΘΩ]\((?:[^()<>]|\([^()<>]*\)|<\/?(?:su[bp]|i|b)>){1,40}\)/g, m => m[0] + m.slice(1).replace(/ /g, "\u00a0")) : v);
 
 function run(D, INDEX, course) {
 const courseInfo = INDEX && INDEX.courses.find(x => x.code === D.course), STEPS = courseInfo?.studyLayout === "steps";
@@ -248,7 +245,7 @@ function lessonParts(k, seen) {
    What is not the lesson itself waits behind Practice, or in the menu of the top bar. */
 const stepIds = [...Object.keys(c.sec), "quiz"];
 const stepLink = k => `#${c.id}-${k}`;
-let practiceOpen = "", practiceAt = 0, quizAt = null, redoAt = null, menu = null;
+let practiceOpen = "", practiceAt = 0, quizAt = null, redoAt = null, bar = null;
 function stepAt() {
   const h = location.hash.slice(1), m = new RegExp(`^${c.id}-(s\\d+|quiz)(?![a-z0-9])`).exec(h), sl = new RegExp(`^${c.id}-sl(\\d+)$`).exec(h);
   const asked = m ? m[1] : sl ? (D.sections.find(s => s.blocks?.some(b => b.slide === +sl[1])) || {}).id : null;
@@ -304,36 +301,23 @@ function summaryView() { const keys = gfind("");
   ${sourceHTML()}<div class="st-go">${lessonLink("")}</div></section>`; }
 
 /* the top bar says where you are; everything else is in one menu */
-function drawNow() { const el = document.getElementById("now"), bar = document.getElementById("now-bar"); if (!el) return;
+function drawNow() { if (!bar) return;
   let t = full, w = 0; const n = stepIds.length - 1;
   if (curView === "review") { const m = missed().length; t = m ? `${m} to redo` : full; }
   else if (curView === c.id && st.at !== "quiz") { const i = stepIds.indexOf(st.at) + 1; t = `${full} · ${i} of ${n}`; w = i / n; }
   else if (curView === c.id) { const ids = quizOrder(c), i = ids.indexOf(quizAt) + 1; t = st.quiz[c.id] && i ? `Quiz · ${i} of ${ids.length}` : full; w = st.quiz[c.id] ? quizStats(c).done / ids.length : 0; }
-  el.textContent = t; bar.style.width = `${Math.round(w * 100)}%`; }
+  bar.show(t, w); }
 function menuHTML() {
   const at = curView === c.id ? st.at : curView, m = missed().length;
   const link = (id, label, note = "") => `<a class="st-mi${at === id ? " on" : ""}" href="${stepIds.includes(id) ? stepLink(id) : `#${id}`}"${at === id ? ` aria-current="page"` : ""}><span>${esc(label)}</span>${note ? `<small>${note}</small>` : ""}</a>`;
-  return `<div class="st-mh"><a class="btn sm" href="${esc(courseLink)}">All chapters</a><button type="button" class="st-more" data-menu-close aria-label="Close the menu">${ICON_X}</button></div>
+  return `${menuTop(courseLink)}
   <nav aria-label="Sections"><b>${D.label ? esc(c.name) : `${esc(full)}: ${esc(c.name)}`}</b>${Object.entries(c.sec).map(([k, s], i) => link(k, `${i + 1}. ${s.t}`)).join("")}</nav>
   <nav aria-label="More in this chapter">${link("quiz", "Quiz", st.quiz[c.id] ? `${quizStats(c).done} of ${c.quizIds.length}` : "")}${link("rules", D.sheet || "Summary")}${m ? link("review", "Redo the ones I missed", m) : ""}</nav>
-  <div class="row"><button type="button" class="btn sm" data-menu-search>Search</button></div>
-  <button class="st-clear" type="button" data-clear="${c.id}">Clear my answers for this chapter</button>`;
-}
-const ICON_X = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
-const ICON_MORE = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`;
-const themeButton = document.getElementById("modeic"); // the sun and moon button of the top bar: here it stands in the menu
-function openMenu() {
-  if (!menu) { menu = document.createElement("dialog"); menu.className = "st-menu"; menu.setAttribute("aria-label", "Chapter menu"); document.body.append(menu); }
-  menu.innerHTML = menuHTML(); menu.querySelector(".row").append(themeButton); hidePop(); menu.showModal(); menu.querySelector(".st-mi.on")?.scrollIntoView({ block: "nearest" });
+  ${menuEnd(`<button class="st-clear" type="button" data-clear="${c.id}">Clear my answers for this chapter</button>`)}`;
 }
 if (STEPS) {
-  const wrap = document.querySelector(".top .wrap");
-  wrap.insertAdjacentHTML("beforeend", `<span class="st-now" id="now"></span><button type="button" class="st-more" data-menu aria-haspopup="dialog" aria-label="Chapter menu">${ICON_MORE}</button>`);
-  wrap.insertAdjacentHTML("afterend", `<div class="st-line"><i id="now-bar"></i></div>`);
+  bar = stepsBar("Chapter menu", menuHTML, hidePop);
   document.addEventListener("click", e => {
-    if (e.target.closest("[data-menu]")) { openMenu(); return; }
-    if (menu?.open && (e.target === menu || e.target.closest(".st-menu a, [data-menu-close], [data-menu-search]"))) menu.close();
-    if (e.target.closest("[data-menu-search]")) { document.getElementById("search-btn").click(); return; }
     const pr = e.target.closest("[data-practice]");
     if (pr) { const k = pr.dataset.practice, box = document.getElementById("practice");
       if (practiceOpen !== k) { practiceOpen = k; practiceAt = 0; } else if (practiceAt < practiceParts(k).length - 1) practiceAt++; else practiceOpen = "";
@@ -472,29 +456,8 @@ function bugHTML(id) {
   <div class="row"><button class="btn ghost sm" type="button" data-breset="${id}">Hide the answer and try again</button></div>`
   : `${w.length ? `<p class="ofb"><span class="k">Not line ${w[w.length - 1] + 1}.</span> ${esc(x.hint || "That line does not let untrusted data or an unchecked value cause harm. Look again.")}</p>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-bshow="${id}">Show me</button></div>`}</div>`;
 }
-/* ---------- Figure: a slide diagram redrawn from a list of shapes, so it follows the theme ---------- */
-const FLINE = 17;
-function figText(t, x, y, anchor, cls) { const ls = String(t).split("\n");
-  return `<text class="fgt${cls}" x="${x}" y="${y - (ls.length - 1) * FLINE / 2}" text-anchor="${anchor}">${ls.map((l, i) => `<tspan x="${x}" dy="${i ? FLINE : 0}">${esc(l)}</tspan>`).join("")}</text>`; }
-function figHead([x1, y1], [x2, y2]) { const a = Math.atan2(y2 - y1, x2 - x1), at = d => `${(x2 - 9 * Math.cos(a + d)).toFixed(1)},${(y2 - 9 * Math.sin(a + d)).toFixed(1)}`;
-  return `<polygon class="fgh" points="${x2},${y2} ${at(0.42)} ${at(-0.42)}"/>`; }
-function figShape(o) {
-  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, cls = `fgb ${o.look || "plain"}`, label = o.t ? figText(o.t, cx, cy, "middle", "") : "";
-  switch (o.s) {
-    case "box": return `<rect class="${cls}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="2"/>${label}`;
-    case "round": return `<rect class="${cls}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="12"/>${label}`;
-    case "oval": return `<ellipse class="${cls}" cx="${cx}" cy="${cy}" rx="${o.w / 2}" ry="${o.h / 2}"/>${label}`;
-    case "diamond": return `<polygon class="${cls}" points="${cx},${o.y} ${o.x + o.w},${cy} ${cx},${o.y + o.h} ${o.x},${cy}"/>${label}`;
-    case "line": return `<polyline class="fgl${o.dash ? " dash" : ""}${o.faint ? " faint" : ""}" points="${o.p.map(q => q.join(",")).join(" ")}"/>${o.arrow ? figHead(o.p.at(-2), o.p.at(-1)) : ""}${o.arrow === "both" ? figHead(o.p[1], o.p[0]) : ""}`;
-    case "text": return figText(o.t, o.x, o.y, o.a || "middle", o.bold ? " bold" : "");
-    case "start": return `<circle class="fgd" cx="${o.x}" cy="${o.y}" r="7"/>`;
-    case "end": return `<circle class="fgb plain" cx="${o.x}" cy="${o.y}" r="9"/><circle class="fgd" cx="${o.x}" cy="${o.y}" r="5"/>`;
-    case "actor": return `<path class="fgl" d="M${o.x} ${o.y + 10}v14m-10 -9h20m-10 9l-8 12m8 -12l8 12"/><circle class="fgb plain" cx="${o.x}" cy="${o.y + 5}" r="5"/>`;
-    default: return "";
-  }
-}
 function figureHTML(id) { const x = EXTRA[id];
-  return `<div class="fig" id="${id}">${head("Diagram", x.title, x)}<div class="tscroll" tabindex="0" role="group" aria-label="${esc(x.title)}"><svg role="img" aria-label="${esc(x.alt)}" width="${x.w}" height="${x.h}" viewBox="0 0 ${x.w} ${x.h}">${x.items.map(figShape).join("")}</svg></div>${x.caption ? T(x.caption) : ""}</div>`; }
+  return `<div class="fig" id="${id}">${head("Diagram", x.title, x)}<div class="tscroll" tabindex="0" role="group" aria-label="${esc(x.title)}">${figSvg(x)}</div>${x.caption ? T(x.caption) : ""}</div>`; }
 const XRENDER = { bug: bugHTML, figure: figureHTML, example: exampleHTML, trace: traceHTML, tool: id => EXTRA[id].tool === "matrix" ? matrixHTML(id) : toolHTML(id), sort: sortHTML, order: orderHTML };
 const MASTER_PRESETS = [[2, 2, 1], [5, 2, 2], [2, 2, 2], [8, 2, 2], [7, 2, 2], [1, 2, 0]];
 function toolHTML(id) {
@@ -696,7 +659,7 @@ document.addEventListener("click", e => {
   const cl = e.target.closest("[data-clear]"); if (cl) { const chObj = CH.find(x => x.id === cl.dataset.clear), n = chStats(chObj).done;
     if (!n) { cl.textContent = "Nothing to clear yet"; return; }
     if (!cl.dataset.armed) { cl.dataset.armed = 1; cl.classList.add("warn"); cl.textContent = `Tap again to clear ${n} answer${n === 1 ? "" : "s"}`; setTimeout(() => { if (cl.isConnected && cl.dataset.armed) { delete cl.dataset.armed; cl.classList.remove("warn"); cl.textContent = "Clear my answers for this chapter"; } }, 5000); return; }
-    forget([...chObj.secIds, ...chObj.quizIds]); srsForgetChapter(course, D.chapter); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); quizAt = redoAt = null; practiceOpen = ""; menu?.close(); save(); render(); scrollTo(0, 0); return; }
+    forget([...chObj.secIds, ...chObj.quizIds]); srsForgetChapter(course, D.chapter); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); quizAt = redoAt = null; practiceOpen = ""; bar?.close(); save(); render(); scrollTo(0, 0); return; }
   if (e.target.closest("[data-mix]")) { Object.keys(st.a).filter(k => k.startsWith("r-")).forEach(k => delete st.a[k]); Object.keys(st.ord).filter(k => k.startsWith("r-")).forEach(k => delete st.ord[k]);
     const m = missed(), rest = mix(Object.keys(Q).filter(i => !m.includes(i))); st.rv = mix([...m, ...rest.slice(0, Math.max(4, 10 - m.length))]); save(); render(); scrollTo(0, 0); }
 });

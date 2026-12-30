@@ -54,6 +54,9 @@ Each chapter is one file, `data/study/<course>/chNN.json` (for example
 exams. The format and the reasons the study pages look and work differently from the exam
 pages are in [`docs/designs/study.md`](docs/designs/study.md).
 
+Questions from past exams are in `data/past/<course>/chNN.json`. They show under the chapters on the course page, one
+question at a time ([format](docs/designs/study.md#past-exam-questions)).
+
 ## Add a course or semester
 
 1. Edit [`data/config.json`](data/config.json): add the course (`code`, `semester`,

@@ -23,7 +23,7 @@ const fmtMath = s => esc(s).replace(/\[(-?[0-9a-zA-Z]+(?:[ \t]+-?[0-9a-zA-Z]+)+(
   return `<span class="mat" aria-label="${esc(m)}">${rows.map(cells => `<span class="mat-r">${cells.map(c => `<span>${c}</span>`).join("")}</span>`).join("")}</span>`;
 });
 /* maths typed in a plain field: n^(log_b a), 2^k, x_i and T_best(n) get real powers and indexes (after esc) */
-const powers = h => h.replace(/(log|(?:^|[^A-Za-z])[A-Za-zΣ])_([A-Za-z0-9]+)/g, "$1<sub>$2</sub>")
+const powers = h => h.replace(/(log|(?:^|[^A-Za-z])[A-Za-zΣ≤])_([A-Za-z0-9]+)/g, "$1<sub>$2</sub>")
   .replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g, "<sup>$1</sup>").replace(/\^([0-9]+(?:\.[0-9]+)?|[A-Za-z]+)/g, "<sup>$1</sup>");
 /* Safe post-escape formatter for glossary & term cards: superscripts and clear math fractions only,
    strictly leaving protocol/prose slashes like TCP/IP, SSL/TLS, HTTP/1.1, GET/POST untouched. */
@@ -80,6 +80,9 @@ const toQ = j => ({ q: j.question, c: j.code, x: j.explanation, h: j.hints || []
 /* "Slide 14": the words next to it are the lecturer's own, from that slide */
 const slideTag = (href, n) => `<a class="sl-n" href="${esc(href)}">Slide ${n}</a>`;
 const NOT_SLIDES = `<span class="nfs">Not from the slides</span>`;
+
+/* O(n log n) and T(n − 1) stay on one line: no line break at their spaces */
+const together = data => JSON.parse(JSON.stringify(data), (k, v) => typeof v === "string" ? v.replace(/(?:^|[^A-Za-z])[A-Za-zΘΩ]\((?:[^()<>]|\([^()<>]*\)|<\/?(?:su[bp]|i|b)>){1,40}\)/g, m => m[0] + m.slice(1).replace(/ /g, "\u00a0")) : v);
 
 async function getJson(url, { cache = "no-cache" } = {}) {
   let r;
@@ -151,6 +154,50 @@ function makeQuiz({ st, Q, save, isRecall = () => false, slideHref = () => "#", 
   }
   return { ensureOrders, qHTML, revealOpts: id => revealedOpts.add(id), clearRevealed: () => revealedOpts.clear() };
 }
+
+/* ---------- Figure: a slide diagram redrawn from a list of shapes, so it follows the theme ---------- */
+const FLINE = 17;
+function figText(t, x, y, anchor, cls) { const ls = String(t).split("\n");
+  return `<text class="fgt${cls}" x="${x}" y="${y - (ls.length - 1) * FLINE / 2}" text-anchor="${anchor}">${ls.map((l, i) => `<tspan x="${x}" dy="${i ? FLINE : 0}">${esc(l)}</tspan>`).join("")}</text>`; }
+function figHead([x1, y1], [x2, y2]) { const a = Math.atan2(y2 - y1, x2 - x1), at = d => `${(x2 - 9 * Math.cos(a + d)).toFixed(1)},${(y2 - 9 * Math.sin(a + d)).toFixed(1)}`;
+  return `<polygon class="fgh" points="${x2},${y2} ${at(0.42)} ${at(-0.42)}"/>`; }
+function figShape(o) {
+  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, cls = `fgb ${o.look || "plain"}`, label = o.t ? figText(o.t, cx, cy, "middle", "") : "";
+  switch (o.s) {
+    case "box": return `<rect class="${cls}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="2"/>${label}`;
+    case "round": return `<rect class="${cls}" x="${o.x}" y="${o.y}" width="${o.w}" height="${o.h}" rx="12"/>${label}`;
+    case "oval": return `<ellipse class="${cls}" cx="${cx}" cy="${cy}" rx="${o.w / 2}" ry="${o.h / 2}"/>${label}`;
+    case "diamond": return `<polygon class="${cls}" points="${cx},${o.y} ${o.x + o.w},${cy} ${cx},${o.y + o.h} ${o.x},${cy}"/>${label}`;
+    case "line": return `<polyline class="fgl${o.dash ? " dash" : ""}${o.faint ? " faint" : ""}${o.look ? ` ${o.look}` : ""}" points="${o.p.map(q => q.join(",")).join(" ")}"/>${o.arrow ? figHead(o.p.at(-2), o.p.at(-1)) : ""}${o.arrow === "both" ? figHead(o.p[1], o.p[0]) : ""}`;
+    case "text": return figText(o.t, o.x, o.y, o.a || "middle", o.bold ? " bold" : "");
+    case "start": return `<circle class="fgd" cx="${o.x}" cy="${o.y}" r="7"/>`;
+    case "end": return `<circle class="fgb plain" cx="${o.x}" cy="${o.y}" r="9"/><circle class="fgd" cx="${o.x}" cy="${o.y}" r="5"/>`;
+    case "actor": return `<path class="fgl" d="M${o.x} ${o.y + 10}v14m-10 -9h20m-10 9l-8 12m8 -12l8 12"/><circle class="fgb plain" cx="${o.x}" cy="${o.y + 5}" r="5"/>`;
+    default: return "";
+  }
+}
+const figSvg = x => `<svg role="img" aria-label="${esc(x.alt)}" width="${x.w}" height="${x.h}" viewBox="0 0 ${x.w} ${x.h}">${x.items.map(figShape).join("")}</svg>`;
+
+const ICON_X = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+const ICON_MORE = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`;
+/* The thin top bar of the one-at-a-time pages: where you are, a line for how far, and one menu.
+   `menuHTML` is asked again each time the menu opens. The theme button stands in the menu. */
+function stepsBar(label, menuHTML, beforeOpen = () => {}) {
+  const wrap = document.querySelector(".top .wrap"), themeButton = document.getElementById("modeic"), menu = document.createElement("dialog");
+  wrap.insertAdjacentHTML("beforeend", `<span class="st-now" id="now"></span><button type="button" class="st-more" data-menu aria-haspopup="dialog" aria-label="${esc(label)}">${ICON_MORE}</button>`);
+  wrap.insertAdjacentHTML("afterend", `<div class="st-line"><i id="now-bar"></i></div>`);
+  menu.className = "st-menu"; menu.setAttribute("aria-label", label); document.body.append(menu);
+  document.addEventListener("click", e => {
+    if (e.target.closest("[data-menu]")) { menu.innerHTML = menuHTML(); menu.querySelector(".row").append(themeButton); beforeOpen(); menu.showModal(); menu.querySelector(".st-mi.on")?.scrollIntoView({ block: "nearest" }); return; }
+    if (menu.open && (e.target === menu || e.target.closest(".st-menu a, [data-menu-close], [data-menu-search]"))) menu.close();
+    if (e.target.closest("[data-menu-search]")) document.getElementById("search-btn").click();
+  });
+  return { close: () => menu.close(), show(text, share) { document.getElementById("now").textContent = text; document.getElementById("now-bar").style.width = `${Math.round(share * 100)}%`; } };
+}
+/* the top of that menu, and its end: search, the theme, and clearing the answers */
+const menuTop = courseHref => `<div class="st-mh"><a class="btn sm" href="${esc(courseHref)}">All chapters</a><button type="button" class="st-more" data-menu-close aria-label="Close the menu">${ICON_X}</button></div>`;
+const menuEnd = clear => `<div class="row"><button type="button" class="btn sm" data-menu-search>Search</button></div>
+  ${clear}`;
 
 document.addEventListener("click", e => {
   const sm = e.target.closest("[data-setmode]"); if (sm) setMode(sm.dataset.setmode);
@@ -399,5 +446,5 @@ function fitWide(box) {
 const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
 initStudySearch();
 
-return { esc, fmtMath, powers, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, slideTag, NOT_SLIDES, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
+return { esc, fmtMath, powers, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, slideTag, NOT_SLIDES, together, codeHTML, figSvg, stepsBar, menuTop, menuEnd, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
 })();
