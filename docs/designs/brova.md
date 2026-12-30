@@ -172,7 +172,7 @@ Letter keys map by position: `"A"` is `options[0]`, `"B"` is `options[1]`, and s
 config.json
 ├── semesters: [{ id, name, startsAt? }]     oldest first; the last one that has started is current,
 │                                            the ones before it are in the Archive
-└── courses:   [{ code, semester?, name: { en, ar }, finalChapters? }]  display order inside a semester
+└── courses:   [{ code, semester?, name: { en, ar }, finalChapters?, studyLayout? }]  display order inside a semester
 ```
 
 | id | name |

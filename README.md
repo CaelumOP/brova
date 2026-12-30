@@ -64,8 +64,9 @@ pages are in [`docs/designs/study.md`](docs/designs/study.md).
    [`prompts/generate-exam.md`](prompts/generate-exam.md). A test fails until you do.
 
 A course with no chapters or exams shows as "No chapters yet". A course's optional
-`finalChapters` lists the chapters its final covers. To preview a later date, add
-`?asOf=YYYY-MM-DD` to the home page address.
+`finalChapters` lists the chapters its final covers, and `"studyLayout": "steps"` shows its
+chapters [one section at a time](docs/designs/study.md#one-section-at-a-time). To preview a
+later date, add `?asOf=YYYY-MM-DD` to the home page address.
 
 ## Check locally
 

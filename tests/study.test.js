@@ -88,6 +88,24 @@ test("checks figures", async (t) => {
   assert.deepEqual(problems.map((p) => p.rule).sort(), ["study-figure", "study-figure", "unknown-term"]);
 });
 
+test("a drawing can have its own place in a section's text", async (t) => {
+  const root = await mkdtemp(path.join(os.tmpdir(), "brova-study-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = path.join(root, "data", "study", "sec3204");
+  await mkdir(dir, { recursive: true });
+  const good = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch04.json"), "utf8"));
+  const at = good.sections.findIndex((s) => s.html && (s.extras ?? []).filter((x) => x.kind === "figure").length === 1);
+  const rules = async (places) => {
+    const ch = structuredClone(good);
+    ch.sections[at].html += places;
+    await writeFile(path.join(dir, "ch04.json"), JSON.stringify(ch));
+    return (await validateStudy({ root, config })).problems.map((p) => p.rule);
+  };
+  assert.deepEqual(await rules('<div class="draw"></div>'), []);
+  assert.deepEqual(await rules('<div class="draw">text</div>'), ["study-figure"]);
+  assert.deepEqual(await rules('<div class="draw"></div><div class="draw"></div>'), ["study-figure"]);
+});
+
 test("htmlProblems rejects tags, attributes, stray brackets and bare ampersands", () => {
   assert.deepEqual(htmlProblems("<script>x</script>"), ["tag <script> is not allowed", "tag <script> is not allowed"]);
   assert.match(htmlProblems('<p onclick="x">a</p>')[0], /has attributes/);
@@ -171,6 +189,9 @@ test("builds the study pages and their index", async (t) => {
     onDisk.push([dir.toUpperCase(), files.map((file) => Number(file.slice(2, 4)))]);
   }
   assert.deepEqual(index.courses.map((c) => [c.code, c.chapters.map((ch) => ch.chapter)]), onDisk);
+  // A course that asks for one section at a time says so in the index, where the page reads it.
+  const steps = (cs) => cs.filter((c) => c.studyLayout === "steps").map((c) => c.code).sort();
+  assert.deepEqual(steps(index.courses), steps(config.courses));
 
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
