@@ -42,7 +42,7 @@ limited to the `study/` folder:
     picture, and term labels.
   * Those HTML fields are checked at build time by `validate-study.js`: only `p b strong i em
     sup sub br table thead tbody tr td th ul ol li code span div pre` are allowed, with no
-    attributes except `class="flow"`, `class="eq"` or `class="note"` on a `div`; no stray `<` or `>`; no bare `&`; every
+    attributes except `class="flow"`, `class="eq"`, `class="note"` or `class="draw"` on a `div`; no stray `<` or `>`; no bare `&`; every
     tag closed; and every `{term}` must be in the chapter's glossary.
   * The `course` and `ch` URL parameters must match fixed patterns before they're used in a
     fetch path.
@@ -256,10 +256,15 @@ sort, order and case study pieces and add one more:
 ```
 
 A figure's shapes are `box`, `round`, `oval` and `diamond` (with optional text `t` and `look`
-`plain`, `soft` or `frame`), `line` (2 to 8 points, `arrow` `end` or `both`, `dash`), `text` (`a` is
+`plain`, `soft` or `frame`), `line` (2 to 8 points, `arrow` `end` or `both`, `dash`, or `faint` for a guide line), `text` (`a` is
 `start`, `middle` or `end`; `\n` starts a new line), and the UML signs `actor`, `start` and `end`.
 Units are pixels at full size. The build checks that no shape leaves the drawing (rule
 `study-figure`).
+
+A drawing comes after the text of its section. To put it inside the text, write an empty
+`<div class="draw"></div>` where it belongs: the first one takes the section's first figure, the
+second one the second. The build rejects one with text in it, and more of them than drawings (also
+`study-figure`). Extras are saved by their place in `extras`, so add new ones at the end.
 
 `fix` is optional: when the source explains the fix only in words, leave it out and the page shows
 `fixWhy` under "How to fix it".
@@ -272,6 +277,30 @@ glossary term. Every field that is not HTML (questions, answers, cues, titles, h
 glossary text) is shown exactly as written, so type `"`, `&` and `<` themselves: the build rejects
 `&quot;`, `<sup>` and the like there (rule `study-entity`), unless the text is about encoding or tags. Content rule as for SEC3104: only the course material, every quiz question multiple
 choice, and every wrong option says why it is wrong.
+
+## One section at a time
+
+A course with `"studyLayout": "steps"` in `data/config.json` (CS3019) shows one section of a chapter
+and nothing else, because a whole chapter on one page put too many things in front of someone who is
+studying: the first phone screen alone had about 28 things to tap. Nothing is left out, it waits
+until it is asked for.
+
+- **The top bar** has the way home, the place in the chapter ("Chapter 7 · 3 of 10") and one menu.
+  The menu holds the sections, the quiz, the rules, the review, the glossary, the big picture with
+  its map, search, the theme and "Clear my answers".
+- **Under the text are two buttons.** *Practice* opens the section's drills, quick check and recall
+  question. *Next* goes on. Drawings are part of the text.
+- **The quiz** asks one question at a time. The button for the next one appears with the answer.
+- **Each step has its own address** (`#ch7-s2`, `#ch7-quiz`), so the phone's Back button goes to the
+  step before. A link without one opens the step the reader was on, and an old link to a drill opens
+  its section.
+- **The file, the ids and the saved answers are the same** as in the long page, so a course can
+  change its layout at any time. `study.js` reads the setting from `data/study/index.json`; without
+  that file it falls back to the long page.
+- **Keep a section to about two phone screens.** A longer one is better as two sections. New
+  sections get new ids and may stand anywhere in the list; an id that is published never changes.
+
+`npm run check:mobile` opens every step at every width, with its practice open.
 
 ## Addresses and links
 

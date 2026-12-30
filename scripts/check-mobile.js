@@ -45,6 +45,10 @@ for (const c of index.courses) {
 for (const c of index.courses) for (const ch of c.chapters) {
   const u = `study/chapter?${new URLSearchParams({ course: c.code.toLowerCase(), ch: String(ch.chapter) })}`;
   pages.push(u, `${u}#rules`, `${u}#review`, `${u}#glossary`);
+  if (c.studyLayout === "steps") { // one section at a time: each one has its own address
+    const { sections } = JSON.parse(await readFile(path.join(SITE, "data", "study", c.code.toLowerCase(), `ch${String(ch.chapter).padStart(2, "0")}.json`), "utf8"));
+    pages.push(`${u}#big`, ...[...sections.slice(1).map(s => s.id), "quiz"].map(id => `${u}#ch${ch.chapter}-${id}`));
+  }
 }
 // Old links with .html, as people may have bookmarked them: the page tidies the address.
 pages.push("index.html", "exam.html?id=x", `study/chapter.html?course=${index.courses[0].code.toLowerCase()}&ch=${index.courses[0].chapters[0]?.chapter ?? 1}`);
@@ -61,7 +65,7 @@ try {
       if (hash) await page.evaluate(h => { location.hash = h; }, hash);
       await page.waitForFunction(() => !/Loading…/.test(document.getElementById("main")?.textContent || ""));
       await page.waitForTimeout(50);
-      await page.evaluate(() => document.querySelectorAll(".cue").forEach(c => c.classList.add("open")));
+      await page.evaluate(() => { document.querySelector("[data-practice]")?.click(); document.querySelectorAll(".cue").forEach(c => c.classList.add("open")); });
       const found = await page.evaluate(() => {
         const out = [], W = document.documentElement.clientWidth;
         const label = el => `<${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? ` class="${el.className}"` : ""}> "${el.textContent.trim().replace(/\s+/g, " ").slice(0, 60)}"`;

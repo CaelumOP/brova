@@ -17,7 +17,7 @@ const SLIDES_DIR = "data/slides";
 const COURSE_DIR = /^[a-z]{2,5}[0-9]{3,5}$/;
 const FILE_NAME = /^ch([0-9]{2})\.json$/;
 const ALLOWED_TAGS = new Set(["p", "b", "strong", "i", "em", "sup", "sub", "br", "table", "thead", "tbody", "tr", "td", "th", "ul", "ol", "li", "code", "span", "div", "pre"]);
-const DIV_CLASSES = new Set(["flow", "eq", "note"]);
+const DIV_CLASSES = new Set(["flow", "eq", "note", "draw"]);
 const TERM = /\{([^{}|]+)(?:\|([^{}]+))?\}/g;
 
 // Returns a list of problems with the markup in `html` (empty when it is fine).
@@ -38,7 +38,7 @@ export function htmlProblems(html) {
       continue;
     }
     const cls = /^class="([a-z]+)"$/.exec(a);
-    if (a && !(name === "div" && cls && DIV_CLASSES.has(cls[1]))) out.push(`<${name}> has attributes "${a}" (only <div class="flow|eq|note"> may)`);
+    if (a && !(name === "div" && cls && DIV_CLASSES.has(cls[1]))) out.push(`<${name}> has attributes "${a}" (only <div class="flow|eq|note|draw"> may)`);
     if (name !== "br") stack.push(name);
   }
   if (stack.length) out.push(`unclosed tag <${stack.at(-1)}>`);
@@ -162,6 +162,9 @@ export async function validateStudy({ root, config }) {
         ids.add(s.id);
         if (s.blocks) checkBlocks(where, s.blocks);
         else checkHtml(where, s.html);
+        const places = [...(s.html ?? "").matchAll(/<div class="draw">(<\/div>)?/g)];
+        if (places.some((m) => !m[1])) problem(file, `${where}: <div class="draw"> must stay empty, the drawing goes into it`, "study-figure");
+        if (places.length > (s.extras ?? []).filter((x) => x.kind === "figure").length) problem(file, `${where}: more places for a drawing than drawings`, "study-figure");
         checkQuestion(`${where} check`, s.check);
         (s.extras ?? []).forEach((x, j) => {
           const w = `${where} extra ${j + 1}`;
@@ -247,6 +250,7 @@ export async function validateStudy({ root, config }) {
           name: c.name,
           ...(archivedAt ? { archivedAt } : {}),
           ...(Array.isArray(c.finalChapters) && c.finalChapters.length ? { finalChapters: c.finalChapters } : {}),
+          ...(c.studyLayout ? { studyLayout: c.studyLayout } : {}),
           chapters: chapters
             .filter((ch) => ch.course === c.code)
             .map(({ data }) => ({ chapter: data.chapter, ...(data.label ? { label: data.label } : {}), title: data.title, short: data.short, ...(data.minutes ? { minutes: data.minutes } : {}), sections: data.sections.length, questions: data.sections.length + data.quiz.length }))

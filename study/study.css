@@ -1322,6 +1322,7 @@ button.cl:hover { background: var(--accent-soft); border-left-color: var(--accen
 .fgb.frame { fill: none; }
 .fgl { fill: none; stroke: var(--ink-2); stroke-width: 1.3; }
 .fgl.dash { stroke-dasharray: 5 4; }
+.fgl.faint { stroke: var(--border-strong, var(--border)); stroke-width: 1; }
 .fgh, .fgd { fill: var(--ink-2); }
 .fgt { fill: var(--ink); font: 400 13px var(--font-sans); dominant-baseline: central; }
 .fgt.bold { font-weight: 600; }
@@ -1330,6 +1331,9 @@ button.cl:hover { background: var(--accent-soft); border-left-color: var(--accen
 .eq table {
   display: inline-table;
   width: auto;
+  border-collapse: separate; /* a collapsed border was cut off, so the matrix had no bars */
+  border-spacing: 0;
+  overflow: visible;
   margin: 0 var(--s2);
   vertical-align: middle;
   background: none;
@@ -1967,3 +1971,109 @@ math.mml mfrac { padding-inline: 2px; }
 .fb .from p { margin: var(--s1) 0 0; color: var(--ink); }
 .rule .sl:not(:last-child) { margin-bottom: var(--s4); }
 @media print { .sl, .xt, .fix { break-inside: avoid; } }
+
+/* ---- One step at a time (config.json, "studyLayout": "steps"): the lesson and nothing else ---- */
+:root[data-layout="wait"] .top .wrap > :not(.home) { visibility: hidden; }
+:root[data-layout="steps"] .top { border-bottom: 0; }
+:root[data-layout="steps"] .top .wrap > :is(.tabs, .search-btn, .seg, .modeic) { display: none; }
+:root[data-layout="steps"] .top .wrap > :is(.home, .st-more) { flex: 0 0 56px; }
+.st-now {
+  flex: 1;
+  text-align: center;
+  font: 500 14px/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.st-more {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-ctl);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.st-more:hover { background: var(--raised); }
+.st-line { height: 2px; background: var(--border); }
+.st-line i { display: block; width: 0; height: 100%; background: var(--accent); transition: width var(--dur-mid) var(--ease); }
+
+.st-one { margin: 0; padding: var(--s6) 0 0; border: 0; font-size: 16.5px; }
+.st-one h1 { margin: 0 0 var(--s4); font-size: clamp(25px, 4vw, 30px); }
+.st-one h1:focus { outline: none; }
+.st-one .q { padding: 0; border: 0; }
+.st-one > .q .qq { font-size: 19px; line-height: 1.45; }
+.st-sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.st-go { display: flex; gap: var(--s3); margin: var(--s8) 0 var(--s6); }
+.st-go .btn { flex: 1 0 auto; min-height: 50px; font-size: 16px; text-decoration: none; white-space: nowrap; }
+.st-go .btn.fill { flex-grow: 3; }
+.st-go .btn[hidden] { display: none; }
+.st-practice { scroll-margin-top: 72px; padding-top: var(--s4); }
+:root[data-layout="steps"] :is(#main .term, .dot) { text-decoration: underline solid var(--border-strong); text-decoration-thickness: 1px; }
+:root[data-layout="steps"] h1 + .meta { display: none; }
+:root[data-layout="steps"] .fig { margin: var(--s2) 0 var(--s4); padding: 0; border: 0; background: none; }
+:root[data-layout="steps"] .fig .xhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the text and the caption introduce it */
+:root[data-layout="steps"] .fig svg { max-width: 100%; height: auto; }
+/* formulas, code and four-column tables fit a phone without scrolling sideways */
+:root[data-layout="steps"] .eq:not(:has(table)) { white-space: normal; text-wrap: balance; }
+:root[data-layout="steps"] :is(sup, sub) { white-space: nowrap; }
+@media (max-width: 440px) {
+  :root[data-layout="steps"] .st-one :is(th, td) { padding-inline: 7px; }
+  :root[data-layout="steps"] .st-one table:has(tr > :nth-child(4)) { font-size: 13px; }
+}
+@media (max-width: 380px) {
+  :root[data-layout="steps"] .st-one pre { font-size: 12px; }
+  :root[data-layout="steps"] .st-one table:has(tr > :nth-child(4)) { font-size: 12.5px; }
+  :root[data-layout="steps"] .st-one table:has(tr > :nth-child(4)) :is(th, td) { padding-inline: 5px; }
+  :root[data-layout="steps"] .st-one table:has(tr > :nth-child(6)) :is(th, td) { padding-inline: 4px; }
+}
+
+.st-menu {
+  width: min(420px, 100vw);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: var(--s3) var(--s4) calc(var(--s6) + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-left: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.st-menu::backdrop { background: rgba(0, 0, 0, 0.55); }
+.st-mh { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; }
+.st-mh b { font-weight: 500; font-size: 16px; line-height: 1.35; }
+.st-mh .st-more { flex: none; margin-right: calc(var(--s2) * -1); }
+.st-menu nav { padding: var(--s2) 0; border-top: 1px solid var(--border); }
+.st-menu .st-mh + nav { margin-top: var(--s2); }
+.st-mi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 44px;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-ctl);
+  color: var(--ink-2);
+  font-size: 15px;
+  line-height: 1.35;
+  text-decoration: none;
+}
+.st-mi:hover { background: var(--raised); color: var(--ink); }
+.st-mi.on { background: var(--raised); color: var(--ink); font-weight: 500; }
+.st-mi small { flex: none; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.st-menu .row { margin: 0 0 var(--s3); padding-top: var(--s4); border-top: 1px solid var(--border); }
+.st-menu .row .btn, .st-menu .seg button { min-height: 40px; text-decoration: none; }
+.st-menu .seg { display: inline-flex; padding: 0; border: 1px solid var(--border-strong); }
+@media (prefers-reduced-motion: no-preference) {
+  .st-menu[open] { animation: st-in var(--dur-mid) var(--ease); }
+  @keyframes st-in { from { transform: translateX(24px); opacity: 0; } }
+}
+@media print { .st-line, .st-go, .st-menu { display: none; } }
