@@ -136,15 +136,27 @@ The file name is the exam ID: `data/exams/<id>.json`. The ID must match `EXAM_ID
 ├── course: a course code listed in config.json (e.g. "SEC3302")
 ├── semester: a semester id listed in config.json (e.g. "first-2026-27")
 ├── group: optional "doctor": a lecturer's own questions. Listed under "Doctor's questions" on
-│          the course page after the chapters, in file-name order, and not counted as a mock exam
+│          the course page after the chapters, in file-name order, and not counted as a mock exam.
+│          "past": past exam questions of one chapter, listed right under the chapters. Its title
+│          starts with "Chapter N "
+├── math: optional true: x_1 and n^2 in the text get real index numbers and powers
+├── sources: optional { about, papers: { name: text } }, "Where the questions come from" in the header
 ├── description: string (may be empty)
 ├── date: "YYYY-MM-DD" (orders exams within a course, newest first)
 └── questions: array, at least 1. A question's number is its 1-based position.
     └── question
         ├── type: "mc" | "tf" | "multi" | "match" | "order" | "open"
         ├── topic: non-empty string (reuse the exact same string for the same topic)
+        ├── source: optional, where the question was ("Paper A, question 28")
         ├── intro: optional heading or instruction shown above the question
         ├── question: non-empty string
+        ├── note: optional remark under the question; answerNote: the same under the explanation
+        ├── show: optional tables and drawings under the question; answerShow: the same under the
+        │         explanation. A list of { html } (only p, b, i, em, sub, sup, br, table, tr, th, td) and
+        │         { figure: { alt, w, h, items } } (the shapes of study.md). js/rich.js builds them with
+        │         el(). In a table, <b> alone in a cell marks it and <em> marks the cell it comes from
+        ├── fixedOrder: optional true: the options are never mixed, because an explanation or an
+        │         option depends on their places
         ├── highlight: optional part of the question text to mark
         ├── image: optional { src, alt }; src is a .png file name in data/exam-images/
         ├── code: optional non-empty string (shown as a left-to-right monospace block)

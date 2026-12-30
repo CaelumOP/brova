@@ -70,12 +70,12 @@ const archiveLink = () => withAsOf("./?view=archive");
 const courseLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code })}`);
 const courseAllLink = (code) => withAsOf(`./?${new URLSearchParams({ course: code, view: "all" })}`);
 // The doctor's own question sets are exam files with "group": "doctor". They get their own
-// section on the course page, after the chapters, and are not counted as mock exams.
+// section on the course page, after the chapters, and are not counted as mock exams. Neither are
+// the past exam questions, "group": "past".
 const examsOf = (manifest, code) => manifest.exams.filter((e) => e.course === code && !e.group);
 const doctorSetsOf = (manifest, code) => manifest.exams.filter((e) => e.course === code && e.group === "doctor");
 const examLink = (id) => `exam?${new URLSearchParams({ id })}`;
 const chapterLink = (code, n) => `study/chapter?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
-const pastLink = (code, n) => `study/past?${new URLSearchParams({ course: code.toLowerCase(), ch: String(n) })}`;
 const practiceLink = (code, mode) => {
   const qs = new URLSearchParams({ course: code.toLowerCase() });
   if (mode) qs.set("mode", mode);
@@ -84,7 +84,6 @@ const practiceLink = (code, mode) => {
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const studyCourseOf = (study, code) => study?.courses?.find((c) => c.code === code) ?? null;
 const chaptersOf = (study, code) => studyCourseOf(study, code)?.chapters ?? [];
-const pastOf = (study, code) => studyCourseOf(study, code)?.past ?? [];
 
 function progressBar(percent) {
   const fill = el("span", { class: "bar-fill" });
@@ -204,10 +203,7 @@ function isValidLastVisit(last, manifest, study) {
       const ch = Number(u.searchParams.get("ch"));
       return chaptersOf(study, code).some((c) => c.chapter === ch);
     }
-    if (/\/study\/past(\.html)?$/.test(p)) {
-      const code = (u.searchParams.get("course") || "").toUpperCase();
-      return pastOf(study, code).some((c) => c.chapter === Number(u.searchParams.get("ch")));
-    }
+    if (/\/study\/past$/.test(p)) return false; // a page that moved to the exam page
     if (/\/study\/practice(\.html)?$/.test(p)) {
       const code = (u.searchParams.get("course") || "").toUpperCase();
       return chaptersOf(study, code).length > 0;
@@ -562,8 +558,8 @@ function renderCourse(manifest, study, course, state) {
       el("p", { class: "block-note" }, "Chapter summary, quick checks, margin term explanations, glossary and quiz"),
       el("ul", { class: "ledger chapter-ledger" }, shown.map((ch) => el("li", {}, chapterRow(course.code, ch))))));
 
-    const past = pastOf(study, course.code);
-    if (past.length) blocks.push(pastSection(course.code, past, chapters, finalSet));
+    const past = manifest.exams.filter((e) => e.course === course.code && e.group === "past");
+    if (past.length) blocks.push(pastSection(past, finalSet));
 
     blocks.push(el("section", {
       class: `course-block${workbenchCards.length > 1 ? " workbench-grid" : ""}`,
@@ -605,27 +601,15 @@ function renderCourse(manifest, study, course, state) {
   renderBadges(manifest);
 }
 
-// Questions from past exams, one row per chapter, right under the chapters.
-function pastSection(code, past, chapters, finalSet) {
-  const none = [...(finalSet ?? [])].filter((n) => !past.some((p) => p.chapter === n));
-  const rows = past.map((p) => {
-    let done = [];
-    try { done = Object.values(JSON.parse(localStorage.getItem(`brova-past:${code.toLowerCase()}:ch${String(p.chapter).padStart(2, "0")}`))?.a ?? {}); } catch { /* nothing saved */ }
-    return el("li", {}, el("a", { class: "ledger-row chapter-row", href: pastLink(code, p.chapter) },
-      el("span", { class: "chapter-idx" }, String(p.chapter).padStart(2, "0")),
-      el("span", { class: "chapter-info" },
-        el("span", { class: "chapter-title" }, chapters.find((c) => c.chapter === p.chapter)?.title ?? `Chapter ${p.chapter}`),
-        el("span", { class: "row-meta" }, plural(p.questions, "question"))),
-      el("span", { class: "chapter-side" }, done.length
-        ? rowProgress(done.filter((a) => a?.ok).length, done.length, p.questions)
-        : icon("arrow-right", 16))));
-  });
+// Questions from past exams, one quiz per chapter ("group": "past"), right under the chapters.
+function pastSection(sets, finalSet) {
+  const none = [...(finalSet ?? [])].filter((n) => !sets.some((set) => set.title.startsWith(`Chapter ${n} `)));
   return el("section", { class: "course-block", id: "past" },
     el("div", { class: "section-head" },
       el("h2", {}, "Past exam questions"),
-      el("span", { class: "section-count" }, plural(past.reduce((n, p) => n + p.questions, 0), "question"))),
+      el("span", { class: "section-count" }, plural(sets.reduce((n, set) => n + set.questionCount, 0), "question"))),
     el("p", { class: "block-note" }, `From old papers, quizzes and tutorials of this course${none.length ? `. None of them asks about chapter ${none.join(" or ")}` : ""}`),
-    el("ul", { class: "ledger chapter-ledger" }, rows));
+    el("ul", { class: "ledger exam-ledger" }, sets.map((set) => el("li", {}, examRow(set)))));
 }
 
 function doctorSection(sets) {
@@ -678,7 +662,7 @@ function examRow(exam) {
     el("span", { class: "exam-info" },
       el("span", { class: "chapter-title" }, exam.title),
       exam.description ? el("span", { class: "row-desc" }, exam.description) : null,
-      el("span", { class: "row-meta" }, [`${exam.questionCount} questions`, ...(exam.group ? [] : exam.topics)].join(" · "))),
+      el("span", { class: "row-meta" }, [`${exam.questionCount} questions`, ...(exam.group === "doctor" ? [] : exam.topics)].join(" · "))),
     el("span", { class: "exam-side" },
       el("span", { class: "card-badge" }),
       el("span", { class: "bar card-bar", hidden: true }, el("span", { class: "bar-fill" }))));

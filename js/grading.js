@@ -19,7 +19,7 @@ export function namesOptionPlace({ explanation, code }) {
 const PLACE_OPTION = /\b[Oo]f [Tt]he [Aa]bove\b|\b[A-F] (?:and|or|nor) [A-F]\b/;
 
 export function keepsOptionOrder(question) {
-  return namesOptionPlace(question) || Boolean(question.options?.some((option) => PLACE_OPTION.test(option)));
+  return Boolean(question.fixedOrder) || namesOptionPlace(question) || Boolean(question.options?.some((option) => PLACE_OPTION.test(option)));
 }
 
 const percentOf = (correct, total) => (total === 0 ? 0 : Math.round((100 * correct) / total));

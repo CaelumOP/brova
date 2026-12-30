@@ -6,6 +6,7 @@ import {
   installErrorHandlers, questionReportUrl, readTimer, recordVisit, registerSw, showBanner, tidyUrl, updateState,
 } from "./common.js?v=__BUILD__";
 import { gradeExam, gradeQuestion, isAnswered, keepsOptionOrder } from "./grading.js?v=__BUILD__";
+import { math, showBlocks } from "./rich.js?v=__BUILD__";
 import { tokenize } from "./syntax.js?v=__BUILD__";
 
 installErrorHandlers();
@@ -216,6 +217,9 @@ async function start() {
 }
 
 // ---- Helpers ----
+
+// Plain text, with real powers and small index numbers when the exam asks for them.
+const fmt = (text) => (state.exam.math ? math(text) : text);
 
 function letterOf(index) {
   return String.fromCharCode("A".charCodeAt(0) + index);
@@ -467,6 +471,7 @@ function render() {
     ui.title,
     el("p", { class: "exam-course" }, bilingualName(course.name.en, course.name.ar)),
     exam.description ? el("p", { class: "exam-desc" }, exam.description) : null,
+    exam.sources ? renderSources(exam.sources) : null,
     el("p", { class: "exam-meta" }, [
       state.isRetrySubset ? `Retry round · ${state.qOrder.length} missed` : `${exam.questions.length} questions`,
       semester.name,
@@ -506,12 +511,21 @@ function render() {
   updateTimerUI();
 }
 
+function renderSources({ about, papers }) {
+  return el("details", { class: "exam-sources" },
+    el("summary", {}, el("span", {}, "Where the questions come from"), icon("chevron-down", 16)),
+    el("p", {}, about),
+    el("ul", {}, Object.entries(papers).map(([name, text]) => el("li", {}, el("strong", {}, `${name}. `), text))));
+}
+
 function renderQuestion(origIdx, pos) {
   const question = state.exam.questions[origIdx];
   const number = pos + 1;
   const status = el("span", { class: "status", hidden: true });
   const explanation = el("div", { class: "explanation", hidden: true, tabindex: "-1" },
-    el("strong", { class: "why" }, question.type === "open" ? "Answer" : "Why"), " ", question.explanation);
+    el("strong", { class: "why" }, question.type === "open" ? "Answer" : "Why"), " ", fmt(question.explanation),
+    showBlocks(question.answerShow),
+    question.answerNote ? el("p", { class: "question-note" }, fmt(question.answerNote)) : null);
 
   const flagBtn = el("button", {
     type: "button",
@@ -562,9 +576,12 @@ function renderQuestion(origIdx, pos) {
     el("span", { class: "question-head" },
       el("span", { class: "question-label" }, `Q${number} · ${question.topic}`),
       status),
-    question.intro ? el("span", { class: "question-intro" }, question.intro) : null,
-    el("span", { class: "question-text" }, highlighted(question))),
+    question.source ? el("span", { class: "question-source" }, question.source) : null,
+    question.intro ? el("span", { class: "question-intro" }, fmt(question.intro)) : null,
+    el("span", { class: "question-text" }, highlighted(question)),
+    question.note ? el("span", { class: "question-note" }, fmt(question.note)) : null),
   image,
+  showBlocks(question.show),
   code,
   body,
   checkBtn,
@@ -579,9 +596,9 @@ function renderQuestion(origIdx, pos) {
 const MULTI_STEP = new Set(["multi", "match", "order"]);
 
 function highlighted({ question, highlight }) {
-  if (!highlight) return question;
+  if (!highlight) return fmt(question);
   const at = question.indexOf(highlight);
-  return [question.slice(0, at), el("mark", {}, highlight), question.slice(at + highlight.length)];
+  return [fmt(question.slice(0, at)), el("mark", {}, fmt(highlight)), fmt(question.slice(at + highlight.length))];
 }
 
 // Each body returns its node and `paint(given, correctAnswer, status)`, which locks it and
@@ -616,7 +633,7 @@ function renderOptions(origIdx) {
         : origValue),
     });
     const keycap = question.type === "tf" ? (origValue ? "T" : "F") : letterOf(displayIdx);
-    const labelText = question.type === "tf" ? (origValue ? "True" : "False") : question.options[origValue];
+    const labelText = question.type === "tf" ? (origValue ? "True" : "False") : fmt(question.options[origValue]);
     const end = el("span", { class: "end-label" });
     return {
       value: origValue,

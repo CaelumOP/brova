@@ -16,7 +16,6 @@ feedback, and a Review tab that brings back missed questions.
 | `./?course=SEC3302` (`index.html`, `js/app.js`) | The course page: practice builder, chapter list (from `data/study/index.json`) and exams. `./` alone shows a card per course |
 | `study/chapter.html`, `study/study.js` | One chapter page: `study/chapter?course=sec3302&ch=4` |
 | `study/practice.html`, `study/practice.js` | The practice builder: pick chapters, get one shuffled round of their questions (`study/practice?course=sec3302`) |
-| `study/past.html`, `study/past.js` | The past exam questions of one chapter: `study/past?course=cs3019&ch=7` ([Past exam questions](#past-exam-questions)). Their files are `data/past/<course>/chNN.json`, checked by `scripts/lib/validate-past.js` with `data/past-schema.json` |
 | `study/core.js` | Helpers shared by the chapter and practice pages: escaping, grading typed answers, balanced answer positions, question rendering, the theme switch |
 | `study/study.css` | The study look (below) |
 | `data/study/<course>/chNN.json` | One file per chapter, for example `data/study/sec3302/ch04.json` |
@@ -316,29 +315,10 @@ until it is asked for.
 
 `npm run check:mobile` opens every step at every width, with each piece of its practice.
 
-## Past exam questions
-
-A course page shows *Past exam questions* right under its chapters, one row per chapter that has a file
-`data/past/<course>/chNN.json`. The page shows one question at a time, in the look above, and is separate from
-the lesson: its answers are saved under `brova-past:<course>:chNN` and do not count in the chapter's progress,
-practice rounds or spaced repetition.
-
-- **The choices keep the order and the letters of the paper**, because "All of the above" and the marked letter
-  depend on them. `first` is the letter of the first choice when it is not `A`.
-- **`from` says where the question was**: `{ "Paper A": "question 28" }`. Every paper is described in `papers`, and
-  `about` says how the questions were found and how sure the answers are. Say it when a source is not an exam.
-- **A written question has a `solution`** instead of options. The student marks it: "I got it right" or "I missed it".
-- **A table that several questions share** is a `setup`, shown above each of them.
-- `show` stands with the question, `answerShow` with the answer. Each is a list of `{ "html": … }` (the same tags as a
-  lesson, but no `{terms}`) and `{ "figure": { alt, w, h, items } }` (the same shapes). In a table, `<b>` alone in a cell marks it, `<em>`
-  marks the cell it comes from, and `<i>` in a heading is a small index number.
-- Every other field is plain text, with `x_1` and `n^2` as in the lessons.
-- An `id` is the question's address (`#a28`) and the key of its saved answer, so it never changes.
-
 ## Addresses and links
 
 Links use clean addresses: `./` for home, `./?course=CODE` for a course, `exam?id=ID`,
-`study/chapter?course=…&ch=N`, `study/past?course=…&ch=N` and `study/practice?course=…`. GitHub Pages serves an address
+`study/chapter?course=…&ch=N` and `study/practice?course=…`. GitHub Pages serves an address
 with no extension from the `.html` file of that name, so no page needs to move. Old links
 with `index.html` or `.html` still work, and the page tidies the address bar to the clean
 form (`tidyUrl` in `js/common.js`, and the same few lines at the top of `study/core.js`).

@@ -54,8 +54,8 @@ Each chapter is one file, `data/study/<course>/chNN.json` (for example
 exams. The format and the reasons the study pages look and work differently from the exam
 pages are in [`docs/designs/study.md`](docs/designs/study.md).
 
-Questions from past exams are in `data/past/<course>/chNN.json`. They show under the chapters on the course page, one
-question at a time ([format](docs/designs/study.md#past-exam-questions)).
+Questions from past exams are exam files with `"group": "past"`, one per chapter (`data/exams/<course>-past-chNN.json`). They
+show under the chapters on the course page and open on the exam page ([format](docs/designs/brova.md#exam-json)).
 
 ## Add a course or semester
 
