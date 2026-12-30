@@ -22,6 +22,9 @@ const fmtMath = s => esc(s).replace(/\[(-?[0-9a-zA-Z]+(?:[ \t]+-?[0-9a-zA-Z]+)+(
   const rows = inner.split(/[ \t]*;[ \t]*/).map(r => r.trim().split(/[ \t]+/));
   return `<span class="mat" aria-label="${esc(m)}">${rows.map(cells => `<span class="mat-r">${cells.map(c => `<span>${c}</span>`).join("")}</span>`).join("")}</span>`;
 });
+/* maths typed in a plain field: n^(log_b a), 2^k, x_i and T_best(n) get real powers and indexes (after esc) */
+const powers = h => h.replace(/(log|(?:^|[^A-Za-z])[A-Za-zΣ])_([A-Za-z0-9]+)/g, "$1<sub>$2</sub>")
+  .replace(/\^\(((?:[^()]|\([^()]*\))*)\)/g, "<sup>$1</sup>").replace(/\^([0-9]+(?:\.[0-9]+)?|[A-Za-z]+)/g, "<sup>$1</sup>");
 /* Safe post-escape formatter for glossary & term cards: superscripts and clear math fractions only,
    strictly leaving protocol/prose slashes like TCP/IP, SSL/TLS, HTTP/1.1, GET/POST untouched. */
 const GLOSS_PROSE_SKIP = new Set(["and", "or", "true", "false", "read", "write", "get", "post", "put", "tcp", "udp", "ip", "ssl", "tls", "http", "https", "client", "server", "input", "output", "yes", "no", "on", "off", "in", "out", "best", "worst"]);
@@ -116,7 +119,7 @@ function setMode(m) { root.dataset.mode = m; try { localStorage.setItem(MODEKEY,
    st.a: answers by id, st.ord: option order by id. Q(id) returns the question for a base id. */
 /* the code a question asks about: plain lines, escaped, one block */
 const codeHTML = lines => `<div class="code qcode">${lines.map(l => `<div class="cl"><span class="cx">${esc(l) || " "}</span></div>`).join("")}</div>`;
-function makeQuiz({ st, Q, save, isRecall = () => false, slideHref = () => "#" }) {
+function makeQuiz({ st, Q, save, isRecall = () => false, slideHref = () => "#", fmt = fmtMath, brief = false }) {
   const revealedOpts = new Set();
   function ensureOrders(ids) { const cnt = [0, 0, 0, 0], seq = []; let changed = false;
     const posOf = id => { const o = st.ord[id]; return Array.isArray(o) && o.length === 4 ? o.indexOf(0) : -1; };
@@ -128,23 +131,23 @@ function makeQuiz({ st, Q, save, isRecall = () => false, slideHref = () => "#" }
       seq.push(p); }
     if (changed) save(); }
   /* why the answer is right: the words of the slide when the question quotes them, then the explanation */
-  const because = (lead, b, q) => !q.sl ? `<div>${lead} ${fmtMath(q.x)}</div>`
-    : `<div>${lead}</div><div class="from">${q.sl.map(n => slideTag(slideHref(b, n), n)).join(" ")}${q.qt.map(t => `<p>${esc(t)}</p>`).join("")}</div><div>${NOT_SLIDES} ${fmtMath(q.x)}</div>`;
+  const because = (lead, b, q) => !q.sl ? `<div>${lead} ${fmt(q.x)}</div>`
+    : `<div>${lead}</div><div class="from">${q.sl.map(n => slideTag(slideHref(b, n), n)).join(" ")}${q.qt.map(t => `<p>${esc(t)}</p>`).join("")}</div><div>${NOT_SLIDES} ${fmt(q.x)}</div>`;
   function qHTML(id, baseId) {
     const b = baseId || id, q = Q(b), a = st.a[id]; let body = "", fb = "";
     const hideOpts = !a && !q.t && isRecall() && !revealedOpts.has(id);
     if (q.t) {
       body = a ? `<div class="typed"><input value="${esc(a.v)}" disabled aria-label="Your answer"></div>` : `<form class="typed" data-ty="${id}"><input name="v" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="Type your answer" aria-label="Your answer"><button class="btn fill">Check</button><button class="btn ghost" type="button" data-show="${id}">Show answer</button></form>`;
-      if (a) fb = because(a.ok ? `<span class="k">Correct.</span>${a.near ? ` Accepted, but check the spelling: <b>${esc(a.near)}</b>.` : ""}` : `<span class="k">${a.v ? "Not quite." : "Answer:"}</span> ${a.v ? "The answer is " : ""}<b>${fmtMath(q.s)}</b>.`, b, q);
+      if (a) fb = because(a.ok ? `<span class="k">Correct.</span>${a.near ? ` Accepted, but check the spelling: <b>${esc(a.near)}</b>.` : ""}` : `<span class="k">${a.v ? "Not quite." : "Answer:"}</span> ${a.v ? "The answer is " : ""}<b>${fmt(q.s)}</b>.`, b, q);
     } else if (hideOpts) {
       body = `<div class="recall-gate"><p class="meta">Try to recall the answer first before revealing the choices.</p><button type="button" class="btn sm" data-reveal-opts="${id}">Show choices</button></div>`;
     } else {
       const ord = Array.isArray(st.ord[id]) && st.ord[id].length === 4 ? st.ord[id] : [0, 1, 2, 3];
-      body = `<div class="opts">${ord.map((oi, p) => { const r = a && oi === 0, w = a && a.p === oi && oi !== 0; return `<button type="button" class="opt${r ? " right" : ""}${w ? " wrong" : ""}" data-q="${id}" data-o="${oi}"${a ? " disabled" : ""}><span class="L">${"ABCD"[p]}</span><span class="tx">${fmtMath(q.o[oi][0])}</span>${r ? `<span class="tag">${a.ok ? "Your answer, correct" : "Correct answer"}</span>` : w ? `<span class="tag">Your answer</span>` : ""}</button>`; }).join("")}</div>`;
-      if (a) fb = a.ok ? because(`<span class="k">Correct.</span>`, b, q) : `<div><span class="k">Not quite.</span> Why "${fmtMath(q.o[a.p][0])}" is wrong: ${fmtMath(q.o[a.p][1])}</div>${because(`<span class="k ok">Right answer:</span> ${fmtMath(q.o[0][0])}${/[.!?]$/.test(q.o[0][0]) ? "" : "."}`, b, q)}`;
+      body = `<div class="opts">${ord.map((oi, p) => { const r = a && oi === 0, w = a && a.p === oi && oi !== 0; return `<button type="button" class="opt${r ? " right" : ""}${w ? " wrong" : ""}" data-q="${id}" data-o="${oi}"${a ? " disabled" : ""}><span class="L">${"ABCD"[p]}</span><span class="tx">${fmt(q.o[oi][0])}</span>${r ? `<span class="tag">${a.ok ? "Your answer, correct" : "Correct answer"}</span>` : w ? `<span class="tag">Your answer</span>` : ""}</button>`; }).join("")}</div>`;
+      if (a) fb = a.ok ? because(`<span class="k">Correct.</span>`, b, q) : brief ? `<div><span class="k">Not quite.</span> ${fmt(q.o[a.p][1])}</div>${because("", b, q)}` : `<div><span class="k">Not quite.</span> Why "${fmt(q.o[a.p][0])}" is wrong: ${fmt(q.o[a.p][1])}</div>${because(`<span class="k ok">Right answer:</span> ${fmt(q.o[0][0])}${/[.!?]$/.test(q.o[0][0]) ? "" : "."}`, b, q)}`;
     }
-    const hs = q.h && q.h.length && !a ? `<div class="hints">${q.h.map((h, i) => `<p class="hint" hidden><b>Hint ${i + 1}:</b> ${fmtMath(h)}</p>`).join("")}<button type="button" class="btn ghost sm" data-hint>Show a hint</button></div>` : "";
-    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${fmtMath(q.q)}</p>${q.c ? codeHTML(q.c) : ""}${body}${hs}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
+    const hs = q.h && q.h.length && !a ? `<div class="hints">${q.h.map((h, i) => `<p class="hint" hidden><b>Hint ${i + 1}:</b> ${fmt(h)}</p>`).join("")}<button type="button" class="btn ghost sm" data-hint>Show a hint</button></div>` : "";
+    return `<div class="q" id="q-${id}" data-base="${b}"><p class="qq">${fmt(q.q)}</p>${q.c ? codeHTML(q.c) : ""}${body}${hs}${a ? `<div class="fb ${a.ok ? "ok" : "no"}" tabindex="-1">${fb}</div>` : ""}</div>`;
   }
   return { ensureOrders, qHTML, revealOpts: id => revealedOpts.add(id), clearRevealed: () => revealedOpts.clear() };
 }
@@ -396,5 +399,5 @@ function fitWide(box) {
 const mainBox = document.getElementById("main"); if (mainBox) fitWide(mainBox);
 initStudySearch();
 
-return { esc, fmtMath, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, slideTag, NOT_SLIDES, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
+return { esc, fmtMath, powers, fmtGlossMath, pad, canon, words, shuffle, mix, grade, mnorm, toQ, slideTag, NOT_SLIDES, getJson, loadState, saveState, recordVisit, makeQuiz, applyUI, crumbHTML, srsRecord, srsDueForCourse, srsForgetChapter, SRS_DAYS };
 })();

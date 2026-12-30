@@ -1974,7 +1974,7 @@ math.mml mfrac { padding-inline: 2px; }
 
 /* ---- One step at a time (config.json, "studyLayout": "steps"): the lesson and nothing else ---- */
 :root[data-layout="wait"] .top .wrap > :not(.home) { visibility: hidden; }
-:root[data-layout="steps"] .top { border-bottom: 0; }
+:root[data-layout="steps"] .top { position: static; border-bottom: 0; } /* it scrolls away while you read */
 :root[data-layout="steps"] .top .wrap > :is(.tabs, .search-btn, .seg, .modeic) { display: none; }
 :root[data-layout="steps"] .top .wrap > :is(.home, .st-more) { flex: 0 0 56px; }
 .st-now {
@@ -2013,9 +2013,26 @@ math.mml mfrac { padding-inline: 2px; }
 .st-go .btn { flex: 1 0 auto; min-height: 50px; font-size: 16px; text-decoration: none; white-space: nowrap; }
 .st-go .btn.fill { flex-grow: 3; }
 .st-go .btn[hidden] { display: none; }
-.st-practice { scroll-margin-top: 72px; padding-top: var(--s4); }
+.st-practice { margin-top: var(--s8); padding-top: var(--s6); border-top: 1px solid var(--border); }
+.st-practice:focus { outline: none; }
+/* practice is a part of the page, not a box on it */
+.st-practice > :is(.ex, .tr, .tool, .srt, .ord, .bug, .cue) { margin: 0; padding: 0; border: 0; background: none; }
+.st-practice .xhead .label { display: none; }
+.st-practice :is(.xhead b, .qq) { font-size: 17px; line-height: 1.45; font-weight: 500; }
+.st-practice .cue .btn { width: auto; padding: 0 var(--s4); font: 500 14px/1 var(--font-sans); }
+.st-practice .cue.open .btn { display: none; }
+.st-practice .cue .ans { margin: 0; padding: 0; border: 0; background: none; color: var(--ink); font-size: inherit; }
+.st-again { display: flex; margin: 0 auto; color: var(--ink-3); }
+/* the summary: headings and text, no boxes */
+.st-one .rule { margin: var(--s8) 0 0; padding: 0; border: 0; background: none; }
+.st-one .rule::before { content: none; }
+.st-one .rule h2 { margin: 0 0 var(--s2); font-size: 18px; line-height: 1.35; }
+.st-terms { margin: var(--s8) 0 0; border-top: 1px solid var(--border); }
+.st-terms summary { padding: var(--s4) 0; font-size: 18px; font-weight: 500; cursor: pointer; }
+.st-terms h3 { margin: var(--s5) 0 0; font-size: 16px; }
+:is(#pop, .st-terms) .st-term p { margin: var(--s1) 0 0; font-size: 15px; line-height: 1.5; color: var(--ink); }
+:is(#pop, .st-terms) .st-term .pl { color: var(--ink-2); }
 :root[data-layout="steps"] :is(#main .term, .dot) { text-decoration: underline solid var(--border-strong); text-decoration-thickness: 1px; }
-:root[data-layout="steps"] h1 + .meta { display: none; }
 :root[data-layout="steps"] .fig { margin: var(--s2) 0 var(--s4); padding: 0; border: 0; background: none; }
 :root[data-layout="steps"] .fig .xhead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the text and the caption introduce it */
 :root[data-layout="steps"] .fig svg { max-width: 100%; height: auto; }
@@ -2049,7 +2066,8 @@ math.mml mfrac { padding-inline: 2px; }
 }
 .st-menu::backdrop { background: rgba(0, 0, 0, 0.55); }
 .st-mh { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); min-height: 44px; }
-.st-mh b { font-weight: 500; font-size: 16px; line-height: 1.35; }
+.st-mh .btn { min-height: 40px; text-decoration: none; }
+.st-menu nav b { display: block; padding: var(--s2) var(--s3); font-weight: 500; font-size: 16px; line-height: 1.35; }
 .st-mh .st-more { flex: none; margin-right: calc(var(--s2) * -1); }
 .st-menu nav { padding: var(--s2) 0; border-top: 1px solid var(--border); }
 .st-menu .st-mh + nav { margin-top: var(--s2); }
@@ -2070,8 +2088,11 @@ math.mml mfrac { padding-inline: 2px; }
 .st-mi.on { background: var(--raised); color: var(--ink); font-weight: 500; }
 .st-mi small { flex: none; font-size: 13px; font-weight: 400; color: var(--ink-3); }
 .st-menu .row { margin: 0 0 var(--s3); padding-top: var(--s4); border-top: 1px solid var(--border); }
-.st-menu .row .btn, .st-menu .seg button { min-height: 40px; text-decoration: none; }
-.st-menu .seg { display: inline-flex; padding: 0; border: 1px solid var(--border-strong); }
+.st-menu .row .btn { min-height: 40px; }
+.st-menu .modeic { display: grid; width: 40px; height: 40px; margin-left: auto; border-color: var(--border-strong); background: none; }
+.st-clear { padding: var(--s2) 0; border: 0; background: none; color: var(--ink-3); font: 400 13px/1.4 var(--font-sans); cursor: pointer; }
+.st-clear:hover { color: var(--ink); }
+.st-clear.warn { color: var(--bad); }
 @media (prefers-reduced-motion: no-preference) {
   .st-menu[open] { animation: st-in var(--dur-mid) var(--ease); }
   @keyframes st-in { from { transform: translateX(24px); opacity: 0; } }

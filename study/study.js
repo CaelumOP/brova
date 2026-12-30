@@ -7,7 +7,7 @@
 (() => {
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/, CH_RE = /^[0-9]{1,2}$/;
 const root = document.documentElement, main = document.getElementById("main");
-const { esc, fmtMath, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter, slideTag, NOT_SLIDES } = window.BrovaStudy;
+const { esc, fmtMath, powers, fmtGlossMath, pad, canon, words, mix, shuffle, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsForgetChapter, slideTag, NOT_SLIDES } = window.BrovaStudy;
 const chapterLink = (course, n) => `chapter?${new URLSearchParams({ course, ch: String(n) })}`;
 
 function fail(title, detail) {
@@ -28,7 +28,12 @@ async function start() {
   try { run(data, index, course); } catch (e) { console.error(e); fail("This chapter could not be displayed", String(e && e.message || e)); }
 }
 
+/* O(n log n) and T(n − 1) stay on one line: no line break at their spaces */
+const together = data => JSON.parse(JSON.stringify(data), (k, v) => typeof v === "string" ? v.replace(/(?:^|[^A-Za-z])[A-Za-zΘΩ]\((?:[^()<>]|\([^()<>]*\)|<\/?(?:su[bp]|i|b)>){1,40}\)/g, m => m[0] + m.slice(1).replace(/ /g, "\u00a0")) : v);
+
 function run(D, INDEX, course) {
+const courseInfo = INDEX && INDEX.courses.find(x => x.code === D.course), STEPS = courseInfo?.studyLayout === "steps";
+if (STEPS) D = together(D);
 const G = {};
 for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, [g.what].flat().join(" "), g.plain, g.background, (g.related || []).join(" "), [g.what].flat(), [g.slide ?? []].flat()];
 const EXACT = D.sections.some(s => s.blocks); // the lesson quotes its slides word for word (slide blocks)
@@ -37,9 +42,7 @@ for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, b: s.blocks
 const RULES = D.rules || [];
 for (const q of D.quiz) c.quiz[q.id] = toQ(q);
 const CH = [c];
-const courseInfo = INDEX && INDEX.courses.find(x => x.code === D.course);
 const courseName = courseInfo ? courseInfo.name.en : D.course;
-const STEPS = courseInfo?.studyLayout === "steps";
 root.dataset.layout = STEPS ? "steps" : "page";
 const siblings = courseInfo && !D.label ? courseInfo.chapters.filter(x => !x.label).map(x => x.chapter) : [];
 const tag = D.label || `Ch ${c.n}`, full = D.label || `Chapter ${c.n}`, lower = D.label ? "this page" : `chapter ${c.n}`;
@@ -65,6 +68,7 @@ const openChecks = new Set();
 const sortNext = new Map(); // sortId -> true when waiting for "Next item" after answering current item
 
 const T = s => s.replace(/\{([a-z0-9]+)(?:\|([^}]+))?\}/g, (m, k, l) => G[k] ? `<span class="term" role="button" tabindex="0" aria-haspopup="dialog" data-t="${k}">${l || esc(G[k][0])}</span>` : (l || k));
+const P = STEPS ? t => powers(fmtMath(t)) : esc; // a plain field, with its powers and indexes
 const crowTerm = k => T("{" + k + "}").replace(/>([^<]+)</g, (m, t) => ">" + t.replace(/\S+-\S+/g, w => `<span class="nb">${w}</span>`) + "<");
 
 const Q = {}, QCH = {}, QKIND = {};
@@ -75,7 +79,7 @@ for (const id of Object.keys(st.a)) if (!Q[id.replace(/^r-/, "")]) { delete st.a
 
 const { ensureOrders, qHTML, revealOpts } = makeQuiz({
   st, Q: id => Q[id], save,
-  isRecall: () => !STEPS && Boolean(st.recall),
+  isRecall: () => !STEPS && Boolean(st.recall), fmt: STEPS ? P : fmtMath, brief: STEPS,
   slideHref: (id, n) => `#${c.id}-sl${n}`,
 });
 
@@ -86,12 +90,13 @@ function quizOrder(c) { let o = st.qo[c.id];
     o = [...begun, ...mix(c.quizIds.filter(id => !begun.includes(id)))]; st.qo[c.id] = o; save(); }
   return o; }
 
-const views = [{ id: c.id, l: tag, ln: tag, s: c.short }, ...(RULES.length ? [{ id: "rules", l: D.sheet ? "Summary" : "Rules", s: D.sheet ? "one-page sheet" : "formula sheet" }] : []), { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: Object.keys(G).length + " terms" }, ...(STEPS ? [{ id: "big", l: "Big picture", s: "" }] : [])];
+const views = STEPS ? [{ id: c.id, l: tag }, { id: "rules", l: "Summary" }, { id: "review", l: "Redo" }]
+  : [{ id: c.id, l: tag, ln: tag, s: c.short }, ...(RULES.length ? [{ id: "rules", l: D.sheet ? "Summary" : "Rules", s: D.sheet ? "one-page sheet" : "formula sheet" }] : []), { id: "review", l: "Review", s: "misses" }, { id: "glossary", l: "Glossary", ln: "Terms", s: Object.keys(G).length + " terms" }];
 const tabs = document.getElementById("tabs");
-tabs.innerHTML = views.map(v => `<button class="tab" type="button" data-go="${v.id}"${v.id === c.id ? ` style="--tc:var(--c)"` : ""}>${v.ln ? `<span class="w">${esc(v.l)}</span><span class="n">${esc(v.ln)}</span>` : `<span>${esc(v.l)}</span>`}<small class="w"></small><small class="n"></small></button>`).join("");
+if (!STEPS) tabs.innerHTML = views.map(v => `<button class="tab" type="button" data-go="${v.id}"${v.id === c.id ? ` style="--tc:var(--c)"` : ""}>${v.ln ? `<span class="w">${esc(v.l)}</span><span class="n">${esc(v.ln)}</span>` : `<span>${esc(v.l)}</span>`}<small class="w"></small><small class="n"></small></button>`).join("");
 const pos = {}; let curView = null, gq = "", activeTerm = null, tocObserver = null;
 
-function stats(ids) { const d = ids.filter(i => st.a[i]); return { ids, n: ids.length, done: d.length, ok: d.filter(i => st.a[i].ok).length }; }
+function stats(ids) { const d = ids.filter(i => st.a[i]); return { ids, n: ids.length, done: d.length, ok: d.filter(i => st.a[i].ok || (STEPS && st.fx[i])).length }; }
 const quizStats = c => stats(quizOrder(c));
 const chStats = c => stats([...c.secIds, ...c.quizIds]);
 function missed() { return Object.keys(st.a).filter(id => !id.startsWith("r-") && Q[id] && !st.a[id].ok && !st.fx[id]); }
@@ -116,7 +121,6 @@ function pagerHTML() {
   return `<nav class="pager" aria-label="Other chapters">${prevCh !== undefined ? `<a class="btn ghost" href="${esc(chapterLink(course, prevCh))}">← ${esc(chName(prevCh))}</a>` : "<span></span>"}${nextCh !== undefined ? `<a class="btn" href="${esc(chapterLink(course, nextCh))}">${esc(chName(nextCh))} →</a>` : ""}</nav>`;
 }
 function crumb() {
-  if (STEPS) return `<p class="crumb"><a href="${stepLink(stepIds.includes(st.at) ? st.at : stepIds[0])}">← Back to the lesson</a></p>`;
   if (D.label || siblings.length <= 1) return crumbHTML(courseLink, `${D.course} ${courseName}`, full);
   const opts = siblings.map(n => `<option value="${n}"${n === c.n ? " selected" : ""}>${esc(chName(n))}</option>`).join("");
   return `<nav class="crumb" aria-label="Breadcrumb"><a href="../">All courses</a><span class="sep" aria-hidden="true"> / </span><a href="${esc(courseLink)}">${esc(`${D.course} ${courseName}`)}</a><span class="sep" aria-hidden="true"> / </span><select class="crumb-select" aria-label="Switch chapter">${opts}</select></nav>`;
@@ -171,9 +175,11 @@ function whatHTML(k) { const g = G[k];
   if (!EXACT) return `<span class="k2">What it is</span><p>${fmtGlossMath(g[2])}</p>`;
   return `${g[7].length ? slideTags(g[7]) : `<span class="k2">What it is</span>${NOT_SLIDES}`}${g[6].map(t => `<p>${esc(t)}</p>`).join("")}`; }
 const meaningHTML = k => `<div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(G[k][3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(G[k][4])}</p></div>${EXACT ? `<p class="nfs-l">Plain words and background are not from the slides.</p>` : ""}`;
+/* a term where space is short: what it is, then the same in plain words, with no labels */
+const termHTML = k => `<div class="st-term">${EXACT ? whatHTML(k) : `<p>${P(G[k][2])}</p>`}<p class="pl">${P(G[k][3])}</p></div>`;
 function termCardInner(k, showPin) {
   const g = G[k], pin = pmode === "pin";
-  if (STEPS) return `<div class="ctl"><button type="button" data-close aria-label="Close">✕</button></div><h4 id="poph" tabindex="-1">${esc(g[0])}</h4><div class="tfield">${whatHTML(k)}</div><div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(g[3])}</p></div>`;
+  if (STEPS) return `<div class="ctl"><button type="button" data-close aria-label="Close">✕</button></div><h4 id="poph" tabindex="-1">${P(g[0])}</h4>${termHTML(k)}`;
   const rel = relHTML(k);
   return `${showPin ? `<div class="ctl"><button type="button" class="pin" data-pin aria-pressed="${pin}">${pin ? "Pinned" : "Pin"}</button><button type="button" data-close aria-label="Close">✕</button></div>` : `<button type="button" class="margin-back" data-margin-close aria-label="Back to all key terms">← All terms</button>`}
   ${showPin ? `<h4 id="poph" tabindex="-1">${esc(g[0])}</h4>` : `<h3 id="mrailh" tabindex="-1">${esc(g[0])}</h3>`}
@@ -226,7 +232,7 @@ function chapterView(c) {
   </div>`;
 }
 function resultHTML(c) { const s = quizStats(c); if (s.done < s.n) return `<span class="score">Answer all ${s.n} to see your result</span>`;
-  const miss = s.ids.filter(i => !st.a[i].ok).length, nx = STEPS ? null : nextOf(c.id);
+  const miss = s.ids.filter(i => !st.a[i].ok).length, nx = nextOf(c.id);
   return `<h2>${s.ok} / ${s.n}</h2><p>${miss ? `You missed ${miss}. They're saved in Review, so you can retry them later or now.` : `All ${s.n} correct`}</p><div class="row">${miss ? `<button class="btn fill" type="button" data-retry="${c.id}">Retry the ones I missed</button>` : ""}<button class="btn ghost" type="button" data-reset="${c.id}">Restart quiz</button>${nx ? `<button class="btn" type="button" data-go="${nx.id}">Next: ${nx.l} →</button>` : ""}</div>`; }
 
 /* the text of a section: a drawing goes where the text has <div class="draw"></div>, in order.
@@ -237,12 +243,12 @@ function lessonParts(k, seen) {
   return { html, rest: s.x.map((x, j) => [x, ids[j]]).filter((r, j) => !used.has(j)) };
 }
 
-/* ---------- one step at a time (studyLayout "steps"): a section, or a quiz question, and nothing else ----------
+/* ---------- one step at a time (studyLayout "steps"): a section, or a question, and nothing else ----------
    The address names the step (#ch7-s2, #ch7-quiz), so the phone's Back button goes to the one before.
    What is not the lesson itself waits behind Practice, or in the menu of the top bar. */
 const stepIds = [...Object.keys(c.sec), "quiz"];
 const stepLink = k => `#${c.id}-${k}`;
-let practiceOpen = "", quizAt = null, menu = null;
+let practiceOpen = "", practiceAt = 0, quizAt = null, redoAt = null, menu = null;
 function stepAt() {
   const h = location.hash.slice(1), m = new RegExp(`^${c.id}-(s\\d+|quiz)(?![a-z0-9])`).exec(h), sl = new RegExp(`^${c.id}-sl(\\d+)$`).exec(h);
   const asked = m ? m[1] : sl ? (D.sections.find(s => s.blocks?.some(b => b.slide === +sl[1])) || {}).id : null;
@@ -251,56 +257,74 @@ function stepAt() {
   if (asked !== at) history.replaceState(history.state, "", stepLink(at)); // each step has its own address, so Back works
   return at;
 }
+/* practice, one piece at a time: the section's drills, then its quick check, then its recall question */
 const drills = k => lessonParts(k, new Set()).rest.filter(([x]) => x.kind !== "figure");
-const practiceName = k => practiceOpen === k ? "Hide practice" : `Practice (${drills(k).length + 2})`;
-function practiceHTML(k) { const id = `${c.id}-${k}`, [cueQ, cueA, cueS] = c.sec[k].cue;
-  return `${drills(k).map(([x, xid]) => extraHTML(xid, x)).join("")}
-  <div class="check" id="chk-${id}"><div class="label">Quick check</div>${qHTML(id)}</div>
-  <div class="cue"><button type="button" data-cue aria-expanded="false"><b>Recall:</b> ${esc(cueQ)}</button><div class="ans">${cueS.length ? slideTags(cueS) : ""}${cueA.map(t => `<p>${esc(t)}</p>`).join("")}</div></div>`; }
+const practiceParts = k => [...drills(k).map(([x, id]) => () => extraHTML(id, x)), () => qHTML(`${c.id}-${k}`), () => recallHTML(k)];
+const practiceHTML = k => practiceParts(k)[practiceAt]();
+const practiceName = k => practiceOpen !== k ? "Practice" : practiceAt < practiceParts(k).length - 1 ? "More practice" : "Hide practice";
+function recallHTML(k) { const [q, a, sl] = c.sec[k].cue;
+  return `<div class="cue"><p class="qq">${P(q)}</p><button class="btn" type="button" data-cue aria-expanded="false">Show the answer</button><div class="ans">${sl.length ? slideTags(sl) : ""}${a.map(t => `<p>${P(t)}</p>`).join("")}</div></div>`; }
 function stepHTML(c) {
   const k = stepAt(); if (k === "quiz") return quizStepHTML(c);
   const s = c.sec[k], part = c.parts[k], text = lessonParts(k, new Set()), next = stepIds[stepIds.indexOf(k) + 1]; if (practiceOpen !== k) practiceOpen = "";
   return `<section class="sec st-one" id="${c.id}-${k}">${part ? `<div class="label">${esc(part.label)}: ${esc(part.title)}</div>` : ""}<h1 tabindex="-1">${esc(s.t)}</h1>${part?.intro ? `<p>${esc(part.intro)}</p>` : ""}
   ${text.html}${text.rest.map(([x, id]) => x.kind === "figure" ? extraHTML(id, x) : "").join("")}
-  <div class="st-practice" id="practice"${practiceOpen ? "" : " hidden"}>${practiceOpen ? practiceHTML(k) : ""}</div>
+  <div class="st-practice" id="practice" tabindex="-1"${practiceOpen ? "" : " hidden"}>${practiceOpen ? practiceHTML(k) : ""}</div>
   <div class="st-go"><button class="btn" type="button" data-practice="${k}" aria-expanded="${Boolean(practiceOpen)}" aria-controls="practice">${practiceName(k)}</button><a class="btn fill" href="${stepLink(next)}">${next === "quiz" ? "Quiz" : "Next"}</a></div></section>`;
 }
 const nextChapter = cls => nextCh === undefined ? "" : `<a class="btn${cls}" href="${esc(chapterLink(course, nextCh))}">Next chapter</a>`;
 const openQuestions = c => quizOrder(c).filter(id => !st.a[id]);
+/* the first of these after the one on screen, or from the start again */
+const after = (ids, at, left) => left.find(id => ids.indexOf(id) > ids.indexOf(at)) || left[0];
+const questionHTML = (title, id, base, goId, go) => `<section class="quiz st-one"${goId === "quiz-go" ? ` id="${c.id}-quiz"` : ""}><h1 class="st-sr" tabindex="-1">${title}</h1>${qHTML(id, base)}<div class="st-go" id="${goId}">${go}</div></section>`;
 function quizGoHTML(c) { return `<button class="btn fill" type="button" data-qnext${st.a[quizAt] ? "" : " hidden"}>${openQuestions(c).length ? "Next question" : "See my result"}</button>`; }
 function quizStepHTML(c) {
   const ids = quizOrder(c), box = html => `<section class="quiz st-one" id="${c.id}-quiz">${html}</section>`;
-  if (!st.quiz[c.id]) return box(`<h1 tabindex="-1">Quiz</h1><p>${ids.length} multiple-choice questions, one at a time. Every wrong answer explains why it is wrong.</p><div class="st-go">${nextChapter("")}<button class="btn fill" type="button" data-start="${c.id}">Start the quiz</button></div>`);
+  if (!st.quiz[c.id]) return box(`<h1 tabindex="-1">Quiz</h1><p>${ids.length} questions, one at a time.</p><div class="st-go">${nextChapter("")}<button class="btn fill" type="button" data-start="${c.id}">Start the quiz</button></div>`);
   if (!ids.includes(quizAt)) quizAt = openQuestions(c)[0] || null;
-  if (!quizAt) return box(`<h1 class="st-sr" tabindex="-1">Quiz result</h1><div class="result">${resultHTML(c)}</div><div class="st-go">${nextChapter(quizStats(c).ok === ids.length ? " fill" : "")}</div>`);
-  return box(`<h1 class="st-sr" tabindex="-1">Question ${ids.indexOf(quizAt) + 1}</h1>${qHTML(quizAt)}<div class="st-go" id="quiz-go">${quizGoHTML(c)}</div>`);
+  if (quizAt) return questionHTML(`Question ${ids.indexOf(quizAt) + 1}`, quizAt, quizAt, "quiz-go", quizGoHTML(c));
+  const { ok, n } = quizStats(c);
+  return box(`<h1 tabindex="-1">${ok} of ${n} right</h1><div class="st-go">${nextChapter(ok === n ? " fill" : "")}${ok === n ? "" : `<a class="btn fill" href="#review">Redo the ones I missed</a>`}</div><button class="btn ghost sm st-again" type="button" data-reset="${c.id}">Start the quiz again</button>`);
 }
-/* the next question that has no answer yet, from the one on screen onwards */
-function quizNext(c) { const ids = quizOrder(c), i = ids.indexOf(quizAt), left = openQuestions(c); quizAt = left.find(id => ids.indexOf(id) > i) || left[0] || "done"; }
-function bigView() { return `${crumb()}<h1>The big picture</h1>${EXACT ? keyHTML() : ""}<div class="st-big">${EXACT ? NOT_SLIDES : ""}${T(c.big)}</div>
-  ${mapHTML()}${sourceHTML()}`; }
+function quizNext(c) { quizAt = after(quizOrder(c), quizAt, openQuestions(c)) || "done"; }
+/* only what was missed, one question at a time, until each one is right */
+function redoNext() { const ids = [...c.secIds, ...quizOrder(c)], m = missed(); redoAt = after(ids, redoAt, ids.filter(id => m.includes(id))) || null;
+  if (redoAt) { delete st.a["r-" + redoAt]; delete st.ord["r-" + redoAt]; ensureOrders(["r-" + redoAt]); } }
+const lessonLink = cls => `<a class="btn${cls}" href="${stepLink(stepIds.includes(st.at) ? st.at : stepIds[0])}">Back to the lesson</a>`;
+function redoGoHTML() { const left = missed().length; return `${lessonLink(left ? "" : " fill")}${left ? `<button class="btn fill" type="button" data-rnext${st.a["r-" + redoAt] ? "" : " hidden"}>Next question</button>` : ""}`; }
+function redoView() { if (!redoAt || st.a["r-" + redoAt]) redoNext();
+  return redoAt ? questionHTML("Redo the ones I missed", "r-" + redoAt, redoAt, "redo-go", redoGoHTML())
+    : `<section class="quiz st-one"><h1 tabindex="-1">Nothing to redo</h1><div class="st-go">${lessonLink(" fill")}</div></section>`; }
+/* the chapter on one page: the big picture, the rules, and every term, folded. An address opens its part:
+   #rules-2 (a rule), #glossary (the terms), #glossary-heap (one term) */
+function summaryView() { const keys = gfind("");
+  return `<section class="st-one"><h1 tabindex="-1">${esc(D.sheet || "Summary")}</h1>${EXACT ? keyHTML() + NOT_SLIDES : ""}<div>${T(c.big)}</div>
+  ${RULES.map((r, i) => `<div class="rule" id="rules-${i}"><h2>${esc(r.t)}</h2>${r.blocks ? blocksHTML(r.blocks) : T(r.h)}</div>`).join("")}
+  <details class="st-terms" id="glossary"${/^#glossary(-|$)/.test(location.hash) ? " open" : ""}><summary>${keys.length} terms</summary>${keys.map(k => `<h3 id="glossary-${k}">${P(G[k][0])}</h3>${termHTML(k)}`).join("")}</details>
+  ${sourceHTML()}<div class="st-go">${lessonLink("")}</div></section>`; }
 
 /* the top bar says where you are; everything else is in one menu */
 function drawNow() { const el = document.getElementById("now"), bar = document.getElementById("now-bar"); if (!el) return;
-  let t, w = 0; const n = stepIds.length - 1;
-  if (curView !== c.id) { const v = views.find(x => x.id === curView); t = v.l; }
-  else if (st.at !== "quiz") { const i = stepIds.indexOf(st.at) + 1; t = `${full} · ${i} of ${n}`; w = i / n; }
-  else { const ids = quizOrder(c), i = ids.indexOf(quizAt) + 1; t = st.quiz[c.id] && i ? `Quiz · ${i} of ${ids.length}` : "Quiz"; w = st.quiz[c.id] ? quizStats(c).done / ids.length : 0; }
+  let t = full, w = 0; const n = stepIds.length - 1;
+  if (curView === "review") { const m = missed().length; t = m ? `${m} to redo` : full; }
+  else if (curView === c.id && st.at !== "quiz") { const i = stepIds.indexOf(st.at) + 1; t = `${full} · ${i} of ${n}`; w = i / n; }
+  else if (curView === c.id) { const ids = quizOrder(c), i = ids.indexOf(quizAt) + 1; t = st.quiz[c.id] && i ? `Quiz · ${i} of ${ids.length}` : full; w = st.quiz[c.id] ? quizStats(c).done / ids.length : 0; }
   el.textContent = t; bar.style.width = `${Math.round(w * 100)}%`; }
 function menuHTML() {
   const at = curView === c.id ? st.at : curView, m = missed().length;
   const link = (id, label, note = "") => `<a class="st-mi${at === id ? " on" : ""}" href="${stepIds.includes(id) ? stepLink(id) : `#${id}`}"${at === id ? ` aria-current="page"` : ""}><span>${esc(label)}</span>${note ? `<small>${note}</small>` : ""}</a>`;
-  return `<div class="st-mh"><b>${D.label ? esc(c.name) : `${esc(full)}: ${esc(c.name)}`}</b><button type="button" class="st-more" data-menu-close aria-label="Close the menu">${ICON_X}</button></div>
-  <nav aria-label="Sections">${Object.entries(c.sec).map(([k, s], i) => link(k, `${i + 1}. ${s.t}`)).join("")}${link("quiz", "Quiz", `${quizStats(c).done} of ${c.quizIds.length}`)}</nav>
-  <nav aria-label="More in this chapter">${views.filter(v => v.id !== c.id).map(v => link(v.id, v.l, v.id === "review" && m ? `${m} to redo` : "")).join("")}</nav>
-  <div class="row"><button type="button" class="btn sm" data-menu-search>Search</button><a class="btn sm" href="${esc(courseLink)}">All chapters</a><div class="seg" role="group" aria-label="Color theme"><button type="button" data-setmode="dark" aria-pressed="${root.dataset.ui !== "paper"}">Dark</button><button type="button" data-setmode="paper" aria-pressed="${root.dataset.ui === "paper"}">Paper</button></div></div>
-  <button class="btn ghost sm" type="button" data-clear="${c.id}">Clear my answers for this chapter</button>`;
+  return `<div class="st-mh"><a class="btn sm" href="${esc(courseLink)}">All chapters</a><button type="button" class="st-more" data-menu-close aria-label="Close the menu">${ICON_X}</button></div>
+  <nav aria-label="Sections"><b>${D.label ? esc(c.name) : `${esc(full)}: ${esc(c.name)}`}</b>${Object.entries(c.sec).map(([k, s], i) => link(k, `${i + 1}. ${s.t}`)).join("")}</nav>
+  <nav aria-label="More in this chapter">${link("quiz", "Quiz", st.quiz[c.id] ? `${quizStats(c).done} of ${c.quizIds.length}` : "")}${link("rules", D.sheet || "Summary")}${m ? link("review", "Redo the ones I missed", m) : ""}</nav>
+  <div class="row"><button type="button" class="btn sm" data-menu-search>Search</button></div>
+  <button class="st-clear" type="button" data-clear="${c.id}">Clear my answers for this chapter</button>`;
 }
 const ICON_X = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
 const ICON_MORE = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>`;
+const themeButton = document.getElementById("modeic"); // the sun and moon button of the top bar: here it stands in the menu
 function openMenu() {
   if (!menu) { menu = document.createElement("dialog"); menu.className = "st-menu"; menu.setAttribute("aria-label", "Chapter menu"); document.body.append(menu); }
-  menu.innerHTML = menuHTML(); hidePop(); menu.showModal(); menu.querySelector(".st-mi.on")?.scrollIntoView({ block: "nearest" });
+  menu.innerHTML = menuHTML(); menu.querySelector(".row").append(themeButton); hidePop(); menu.showModal(); menu.querySelector(".st-mi.on")?.scrollIntoView({ block: "nearest" });
 }
 if (STEPS) {
   const wrap = document.querySelector(".top .wrap");
@@ -311,9 +335,12 @@ if (STEPS) {
     if (menu?.open && (e.target === menu || e.target.closest(".st-menu a, [data-menu-close], [data-menu-search]"))) menu.close();
     if (e.target.closest("[data-menu-search]")) { document.getElementById("search-btn").click(); return; }
     const pr = e.target.closest("[data-practice]");
-    if (pr) { const k = pr.dataset.practice, box = document.getElementById("practice"); practiceOpen = practiceOpen === k ? "" : k; box.hidden = !practiceOpen; box.innerHTML = practiceOpen ? practiceHTML(k) : "";
-      pr.textContent = practiceName(k); pr.setAttribute("aria-expanded", String(Boolean(practiceOpen))); if (practiceOpen) box.scrollIntoView(); return; }
-    if (e.target.closest("[data-qnext]")) { quizNext(c); render(); scrollTo(0, 0); main.querySelector("h1")?.focus({ preventScroll: true }); }
+    if (pr) { const k = pr.dataset.practice, box = document.getElementById("practice");
+      if (practiceOpen !== k) { practiceOpen = k; practiceAt = 0; } else if (practiceAt < practiceParts(k).length - 1) practiceAt++; else practiceOpen = "";
+      box.hidden = !practiceOpen; box.innerHTML = practiceOpen ? practiceHTML(k) : "";
+      pr.textContent = practiceName(k); pr.setAttribute("aria-expanded", String(Boolean(practiceOpen))); if (practiceOpen) { box.scrollIntoView(); box.focus({ preventScroll: true }); } return; }
+    const nx = e.target.closest("[data-qnext],[data-rnext]");
+    if (nx) { if (nx.matches("[data-qnext]")) quizNext(c); else redoNext(); render(); scrollTo(0, 0); main.querySelector("h1")?.focus({ preventScroll: true }); }
   });
 }
 
@@ -326,23 +353,23 @@ function head(label, title, x) { return `<div class="xhead"><span class="label">
 function exampleHTML(id) {
   const x = EXTRA[id], steps = x.steps, n = Math.min(+st.ex[id] || 0, steps.length), done = n >= steps.length, nx = steps[n];
   return `<div class="ex" id="${id}">${head(x.label || "Worked example", x.title, x)}<div class="exq">${T(x.problem)}</div>
-  ${n ? `<ol class="steps">${steps.slice(0, n).map(s => `<li><div class="do">${T(s.do)}</div>${s.why ? `<p class="why"><span class="k2">Why</span>${esc(s.why)}</p>` : ""}</li>`).join("")}</ol>` : ""}
+  ${n ? `<ol class="steps">${steps.slice(0, n).map(s => `<li><div class="do">${T(s.do)}</div>${s.why ? `<p class="why"><span class="k2">Why</span>${P(s.why)}</p>` : ""}</li>`).join("")}</ol>` : ""}
   ${done ? `${x.answer ? `<div class="exa"><span class="k2">Answer</span>${T(x.answer)}</div>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-exreset="${id}">Hide the steps and try again</button></div>`
-  : `<div class="nextstep">${nx.ask ? `<p class="ask"><b>Your turn first.</b> ${esc(nx.ask)}</p>` : n ? "" : `<p class="ask">Try it on paper first, then open one step at a time and compare.</p>`}<div class="row"><button class="btn fill sm" type="button" data-exnext="${id}">Show step ${n + 1} of ${steps.length}</button>${n < steps.length - 1 ? `<button class="btn ghost sm" type="button" data-exall="${id}">Show all steps</button>` : ""}</div></div>`}</div>`;
+  : `<div class="nextstep">${nx.ask ? `<p class="ask"><b>Your turn first.</b> ${P(nx.ask)}</p>` : n ? "" : `<p class="ask">Try it on paper first, then open one step at a time and compare.</p>`}<div class="row"><button class="btn fill sm" type="button" data-exnext="${id}">Show step ${n + 1} of ${steps.length}</button>${n < steps.length - 1 ? `<button class="btn ghost sm" type="button" data-exall="${id}">Show all steps</button>` : ""}</div></div>`}</div>`;
 }
 function trState(id) { const t = st.tr[id]; return t && typeof t === "object" && t.p && typeof t.p === "object" ? t : (st.tr[id] = { n: 0, p: {} }); }
 function traceHTML(id) {
   const x = EXTRA[id], t = trState(id), n = Math.min(+t.n || 0, x.rows.length), nx = x.rows[n], cols = x.cols.length;
   const asked = x.rows.slice(0, n).map((r, i) => r.ask && t.p[i] !== undefined ? +t.p[i] === r.ask.answer : null).filter(v => v !== null);
   const rowHTML = (r, i) => { const pk = t.p[i], said = r.ask && pk !== undefined;
-    const fb = said ? (+pk === r.ask.answer ? `<span class="k ok">You predicted it.</span> ` : `<span class="k no">You said “${esc(r.ask.options[+pk] || "")}”, but it's “${esc(r.ask.options[r.ask.answer])}”.</span> `) : "";
+    const fb = said ? (+pk === r.ask.answer ? `<span class="k ok">You predicted it.</span> ` : `<span class="k no">You said “${P(r.ask.options[+pk] || "")}”, but it's “${P(r.ask.options[r.ask.answer])}”.</span> `) : "";
     return `<tr${i === n - 1 ? ` class="new"` : ""}>${r.cells.map(cl => `<td>${T(cl)}</td>`).join("")}</tr>${r.note || said ? `<tr class="tnote"><td colspan="${cols}">${fb}${r.note ? T(r.note) : ""}</td></tr>` : ""}`; };
   let foot;
   if (n >= x.rows.length) foot = `${x.result ? `<div class="exa">${T(x.result)}</div>` : ""}${asked.length ? `<p class="score">You predicted ${asked.filter(Boolean).length} of ${asked.length} steps right.</p>` : ""}<div class="row"><button class="btn ghost sm" type="button" data-trreset="${id}">Start over</button></div>`;
-  else if (nx.ask) foot = `<div class="pred"><p><b>Predict step ${n + 1}:</b> ${esc(nx.ask.q)}</p><div class="row">${nx.ask.options.map((o, oi) => `<button class="btn sm" type="button" data-tpick="${id}" data-o="${oi}">${esc(o)}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-trnext="${id}">Just show it</button><button class="btn ghost sm" type="button" data-trall="${id}">Show every step</button></div></div>`;
+  else if (nx.ask) foot = `<div class="pred"><p><b>Predict step ${n + 1}:</b> ${P(nx.ask.q)}</p><div class="row">${nx.ask.options.map((o, oi) => `<button class="btn sm" type="button" data-tpick="${id}" data-o="${oi}">${P(o)}</button>`).join("")}</div><div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-trnext="${id}">Just show it</button><button class="btn ghost sm" type="button" data-trall="${id}">Show every step</button></div></div>`;
   else foot = `<div class="row"><button class="btn fill sm" type="button" data-trnext="${id}">${n ? "Next step" : "Start"} (${n + 1} of ${x.rows.length})</button>${n < x.rows.length - 1 ? `<button class="btn ghost sm" type="button" data-trall="${id}">Show every step</button>` : ""}</div>`;
   const body = n === 0
-    ? `<p class="trace-ready">${x.rows.length} steps · click Start to reveal the trace one row at a time</p>`
+    ? STEPS ? "" : `<p class="trace-ready">${x.rows.length} steps · click Start to reveal the trace one row at a time</p>`
     : `<div class="tscroll"><table class="trace"><thead><tr>${x.cols.map(h => `<th>${T(h)}</th>`).join("")}</tr></thead><tbody>${x.rows.slice(0, n).map(rowHTML).join("")}</tbody></table></div>`;
   return `<div class="tr" id="${id}">${head("Step through it", x.title, x)}${x.intro ? T(x.intro) : ""}${body}${foot}</div>`;
 }
@@ -534,9 +561,9 @@ function updateReadingProgress() {
   if (pct) pct.textContent = `${v}%`;
 }
 
-function cur() { const h = location.hash.slice(1); return views.some(v => v.id === h) ? h : c.id; }
+function cur() { const h = location.hash.slice(1); if (STEPS && /^(rules|glossary|big)(-|$)/.test(h)) return "rules"; return views.some(v => v.id === h) ? h : c.id; }
 function render(keep) { curView = cur(); const cc = CH.find(x => x.id === curView); hidePop();
-  const y = scrollY; main.innerHTML = cc ? chapterView(cc) : curView === "review" ? reviewView() : curView === "rules" ? rulesView() : curView === "big" ? bigView() : glossView(); drawTabs(curView);
+  const y = scrollY; main.innerHTML = cc ? chapterView(cc) : curView === "review" ? (STEPS ? redoView() : reviewView()) : curView === "rules" ? (STEPS ? summaryView() : rulesView()) : glossView(); drawTabs(curView);
   if (STEPS) drawNow();
   if (curView === "glossary") drawGloss();
   if (cc) { setupTocObserver(); updateReadingProgress(); }
@@ -545,12 +572,12 @@ function refreshQ(id) { const el = document.getElementById("q-" + id); if (el) e
   const cc = CH.find(x => x.quizIds.includes(id));
   if (cc) { const s = quizStats(cc), p = main.querySelector(`[data-prog="${cc.id}"]`), sc = main.querySelector(`[data-score="${cc.id}"]`), r = main.querySelector(`[data-res="${cc.id}"]`);
     if (p) p.style.width = s.done / s.n * 100 + "%"; if (sc) sc.textContent = `${s.ok} of ${s.done} correct · ${s.n - s.done} left`; if (r) r.innerHTML = resultHTML(cc); }
-  if (id.startsWith("r-")) { const items = (st.rv || []).filter(i => Q[i]), [w, t] = reviewProg(items), p = document.getElementById("rprog");
+  if (id.startsWith("r-") && !STEPS) { const items = (st.rv || []).filter(i => Q[i]), [w, t] = reviewProg(items), p = document.getElementById("rprog");
     if (p) { p.style.width = w + "%"; document.getElementById("rscore").textContent = t; document.getElementById("rres").innerHTML = reviewTail(items); } }
-  const go = document.getElementById("quiz-go"); if (cc && go) { go.innerHTML = quizGoHTML(cc); drawNow(); }
+  const go = document.getElementById("quiz-go") || document.getElementById("redo-go"); if (go) { go.innerHTML = go.id === "quiz-go" ? quizGoHTML(c) : redoGoHTML(); drawNow(); }
   drawTabs(curView);
   const f = document.querySelector(`#q-${id} .fb`); if (f) f.focus({ preventScroll: true }); }
-function answer(id, rec) { st.a[id] = rec; const base = id.startsWith("r-") ? id.slice(2) : id; if (id.startsWith("r-") && rec.ok) st.fx[base] = 1; srsRecord(course, D.chapter, base, Boolean(rec.ok)); save(); refreshQ(id); }
+function answer(id, rec) { st.a[id] = rec; const base = id.startsWith("r-") ? id.slice(2) : id; if (id.startsWith("r-") && rec.ok) { st.fx[base] = 1; if (STEPS) st.a[base] = rec; } srsRecord(course, D.chapter, base, Boolean(rec.ok)); save(); refreshQ(id); }
 function forget(ids) { ids.forEach(i => { delete st.a[i]; delete st.ord[i]; delete st.fx[i]; }); }
 
 /* ---------- term cards (docked right margin on >=1320px, popover below) ---------- */
@@ -669,7 +696,7 @@ document.addEventListener("click", e => {
   const cl = e.target.closest("[data-clear]"); if (cl) { const chObj = CH.find(x => x.id === cl.dataset.clear), n = chStats(chObj).done;
     if (!n) { cl.textContent = "Nothing to clear yet"; return; }
     if (!cl.dataset.armed) { cl.dataset.armed = 1; cl.classList.add("warn"); cl.textContent = `Tap again to clear ${n} answer${n === 1 ? "" : "s"}`; setTimeout(() => { if (cl.isConnected && cl.dataset.armed) { delete cl.dataset.armed; cl.classList.remove("warn"); cl.textContent = "Clear my answers for this chapter"; } }, 5000); return; }
-    forget([...chObj.secIds, ...chObj.quizIds]); srsForgetChapter(course, D.chapter); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); quizAt = null; practiceOpen = ""; menu?.close(); save(); render(); scrollTo(0, 0); return; }
+    forget([...chObj.secIds, ...chObj.quizIds]); srsForgetChapter(course, D.chapter); delete st.quiz[chObj.id]; delete st.qo[chObj.id]; openChecks.clear(); quizAt = redoAt = null; practiceOpen = ""; menu?.close(); save(); render(); scrollTo(0, 0); return; }
   if (e.target.closest("[data-mix]")) { Object.keys(st.a).filter(k => k.startsWith("r-")).forEach(k => delete st.a[k]); Object.keys(st.ord).filter(k => k.startsWith("r-")).forEach(k => delete st.ord[k]);
     const m = missed(), rest = mix(Object.keys(Q).filter(i => !m.includes(i))); st.rv = mix([...m, ...rest.slice(0, Math.max(4, 10 - m.length))]); save(); render(); scrollTo(0, 0); }
 });
@@ -687,8 +714,9 @@ function drawMaster(f) {
 document.addEventListener("input", e => { if (e.target.id === "gs") { gq = e.target.value; drawGloss(); return; } const f = e.target.closest("[data-mt]"); if (f) drawMaster(f); });
 /* the section or quiz the address points at, or null when it names a whole view */
 function hashTarget() { const id = location.hash.slice(1); return id && !views.some(v => v.id === id) ? document.getElementById(id) : null; }
-addEventListener("hashchange", () => { if (curView) pos[curView] = scrollY; render(); const el = hashTarget();
-  if (el && !el.matches(".st-one")) el.scrollIntoView(); else scrollTo(0, el ? 0 : pos[curView] || 0);
+addEventListener("hashchange", () => { const from = curView, at = st.at; if (curView) pos[curView] = scrollY; render(); const el = hashTarget();
+  const back = !STEPS || curView === "rules" || (curView === c.id && from !== c.id && at === st.at); // from the summary to the line you left
+  if (el && !el.matches(".st-one")) el.scrollIntoView(); else scrollTo(0, back && pos[curView] || 0);
   if (STEPS) main.querySelector("h1")?.focus({ preventScroll: true }); });
 render();
 const first = hashTarget(); if (first && !first.matches(".st-one")) first.scrollIntoView();

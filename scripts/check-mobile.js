@@ -45,7 +45,7 @@ for (const c of index.courses) {
 for (const c of index.courses) for (const ch of c.chapters) {
   const u = `study/chapter?${new URLSearchParams({ course: c.code.toLowerCase(), ch: String(ch.chapter) })}`;
   pages.push(u, `${u}#rules`, `${u}#review`, `${u}#glossary`);
-  if (c.studyLayout === "steps") { // one section at a time: each one has its own address
+  if (c.studyLayout === "steps") { // one section at a time: each one has its own address, and #big is an old one
     const { sections } = JSON.parse(await readFile(path.join(SITE, "data", "study", c.code.toLowerCase(), `ch${String(ch.chapter).padStart(2, "0")}.json`), "utf8"));
     pages.push(`${u}#big`, ...[...sections.slice(1).map(s => s.id), "quiz"].map(id => `${u}#ch${ch.chapter}-${id}`));
   }
@@ -65,25 +65,34 @@ try {
       if (hash) await page.evaluate(h => { location.hash = h; }, hash);
       await page.waitForFunction(() => !/Loading…/.test(document.getElementById("main")?.textContent || ""));
       await page.waitForTimeout(50);
-      await page.evaluate(() => { document.querySelector("[data-practice]")?.click(); document.querySelectorAll(".cue").forEach(c => c.classList.add("open")); });
       const found = await page.evaluate(() => {
-        const out = [], W = document.documentElement.clientWidth;
+        const out = new Set(), W = document.documentElement.clientWidth;
         const label = el => `<${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? ` class="${el.className}"` : ""}> "${el.textContent.trim().replace(/\s+/g, " ").slice(0, 60)}"`;
         const inScroller = el => { for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)) return true; return false; };
-        if (document.documentElement.scrollWidth > W) out.push(`page is ${document.documentElement.scrollWidth}px wide`);
-        const seen = new Set();
-        for (const el of document.querySelectorAll("body *")) {
-          const r = el.getBoundingClientRect();
-          if (!r.width || r.right <= W + 1 || inScroller(el) || getComputedStyle(el).position === "fixed") continue;
-          if (![...seen].some(s => s.contains(el))) { seen.add(el); out.push(`cut off at the screen edge: ${label(el)}`); }
+        const look = () => {
+          document.querySelectorAll(".cue").forEach(c => c.classList.add("open"));
+          if (document.documentElement.scrollWidth > W) out.add(`page is ${document.documentElement.scrollWidth}px wide`);
+          const seen = new Set();
+          for (const el of document.querySelectorAll("body *")) {
+            const r = el.getBoundingClientRect();
+            if (!r.width || r.right <= W + 1 || inScroller(el) || getComputedStyle(el).position === "fixed") continue;
+            if (![...seen].some(s => s.contains(el))) { seen.add(el); out.add(`cut off at the screen edge: ${label(el)}`); }
+          }
+          for (const row of document.querySelectorAll(".crow")) {
+            const terms = row.querySelectorAll(".term"), rel = row.querySelector("i");
+            if (!rel || !terms.length) continue;
+            const last = terms[terms.length - 1].getBoundingClientRect(), relRects = rel.getClientRects();
+            if (last.top >= relRects[relRects.length - 1].bottom - 1) out.add(`last term alone on its line: ${label(row)}`);
+          }
+        };
+        look();
+        for (;;) { // the practice of a section, one piece after the other, with every step of a trace or an example shown
+          const more = document.querySelector("[data-practice]"); more?.click();
+          if (more?.getAttribute("aria-expanded") !== "true") break;
+          document.querySelector("#practice :is([data-trall],[data-exall])")?.click();
+          look();
         }
-        for (const row of document.querySelectorAll(".crow")) {
-          const terms = row.querySelectorAll(".term"), rel = row.querySelector("i");
-          if (!rel || !terms.length) continue;
-          const last = terms[terms.length - 1].getBoundingClientRect(), relRects = rel.getClientRects();
-          if (last.top >= relRects[relRects.length - 1].bottom - 1) out.push(`last term alone on its line: ${label(row)}`);
-        }
-        return out;
+        return [...out];
       });
       for (const f of found) problems.push(`${width}px ${url}: ${f}`);
       if (width === WIDTHS[0]) {
