@@ -88,8 +88,11 @@ function buildSearchIndex(config, exams, study) {
     });
   }
   if (study) {
+    // One section at a time: a rule and a term have their own address on the chapter's Summary page.
+    const oneByOne = new Set(config.courses.filter((c) => c.studyLayout === "steps").map((c) => c.code));
     for (const ch of study.chapters) {
       const d = ch.data;
+      const direct = oneByOne.has(d.course);
       const base = `study/chapter?course=${encodeURIComponent(d.course.toLowerCase())}&ch=${encodeURIComponent(String(d.chapter))}`;
       const chTag = d.label ? d.label : `Ch ${d.chapter}`;
       items.push({
@@ -120,15 +123,15 @@ function buildSearchIndex(config, exams, study) {
           });
         }
       }
-      for (const r of d.rules || []) {
+      for (const [i, r] of (d.rules || []).entries()) {
         const rt = r.t || r.title || "";
         if (!rt) continue;
         items.push({
           t: "rule",
           c: d.course,
           title: rt,
-          sub: `${chTag} · ${d.sheet ? "Summary" : "Rules & formulas"}`,
-          url: `${base}#rules`,
+          sub: `${chTag} · ${d.sheet || direct ? "Summary" : "Rules & formulas"}`,
+          url: direct ? `${base}#rules-${i}` : `${base}#rules`,
         });
       }
       for (const q of d.quiz || []) {
@@ -140,13 +143,13 @@ function buildSearchIndex(config, exams, study) {
           url: `${base}#ch${d.chapter}-quiz`,
         });
       }
-      for (const entry of Object.values(d.glossary)) {
+      for (const [key, entry] of Object.entries(d.glossary)) {
         items.push({
           t: "term",
           c: d.course,
           title: entry.name,
           sub: trunc(`${entry.full ? `${entry.full} · ` : ""}${chTag} · ${entry.plain}`, 80),
-          url: `${base}#glossary`,
+          url: direct ? `${base}#glossary-${key}` : `${base}#glossary`,
         });
       }
     }

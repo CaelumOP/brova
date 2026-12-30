@@ -2,7 +2,7 @@
 // ?course=CODE&mode=missed for a unified course-wide review of every missed question.
 "use strict";
 (() => {
-const { esc, pad, mix, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsDueForCourse } = window.BrovaStudy;
+const { esc, fmtMath, powers, pad, mix, grade, toQ, getJson, loadState, saveState, recordVisit, makeQuiz, crumbHTML, srsRecord, srsDueForCourse } = window.BrovaStudy;
 const COURSE_RE = /^[a-z]{2,5}[0-9]{3,5}$/;
 const root = document.documentElement, main = document.getElementById("main");
 const SIZES = [10, 20, 30, 0];
@@ -71,6 +71,7 @@ async function loadChapters(ns) {
 const { ensureOrders, qHTML, revealOpts } = makeQuiz({
   st, Q: id => Q[id], save,
   isRecall: () => Boolean(st.recall),
+  ...(info.studyLayout === "steps" ? { fmt: s => powers(fmtMath(s)), brief: true } : {}),
   slideHref: (id, n) => `chapter?${new URLSearchParams({ course, ch: String(QCH[id]) })}#ch${QCH[id]}-sl${n}`,
 });
 

@@ -192,6 +192,12 @@ test("builds the study pages and their index", async (t) => {
   // A course that asks for one section at a time says so in the index, where the page reads it.
   const steps = (cs) => cs.filter((c) => c.studyLayout === "steps").map((c) => c.code).sort();
   assert.deepEqual(steps(index.courses), steps(config.courses));
+  // There, a search result opens the rule or the term itself, on the chapter's Summary page.
+  const search = JSON.parse(await readFile(path.join(outDir, "data", "search-index.json"), "utf8"));
+  const oneByOne = new Set(steps(config.courses));
+  for (const [t, own, whole] of [["rule", /#rules-\d+$/, /#rules$/], ["term", /#glossary-[a-z0-9]+$/, /#glossary$/]]) {
+    for (const item of search.filter((x) => x.t === t)) assert.match(item.url, oneByOne.has(item.c) ? own : whole);
+  }
 
   const page = await readFile(path.join(outDir, "study", "chapter.html"), "utf8");
   assert.ok(page.includes("study.js?v=abc1234") && !page.includes("__BUILD__"));
@@ -243,4 +249,27 @@ test("typed answers with maths are graded exactly, words forgive small typos", a
   assert.equal(grade(q("n^2"), "n^3").ok, false);
   assert.equal(grade(q("permutation"), "permutaton").near, "permutation");
   assert.equal(grade(q("ticket-granting ticket"), "ticket granting ticket").ok, true);
+});
+
+test("maths typed in a plain field shows as powers and indexes", async () => {
+  const { powers } = await loadCore();
+  for (const [typed, shown] of [
+    ["n^(log_b a)", "n<sup>log<sub>b</sub> a</sup>"],
+    ["T(n/2^k) + k", "T(n/2<sup>k</sup>) + k"],
+    ["2^(k+1) − 1", "2<sup>k+1</sup> − 1"],
+    ["n^2.81.", "n<sup>2.81</sup>."],
+    ["O(n^(p−ε))", "O(n<sup>p−ε</sup>)"],
+    ["x_i ≠ y_j", "x<sub>i</sub> ≠ y<sub>j</sub>"],
+    ["T_best(n)", "T<sub>best</sub>(n)"],
+    ["operation_1 in BINARY_SEARCH", "operation_1 in BINARY_SEARCH"], // names in code stay as they are
+  ]) assert.equal(powers(typed), shown);
+});
+
+test("the short feedback says why, and does not repeat the options", async () => {
+  const { toQ, makeQuiz } = await loadCore();
+  const q = toQ({ question: "q", answer: "Right one", explanation: "Because.", wrong: [1, 2, 3].map((n) => ({ text: `Wrong ${n}`, why: `Not ${n}.` })) });
+  const feedback = (brief) => makeQuiz({ st: { a: { "ch1-q1": { p: 2, ok: false } }, ord: {} }, Q: () => q, save() {}, brief }).qHTML("ch1-q1").split('class="fb')[1];
+  assert.match(feedback(true), /Not quite\.<\/span> Not 2\.<\/div><div>\s*Because\./);
+  assert.ok(!/Wrong 2|Right one/.test(feedback(true)));
+  assert.ok(/Wrong 2/.test(feedback(false)) && /Right one/.test(feedback(false)));
 });

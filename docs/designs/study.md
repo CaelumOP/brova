@@ -286,21 +286,34 @@ studying: the first phone screen alone had about 28 things to tap. Nothing is le
 until it is asked for.
 
 - **The top bar** has the way home, the place in the chapter ("Chapter 7 · 3 of 10") and one menu.
-  The menu holds the sections, the quiz, the rules, the review, the glossary, the big picture with
-  its map, search, the theme and "Clear my answers".
-- **Under the text are two buttons.** *Practice* opens the section's drills, quick check and recall
-  question. *Next* goes on. Drawings are part of the text.
-- **The quiz** asks one question at a time. The button for the next one appears with the answer.
+  It scrolls away while you read. The menu holds the other chapters, the sections, the quiz, the
+  summary, search, the theme and "Clear my answers".
+- **Under the text are two buttons.** *Practice* opens the section's practice one piece at a time
+  (each drill, the quick check, the recall question), with no box or label around a piece. *Next*
+  goes on. Drawings are part of the text.
+- **The quiz** asks one question at a time. The button for the next one appears with the answer. The
+  answer says why, and does not repeat the options.
+- **One Summary page** takes the place of Rules, Glossary and Big picture: the big picture, the rules,
+  then every term, folded. The concept map (`map`) is not shown here.
+- **There is no Review page.** Once something is missed, the menu and the quiz result offer *Redo the
+  ones I missed*: only those questions, one at a time, until each one is right. A question got right
+  there counts as right in the quiz.
+- **A term's card** has its name, what it is, and the plain words. Nothing else.
+- **Maths typed in a plain field** (`n^(log_b a)`, `2^k`, `x_i`) shows as powers and indexes here, and
+  `O(n log n)` never breaks across two lines.
+- **Every element earns its place.** Before you add one, ask how often a student uses it while
+  studying. If the answer is "rarely", it goes in the menu or does not go in.
 - **Each step has its own address** (`#ch7-s2`, `#ch7-quiz`), so the phone's Back button goes to the
   step before. A link without one opens the step the reader was on, and an old link to a drill opens
-  its section.
+  its section. `#rules-2` and `#glossary-heap` open the summary at that rule or term, which is where
+  search results go. `#rules`, `#glossary` and `#big` open it too.
 - **The file, the ids and the saved answers are the same** as in the long page, so a course can
   change its layout at any time. `study.js` reads the setting from `data/study/index.json`; without
   that file it falls back to the long page.
 - **Keep a section to about two phone screens.** A longer one is better as two sections. New
   sections get new ids and may stand anywhere in the list; an id that is published never changes.
 
-`npm run check:mobile` opens every step at every width, with its practice open.
+`npm run check:mobile` opens every step at every width, with each piece of its practice.
 
 ## Addresses and links
 
