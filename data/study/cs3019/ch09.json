@@ -47,7 +47,7 @@
   {
    "id": "s0",
    "title": "Why plain recursion is slow",
-   "html": "<p>Algorithms are {iterative|iterative} (loops) or {recursive|recursive} (call themselves until a base condition). {paradigm|Paradigms} are design strategies: brute force, divide and conquer, {dp|dynamic programming}, randomization, backtracking and greedy methods. DP can be written iteratively ({bottomup|bottom-up}) or recursively ({topdown|top-down}).</p><p><b>{fib|Fibonacci} by recursion:</b> F<sub>n</sub> = F<sub>n−1</sub> + F<sub>n−2</sub>, F<sub>0</sub> = 0, F<sub>1</sub> = 1.</p><pre>F(n):\n  if n = 0 then return 0        // O(1)\n  else if n = 1 then return 1   // O(1)\n  else return F(n−1) + F(n−2)   // O(2ⁿ) calls</pre><table><tr><th>Call made by F(5)</th><td>F(5)</td><td>F(4)</td><td>F(3)</td><td>F(2)</td><td>F(1)</td><td>F(0)</td><td>Total</td></tr><tr><th>Times</th><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td><td>3</td><td>15</td></tr></table><p>Only 6 different values, yet 15 calls. For F(6) the tree has 25 calls. Growth of calls:</p><table><tr><th>n</th><td>5</td><td>10</td><td>20</td><td>30</td></tr><tr><th>Plain recursion</th><td>15</td><td>177</td><td>21,891</td><td>2,692,537</td></tr><tr><th>DP</th><td>6</td><td>11</td><td>21</td><td>31</td></tr></table><div class=\"note\">Recursion alone is inefficient when subproblems overlap and results are not reused: exponential, O(2<sup>n</sup>). <b>DP idea: compute each value once, store it, reuse it.</b></div>",
+   "html": "<p>Algorithms are {iterative|iterative} (loops) or {recursive|recursive} (call themselves until a base condition). {paradigm|Paradigms} are design strategies: brute force, divide and conquer, {dp|dynamic programming}, randomization, backtracking and greedy methods. DP can be written iteratively ({bottomup|bottom-up}) or recursively ({topdown|top-down}).</p><p><b>{fib|Fibonacci} by recursion:</b> F<sub>n</sub> = F<sub>n−1</sub> + F<sub>n−2</sub>, F<sub>0</sub> = 0, F<sub>1</sub> = 1.</p><pre>F(n):\n  if n = 0 then return 0       // O(1)\n  else if n = 1 then return 1  // O(1)\n  else return F(n−1) + F(n−2)  // O(2ⁿ)</pre><div class=\"draw\"></div><table><tr><th>Call</th><td>F(5)</td><td>F(4)</td><td>F(3)</td><td>F(2)</td><td>F(1)</td><td>F(0)</td><td>Total</td></tr><tr><th>Times</th><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td><td>3</td><td>15</td></tr></table><p>Only 6 different values, yet 15 calls. For F(6) the tree has 25 calls. Each time n goes up by 1, plain recursion makes about 1.6 times as many calls, while DP makes just one more:</p><table><tr><th>n</th><td>5</td><td>10</td><td>20</td><td>30</td></tr><tr><th>Plain recursion</th><td>15</td><td>177</td><td>21,891</td><td>2,692,537</td></tr><tr><th>DP</th><td>6</td><td>11</td><td>21</td><td>31</td></tr></table><div class=\"note\">Recursion alone is inefficient when subproblems overlap and results are not reused: exponential, O(2<sup>n</sup>). <b>DP idea: compute each value once, store it, reuse it.</b></div>",
    "cue": {
     "q": "How many calls does F(5) make by plain recursion, and why is that wasteful?",
     "a": "15 calls for 6 values: F(3) twice, F(2) three times. Overlapping subproblems with no reuse: O(2ⁿ)."
@@ -74,7 +74,336 @@
     "hints": [
      "F(5) calls F(4) and F(3); F(4) also calls F(3)."
     ]
-   }
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "The calls made by F(5)",
+     "alt": "Call tree. F(5) calls F(4) and F(3). F(4) calls F(3) and F(2). The first F(3) calls F(2) and F(1), the second F(3) calls F(2) and F(1), and each F(2) calls F(1) and F(0). 15 calls in all.",
+     "w": 330,
+     "h": 212,
+     "items": [
+      {
+       "s": "line",
+       "p": [
+        [
+         197,
+         13
+        ],
+        [
+         117,
+         59
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         197,
+         13
+        ],
+        [
+         276,
+         59
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         117,
+         59
+        ],
+        [
+         71,
+         105
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         117,
+         59
+        ],
+        [
+         164.5,
+         105
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         276,
+         59
+        ],
+        [
+         246.5,
+         105
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         276,
+         59
+        ],
+        [
+         308,
+         105
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         71,
+         105
+        ],
+        [
+         41.5,
+         151
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         71,
+         105
+        ],
+        [
+         103,
+         151
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         164.5,
+         105
+        ],
+        [
+         144,
+         151
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         164.5,
+         105
+        ],
+        [
+         185,
+         151
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         246.5,
+         105
+        ],
+        [
+         226,
+         151
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         246.5,
+         105
+        ],
+        [
+         267,
+         151
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         41.5,
+         151
+        ],
+        [
+         21,
+         197
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         41.5,
+         151
+        ],
+        [
+         62,
+         197
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 179.0,
+       "y": 1.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(5)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 99.0,
+       "y": 47.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(4)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 258.0,
+       "y": 47.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(3)",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 53.0,
+       "y": 93.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(3)",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 146.5,
+       "y": 93.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(2)",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 228.5,
+       "y": 93.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(2)",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 290.0,
+       "y": 93.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(1)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 23.5,
+       "y": 139.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(2)",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 85.0,
+       "y": 139.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(1)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 126.0,
+       "y": 139.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(1)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 167.0,
+       "y": 139.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(0)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 208.0,
+       "y": 139.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(1)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 249.0,
+       "y": 139.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(0)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 3.0,
+       "y": 185.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(1)",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 44.0,
+       "y": 185.0,
+       "w": 36,
+       "h": 24,
+       "t": "F(0)",
+       "look": "plain"
+      }
+     ],
+     "caption": "<p>The calls made by F(5). Highlighted: F(3) is computed 2 times and F(2) 3 times.</p>"
+    }
+   ]
   },
   {
    "id": "s1",
@@ -106,9 +435,38 @@
    }
   },
   {
-   "id": "s2",
+   "id": "s11",
    "title": "Bottom-up and top-down",
-   "html": "<p>Both store answers so nothing is computed twice. They differ only in the direction of the work.</p><table><tr><th></th><th>{bottomup|Bottom-up} · {tabulation|tabulation}</th><th>{topdown|Top-down} · {memo|memoization}</th></tr><tr><td>Start</td><td>smallest {basecase|base cases}, up to the answer</td><td>the big question F(n), broken down with recursion</td></tr><tr><td>Written with</td><td>a loop filling a table left to right</td><td>recursion + memo (a notebook of answers)</td></tr></table><p><b>Bottom-up Fibonacci:</b> F[0] = 0, F[1] = 1, then <code>for i = 2 to n: F[i] = F[i−1] + F[i−2]</code>. Time O(n) (n − 1 iterations). Space O(n), or O(1) with two variables.</p><pre>memo = &#123;&#125;\ndef fib_topdown(n):\n  if n &lt;= 1: return n              # ① base case\n  if n in memo: return memo[n]      # ② already in the notebook?\n  memo[n] = fib_topdown(n-1) + fib_topdown(n-2)   # ③ compute once\n  return memo[n]</pre><p>Plain recursion has only ① and ③. <b>Adding ② is the whole difference.</b> Top-down: time O(n) (③ runs once per value F(2) … F(n)); space O(n) (memo + call stack of depth n).</p><p><b>Top-down fib(5)</b> makes <b>9 calls instead of 15</b>: calls 8 and 9 read fib(2) and fib(3) from the memo, so their sub-trees are never expanded again. Final memo: &#123;2: 1, 3: 2, 4: 3, 5: 5&#125;.</p>",
+   "html": "<p>Both store answers so nothing is computed twice. They differ only in the direction of the work.</p><table><tr><th></th><th>{bottomup|Bottom-up} · {tabulation|tabulation}</th><th>{topdown|Top-down} · {memo|memoization}</th></tr><tr><td>Start</td><td>smallest {basecase|base cases}, up to the answer</td><td>the big question F(n), broken down with recursion</td></tr><tr><td>Written with</td><td>a loop filling a table left to right</td><td>recursion + memo (a notebook of answers)</td></tr></table><p>In both, each subproblem is solved once and stored, so the time is the same: O(n) for Fibonacci.</p><p><b>Bottom-up Fibonacci:</b></p><pre>def fib_bottomup(n):\n  F[0] = 0                  // O(1)\n  F[1] = 1                  // O(1)\n  for i = 2 to n do         // O(n)\n    F[i] = F[i−1] + F[i−2]  // O(1)\n  end\n  return F[n]               // O(1)</pre><table><tr><th>i</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr><tr><th>F[i]</th><td>0</td><td>1</td><td>1</td><td>2</td><td>3</td><td>5</td><td>8</td><td>13</td></tr></table><p>Each new value adds the two before it: F[7] = F[6] + F[5] = 8 + 5 = 13.</p><p><b>Time O(n)</b>: one addition in each of the n − 1 iterations. <b>Space O(n)</b> for the array, or O(1) if two variables keep the last two values.</p>",
+   "cue": {
+    "q": "How do bottom-up and top-down differ, and what is the same in both?",
+    "a": "Bottom-up is a loop from the base cases up, filling a table. Top-down is recursion from F(n) down, with a memo. In both, each subproblem is solved once and stored: O(n) for Fibonacci."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Bottom-up Fibonacci keeps only the last two values instead of the whole array. What is its space?",
+    "explanation": "Two variables are enough, however large n is.",
+    "answer": "O(1)",
+    "wrong": [
+     {
+      "text": "O(n)",
+      "why": "That is the space with the full array F[0..n]."
+     },
+     {
+      "text": "O(2ⁿ)",
+      "why": "That is the time of plain recursion."
+     },
+     {
+      "text": "O(log n)",
+      "why": "Two variables are a fixed amount. It does not grow with n."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s2",
+   "title": "Top-down with a memo",
+   "html": "<p>The same recursion as before, plus a {memo|notebook (memo)}. Before solving a subproblem, look in the memo. If the answer is there, return it.</p><pre>memo = &#123;&#125;\ndef fib_topdown(n):\n  if n &lt;= 1:          # ① base case\n    return n\n  if n in memo:       # ② in the memo?\n    return memo[n]    #    read it\n  # ③ compute once, write it down\n  memo[n] = (fib_topdown(n-1)\n             + fib_topdown(n-2))\n  return memo[n]</pre><p>Plain recursion has only ① and ③. <b>Adding ② is the whole difference.</b> </p><p><b>Time O(n)</b>: ③ runs once per value F(2) … F(n). <b>Space O(n)</b>: the memo plus a call stack of depth n.</p><p><b>Top-down fib(5)</b> makes <b>9 calls instead of 15</b>: calls 8 and 9 read fib(2) and fib(3) from the memo, so their sub-trees are never expanded again. Final memo: &#123;2: 1, 3: 2, 4: 3, 5: 5&#125;.</p>",
    "cue": {
     "q": "What one step turns plain recursive Fibonacci into top-down DP?",
     "a": "Step ②: check the memo before computing. Then each value is computed once: O(n)."
@@ -236,7 +594,7 @@
   {
    "id": "s3",
    "title": "What DP is, and the principle of optimality",
-   "html": "<p>{dp|Dynamic programming} is a design technique for optimizing <b>multistage decision processes</b>.</p><ul><li><b>“Programming”</b> means planning, a series of choices. It does not mean computer programming.</li><li><b>“Dynamic”</b> means the choices may depend on the current state, not decided ahead of time.</li></ul><table><tr><th>Like divide-and-conquer</th><th>Unlike divide-and-conquer</th></tr><tr><td>DP combines solutions of subproblems.</td><td>Subproblems are not independent: they may share sub-subproblems. But the solution of one subproblem does not affect the solutions of the others.</td></tr></table><p>The {optimality|principle of optimality}: an optimal solution is built from optimal solutions of its subproblems. Equivalently, if any part of the solution is not optimal, the whole is not optimal.</p><p><b>Example:</b> the shortest A → D is A → B → C → D. It goes through C, so its part A → C must also be the shortest A → C. If a shorter A → C existed, swapping it in would give a shorter A → D, a contradiction.</p>",
+   "html": "<p>{dp|Dynamic programming} is a design technique for optimizing <b>multistage decision processes</b>.</p><ul><li><b>“Programming”</b> means planning, a series of choices. It does not mean computer programming.</li><li><b>“Dynamic”</b> means the choices may depend on the current state, not decided ahead of time.</li></ul><table><tr><th>Like divide-and-conquer</th><th>Unlike divide-and-conquer</th></tr><tr><td>DP combines solutions of subproblems.</td><td>Subproblems are not independent: they may share sub-subproblems. But the solution of one subproblem does not affect the solutions of the others.</td></tr></table><p>The {optimality|principle of optimality}: an optimal solution is built from optimal solutions of its subproblems. Equivalently, if any part of the solution is not optimal, the whole is not optimal.</p><p><b>Example:</b></p><div class=\"draw\"></div><p>The path goes through C, so its part A → C (2 + 2 = 4) must also be the shortest A → C. If a shorter A → C existed, swapping it in would give a shorter A → D, a contradiction.</p>",
    "cue": {
     "q": "What does “programming” mean in dynamic programming? State the principle of optimality.",
     "a": "Planning a series of choices. An optimal solution is built from optimal sub-solutions."
@@ -260,7 +618,187 @@
       "why": "That describes divide-and-conquer."
      }
     ]
-   }
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "Shortest path from A to D",
+     "alt": "Cities A, B, C, D, E. Roads: A to B 2, B to C 2, A to C 7, C to D 3, A to E 3, E to C 4. The shortest path A, B, C, D is solid.",
+     "w": 322,
+     "h": 156,
+     "items": [
+      {
+       "s": "line",
+       "p": [
+        [
+         22,
+         78
+        ],
+        [
+         202,
+         78
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         22,
+         78
+        ],
+        [
+         112,
+         132
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         112,
+         132
+        ],
+        [
+         202,
+         78
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         22,
+         78
+        ],
+        [
+         112,
+         24
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         112,
+         24
+        ],
+        [
+         202,
+         78
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         202,
+         78
+        ],
+        [
+         300,
+         78
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 58,
+       "y": 42,
+       "t": "2",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 166,
+       "y": 42,
+       "t": "2",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 112,
+       "y": 68,
+       "t": "7",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 251,
+       "y": 68,
+       "t": "3",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 58,
+       "y": 116,
+       "t": "3",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 166,
+       "y": 116,
+       "t": "4",
+       "bold": true
+      },
+      {
+       "s": "oval",
+       "x": 5.0,
+       "y": 61.0,
+       "w": 34,
+       "h": 34,
+       "t": "A",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 95.0,
+       "y": 7.0,
+       "w": 34,
+       "h": 34,
+       "t": "B",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 185.0,
+       "y": 61.0,
+       "w": 34,
+       "h": 34,
+       "t": "C",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 95.0,
+       "y": 115.0,
+       "w": 34,
+       "h": 34,
+       "t": "E",
+       "look": "plain"
+      },
+      {
+       "s": "oval",
+       "x": 283.0,
+       "y": 61.0,
+       "w": 34,
+       "h": 34,
+       "t": "D",
+       "look": "soft"
+      }
+     ],
+     "caption": "<p>Solid: the shortest path from A to D, 2 + 2 + 3 = 7.</p>"
+    }
+   ]
   },
   {
    "id": "s4",
@@ -305,9 +843,38 @@
    }
   },
   {
+   "id": "s12",
+   "title": "Four ways to design an algorithm",
+   "html": "<table><tr><th>Paradigm</th><th>How it works</th><th>Is the solution optimal?</th></tr><tr><td>Brute force</td><td>Produce all combinations and keep the best valid one. Usually exponential time, and it may be hard to generate them all</td><td>Yes</td></tr><tr><td>{dandc|Divide and conquer}</td><td>Divide into independent smaller subproblems, conquer each one recursively, combine the results. Time depends on the recurrence</td><td>Optimal or near-optimal</td></tr><tr><td>{greedy|Greedy}</td><td>Build the solution step by step: pick by a criterion, commit, and do not look back</td><td>Typically, but not always</td></tr><tr><td>{dp|Dynamic programming}</td><td>Define a recurrence on smaller subproblems, then go top-down (memo) or bottom-up (table)</td><td>Yes, using optimal substructure and overlapping subproblems</td></tr></table><p>DP can solve some types of <b>counting</b> problems (stair climbing), <b>optimization</b> problems (knapsack) and <b>recursively defined</b> problems (Fibonacci).</p>",
+   "cue": {
+    "q": "Which paradigms give the optimal solution, and which one only typically does?",
+    "a": "Brute force and dynamic programming give it. Greedy typically does, but not always. Divide and conquer gives an optimal or near-optimal one."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which paradigm splits a problem into independent subproblems, solves each one recursively, then combines the results?",
+    "explanation": "Independent subproblems plus combining is divide and conquer. Its time depends on the recurrence.",
+    "answer": "Divide and conquer",
+    "wrong": [
+     {
+      "text": "Dynamic programming",
+      "why": "DP is for subproblems that overlap."
+     },
+     {
+      "text": "Greedy",
+      "why": "Greedy builds one solution step by step and never looks back."
+     },
+     {
+      "text": "Brute force",
+      "why": "Brute force produces all combinations and keeps the best."
+     }
+    ]
+   }
+  },
+  {
    "id": "s5",
    "title": "One problem, four strategies",
-   "html": "<p>Pay <b>6 SAR</b> with the fewest coins, using coins of 1, 3 and 4 SAR. Best answer: 3 + 3 = <b>2 coins</b>.</p><table><tr><th>Strategy</th><th>What it does</th><th>Result</th></tr><tr><td>Brute force</td><td>tries every combination (6, 4, 3 or 2 coins)</td><td>always finds the best, but costly as the amount and coin types grow</td></tr><tr><td>{greedy|Greedy}</td><td>biggest coin first: 4, then 1, then 1</td><td>3 coins: very fast, <b>not the best</b>. Taking 4 blocked the better answer, and greedy never goes back</td></tr><tr><td>Plain recursion (D&amp;C style)</td><td>pay(a) = 1 + min(pay(a−1), pay(a−3), pay(a−4)), pay(0) = 0</td><td>finds 2, but 24 calls for 7 amounts: pay(2) solved 4 times, pay(0) 9 times</td></tr><tr><td>Dynamic programming</td><td>best[a] = 1 + min(best[a−1], best[a−3], best[a−4]), best[0] = 0; skip a coin if a − c &lt; 0</td><td>2 coins in 7 steps: each amount solved once, saved, reused</td></tr></table><p>Idea of the recursion: think about the <b>last coin</b>. It is 1, 3 or 4, and it costs 1 coin plus the best way to pay what is left.</p><p>Paradigm summary (slide 19): brute force gives the optimum, usually in exponential time. D&amp;C divides into independent subproblems. Greedy picks by a criterion, commits, and does not look back; it typically but not always gives the optimum. DP gives the optimum using optimal substructure and overlapping subproblems. DP can solve counting problems (stair climbing), optimization problems (knapsack) and recursively defined problems (Fibonacci).</p>",
+   "html": "<p>Pay <b>6 SAR</b> with the fewest coins, using coins of 1, 3 and 4 SAR. Best answer: 3 + 3 = <b>2 coins</b>.</p><table><tr><th>Strategy</th><th>On this problem</th></tr><tr><td>Brute force</td><td>Tries every combination: 6, 4, 3 or 2 coins. Always finds the best, but costly as the amount and the coin types grow</td></tr><tr><td>{greedy|Greedy}</td><td>Biggest coin first: 4, then 1, then 1 = 3 coins. Very fast, but <b>not the best</b>: taking 4 blocked the better answer, and greedy never goes back</td></tr><tr><td>Plain recursion (D&amp;C style)</td><td>pay(a) = 1 + min(pay(a−1), pay(a−3), pay(a−4)), pay(0) = 0. Finds 2 coins, but makes 24 calls for 7 amounts: pay(2) is solved 4 times and pay(0) 9 times</td></tr><tr><td>Dynamic programming</td><td>best[a] = 1 + min(best[a−1], best[a−3], best[a−4]), best[0] = 0; skip a coin if a − c &lt; 0. Finds 2 coins in 7 steps: each amount is solved once, saved and reused</td></tr></table><p>Idea of the recursion: think about the <b>last coin</b>. It is 1, 3 or 4, and it costs 1 coin plus the best way to pay what is left.</p><p><b>The DP table:</b> solve small amounts first, save each answer, then look it up.</p><table><tr><th>a</th><th>1 + min( … )</th><th>best[a]</th><th>Used again for</th></tr><tr><td>0</td><td>nothing to pay</td><td>0</td><td>1, 3, 4</td></tr><tr><td>1</td><td>1 + 0</td><td>1</td><td>2, 4, 5</td></tr><tr><td>2</td><td>1 + 1</td><td>2</td><td>3, 5, 6</td></tr><tr><td>3</td><td>1 + min(2, 0)</td><td>1</td><td>4, 6</td></tr><tr><td>4</td><td>1 + min(1, 1, 0)</td><td>1</td><td>5</td></tr><tr><td>5</td><td>1 + min(1, 2, 1)</td><td>2</td><td>6</td></tr><tr><td>6</td><td>1 + min(2, 1, 2)</td><td><b>2</b></td><td>the answer</td></tr></table><p>Plain recursion solves the amounts 0 to 6 again and again: 9, 6, 4, 2, 1, 1 and 1 times. DP solves each one once.</p>",
    "cue": {
     "q": "Pay 6 SAR with coins 1, 3, 4: what does greedy give, and what does DP give?",
     "a": "Greedy 4 + 1 + 1 = 3 coins (not best). DP 3 + 3 = 2 coins, 7 steps instead of 24 calls."
@@ -449,7 +1016,7 @@
   {
    "id": "s7",
    "title": "LCS: the problem",
-   "html": "<p><b>{lcs|Longest Common Subsequence}:</b> given X = ⟨x<sub>1</sub>, …, x<sub>m</sub>⟩ and Y = ⟨y<sub>1</sub>, …, y<sub>n</sub>⟩, find a common subsequence of maximum length. Example: springtime and printing ⇒ LCS = printi (length 6).</p><p>A {subseq|subsequence} keeps the order but may skip characters (positions i<sub>1</sub> &lt; i<sub>2</sub> &lt; …). A substring must be continuous. <b>Subsequence ≠ substring.</b></p><p>From ABCDEFGHIJK: CDGI, ACEGJK, DFGHK and DGH are all subsequences (ACEGJK, length 6, is the longest of these). Parts of a subsequence are subsequences too (DGI, GI).</p><p><b>Order matters:</b> ECDGI is <b>not</b> a subsequence of ABCDEFGHIJK. E is at position 5, but C is at position 3, to the left: the lines would cross. Remove E and CDGI (3, 4, 7, 9) is valid.</p><p><b>The LCS may not be unique:</b> ABCDACE and BABCE have two LCSs, BACE and ABCE, both length 4. The LCS <b>length</b> is unique; the string may not be.</p>",
+   "html": "<p><b>{lcs|Longest Common Subsequence}:</b> given X = ⟨x<sub>1</sub>, …, x<sub>m</sub>⟩ and Y = ⟨y<sub>1</sub>, …, y<sub>n</sub>⟩, find a common subsequence of maximum length. </p><p>SPRING and PRINT ⇒ LCS = <b>PRIN</b>. springtime and printing ⇒ LCS = <b>printi</b> (length 6).</p><div class=\"draw\"></div><p>A {subseq|subsequence} keeps the order but may skip characters (positions i<sub>1</sub> &lt; i<sub>2</sub> &lt; …). A substring must be continuous. <b>Subsequence ≠ substring.</b></p><p>From ABCDEFGHIJK: CDGI, ACEGJK, DFGHK and DGH are all subsequences (ACEGJK, length 6, is the longest of these). Parts of a subsequence are subsequences too (DGI, GI).</p><p><b>Order matters:</b> having the same letters is not enough.</p><div class=\"draw\"></div><p>Remove E, and CDGI (positions 3, 4, 7, 9) is a valid subsequence.</p><p><b>The LCS may not be unique:</b> ABCDACE and BABCE have two LCSs, BACE and ABCE, both length 4. The LCS <b>length</b> is unique; the string may not be.</p>",
    "cue": {
     "q": "What is the difference between a subsequence and a substring? Is the LCS unique?",
     "a": "Subsequence keeps order, may skip; substring is continuous. The length is unique; the string may not be."
@@ -473,12 +1040,550 @@
       "why": "E is there, at position 5."
      }
     ]
-   }
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "springtime and printing",
+     "alt": "The letters p, r, i, n, t, i of springtime are joined to p, r, i, n, t, i of printing. The six lines do not cross.",
+     "w": 301,
+     "h": 106,
+     "items": [
+      {
+       "s": "line",
+       "p": [
+        [
+         45.0,
+         29
+        ],
+        [
+         30.0,
+         77
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         75.0,
+         29
+        ],
+        [
+         60.0,
+         77
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         105.0,
+         29
+        ],
+        [
+         90.0,
+         77
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         135.0,
+         29
+        ],
+        [
+         120.0,
+         77
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         195.0,
+         29
+        ],
+        [
+         150.0,
+         77
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         225.0,
+         29
+        ],
+        [
+         180.0,
+         77
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 1,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "s",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 31,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "p",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 61,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "r",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 91,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "i",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 121,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "n",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 151,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "g",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 181,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "t",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 211,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "i",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 241,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "m",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 271,
+       "y": 1,
+       "w": 28,
+       "h": 28,
+       "t": "e",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 16,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "p",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 46,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "r",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 76,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "i",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 106,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "n",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 136,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "t",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 166,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "i",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 196,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "n",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 226,
+       "y": 77,
+       "w": 28,
+       "h": 28,
+       "t": "g",
+       "look": "plain"
+      }
+     ],
+     "caption": "<p>Matched letters keep their order, so the lines never cross. In springtime they are not next to each other: g is skipped.</p>"
+    },
+    {
+     "kind": "figure",
+     "title": "ECDGI is not a subsequence",
+     "alt": "The letters E, C, D, G, I are joined to positions 5, 3, 4, 7 and 9 of ABCDEFGHIJK. The line from E crosses the lines from C and D.",
+     "w": 321,
+     "h": 125,
+     "items": [
+      {
+       "s": "line",
+       "p": [
+        [
+         130.5,
+         48
+        ],
+        [
+         43.5,
+         96
+        ]
+       ],
+       "dash": true
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         72.5,
+         48
+        ],
+        [
+         72.5,
+         96
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         101.5,
+         48
+        ],
+        [
+         101.5,
+         96
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         188.5,
+         48
+        ],
+        [
+         130.5,
+         96
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         246.5,
+         48
+        ],
+        [
+         159.5,
+         96
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 14.5,
+       "y": 8,
+       "t": "1"
+      },
+      {
+       "s": "text",
+       "x": 43.5,
+       "y": 8,
+       "t": "2"
+      },
+      {
+       "s": "text",
+       "x": 72.5,
+       "y": 8,
+       "t": "3"
+      },
+      {
+       "s": "text",
+       "x": 101.5,
+       "y": 8,
+       "t": "4"
+      },
+      {
+       "s": "text",
+       "x": 130.5,
+       "y": 8,
+       "t": "5"
+      },
+      {
+       "s": "text",
+       "x": 159.5,
+       "y": 8,
+       "t": "6"
+      },
+      {
+       "s": "text",
+       "x": 188.5,
+       "y": 8,
+       "t": "7"
+      },
+      {
+       "s": "text",
+       "x": 217.5,
+       "y": 8,
+       "t": "8"
+      },
+      {
+       "s": "text",
+       "x": 246.5,
+       "y": 8,
+       "t": "9"
+      },
+      {
+       "s": "text",
+       "x": 275.5,
+       "y": 8,
+       "t": "10"
+      },
+      {
+       "s": "text",
+       "x": 304.5,
+       "y": 8,
+       "t": "11"
+      },
+      {
+       "s": "box",
+       "x": 1,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "A",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 30,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "B",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 59,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "C",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 88,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "D",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 117,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "E",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 146,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "F",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 175,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "G",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 204,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "H",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 233,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "I",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 262,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "J",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 291,
+       "y": 20,
+       "w": 27,
+       "h": 28,
+       "t": "K",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 30,
+       "y": 96,
+       "w": 27,
+       "h": 28,
+       "t": "E",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 59,
+       "y": 96,
+       "w": 27,
+       "h": 28,
+       "t": "C",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 88,
+       "y": 96,
+       "w": 27,
+       "h": 28,
+       "t": "D",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 117,
+       "y": 96,
+       "w": 27,
+       "h": 28,
+       "t": "G",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 146,
+       "y": 96,
+       "w": 27,
+       "h": 28,
+       "t": "I",
+       "look": "plain"
+      }
+     ],
+     "caption": "<p>ECDGI is <b>not</b> a subsequence of ABCDEFGHIJK. Its positions are 5, 3, 4, 7, 9: they must keep increasing, but after 5 comes 3, so the lines cross.</p>"
+    }
+   ]
   },
   {
    "id": "s8",
    "title": "LCS by brute force and by recursion",
-   "html": "<p><b>Brute force:</b> list every subsequence of X, test which are subsequences of Y, keep the longest. X has <b>2<sup>m</sup></b> subsequences (each character taken or skipped; abc gives 8). Each check takes Θ(n). Total <b>Θ(n · 2<sup>m</sup>)</b>: exponential.</p><pre>LCS(i, j):\n  if A[i] = '\\0' or B[j] = '\\0' then return 0      // a string ended\n  else if A[i] = B[j] then return 1 + LCS(i+1, j+1)  // match\n  else return max(LCS(i+1, j), LCS(i, j+1))          // try both</pre><p>For A = bd, B = abcd (indices from 0, '\\0' marks the end), the tree solves LCS(1,2) twice: duplicate work ⇒ exponential time. Values move up the tree: add 1 only on a match, otherwise take the max. LCS(0,0) = max(LCS(1,0), LCS(0,1)) = max(1, 2) = <b>2</b>.</p>",
+   "html": "<p><b>Brute force:</b> list every subsequence of X, test which are subsequences of Y, keep the longest. X has <b>2<sup>m</sup></b> subsequences (each character taken or skipped; abc gives 8). Each check takes Θ(n). Total <b>Θ(n · 2<sup>m</sup>)</b>: exponential.</p><pre>LCS(i, j):\n  // one string has ended\n  if A[i] = '\\0' or B[j] = '\\0' then\n    return 0\n  // characters match\n  else if A[i] = B[j] then\n    return 1 + LCS(i+1, j+1)\n  // no match: try both\n  else\n    return max(LCS(i+1, j), LCS(i, j+1))</pre><p>For A = bd, B = abcd (indices from 0, '\\0' marks the end):</p><div class=\"draw\"></div><p>Duplicate work ⇒ exponential time. Values move up the tree: add 1 only on a match, otherwise take the max. LCS(0,0) = max(LCS(1,0), LCS(0,1)) = max(1, 2) = <b>2</b>.</p>",
    "cue": {
     "q": "How many subsequences does a string of length m have, and what is brute force's time?",
     "a": "2ᵐ (take or skip each character). Θ(n · 2ᵐ)."
@@ -505,12 +1610,319 @@
     "hints": [
      "X has 2ᵐ subsequences, and checking each against Y takes Θ(n)."
     ]
-   }
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "The calls for bd and abcd",
+     "alt": "Call tree of the recursive LCS. LCS(0,0) returns 2. Its left child LCS(1,0) returns 1 and its right child LCS(0,1), a match, returns 2. LCS(1,2) appears in both halves and returns 1 each time.",
+     "w": 330,
+     "h": 246,
+     "items": [
+      {
+       "s": "line",
+       "p": [
+        [
+         173,
+         13
+        ],
+        [
+         75,
+         57
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         173,
+         13
+        ],
+        [
+         271,
+         57
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         75,
+         57
+        ],
+        [
+         28.0,
+         101
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         75,
+         57
+        ],
+        [
+         122,
+         101
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         122,
+         101
+        ],
+        [
+         82.6,
+         145
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         122,
+         101
+        ],
+        [
+         164,
+         145
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         164,
+         145
+        ],
+        [
+         137.2,
+         189
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         164,
+         145
+        ],
+        [
+         191.8,
+         189
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         191.8,
+         189
+        ],
+        [
+         191.8,
+         233
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         271,
+         57
+        ],
+        [
+         271,
+         101
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         271,
+         101
+        ],
+        [
+         246.4,
+         145
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         271,
+         101
+        ],
+        [
+         301.0,
+         145
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         301.0,
+         145
+        ],
+        [
+         301.0,
+         189
+        ]
+       ]
+      },
+      {
+       "s": "box",
+       "x": 147.0,
+       "y": 1.0,
+       "w": 52,
+       "h": 24,
+       "t": "0,0 → 2",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 49.0,
+       "y": 45.0,
+       "w": 52,
+       "h": 24,
+       "t": "1,0 → 1",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 245.0,
+       "y": 45.0,
+       "w": 52,
+       "h": 24,
+       "t": "0,1 → 2",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 2.0,
+       "y": 89.0,
+       "w": 52,
+       "h": 24,
+       "t": "2,0 → 0",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 96.0,
+       "y": 89.0,
+       "w": 52,
+       "h": 24,
+       "t": "1,1 → 1",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 245.0,
+       "y": 89.0,
+       "w": 52,
+       "h": 24,
+       "t": "1,2 → 1",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 56.6,
+       "y": 133.0,
+       "w": 52,
+       "h": 24,
+       "t": "2,1 → 0",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 138.0,
+       "y": 133.0,
+       "w": 52,
+       "h": 24,
+       "t": "1,2 → 1",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 220.4,
+       "y": 133.0,
+       "w": 52,
+       "h": 24,
+       "t": "2,2 → 0",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 275.0,
+       "y": 133.0,
+       "w": 52,
+       "h": 24,
+       "t": "1,3 → 1",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 111.2,
+       "y": 177.0,
+       "w": 52,
+       "h": 24,
+       "t": "2,2 → 0",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 165.8,
+       "y": 177.0,
+       "w": 52,
+       "h": 24,
+       "t": "1,3 → 1",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 275.0,
+       "y": 177.0,
+       "w": 52,
+       "h": 24,
+       "t": "2,4 → 0",
+       "look": "plain"
+      },
+      {
+       "s": "box",
+       "x": 165.8,
+       "y": 221.0,
+       "w": 52,
+       "h": 24,
+       "t": "2,4 → 0",
+       "look": "plain"
+      }
+     ],
+     "caption": "<p>The calls for A = bd and B = abcd. Each box shows i, j and the value it returns. LCS(1,2) is solved twice.</p>"
+    }
+   ]
   },
   {
    "id": "s9",
    "title": "LCS with a DP table",
-   "html": "<p>L[i, j] = length of the LCS of the first i characters of X and the first j characters of Y.</p><div class=\"eq\">L[i, j] = 0 if i = 0 or j = 0<br>L[i, j] = L[i−1, j−1] + 1 if x<sub>i</sub> = y<sub>j</sub> (match: go diagonal)<br>L[i, j] = max(L[i−1, j], L[i, j−1]) if x<sub>i</sub> ≠ y<sub>j</sub> (max of up and left)</div><table><tr><th></th><th></th><th>a</th><th>b</th><th>c</th><th>d</th></tr><tr><th></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th>b</th><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td></tr><tr><th>d</th><td>0</td><td>0</td><td>1</td><td>1</td><td>2</td></tr></table><p>m × n cells, each O(1) ⇒ <b>Θ(m · n)</b> instead of Θ(n · 2<sup>m</sup>).</p><p><b>Trace back</b> from the bottom-right cell to row 0 or column 0: on a match, take the character and go diagonal; otherwise go toward the larger of up and left. For X = bd, Y = abcd: L[2,4] match d → L[1,3] no match, left is larger → L[1,2] match b → stop. LCS = <b>bd</b>, length 2.</p>",
+   "html": "<p>L[i, j] = length of the LCS of the first i characters of X and the first j characters of Y.</p><div class=\"eq\">L[i, j] =<br>0 &nbsp; if i = 0 or j = 0<br>L[i−1, j−1] + 1 &nbsp; if x<sub>i</sub> = y<sub>j</sub><br>max(L[i−1, j], L[i, j−1]) &nbsp; if x<sub>i</sub> ≠ y<sub>j</sub></div><p>On a match, go diagonal and add 1. Otherwise, take the maximum of up and left.</p><table><tr><th></th><th></th><th>a</th><th>b</th><th>c</th><th>d</th></tr><tr><th></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td></tr><tr><th>b</th><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td></tr><tr><th>d</th><td>0</td><td>0</td><td>1</td><td>1</td><td>2</td></tr></table><p>m × n cells, each O(1) ⇒ <b>Θ(m · n)</b> instead of Θ(n · 2<sup>m</sup>).</p><p><b>Trace back</b> from the bottom-right cell to row 0 or column 0: on a match, take the character and go diagonal; otherwise go toward the larger of up and left. For X = bd, Y = abcd: L[2,4] match d → L[1,3] no match, left is larger → L[1,2] match b → stop. LCS = <b>bd</b>, length 2.</p>",
    "cue": {
     "q": "What are the two cases of the LCS recurrence, and what is the DP time?",
     "a": "Match: diagonal + 1. No match: max(up, left). Θ(m · n)."
@@ -630,7 +2042,7 @@
   {
    "id": "s10",
    "title": "LCS applications and key takeaways",
-   "html": "<ul><li><b>Molecular biology:</b> DNA is a sequence of A, C, G, T; similarity is measured by the LCS (ACCGGT and GTCGTT share CGT).</li><li><b>File comparison:</b> the diff tool finds an LCS of the lines; lines in the LCS are unchanged, others were added or deleted.</li></ul><p><b>In security:</b> malware detection (compare API call sequences, find new or morphic variants), user authentication (behavioural profiles, detect hijacking), intrusion detection (LCS and its variant LSS on network traffic), source-code plagiarism, and digital forensics (compare versions, recover fragmented data).</p><table><tr><th>Problem</th><th>Naïve</th><th>DP idea</th><th>DP time</th></tr><tr><td>Fibonacci</td><td>recursion O(2<sup>n</sup>)</td><td>F[i] = F[i−1] + F[i−2]</td><td>O(n)</td></tr><tr><td>LCS</td><td>all subsequences Θ(n · 2<sup>m</sup>)</td><td>diagonal + 1 or max(up, left)</td><td>Θ(m · n)</td></tr></table><p>In both, DP wins because of overlapping subproblems and optimal substructure.</p>",
+   "html": "<ul><li><b>Molecular biology:</b> DNA is a sequence of A, C, G, T; similarity is measured by the LCS (ACCGGT and GTCGTT share CGT).</li><li><b>File comparison:</b> the diff tool finds an LCS of the lines; lines in the LCS are unchanged, others were added or deleted.</li></ul><div class=\"note\">Whenever two sequences must be compared <b>in order</b> while allowing gaps, LCS is the natural tool.</div><p><b>In security:</b></p><ul><li><b>Malware detection:</b> compare API call sequences to find new variants or morphic malware.</li><li><b>User authentication:</b> build behavioural profiles and compare password sequences to detect hijacking or unauthorised changes.</li><li><b>Intrusion detection:</b> LCS and its variant LSS look for anomalies in network traffic.</li><li><b>Source-code plagiarism:</b> find long common instruction sequences.</li><li><b>Digital forensics:</b> compare file versions and recover fragmented data.</li></ul><table><tr><th>Problem</th><th>Naïve</th><th>DP idea</th><th>DP time</th></tr><tr><td>Fibonacci</td><td>recursion O(2<sup>n</sup>)</td><td>F[i] = F[i−1] + F[i−2]</td><td>O(n)</td></tr><tr><td>LCS</td><td>all subsequences Θ(n · 2<sup>m</sup>)</td><td>diagonal + 1 or max(up, left)</td><td>Θ(m · n)</td></tr></table><p>In both, DP wins because of overlapping subproblems and optimal substructure.</p>",
    "cue": {
     "q": "Name two general and three security applications of LCS.",
     "a": "DNA similarity, diff. Malware detection, authentication, intrusion detection (also plagiarism, forensics)."

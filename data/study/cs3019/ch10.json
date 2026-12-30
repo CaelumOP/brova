@@ -207,7 +207,7 @@
   {
    "id": "s4",
    "title": "The matrix-chain recurrence",
-   "html": "<div class=\"eq\">C[i, j] = min<sub>i ≤ k &lt; j</sub> &#123; C[i, k] + C[k+1, j] + p<sub>i−1</sub> · p<sub>k</sub> · p<sub>j</sub> &#125;, &nbsp; C[i, i] = 0</div><p>Matrix A<sub>i</sub> is p<sub>i−1</sub> × p<sub>i</sub>. Splitting after A<sub>k</sub>: the left part is p<sub>i−1</sub> × p<sub>k</sub>, the right is p<sub>k</sub> × p<sub>j</sub>, so joining them costs p<sub>i−1</sub> · p<sub>k</sub> · p<sub>j</sub>. One matrix needs no multiply: C[i, i] = 0.</p><p><b>Example:</b> A<sub>1</sub> 3 × 2, A<sub>2</sub> 2 × 4, A<sub>3</sub> 4 × 2, A<sub>4</sub> 2 × 5 (p = 3, 2, 4, 2, 5). Already known: C[1,2] = 24, C[2,3] = 16, C[3,4] = 40, C[1,3] = 28, C[2,4] = 36.</p><table><tr><th>k</th><th>Split</th><th>Cost</th></tr><tr><td>1</td><td>A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>A<sub>4</sub>)</td><td>0 + 36 + 3·2·5 = 66</td></tr><tr><td>2</td><td>(A<sub>1</sub>A<sub>2</sub>)(A<sub>3</sub>A<sub>4</sub>)</td><td>24 + 40 + 3·4·5 = 124</td></tr><tr><td>3</td><td>(A<sub>1</sub>A<sub>2</sub>A<sub>3</sub>)A<sub>4</sub></td><td>28 + 0 + 3·2·5 = <b>58</b></td></tr></table><p>C[1,4] = min(66, 124, 58) = <b>58</b>, and the best split K[1,4] = 3.</p>",
+   "html": "<div class=\"eq\">C[i,&nbsp;j] = min<sub>i ≤ k &lt; j</sub> &#123; C[i,&nbsp;k] + C[k+1,&nbsp;j] + p<sub>i−1</sub>&nbsp;·&nbsp;p<sub>k</sub>&nbsp;·&nbsp;p<sub>j</sub> &#125;, &nbsp; C[i, i] = 0</div><p>Matrix A<sub>i</sub> is p<sub>i−1</sub> × p<sub>i</sub>. Splitting after A<sub>k</sub>: the left part is p<sub>i−1</sub> × p<sub>k</sub>, the right is p<sub>k</sub> × p<sub>j</sub>, so joining them costs p<sub>i−1</sub> · p<sub>k</sub> · p<sub>j</sub>. One matrix needs no multiply: C[i, i] = 0.</p><p><b>Example:</b> A<sub>1</sub> 3 × 2, A<sub>2</sub> 2 × 4, A<sub>3</sub> 4 × 2, A<sub>4</sub> 2 × 5 (p = 3, 2, 4, 2, 5). Already known: C[1,2] = 24, C[2,3] = 16, C[3,4] = 40, C[1,3] = 28, C[2,4] = 36.</p><table><tr><th>k</th><th>Split</th><th>Cost</th></tr><tr><td>1</td><td>A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>A<sub>4</sub>)</td><td>0 + 36 + 3·2·5 = 66</td></tr><tr><td>2</td><td>(A<sub>1</sub>A<sub>2</sub>)(A<sub>3</sub>A<sub>4</sub>)</td><td>24 + 40 + 3·4·5 = 124</td></tr><tr><td>3</td><td>(A<sub>1</sub>A<sub>2</sub>A<sub>3</sub>)A<sub>4</sub></td><td>28 + 0 + 3·2·5 = <b>58</b></td></tr></table><p>C[1,4] = min(66, 124, 58) = <b>58</b>, and the best split K[1,4] = 3.</p>",
    "cue": {
     "q": "Write the matrix-chain recurrence. What does the last term mean?",
     "a": "C[i,j] = min over i ≤ k < j of C[i,k] + C[k+1,j] + pᵢ₋₁·pₖ·pⱼ: the cost of joining the two parts."
@@ -218,10 +218,21 @@
      "title": "Compare all three splits for C[1,4]",
      "problem": "<p>Given p = (3, 2, 4, 2, 5) and C[1,2] = 24, C[2,3] = 16, C[3,4] = 40, C[1,3] = 28, C[2,4] = 36, find C[1,4] and K[1,4].</p>",
      "steps": [
-      { "ask": "Try k = 1: A₁(A₂A₃A₄)", "do": "<p>C[1,1] + C[2,4] + p<sub>0</sub>·p<sub>1</sub>·p<sub>4</sub> = 0 + 36 + 3·2·5 = <b>66</b>.</p>" },
-      { "ask": "Try k = 2: (A₁A₂)(A₃A₄)", "do": "<p>C[1,2] + C[3,4] + p<sub>0</sub>·p<sub>2</sub>·p<sub>4</sub> = 24 + 40 + 3·4·5 = <b>124</b>.</p>" },
-      { "ask": "Try k = 3: (A₁A₂A₃)A₄", "do": "<p>C[1,3] + C[4,4] + p<sub>0</sub>·p<sub>3</sub>·p<sub>4</sub> = 28 + 0 + 3·2·5 = <b>58</b>.</p>" },
-      { "do": "<p>Pick the minimum: C[1,4] = min(66, 124, 58) = <b>58</b>, so K[1,4] = <b>3</b>.</p>" }
+      {
+       "ask": "Try k = 1: A₁(A₂A₃A₄)",
+       "do": "<p>C[1,1] + C[2,4] + p<sub>0</sub>·p<sub>1</sub>·p<sub>4</sub> = 0 + 36 + 3·2·5 = <b>66</b>.</p>"
+      },
+      {
+       "ask": "Try k = 2: (A₁A₂)(A₃A₄)",
+       "do": "<p>C[1,2] + C[3,4] + p<sub>0</sub>·p<sub>2</sub>·p<sub>4</sub> = 24 + 40 + 3·4·5 = <b>124</b>.</p>"
+      },
+      {
+       "ask": "Try k = 3: (A₁A₂A₃)A₄",
+       "do": "<p>C[1,3] + C[4,4] + p<sub>0</sub>·p<sub>3</sub>·p<sub>4</sub> = 28 + 0 + 3·2·5 = <b>58</b>.</p>"
+      },
+      {
+       "do": "<p>Pick the minimum: C[1,4] = min(66, 124, 58) = <b>58</b>, so K[1,4] = <b>3</b>.</p>"
+      }
      ],
      "answer": "<p>C[1,4] = 58 at K[1,4] = 3.</p>"
     }
@@ -251,9 +262,38 @@
    }
   },
   {
+   "id": "s9",
+   "title": "The C and K tables",
+   "html": "<p>The same four matrices, with every cell filled: pairs first, then 3 matrices, then all 4.</p><p><b>Lowest cost C[i, j]</b></p><table><tr><th>C</th><th>j=1</th><th>j=2</th><th>j=3</th><th>j=4</th></tr><tr><td><b>i=1</b></td><td>0</td><td>24</td><td>28</td><td><b>58</b></td></tr><tr><td><b>i=2</b></td><td></td><td>0</td><td>16</td><td>36</td></tr><tr><td><b>i=3</b></td><td></td><td></td><td>0</td><td>40</td></tr><tr><td><b>i=4</b></td><td></td><td></td><td></td><td>0</td></tr></table><p><b>Best split K[i, j]</b></p><table><tr><th>K</th><th>j=1</th><th>j=2</th><th>j=3</th><th>j=4</th></tr><tr><td><b>i=1</b></td><td></td><td>1</td><td>1</td><td><b>3</b></td></tr><tr><td><b>i=2</b></td><td></td><td></td><td>2</td><td>3</td></tr><tr><td><b>i=3</b></td><td></td><td></td><td></td><td>3</td></tr><tr><td><b>i=4</b></td><td></td><td></td><td></td><td></td></tr></table><p><b>One cell as an example.</b> C[1,3] has two splits:</p><ul><li>k = 1: 0 + 16 + 3·2·2 = <b>28</b></li><li>k = 2: 24 + 0 + 3·4·2 = 48</li></ul><p>So C[1,3] = 28 and K[1,3] = 1.</p>",
+   "cue": {
+    "q": "How do you fill one cell of C and K?",
+    "a": "Try every split k from i to j − 1. The smallest cost goes in C[i, j], and its k goes in K[i, j]."
+   },
+   "check": {
+    "type": "mc",
+    "question": "Which two cells does C[2,4] use for the split k = 3?",
+    "explanation": "k = 3 splits after A₃: A₂A₃ on the left and A₄ alone on the right.",
+    "answer": "C[2,3] and C[4,4]",
+    "wrong": [
+     {
+      "text": "C[2,2] and C[3,4]",
+      "why": "That is the split k = 2."
+     },
+     {
+      "text": "C[1,3] and C[4,4]",
+      "why": "That is the split k = 3 of the whole chain, C[1,4]."
+     },
+     {
+      "text": "C[2,3] and C[3,4]",
+      "why": "A₃ would be in both parts. The right part starts at k + 1 = 4."
+     }
+    ]
+   }
+  },
+  {
    "id": "s5",
    "title": "Rebuilding the parenthesization",
-   "html": "<p>K[i, j] stores the best k. Start from K[1, n] and repeat on both sides.</p><ul><li>K[1,4] = 3 → split after A<sub>3</sub>: (A<sub>1</sub>A<sub>2</sub>A<sub>3</sub>)(A<sub>4</sub>).</li><li>K[1,3] = 1 → split after A<sub>1</sub>: (A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>)).</li><li>Result: <b>((A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>))A<sub>4</sub>)</b>. Check: 16 + 12 = 28, then 28 + 30 = 58.</li></ul><pre>PrintParens(K, i, j):\n  if i == j: print \"A\" + i\n  else: print \"(\"\n        PrintParens(K, i, K[i, j])\n        PrintParens(K, K[i, j] + 1, j)\n        print \")\"</pre><p><b>4 steps:</b> (1) the best order splits between A<sub>k</sub> and A<sub>k+1</sub>, and both parts must be best too (optimal substructure); (2) the recurrence; (3) fill C bottom-up by chain length: pairs, then 3, … up to C[1, n]; (4) construct from K.</p><p><b>Cost:</b> n(n + 1)/2 = Θ(n<sup>2</sup>) cells, each tries up to n − 1 splits ⇒ <b>time Θ(n<sup>3</sup>), space Θ(n<sup>2</sup>)</b>. For n = 4: 10 cells.</p>",
+   "html": "<p>K[i, j] stores the best k. Start from K[1, n] and repeat on both sides.</p><ul><li>K[1,4] = 3 → split after A<sub>3</sub>: (A<sub>1</sub>A<sub>2</sub>A<sub>3</sub>)(A<sub>4</sub>).</li><li>K[1,3] = 1 → split after A<sub>1</sub>: (A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>)).</li><li>Result: <b>((A<sub>1</sub>(A<sub>2</sub>A<sub>3</sub>))A<sub>4</sub>)</b>. Check: 16 + 12 = 28, then 28 + 30 = 58.</li></ul><div class=\"draw\"></div><pre>PrintParens(K, i, j):\n  if i == j: print \"A\" + i\n  else: print \"(\"\n        PrintParens(K, i, K[i, j])\n        PrintParens(K, K[i, j] + 1, j)\n        print \")\"</pre><p><b>4 steps:</b> (1) the best order splits between A<sub>k</sub> and A<sub>k+1</sub>, and both parts must be best too (optimal substructure); (2) the recurrence; (3) fill C bottom-up by chain length: pairs, then 3, … up to C[1, n]; (4) construct from K.</p><p><b>Cost:</b> n(n + 1)/2 = Θ(n<sup>2</sup>) cells, each tries up to n − 1 splits ⇒ <b>time Θ(n<sup>3</sup>), space Θ(n<sup>2</sup>)</b>. For n = 4: 10 cells.</p>",
    "cue": {
     "q": "What are the time and space of matrix-chain DP, and why?",
     "a": "Θ(n²) cells × up to n − 1 splits = Θ(n³) time; Θ(n²) space."
@@ -280,12 +320,161 @@
     "hints": [
      "C[i, j] depends on shorter subchains C[i, k] and C[k+1, j], so shorter chains must be computed first."
     ]
-   }
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "The best order as a tree",
+     "alt": "Tree of the multiplications. The last one joins a left part and A₄. The left part joins A₁ with the product of A₂ and A₃.",
+     "w": 200,
+     "h": 178,
+     "items": [
+      {
+       "s": "line",
+       "p": [
+        [
+         120,
+         18
+        ],
+        [
+         70,
+         66
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         120,
+         18
+        ],
+        [
+         170,
+         66
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         70,
+         66
+        ],
+        [
+         30,
+         114
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         70,
+         66
+        ],
+        [
+         110,
+         114
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         110,
+         114
+        ],
+        [
+         74,
+         162
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         110,
+         114
+        ],
+        [
+         146,
+         162
+        ]
+       ]
+      },
+      {
+       "s": "oval",
+       "x": 104.0,
+       "y": 4.0,
+       "w": 32,
+       "h": 28,
+       "t": "×",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 54.0,
+       "y": 52.0,
+       "w": 32,
+       "h": 28,
+       "t": "×",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 94.0,
+       "y": 100.0,
+       "w": 32,
+       "h": 28,
+       "t": "×",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 10.0,
+       "y": 101.0,
+       "w": 40,
+       "h": 26,
+       "t": "A₁"
+      },
+      {
+       "s": "box",
+       "x": 54.0,
+       "y": 149.0,
+       "w": 40,
+       "h": 26,
+       "t": "A₂"
+      },
+      {
+       "s": "box",
+       "x": 126.0,
+       "y": 149.0,
+       "w": 40,
+       "h": 26,
+       "t": "A₃"
+      },
+      {
+       "s": "box",
+       "x": 150.0,
+       "y": 53.0,
+       "w": 40,
+       "h": 26,
+       "t": "A₄"
+      }
+     ],
+     "caption": "<p>The best order as a tree, from the bottom up: first A<sub>2</sub> × A<sub>3</sub>, then A<sub>1</sub>, then A<sub>4</sub>.</p>"
+    }
+   ]
   },
   {
    "id": "s6",
    "title": "Optimal BST: the expected search cost",
-   "html": "<p>Keys in sorted order a<sub>1</sub> &lt; … &lt; a<sub>n</sub> (here 10, 20, 30, 40). In a {bst|BST}, a search follows one path.</p><ul><li>p<sub>i</sub> = probability of a successful search for key a<sub>i</sub>.</li><li>q<sub>i</sub> = probability an unsuccessful search ends at gap E<sub>i</sub> (i = 0..n).</li><li>level(a<sub>i</sub>) = comparisons to find a<sub>i</sub> (root = level 1). An unsuccessful search costs level(E<sub>i</sub>) − 1.</li></ul><div class=\"eq\">Expected cost = Σ<sub>i=1..n</sub> p<sub>i</sub> × level(a<sub>i</sub>) + Σ<sub>i=0..n</sub> q<sub>i</sub> × (level(E<sub>i</sub>) − 1)</div><p><b>Example</b> ({soc|SOC} alert lookup, 16 searches): root 20; 10 and 30 at level 2; 40 at level 3. p = 3, 3, 1, 1 and q = 2, 3, 1, 1, 1 (out of 16).</p><p>Successful part: 0.1875×2 + 0.1875×1 + 0.0625×2 + 0.0625×3 = 0.875. Unsuccessful part: 0.250 + 0.375 + 0.125 + 0.1875 + 0.1875 = 1.125. <b>Total 2.00 comparisons per search.</b> Check: Σp + Σq = 0.5 + 0.5 = 1.</p><p><b>The {obst|OBST} problem:</b> build the BST with the minimum expected search cost. Testing every BST is expensive; DP reuses optimal intervals.</p>",
+   "html": "<p>Keys in sorted order a<sub>1</sub> &lt; … &lt; a<sub>n</sub> (here 10, 20, 30, 40). In a {bst|BST}, a search follows one path.</p><ul><li>p<sub>i</sub> = probability of a successful search for key a<sub>i</sub>.</li><li>q<sub>i</sub> = probability an unsuccessful search ends at gap E<sub>i</sub> (i = 0..n).</li><li>level(a<sub>i</sub>) = comparisons to find a<sub>i</sub> (root = level 1). An unsuccessful search costs level(E<sub>i</sub>) − 1.</li></ul><div class=\"eq\">Expected cost = Σ<sub>i=1..n</sub> p<sub>i</sub> × level(a<sub>i</sub>) + Σ<sub>i=0..n</sub> q<sub>i</sub> × (level(E<sub>i</sub>) − 1)</div><p><b>Example</b> ({soc|SOC} alert lookup, 16 searches): root 20; 10 and 30 at level 2; 40 at level 3. p = 3, 3, 1, 1 and q = 2, 3, 1, 1, 1 (out of 16).</p><div class=\"draw\"></div><p>Successful part: 0.1875×2 + 0.1875×1 + 0.0625×2 + 0.0625×3 = 0.875. Unsuccessful part: 0.250 + 0.375 + 0.125 + 0.1875 + 0.1875 = 1.125. <b>Total 2.00 comparisons per search.</b> Check: Σp + Σq = 0.5 + 0.5 = 1.</p><p><b>The {obst|OBST} problem:</b> build the BST with the minimum expected search cost. Testing every BST is expensive; DP reuses optimal intervals.</p>",
    "cue": {
     "q": "Write the expected search cost of a BST.",
     "a": "Σ pᵢ × level(aᵢ) + Σ qᵢ × (level(Eᵢ) − 1), root at level 1."
@@ -309,12 +498,294 @@
       "why": "That is a₃: 0.0625 × 2."
      }
     ]
-   }
+   },
+   "extras": [
+    {
+     "kind": "figure",
+     "title": "The tree and its weights",
+     "alt": "Binary search tree. The root is 20 with p 3/16 on level 1. On level 2 are 10 with p 3/16 and 30 with p 1/16. On level 3 are the gaps E₀ 2/16, E₁ 3/16 and E₂ 1/16, and the key 40 with p 1/16. On level 4 are the gaps E₃ 1/16 and E₄ 1/16.",
+     "w": 330,
+     "h": 222,
+     "items": [
+      {
+       "s": "line",
+       "p": [
+        [
+         166,
+         18
+        ],
+        [
+         106,
+         76
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         166,
+         18
+        ],
+        [
+         228,
+         76
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         106,
+         76
+        ],
+        [
+         78,
+         134
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         106,
+         76
+        ],
+        [
+         134,
+         134
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         228,
+         76
+        ],
+        [
+         196,
+         134
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         228,
+         76
+        ],
+        [
+         268,
+         134
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         268,
+         134
+        ],
+        [
+         240,
+         192
+        ]
+       ]
+      },
+      {
+       "s": "line",
+       "p": [
+        [
+         268,
+         134
+        ],
+        [
+         296,
+         192
+        ]
+       ]
+      },
+      {
+       "s": "text",
+       "x": 0,
+       "y": 18,
+       "t": "Level 1",
+       "a": "start"
+      },
+      {
+       "s": "text",
+       "x": 0,
+       "y": 76,
+       "t": "Level 2",
+       "a": "start"
+      },
+      {
+       "s": "text",
+       "x": 0,
+       "y": 134,
+       "t": "Level 3",
+       "a": "start"
+      },
+      {
+       "s": "text",
+       "x": 0,
+       "y": 192,
+       "t": "Level 4",
+       "a": "start"
+      },
+      {
+       "s": "oval",
+       "x": 148.0,
+       "y": 3.0,
+       "w": 36,
+       "h": 30,
+       "t": "20",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 88.0,
+       "y": 61.0,
+       "w": 36,
+       "h": 30,
+       "t": "10",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 210.0,
+       "y": 61.0,
+       "w": 36,
+       "h": 30,
+       "t": "30",
+       "look": "soft"
+      },
+      {
+       "s": "oval",
+       "x": 250.0,
+       "y": 119.0,
+       "w": 36,
+       "h": 30,
+       "t": "40",
+       "look": "soft"
+      },
+      {
+       "s": "box",
+       "x": 62.0,
+       "y": 122.0,
+       "w": 32,
+       "h": 24,
+       "t": "E₀"
+      },
+      {
+       "s": "box",
+       "x": 118.0,
+       "y": 122.0,
+       "w": 32,
+       "h": 24,
+       "t": "E₁"
+      },
+      {
+       "s": "box",
+       "x": 180.0,
+       "y": 122.0,
+       "w": 32,
+       "h": 24,
+       "t": "E₂"
+      },
+      {
+       "s": "box",
+       "x": 224.0,
+       "y": 180.0,
+       "w": 32,
+       "h": 24,
+       "t": "E₃"
+      },
+      {
+       "s": "box",
+       "x": 280.0,
+       "y": 180.0,
+       "w": 32,
+       "h": 24,
+       "t": "E₄"
+      },
+      {
+       "s": "text",
+       "x": 188,
+       "y": 8,
+       "t": "3/16",
+       "a": "start",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 84,
+       "y": 66,
+       "t": "3/16",
+       "a": "end",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 250,
+       "y": 66,
+       "t": "1/16",
+       "a": "start",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 290,
+       "y": 124,
+       "t": "1/16",
+       "a": "start",
+       "bold": true
+      },
+      {
+       "s": "text",
+       "x": 78,
+       "y": 155,
+       "t": "2/16"
+      },
+      {
+       "s": "text",
+       "x": 134,
+       "y": 155,
+       "t": "3/16"
+      },
+      {
+       "s": "text",
+       "x": 196,
+       "y": 155,
+       "t": "1/16"
+      },
+      {
+       "s": "text",
+       "x": 240,
+       "y": 213,
+       "t": "1/16"
+      },
+      {
+       "s": "text",
+       "x": 296,
+       "y": 213,
+       "t": "1/16"
+      }
+     ],
+     "caption": "<p>Ovals: the keys with p. Boxes: the gaps, where a search for a missing key ends, with q.</p>"
+    }
+   ]
   },
   {
    "id": "s7",
    "title": "The OBST recurrence",
-   "html": "<div class=\"eq\">C[i, j] = min<sub>i &lt; k ≤ j</sub> &#123; C[i, k−1] + C[k, j] &#125; + w[i, j]</div><ul><li>C[i, j]: minimum weighted cost for keys a<sub>i+1</sub> … a<sub>j</sub> and gaps E<sub>i</sub> … E<sub>j</sub>.</li><li>k: candidate root a<sub>k</sub>; left interval (i, k−1), right (k, j).</li><li>w[i, j]: sum of all p and q in the interval. r[i, j]: the winning root k.</li><li>Base: C[i, i] = 0, w[i, i] = q<sub>i</sub>. Answer: C[0, n], root r[0, n].</li></ul><p><b>Why + w?</b> When a subtree goes one level lower, every lookup in that interval costs one more comparison.</p><table><tr><th></th><th>Matrix chain</th><th>OBST</th></tr><tr><td>C[i, j] covers</td><td>A<sub>i</sub> … A<sub>j</sub></td><td>a<sub>i+1</sub> … a<sub>j</sub> + gaps E<sub>i</sub> … E<sub>j</sub></td></tr><tr><td>Indices start at</td><td>1</td><td>0</td></tr><tr><td>k is</td><td>split after A<sub>k</sub>, i ≤ k &lt; j</td><td>root a<sub>k</sub>, i &lt; k ≤ j</td></tr><tr><td>Extra cost</td><td>p<sub>i−1</sub>·p<sub>k</sub>·p<sub>j</sub> (changes with k)</td><td>w[i, j] (same for every k)</td></tr><tr><td>Best-k table</td><td>K[i, j]</td><td>r[i, j]</td></tr><tr><td>Answer</td><td>C[1, n]</td><td>C[0, n]</td></tr></table>",
+   "html": "<div class=\"eq\">C[i,&nbsp;j] = min<sub>i &lt; k ≤ j</sub> &#123; C[i,&nbsp;k−1] + C[k,&nbsp;j] &#125; + w[i,&nbsp;j]</div><ul><li>C[i, j]: minimum weighted cost for keys a<sub>i+1</sub> … a<sub>j</sub> and gaps E<sub>i</sub> … E<sub>j</sub>.</li><li>k: candidate root a<sub>k</sub>; left interval (i, k−1), right (k, j).</li><li>w[i, j]: sum of all p and q in the interval. r[i, j]: the winning root k.</li><li>Base: C[i, i] = 0, w[i, i] = q<sub>i</sub>. Answer: C[0, n], root r[0, n].</li></ul><p><b>Why + w?</b> When a subtree goes one level lower, every lookup in that interval costs one more comparison.</p><table><tr><th></th><th>Matrix chain</th><th>OBST</th></tr><tr><td>C[i, j] covers</td><td>A<sub>i</sub> … A<sub>j</sub></td><td>a<sub>i+1</sub> … a<sub>j</sub> + gaps E<sub>i</sub> … E<sub>j</sub></td></tr><tr><td>Indices start at</td><td>1</td><td>0</td></tr><tr><td>k is</td><td>split after A<sub>k</sub>, i ≤ k &lt; j</td><td>root a<sub>k</sub>, i &lt; k ≤ j</td></tr><tr><td>Extra cost</td><td>p<sub>i−1</sub>·p<sub>k</sub>·p<sub>j</sub> (changes with k)</td><td>w[i, j] (same for every k)</td></tr><tr><td>Best-k table</td><td>K[i, j]</td><td>r[i, j]</td></tr><tr><td>Answer</td><td>C[1, n]</td><td>C[0, n]</td></tr></table>",
    "cue": {
     "q": "How does the OBST recurrence differ from the matrix-chain one?",
     "a": "k is a root (i < k ≤ j); extra cost w[i,j] is the same for every k; indices from 0; answer C[0,n]."
@@ -344,6 +815,35 @@
    }
   },
   {
+   "id": "s10",
+   "title": "The w, C and r tables",
+   "html": "<p>The same tree problem, with every cell filled. All numbers are counts out of 16.</p><p><b>w[i, j]</b>: all p and q in the interval</p><table><tr><th>w</th><th>j=0</th><th>j=1</th><th>j=2</th><th>j=3</th><th>j=4</th></tr><tr><td><b>i=0</b></td><td>2</td><td>8</td><td>12</td><td>14</td><td>16</td></tr><tr><td><b>i=1</b></td><td></td><td>3</td><td>7</td><td>9</td><td>11</td></tr><tr><td><b>i=2</b></td><td></td><td></td><td>1</td><td>3</td><td>5</td></tr><tr><td><b>i=3</b></td><td></td><td></td><td></td><td>1</td><td>3</td></tr><tr><td><b>i=4</b></td><td></td><td></td><td></td><td></td><td>1</td></tr></table><p><b>C[i, j]</b>: the lowest cost</p><table><tr><th>C</th><th>j=0</th><th>j=1</th><th>j=2</th><th>j=3</th><th>j=4</th></tr><tr><td><b>i=0</b></td><td>0</td><td>8</td><td>19</td><td>25</td><td><b>32</b></td></tr><tr><td><b>i=1</b></td><td></td><td>0</td><td>7</td><td>12</td><td>19</td></tr><tr><td><b>i=2</b></td><td></td><td></td><td>0</td><td>3</td><td>8</td></tr><tr><td><b>i=3</b></td><td></td><td></td><td></td><td>0</td><td>3</td></tr><tr><td><b>i=4</b></td><td></td><td></td><td></td><td></td><td>0</td></tr></table><p><b>r[i, j]</b>: the best root k</p><table><tr><th>r</th><th>j=0</th><th>j=1</th><th>j=2</th><th>j=3</th><th>j=4</th></tr><tr><td><b>i=0</b></td><td>0</td><td>1</td><td>1</td><td>2</td><td><b>2</b></td></tr><tr><td><b>i=1</b></td><td></td><td>0</td><td>2</td><td>2</td><td>2</td></tr><tr><td><b>i=2</b></td><td></td><td></td><td>0</td><td>3</td><td>3</td></tr><tr><td><b>i=3</b></td><td></td><td></td><td></td><td>0</td><td>4</td></tr><tr><td><b>i=4</b></td><td></td><td></td><td></td><td></td><td>0</td></tr></table><p><b>One cell as an example.</b> C[0,2] has two possible roots:</p><ul><li>k = 1: C[0,0] + C[1,2] = 0 + 7 = <b>7</b></li><li>k = 2: C[0,1] + C[2,2] = 8 + 0 = 8</li></ul><p>So C[0,2] = 7 + w[0,2] = 7 + 12 = 19, and r[0,2] = 1.</p>",
+   "cue": {
+    "q": "How do you fill one cell of C and r in OBST?",
+    "a": "Try every root k from i + 1 to j. Take the smallest C[i, k−1] + C[k, j], add w[i, j], and write that k in r[i, j]."
+   },
+   "check": {
+    "type": "mc",
+    "question": "The interval of C[1,2] holds only the key a₂. Why is C[1,2] = 7?",
+    "explanation": "Both subtrees are empty and cost 0, so only w[1,2] = q₁ + p₂ + q₂ is left.",
+    "answer": "It is only w[1,2] = 3 + 3 + 1",
+    "wrong": [
+     {
+      "text": "It is p₂ plus q₂",
+      "why": "That is 3 + 1 = 4. The interval also holds the gap E₁ with q₁ = 3."
+     },
+     {
+      "text": "It is p₂ times its level",
+      "why": "That is 3 × 1 = 3. The gaps E₁ and E₂ count too."
+     },
+     {
+      "text": "It is C[0,1] minus one",
+      "why": "A cell comes from the recurrence, not from its neighbour."
+     }
+    ]
+   }
+  },
+  {
    "id": "s8",
    "title": "OBST example and the summary of Part 2",
    "html": "<p>Weights (counts out of 16): q<sub>0</sub> = 2, p<sub>1</sub> = 3, q<sub>1</sub> = 3, p<sub>2</sub> = 3, q<sub>2</sub> = 1, p<sub>3</sub> = 1, q<sub>3</sub> = 1, p<sub>4</sub> = 1, q<sub>4</sub> = 1, so w[0,4] = 16.</p><table><tr><th>k (root)</th><th>C[0,k−1] + C[k,4]</th></tr><tr><td>1 (10)</td><td>0 + 19 = 19</td></tr><tr><td>2 (20)</td><td>8 + 8 = <b>16</b></td></tr><tr><td>3 (30)</td><td>19 + 3 = 22</td></tr><tr><td>4 (40)</td><td>25 + 0 = 25</td></tr></table><p>C[0,4] = 16 + w[0,4] = 16 + 16 = <b>32</b>, r[0,4] = 2 → root a<sub>2</sub> = 20 (the index 2, not the key value 2). 32 / 16 = 2.00 comparisons per search: the tree tested earlier is optimal.</p><table><tr><th>Problem</th><th>Objective</th><th>Complexity</th><th>Decision table</th></tr><tr><td>Rod cutting</td><td>maximize revenue</td><td>Θ(n<sup>2</sup>)</td><td>s[j]</td></tr><tr><td>Matrix chain</td><td>minimize scalar multiplications</td><td>Θ(n<sup>3</sup>)</td><td>K[i, j]</td></tr><tr><td>Optimal BST</td><td>minimize expected search cost</td><td>Θ(n<sup>3</sup>)</td><td>r[i, j]</td></tr></table><p>All three follow the same 4 steps: structure → recurrence → table (memo or bottom-up) → reconstruct from the stored decisions.</p>",
@@ -356,14 +856,42 @@
      "kind": "sort",
      "title": "Match details to the three DP problems",
      "intro": "Place each decision table, term, or runtime with the right problem.",
-     "bins": ["Rod cutting", "Matrix chain", "Optimal BST"],
+     "bins": [
+      "Rod cutting",
+      "Matrix chain",
+      "Optimal BST"
+     ],
      "items": [
-      { "t": "Decision table s[j] storing the best first piece", "bin": 0, "why": "Used to print the winning cut lengths until n reaches 0." },
-      { "t": "Runs in Θ(n²) time with tabulation or memoization", "bin": 0, "why": "1D table of length n, each trying up to n first pieces." },
-      { "t": "Decision table K[i, j] with answer at C[1, n]", "bin": 1, "why": "Indices start at 1; K stores the split point after Aₖ." },
-      { "t": "Extra term pᵢ₋₁ · pₖ · pⱼ depends on k", "bin": 1, "why": "Cost of multiplying the left and right resulting matrices." },
-      { "t": "Decision table r[i, j] with answer at C[0, n]", "bin": 2, "why": "Indices start at 0; r stores the winning root index." },
-      { "t": "Extra term w[i, j] stays the same for every k", "bin": 2, "why": "Sum of all p and q probabilities in the interval." }
+      {
+       "t": "Decision table s[j] storing the best first piece",
+       "bin": 0,
+       "why": "Used to print the winning cut lengths until n reaches 0."
+      },
+      {
+       "t": "Runs in Θ(n²) time with tabulation or memoization",
+       "bin": 0,
+       "why": "1D table of length n, each trying up to n first pieces."
+      },
+      {
+       "t": "Decision table K[i, j] with answer at C[1, n]",
+       "bin": 1,
+       "why": "Indices start at 1; K stores the split point after Aₖ."
+      },
+      {
+       "t": "Extra term pᵢ₋₁ · pₖ · pⱼ depends on k",
+       "bin": 1,
+       "why": "Cost of multiplying the left and right resulting matrices."
+      },
+      {
+       "t": "Decision table r[i, j] with answer at C[0, n]",
+       "bin": 2,
+       "why": "Indices start at 0; r stores the winning root index."
+      },
+      {
+       "t": "Extra term w[i, j] stays the same for every k",
+       "bin": 2,
+       "why": "Sum of all p and q probabilities in the interval."
+      }
      ]
     }
    ],

@@ -580,11 +580,11 @@
   },
   {
    "id": "s7",
-   "title": "Case study: matrix multiplication",
-   "html": "<p>For 2 × 2 matrices, each entry of C = A × B is a row times a column, for example c<sub>11</sub> = a<sub>11</sub>b<sub>11</sub> + a<sub>12</sub>b<sub>21</sub>. In general c<sub>ij</sub> = Σ<sub>k</sub> a<sub>ik</sub>b<sub>kj</sub>. If A is m × n and B is n × l, then C is m × l.</p><p><b>Classical (iterative).</b> Three nested loops: T(m, n, l) = Θ(mnl), or <b>Θ(n<sup>3</sup>)</b> for square matrices. Space for C: Θ(ml), or Θ(n<sup>2</sup>).</p><p><b>Recursive (naive D&amp;C).</b> Split each matrix into four n/2 × n/2 blocks and compute 8 block products:</p><pre>C11 = RecMM(A11, B11) + RecMM(A12, B21)\nC12 = RecMM(A11, B12) + RecMM(A12, B22)\nC21 = RecMM(A21, B11) + RecMM(A22, B21)\nC22 = RecMM(A21, B12) + RecMM(A22, B22)</pre><div class=\"eq\">T(n) = 8T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>3</sup>)</div><p>Master theorem: n<sup>log<sub>2</sub> 8</sup> = n<sup>3</sup> &gt; n<sup>2</sup>, case 1. No better than classical. Space: temporary sub-matrices dominate, O(n<sup>2</sup>) (stack depth only log<sub>2</sub> n).</p><p><b>{strassen|Strassen's algorithm}</b> computes the product with <b>7</b> multiplications instead of 8 (M1 to M7, using extra additions and subtractions). Each M is one recursive call on n/2 × n/2 blocks:</p><table><tr><th>Product</th><th>Blocks multiplied</th></tr><tr><td>M1</td><td>(A11 + A22)(B11 + B22)</td></tr><tr><td>M2</td><td>(A21 + A22) B11</td></tr><tr><td>M3</td><td>A11 (B12 − B22)</td></tr><tr><td>M4</td><td>A22 (B21 − B11)</td></tr><tr><td>M5</td><td>(A11 + A12) B22</td></tr><tr><td>M6</td><td>(A21 − A11)(B11 + B12)</td></tr><tr><td>M7</td><td>(A12 − A22)(B21 + B22)</td></tr></table><p>Then it combines them: C11 = M1 + M4 − M5 + M7, C12 = M3 + M5, C21 = M2 + M4, C22 = M1 − M2 + M3 + M6.</p><div class=\"eq\">T(n) = 7T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>log<sub>2</sub> 7</sup>) ≈ Θ(n<sup>2.81</sup>)</div><table><tr><th>Approach</th><th>Recurrence</th><th>Time</th><th>Extra space</th></tr><tr><td>Classical (iterative)</td><td>–</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Recursive (8 products)</td><td>8T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Strassen (7 products)</td><td>7T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>log<sub>2</sub> 7</sup>) ≈ O(n<sup>2.81</sup>)</td><td>O(n<sup>2</sup>)</td></tr></table><p>Strassen improves time but not space, and it has bigger constant factors from the extra additions. It was the first proof that matrix multiplication can be done in less than cubic time; modern algorithms push the exponent below 2.4.</p>",
+   "title": "Matrix multiplication: three loops, or 8 products",
+   "html": "<p>For 2 × 2 matrices, each entry of C = A × B is a row times a column, for example c<sub>11</sub> = a<sub>11</sub>b<sub>11</sub> + a<sub>12</sub>b<sub>21</sub>. In general c<sub>ij</sub> = Σ<sub>k</sub> a<sub>ik</sub>b<sub>kj</sub>. If A is m × n and B is n × l, then C is m × l.</p><p><b>Classical (iterative).</b> Three nested loops: T(m, n, l) = Θ(mnl), or <b>Θ(n<sup>3</sup>)</b> for square matrices. Space for C: Θ(ml), or Θ(n<sup>2</sup>).</p><p><b>Recursive (naive D&amp;C).</b> Split each matrix into four n/2 × n/2 blocks and compute 8 block products:</p><pre>C11 = RecMM(A11, B11) + RecMM(A12, B21)\nC12 = RecMM(A11, B12) + RecMM(A12, B22)\nC21 = RecMM(A21, B11) + RecMM(A22, B21)\nC22 = RecMM(A21, B12) + RecMM(A22, B22)</pre><div class=\"eq\">T(n) = 8T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>3</sup>)</div><p>Master theorem: n<sup>log<sub>2</sub> 8</sup> = n<sup>3</sup> &gt; n<sup>2</sup>, case 1. No better than classical. Space: temporary sub-matrices dominate, O(n<sup>2</sup>) (stack depth only log<sub>2</sub> n).</p>",
    "cue": {
-    "q": "Why is Strassen faster than the recursive 8-product method?",
-    "a": "7 recursive multiplications instead of 8: T(n) = 7T(n/2) + Θ(n²) = Θ(n^log2 7) ≈ n^2.81 instead of n³."
+    "q": "How long do the classical and the recursive 8-product methods take, and why?",
+    "a": "Both take Θ(n³). The classical method has three nested loops. The recursive one is 8T(n/2) + Θ(n²), and n^(log₂ 8) = n³ is case 1."
    },
    "check": {
     "type": "mc",
@@ -603,6 +603,35 @@
      {
       "text": "It does more than 8 multiplications",
       "why": "It does exactly 8 block products."
+     }
+    ]
+   }
+  },
+  {
+   "id": "s8",
+   "title": "Strassen's algorithm",
+   "html": "<p><b>{strassen|Strassen's algorithm}</b> computes the product with <b>7</b> multiplications instead of 8 (M1 to M7, using extra additions and subtractions). Each M is one recursive call on n/2 × n/2 blocks:</p><table><tr><th>Product</th><th>Blocks multiplied</th></tr><tr><td>M1</td><td>(A11 + A22)(B11 + B22)</td></tr><tr><td>M2</td><td>(A21 + A22) B11</td></tr><tr><td>M3</td><td>A11 (B12 − B22)</td></tr><tr><td>M4</td><td>A22 (B21 − B11)</td></tr><tr><td>M5</td><td>(A11 + A12) B22</td></tr><tr><td>M6</td><td>(A21 − A11)(B11 + B12)</td></tr><tr><td>M7</td><td>(A12 − A22)(B21 + B22)</td></tr></table><p>Then it combines them: C11 = M1 + M4 − M5 + M7, C12 = M3 + M5, C21 = M2 + M4, C22 = M1 − M2 + M3 + M6.</p><div class=\"eq\">T(n) = 7T(n/2) + Θ(n<sup>2</sup>) → Θ(n<sup>log<sub>2</sub> 7</sup>) ≈ Θ(n<sup>2.81</sup>)</div><table><tr><th>Approach</th><th>Recurrence</th><th>Time</th><th>Extra space</th></tr><tr><td>Classical (iterative)</td><td>–</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Recursive (8 products)</td><td>8T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>3</sup>)</td><td>O(n<sup>2</sup>)</td></tr><tr><td>Strassen (7 products)</td><td>7T(n/2) + O(n<sup>2</sup>)</td><td>O(n<sup>log<sub>2</sub> 7</sup>) ≈ O(n<sup>2.81</sup>)</td><td>O(n<sup>2</sup>)</td></tr></table><p>Strassen improves time but not space, and it has bigger constant factors from the extra additions. It was the first proof that matrix multiplication can be done in less than cubic time; modern algorithms push the exponent below 2.4.</p>",
+   "cue": {
+    "q": "Why is Strassen faster than the recursive 8-product method?",
+    "a": "7 recursive multiplications instead of 8: T(n) = 7T(n/2) + Θ(n²) = Θ(n^log2 7) ≈ n^2.81 instead of n³."
+   },
+   "check": {
+    "type": "mc",
+    "question": "What does Strassen do more of, to save one block product?",
+    "explanation": "It forms sums and differences of blocks to build M1 to M7. They cost Θ(n²) per call, so the saved product wins for large n.",
+    "answer": "Additions and subtractions",
+    "wrong": [
+     {
+      "text": "Recursive calls",
+      "why": "It makes fewer: 7 instead of 8."
+     },
+     {
+      "text": "Splitting into blocks",
+      "why": "Both recursive methods split into four n/2 × n/2 blocks."
+     },
+     {
+      "text": "Loops over the entries",
+      "why": "The triple loop belongs to the classical method. Strassen is recursive."
      }
     ]
    }
