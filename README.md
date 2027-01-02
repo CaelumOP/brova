@@ -49,7 +49,7 @@ Code-security chapters (SEC3204) add find-the-bug drills: tap the unsafe line in
 compare it with the safer version.
 The chapters of Web Development & Security (SEC3205) quote the lecture slides word for word, each with its slide number,
 and keep our own explanations in boxes labeled "Not from the slides". The build compares them with the slides.
-SEC3104 chapter 9 has only the slides' words, with no explanations of ours.
+The chapters of SEC3104 have only the slides' words, with no explanations of ours.
 Each chapter is one file, `data/study/<course>/chNN.json` (for example
 `data/study/sec3302/ch04.json`). The build checks every chapter file the same way it checks
 exams. The format and the reasons the study pages look and work differently from the exam
