@@ -76,6 +76,27 @@ for (const [name, [change, rules]] of Object.entries(mistakes)) {
   });
 }
 
+test("a lesson with only the words of its slides has nothing of ours in it", () => {
+  const only = () => {
+    const d = lesson(), line = "Slide 2: A salt is a random value";
+    Object.assign(d, { slidesOnly: true, big: "<b>It stops</b> rainbow tables", bigSlide: 2 });
+    d.sections[0].title = d.sections[0].blocks[0].title;
+    delete d.sections[0].blocks[0].title; // the heading of the section says it
+    d.sections[0].blocks.splice(1, 1);
+    d.sections[0].extras[0].items.forEach((it) => { it.why = "Slide 3: require | Error"; });
+    for (const q of [d.sections[0].check, d.quiz[0]]) { delete q.explanation; q.wrong = [{ text: "Pepper", why: line }]; }
+    return d;
+  };
+  const rules = (change = () => {}) => { const d = only(); change(d); return slideProblems(d, prints).map((p) => p.rule).sort(); };
+  assert.deepEqual(rules(), []);
+  assert.deepEqual(rules((d) => { d.sections[0].blocks.push({ extra: "<p>Ours</p>" }); }), ["slides-only"]);
+  assert.deepEqual(rules((d) => { d.quiz[0].explanation = "Ours"; d.glossary.salt.plain = "Ours"; }), ["slides-only", "slides-only"]);
+  assert.deepEqual(rules((d) => { d.quiz[0].wrong[0].why = "Ours"; }), ["slides-only"]);
+  assert.deepEqual(rules((d) => { d.quiz[0].wrong[0].why = "Slide 2: A salt is some text"; }), ["slide-quote"]);
+  assert.deepEqual(rules((d) => { d.big = "It prevents rainbow tables"; }), ["slide-quote"]);
+  assert.deepEqual(rules((d) => { d.sections[0].title = "Salt"; }), ["slide-missing", "slide-words"]);
+});
+
 test("an answer the reader has to work out may use other words", () => {
   const data = lesson();
   Object.assign(data.quiz[0], { answer: "The page stops", applied: true });

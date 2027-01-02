@@ -135,7 +135,7 @@ function makeQuiz({ st, Q, save, isRecall = () => false, slideHref = () => "#", 
     if (changed) save(); }
   /* why the answer is right: the words of the slide when the question quotes them, then the explanation */
   const because = (lead, b, q) => !q.sl ? `<div>${lead} ${fmt(q.x)}</div>`
-    : `<div>${lead}</div><div class="from">${q.sl.map(n => slideTag(slideHref(b, n), n)).join(" ")}${q.qt.map(t => `<p>${esc(t)}</p>`).join("")}</div><div>${NOT_SLIDES} ${fmt(q.x)}</div>`;
+    : `<div>${lead}</div><div class="from">${q.sl.map(n => slideTag(slideHref(b, n), n)).join(" ")}${q.qt.map(t => `<p>${esc(t)}</p>`).join("")}</div>${q.x ? `<div>${NOT_SLIDES} ${fmt(q.x)}</div>` : ""}`;
   function qHTML(id, baseId) {
     const b = baseId || id, q = Q(b), a = st.a[id]; let body = "", fb = "";
     const hideOpts = !a && !q.t && isRecall() && !revealedOpts.has(id);

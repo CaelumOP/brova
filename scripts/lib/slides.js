@@ -95,8 +95,9 @@ export function slideProblems(data, prints) {
   data.sections.forEach((s, i) => {
     const where = `section ${i + 1} (${s.id})`;
     if (!s.blocks) { say("slide-blocks", `${where}: this lesson quotes its slides, so write the section as "blocks", not "html"`); return; }
-    for (const b of s.blocks.filter((x) => x.slide)) {
-      const parts = readBlock(where, b);
+    for (const [j, b] of s.blocks.filter((x) => x.slide).entries()) {
+      // With "slidesOnly" the heading of the section is the title of its first slide, so it isn't written twice.
+      const parts = readBlock(where, data.slidesOnly && !j && !b.title ? { ...b, title: s.title } : b);
       if (!parts) continue;
       if (left.has(b.slide)) say("slide-left-out", `${where}: slide ${b.slide} is in the lesson and also in "leftOut"`);
       const all = shown.get(b.slide) ?? { text: [], picture: [], notes: [], rows: new Set(), plain: [] };
@@ -149,5 +150,35 @@ export function slideProblems(data, prints) {
   data.quiz.forEach((q, i) => question(`quiz ${i + 1} (${q.id})`, q));
   (data.rules ?? []).forEach((r, i) => (r.blocks ?? []).filter((b) => b.slide).forEach((b) => readBlock(`rule ${i + 1}`, b)));
   for (const [key, g] of Object.entries(data.glossary)) if (g.slide) need(`glossary ${key}`, list(g.slide), list(g.what));
+  if (data.slidesOnly) onlySlides();
   return problems;
+
+  // "slidesOnly": every sentence on the page is the lecturer's. What is ours is the questions and the headings.
+  function onlySlides() {
+    const ours = (where) => say("slides-only", `${where}: this chapter has only the words of its slides, so leave this out`);
+    const reason = (where, text) => {
+      const m = /^Slide (\d+): (.+)$/s.exec(text);
+      if (m) need(where, [Number(m[1])], [m[2]]);
+      else say("slides-only", `${where}: write the reason as "Slide 4: the words of that slide"`);
+    };
+    if (data.bigSlide) need("big", [data.bigSlide], plainOf(data.big)); else say("slide-source", 'big: give the slide number of its words ("bigSlide")');
+    const check = (where, q) => {
+      if (q.explanation) ours(`${where} explanation`);
+      if (q.hints) ours(`${where} hints`);
+      (q.wrong ?? []).forEach((w) => reason(`${where} "${w.text}"`, w.why));
+    };
+    data.sections.forEach((s) => {
+      for (const b of s.blocks ?? []) if (b.extra || b.fix) ours(`section ${s.id}`);
+      check(`section ${s.id} check`, s.check);
+      for (const x of s.extras ?? []) {
+        if (x.kind === "sort") x.items.forEach((it) => reason(`section ${s.id} "${it.t}"`, plainOf(it.why).join(" ")));
+        if (x.intro || x.result || x.caption) ours(`section ${s.id} "${x.title}"`);
+      }
+    });
+    data.quiz.forEach((q) => check(`quiz ${q.id}`, q));
+    for (const [key, g] of Object.entries(data.glossary)) {
+      if (!g.slide) say("slide-source", `glossary ${key}: give the slide number of its words`);
+      if (g.plain || g.background) ours(`glossary ${key}`);
+    }
+  }
 }

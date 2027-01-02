@@ -32,8 +32,10 @@ function run(D, INDEX, course) {
 const courseInfo = INDEX && INDEX.courses.find(x => x.code === D.course), STEPS = courseInfo?.studyLayout === "steps";
 if (STEPS) D = together(D);
 const G = {};
-for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, [g.what].flat().join(" "), g.plain, g.background, (g.related || []).join(" "), [g.what].flat(), [g.slide ?? []].flat()];
+for (const [k, g] of Object.entries(D.glossary)) G[k] = [g.name, g.full, [g.what].flat().join(" "), g.plain ?? "", g.background ?? "", (g.related || []).join(" "), [g.what].flat(), [g.slide ?? []].flat()];
 const EXACT = D.sections.some(s => s.blocks); // the lesson quotes its slides word for word (slide blocks)
+const ONLY = Boolean(D.slidesOnly); // and nothing in it is ours: no explanations, no plain words
+const OURS = EXACT && !ONLY ? NOT_SLIDES : "";
 const c = { id: "ch" + D.chapter, n: D.chapter, name: D.title, short: D.short, min: D.minutes, big: D.big, map: D.map, sec: {}, parts: {}, quiz: {} };
 for (const s of D.sections) { c.sec[s.id] = { t: s.title, h: s.html, b: s.blocks, x: s.extras || [], cue: [s.cue.q, [s.cue.a].flat(), [s.cue.slide ?? []].flat()], chk: toQ(s.check) }; if (s.part) c.parts[s.id] = s.part; }
 const RULES = D.rules || [];
@@ -141,7 +143,7 @@ function blocksHTML(blocks, seen = null) {
     ${b.notes ? `<div class="part-l">The doctor's note under slide ${b.slide}</div>${T(b.notes)}` : ""}
     ${b.fix ? `<div class="fix"><span class="fixl">Correction</span>${T(b.fix)}</div>` : ""}</div>`; }).join("");
 }
-const keyHTML = () => `<div class="key"><p><span class="sl-n">Slide ${D.sections.flatMap(s => s.blocks).find(b => b.slide).slide}</span> The doctor's words, exactly as they are on that slide.</p><p>${NOT_SLIDES} A simple explanation to help you understand.</p>${D.sections.some(s => s.blocks.some(b => b.fix)) ? `<p><span class="fixl">Correction</span> The slide has a mistake. The doctor's words stay, and the right version is next to them.</p>` : ""}</div>`;
+const keyHTML = () => `<div class="key"><p><span class="sl-n">Slide ${D.sections.flatMap(s => s.blocks).find(b => b.slide).slide}</span> The doctor's words, exactly as they are on that slide.</p>${ONLY ? "" : `<p>${NOT_SLIDES} A simple explanation to help you understand.</p>`}${D.sections.some(s => s.blocks.some(b => b.fix)) ? `<p><span class="fixl">Correction</span> The slide has a mistake. The doctor's words stay, and the right version is next to them.</p>` : ""}</div>`;
 
 function tocLinksHTML(secs) {
   return [
@@ -171,9 +173,9 @@ function marginIndexHTML() {
 function whatHTML(k) { const g = G[k];
   if (!EXACT) return `<span class="k2">What it is</span><p>${fmtGlossMath(g[2])}</p>`;
   return `${g[7].length ? slideTags(g[7]) : `<span class="k2">What it is</span>${NOT_SLIDES}`}${g[6].map(t => `<p>${esc(t)}</p>`).join("")}`; }
-const meaningHTML = k => `<div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(G[k][3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(G[k][4])}</p></div>${EXACT ? `<p class="nfs-l">Plain words and background are not from the slides.</p>` : ""}`;
+const meaningHTML = k => ONLY ? "" : `<div class="tfield"><span class="k2">In plain words</span><p>${fmtGlossMath(G[k][3])}</p></div><div class="tfield"><span class="k2">Background</span><p>${fmtGlossMath(G[k][4])}</p></div>${EXACT ? `<p class="nfs-l">Plain words and background are not from the slides.</p>` : ""}`;
 /* a term where space is short: what it is, then the same in plain words, with no labels */
-const termHTML = k => `<div class="st-term">${EXACT ? whatHTML(k) : `<p>${P(G[k][2])}</p>`}<p class="pl">${P(G[k][3])}</p></div>`;
+const termHTML = k => `<div class="st-term">${EXACT ? whatHTML(k) : `<p>${P(G[k][2])}</p>`}${ONLY ? "" : `<p class="pl">${P(G[k][3])}</p>`}</div>`;
 function termCardInner(k, showPin) {
   const g = G[k], pin = pmode === "pin";
   if (STEPS) return `<div class="ctl"><button type="button" data-close aria-label="Close">✕</button></div><h4 id="poph" tabindex="-1">${P(g[0])}</h4>${termHTML(k)}`;
@@ -186,7 +188,7 @@ function termCardInner(k, showPin) {
   ${rel.length ? `<div class="rel">${rel.join("")}</div>` : ""}`;
 }
 
-const mapHTML = () => `<div class="cmap"><h2>How the key ideas connect</h2>${EXACT ? NOT_SLIDES : ""}${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>`;
+const mapHTML = () => `<div class="cmap"><h2>How the key ideas connect</h2>${OURS}${c.map.map(r => `<p class="crow">${crowTerm(r[0])} <i>${esc(r[1])}</i>&nbsp;${crowTerm(r[2])}</p>`).join("")}</div>`;
 const sourceHTML = () => `${D.source ? `<p class="src">Based on: ${esc(D.source)}</p>` : ""}${D.leftOut ? `<p class="src">Every other slide is in this lesson word for word. Left out: ${D.leftOut.map(x => `slide ${x.slide} (${esc(x.why)})`).join(", ")}.</p>` : ""}`;
 function chapterView(c) {
   ensureOrders(c.secIds); const qids = quizOrder(c); ensureOrders(qids);
@@ -198,7 +200,7 @@ function chapterView(c) {
   <p class="meta">${c.min ? `About ${c.min} minutes · ` : ""}${secs.length} sections · ${secs.length + qids.length} questions · tap or hover any <span class="dot">dotted term</span> for its note</p>
   <details class="toc-mobile"><summary>Jump to section (${secs.length})</summary><nav class="toc-list" aria-label="Chapter sections">${links}</nav></details>
   ${EXACT ? keyHTML() : ""}
-  <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${EXACT ? NOT_SLIDES : ""}${T(c.big)}</div>
+  <div class="big" id="${c.id}-big"><div class="label">The big picture</div>${D.bigSlide ? slideTags([D.bigSlide]) : OURS}${D.bigSlide ? `<p>${T(c.big)}</p>` : T(c.big)}</div>
   ${mapHTML()}
   <div class="study-opts"><label class="tog-sm"><input type="checkbox" id="show-all-checks"${st.showAllChecks ? " checked" : ""}> Always expand quick checks</label></div>
   ${secs.map(([k, s], i) => `${c.parts[k] ? partHTML(c.parts[k]) : ""}<section class="sec" id="${c.id}-${k}"><h2><span>${i + 1}</span>${esc(s.t)}</h2>${sectionHTML(k)}
@@ -295,7 +297,7 @@ function redoView() { if (!redoAt || st.a["r-" + redoAt]) redoNext();
 /* the chapter on one page: the big picture, the rules, and every term, folded. An address opens its part:
    #rules-2 (a rule), #glossary (the terms), #glossary-heap (one term) */
 function summaryView() { const keys = gfind("");
-  return `<section class="st-one"><h1 tabindex="-1">${esc(D.sheet || "Summary")}</h1>${EXACT ? keyHTML() + NOT_SLIDES : ""}<div>${T(c.big)}</div>
+  return `<section class="st-one"><h1 tabindex="-1">${esc(D.sheet || "Summary")}</h1>${EXACT ? keyHTML() + OURS : ""}<div>${T(c.big)}</div>
   ${RULES.map((r, i) => `<div class="rule" id="rules-${i}"><h2>${esc(r.t)}</h2>${r.blocks ? blocksHTML(r.blocks) : T(r.h)}</div>`).join("")}
   <details class="st-terms" id="glossary"${/^#glossary(-|$)/.test(location.hash) ? " open" : ""}><summary>${keys.length} terms</summary>${keys.map(k => `<h3 id="glossary-${k}">${P(G[k][0])}</h3>${termHTML(k)}`).join("")}</details>
   ${sourceHTML()}<div class="st-go">${lessonLink("")}</div></section>`; }
@@ -332,7 +334,7 @@ if (STEPS) {
 const EXTRA = {};
 function extraHTML(id, x) { EXTRA[id] = x; return XRENDER[x.kind](id); }
 /* a drill that names its slides uses their words; any other piece is ours */
-const origin = x => !EXACT || !x ? "" : x.slide ? `<span class="org">Words from ${slideTags([x.slide].flat())}</span>` : NOT_SLIDES;
+const origin = x => !EXACT || !x ? "" : x.slide ? `<span class="org">Words from ${slideTags([x.slide].flat())}</span>` : OURS;
 function head(label, title, x) { return `<div class="xhead"><span class="label">${esc(label)}</span><b>${esc(title)}</b>${origin(x)}</div>`; }
 function exampleHTML(id) {
   const x = EXTRA[id], steps = x.steps, n = Math.min(+st.ex[id] || 0, steps.length), done = n >= steps.length, nx = steps[n];

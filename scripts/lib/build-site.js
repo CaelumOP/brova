@@ -148,7 +148,7 @@ function buildSearchIndex(config, exams, study) {
           t: "term",
           c: d.course,
           title: entry.name,
-          sub: trunc(`${entry.full ? `${entry.full} · ` : ""}${chTag} · ${entry.plain}`, 80),
+          sub: trunc(`${entry.full ? `${entry.full} · ` : ""}${chTag} · ${entry.plain ?? [entry.what].flat().join(" ")}`, 80),
           url: direct ? `${base}#glossary-${key}` : `${base}#glossary`,
         });
       }
