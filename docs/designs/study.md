@@ -130,7 +130,7 @@ is a footer, and so is a line at the foot of the slide that ends with the page n
 read the words inside a picture, so `picture` is typed by hand, and the script locks what the chapter says at that
 moment: run it after you have written the chapter.
 
-**Only the slides.** SEC3104 chapter 9 has `"slidesOnly": true`: nothing in it is our own explanation. It has no `extra`,
+**Only the slides.** The chapters of SEC3104 have `"slidesOnly": true`: nothing in it is our own explanation. It has no `extra`,
 `explanation`, `hints`, `plain` or `background`, `big` quotes the slide in `bigSlide`, and the reason for a wrong option or a
 sorted item is the slide's own line, written as `Slide 4: the words of that slide`. A section's `title` is the title of its slide. The build checks all of this.
 

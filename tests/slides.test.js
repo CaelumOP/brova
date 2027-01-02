@@ -154,6 +154,18 @@ test("a footer on most slides is not part of any slide", () => {
   assert.deepEqual(readPptx(deck).map((s) => s.text), [["Text 1"], ["Text 2"], ["Text 3"], ["Text 4"]]);
 });
 
+test("the words of SmartArt are read from its own file, and a footer placeholder is no text", () => {
+  const point = (text, type) => `<dgm:pt modelId="1"${type ? ` type="${type}"` : ""}><dgm:t><a:p><a:r><a:t>${text}</a:t></a:r></a:p></dgm:t></dgm:pt>`;
+  const deck = zip({
+    "ppt/presentation.xml": `<p:sldId id="1" r:id="r1"/><p:sldSz cx="100" cy="100"/>`,
+    "ppt/_rels/presentation.xml.rels": `<Relationship Id="r1" Type="http://x/slide" Target="slides/slide1.xml"/>`,
+    "ppt/slides/slide1.xml": `<p:sp><p:ph type="title"/><a:off x="0" y="1"/><a:p><a:r><a:t>Overview</a:t></a:r></a:p></p:sp><p:sp><p:ph type="ftr"/><a:p><a:r><a:t>Course</a:t></a:r></a:p></p:sp>`,
+    "ppt/slides/_rels/slide1.xml.rels": `<Relationship Id="r1" Type="http://x/diagramData" Target="../diagrams/data1.xml"/>`,
+    "ppt/diagrams/data1.xml": point("Know yourself") + point("x", "sibTrans") + point("Know the enemy"),
+  });
+  assert.deepEqual(readPptx(deck)[0].text, ["Overview", "Know yourself", "Know the enemy"]);
+});
+
 test("the build compares a lesson made of slide blocks with its fingerprints", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "brova-slides-"));
   t.after(() => rm(root, { recursive: true, force: true }));

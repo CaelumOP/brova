@@ -42,16 +42,16 @@ test("checks worked examples, traces and rules", async (t) => {
 test("checks sort and order drills", async (t) => {
   const root = await mkdtemp(path.join(os.tmpdir(), "brova-study-"));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const dir = path.join(root, "data", "study", "sec3104");
+  const dir = path.join(root, "data", "study", "sec3204");
   await mkdir(dir, { recursive: true });
-  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3104", "ch02.json"), "utf8"));
+  const bad = JSON.parse(await readFile(path.join(repo, "data", "study", "sec3204", "ch08.json"), "utf8"));
   const xs = bad.sections.flatMap((s) => s.extras ?? []);
   const so = xs.find((x) => x.kind === "sort"), od = xs.find((x) => x.kind === "order");
   so.items[0].bin = so.bins.length;
   so.bins[1] = so.bins[0];
   so.items[1].why = "<p>{nosuchterm}</p>";
   od.steps[1] = od.steps[0];
-  await writeFile(path.join(dir, "ch02.json"), JSON.stringify(bad));
+  await writeFile(path.join(dir, "ch08.json"), JSON.stringify(bad));
   const { problems } = await validateStudy({ root, config });
   const rules = problems.map((p) => p.rule).sort();
   assert.deepEqual(rules, ["study-order", "study-sort", "study-sort", "unknown-term"]);

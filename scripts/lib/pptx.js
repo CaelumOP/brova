@@ -51,7 +51,7 @@ export function readPptx(buffer) {
   // and it ends with the page number or has a line that is at the foot of most slides.
   const atFoot = slides.flatMap((s) => [...new Set(s.shapes.filter((x) => x.foot).flatMap((x) => x.lines))]);
   const repeated = onMost(atFoot, slides.length);
-  const isFooter = ({ foot, lines }) => foot && (/^\d+$/.test(lines.at(-1) ?? "") || lines.some((line) => repeated.has(line)));
+  const isFooter = ({ xml, foot, lines }) => /<p:ph\b[^>]*type="(?:ftr|dt|sldNum)"/.test(xml) || foot && (/^\d+$/.test(lines.at(-1) ?? "") || lines.some((line) => repeated.has(line)));
   return slides.map(({ n, file, shapes }) => {
     const slide = { n, text: [], rows: [], notes: [] };
     for (const { xml, lines } of shapes.filter((x) => !isFooter(x))) {
@@ -62,6 +62,8 @@ export function readPptx(buffer) {
       }
     }
     for (const { type, file: part } of links(files, file)) {
+      // SmartArt: the slide holds only a frame, the words are in a file of their own.
+      if (type === "diagramData") slide.text.push(...(files.get(part)().match(/<dgm:pt\b(?![^>]*type="(?:pres|parTrans|sibTrans)")[^>]*[^/]>[\s\S]*?<\/dgm:pt>/g) ?? []).flatMap(paragraphs));
       if (type === "chart") slide.text.push(...[...files.get(part)().matchAll(/<c:v>([\s\S]*?)<\/c:v>/g)].flatMap((m) => textLines(decode(m[1]))));
       if (type === "notesSlide") slide.notes.push(...(files.get(part)().match(/<p:sp\b[\s\S]*?<\/p:sp>/g) ?? []).filter((s) => /<p:ph\b[^>]*type="body"/.test(s)).flatMap(paragraphs));
     }
