@@ -158,6 +158,11 @@ export async function validateStudy({ root, config }) {
         for (const part of ["html", "picture", "notes", "fix", "extra"]) if (b[part]) checkHtml(w, b[part]);
       });
       for (const [where, entity] of plainTextEntities(data)) problem(file, `${where}: "${entity}" shows on the page as written (this field is plain text, not HTML: type the character itself)`, "study-entity");
+      // Our own words may only be missing where the chapter says that it has none (slidesOnly).
+      if (!data.slidesOnly) {
+        for (const [where, q] of [...data.sections.map((s) => [`section ${s.id} check`, s.check]), ...data.quiz.map((q) => [`quiz ${q.id}`, q])]) if (!q.explanation) problem(file, `${where}: "explanation" is missing`, "study-missing");
+        for (const [k, entry] of Object.entries(g)) for (const field of ["plain", "background"]) if (!entry[field]) problem(file, `glossary ${k}: "${field}" is missing`, "study-missing");
+      } else if (!data.sections.every((s) => s.blocks)) problem(file, 'a "slidesOnly" chapter writes every section as "blocks"', "slides-only");
       checkHtml("big", data.big);
       data.map.forEach((row, i) => { needTerm(`map ${i + 1}`, row[0]); needTerm(`map ${i + 1}`, row[2]); });
       const ids = new Set();
@@ -165,7 +170,7 @@ export async function validateStudy({ root, config }) {
         if (q.type === "mc") {
           const texts = [q.answer, ...q.wrong.map((w) => w.text)].map((t) => t.trim().toLowerCase());
           if (new Set(texts).size !== 4) problem(file, `${where}: two options have the same text`, "duplicate-options");
-          const notes = [q.explanation, ...(q.hints ?? []), ...q.wrong.map((w) => w.why)];
+          const notes = [q.explanation ?? "", ...(q.hints ?? []), ...q.wrong.map((w) => w.why)];
           const named = notes.find((explanation) => namesOptionPlace({ explanation, code: q.code }));
           if (named) problem(file, `${where}: "${named}" points at an option by its letter or place; say what the option says instead, because the options are always mixed`, "option-place");
         }
